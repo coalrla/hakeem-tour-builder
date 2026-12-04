@@ -1845,15 +1845,17 @@ function hotelGroups(hrow) {
 }
 // the hotel tab is the one place for hotels: hotels with Include in quote + Net feed the tour builder's price card and the buyer PDF
 function wfSyncBuilder() {
-  if (typeof bFrom === 'undefined' || !bFrom || !current || bFrom !== current.id || !wf) return false;
-  const days = builtDays(), before = JSON.stringify([bHotels, bMarkup]);
+  if (typeof bFrom === 'undefined' || !bFrom || !current || bFrom !== current.id || !wf) { bHotelFixed = null; return false; }
+  const days = builtDays(), before = JSON.stringify([bHotels, bMarkup, bHotelFixed]);
   bMarkup = +(wf.hotelMarkup ?? 10); bHotels = Array.from({ length: Math.max(0, days.length - 1) }, () => null);
   bStays(days).forEach(st => {
     const hs = wf.hotels.filter(x => x.city === st.city && x.offer && x.status !== 'no' && x.name && hotelNet(x) > 0), h = hs.find(x => x.status === 'ok') || hs[0];
     if (!h) return;
     for (let k = st.from; k <= st.to; k++) bHotels[k] = { name: h.name, star: h.star || '', rooms: h.rooms.filter(r => +r.qty > 0).map(r => ({ type: r.type, qty: +r.qty, net: +r.net || 0 })) };
   });
-  const changed = before !== JSON.stringify([bHotels, bMarkup]); if (changed) bHotelDirty = true; return changed;
+  // hotel price = the Hotel tab's total (included hotels, with the sell rates and FX set there), not a recount from nets
+  const t = hotelTotals(); bHotelFixed = t.offered.length && t.total > 0 ? { perPerson: Math.ceil(t.pp), total: Math.round(t.total) } : null;
+  const changed = before !== JSON.stringify([bHotels, bMarkup, bHotelFixed]); if (changed) bHotelDirty = true; return changed;
 }
 let bHotelDirty = false, bLandDirty = false;
 // land fee changed on the work tabs: refresh the price card above the itinerary at once (it shows the staff land fee)
@@ -2661,6 +2663,7 @@ const bNew = () => ({ market: 'other', country: '', season: 'spring', tier: 'R',
   swaps: {}, moveTour: {}, lotte: null, hanbok: null, meals: [], mealOff: {}, mealOn: {}, luggage: false, vehicle: 'std', addons: [] });
 let bSel = bNew(), bEdits = {}, bOrder = {}, bFrom = '', bFromReq = null, bRatesOK = false, bOpen = {};
 // hotels night by night: bHotels[i] = null or { name, star, rooms: [{ type, qty, net }] } (net = KRW per room-night incl. tax)
+let bHotelFixed = null; // the Hotel tab's total for this request ({ perPerson, total }), used as the hotel price as is
 let bHotels = [], bArrival = '', bMarkup = 10, bDirAsked = false, bTitle = '', bFold = {}, bAddOpen = {};
 // ---- buyer-facing quotation (same layout in the admin PDF and the buyer's "My quotations"); never shows costs or margins
 window.QD_LOGO = '../logo.png';
@@ -2857,6 +2860,7 @@ function bHotelsFor(days) { return Array.from({ length: Math.max(0, days.length 
 function bHotelQuote(days) {
   const nights = bHotelsFor(days), set = nights.filter(n => n && n.rooms.some(x => x.qty > 0 && x.net > 0));
   const netKRW = set.reduce((a, n) => a + n.rooms.reduce((b, x) => b + (x.qty | 0) * (+x.net || 0), 0), 0);
+  if (bHotelFixed) return { netKRW, perPerson: bHotelFixed.perPerson, total: bHotelFixed.total, priced: set.length, nights: nights.length, fixed: true }; // from the Hotel tab
   if (!netKRW) return null;
   const total = Math.ceil(netKRW / CONFIG.fx * (1 + (+bMarkup || 0) / 100)), perPerson = Math.ceil(total / Math.max(1, bSel.pax) / 5) * 5;
   return { netKRW, perPerson, total: perPerson * bSel.pax, priced: set.length, nights: nights.length };
@@ -2935,18 +2939,15 @@ function bMealAll(m) {
   bSel.meals = onAll ? bSel.meals.filter(x => x !== m) : ['lunch', 'dinner'].filter(x => x === m || bSel.meals.includes(x));
 }
 function bAutoTitle() {
-  // Hakeem Travel Korea_Package_SEL_BUS_CJU_3N4D(261105-261108)_Agency_261124 (cities, nights/days, travel dates, agency, request date KST)
-  const s = bSel, route = routeOf(s), n = route.reduce((a, c) => a + (+s[STAY_NIGHTS[c]] || 0), 0);
-  const CODE = { seoul: 'SEL', busan: 'BUS', jeju: 'CJU' }, yymmdd = iso => iso.slice(2, 10).replace(/-/g, '');
-  const today = yymmdd(new Date((bFromReq && bFromReq.createdAt ? Date.parse(bFromReq.createdAt) : Date.now()) + 9 * 3600e3).toISOString()); // request date (KST)
-  let dates = '';
-  if (bArrival) { const end = new Date(bArrival + 'T00:00:00Z'); end.setUTCDate(end.getUTCDate() + n); dates = `(${yymmdd(bArrival)}-${yymmdd(end.toISOString())})`; }
-  const hit = bBuyerHit(), w = bDomWord();
-  const rq = bFromReq && bFromReq.source !== 'staff' ? bFromReq : null, rw = rq ? (((rq.contact || {}).email || '').split('@')[1] || '').split('.')[0].toLowerCase() : '';
-  const agency = ((hit && hit.company) || (rq && (rq.contact || {}).company) || (w && !FREE_MAILS.includes(w) ? w[0].toUpperCase() + w.slice(1) : '') || (rw && !FREE_MAILS.includes(rw) ? rw[0].toUpperCase() + rw.slice(1) : '') || (hit && hit.name) || (rq && (rq.contact || {}).name) || '').replace(/[_\s]+/g, ' ').trim();
-  const kind = bSvc.on.itin ? 'Package' : bSvcNames('+').replace(/ · /g, '') || 'Services', nc = bNoCity();
-  if (nc && bArrival) dates = `(${yymmdd(bArrival)})`;
-  return ['Hakeem Travel Korea', kind, ...(nc ? [] : route.map(c => CODE[stayRegion(c)])), nc ? dates : `${n}N${n + 1}D${dates}`, agency, today].filter(Boolean).join('_');
+  // <Buyer email domain, without what follows the first dot>_<tour start YYMMDD>, e.g. trip-planning@yolo-emirates.com, arriving 9 Jan 2027 -> Yolo-emirates_270109
+  const yymmdd = iso => iso.slice(2, 10).replace(/-/g, '');
+  const rq = bFromReq && bFromReq.source !== 'staff' ? bFromReq : null, hit = bBuyerHit();
+  const email = bBuyerEmail() || (rq && (rq.contact || {}).email) || (hit && hit.email) || '';
+  let dom = (String(email).split('@')[1] || '').split('.')[0].toLowerCase().trim();
+  // free mail (gmail, naver…) says nothing about the agency: use the company or name instead
+  if (!dom || FREE_MAILS.includes(dom)) dom = ((hit && hit.company) || (rq && (rq.contact || {}).company) || (hit && hit.name) || (rq && (rq.contact || {}).name) || '').replace(/[_\s]+/g, ' ').trim();
+  const head = dom ? dom[0].toUpperCase() + dom.slice(1) : 'Tour', start = bArrival || (rq && rq.trip && rq.trip.arrival) || '';
+  return start ? `${head}_${yymmdd(start)}` : head;
 }
 const bStep = (attr, v, min, max, w) => `<div class="stepper"><button type="button" data-bstep="-1" aria-label="빼기">−</button><input type="number" min="${min}" max="${max}" ${attr} value="${v}"${w ? ` style="width:${w}px"` : ''}><button type="button" data-bstep="1" aria-label="더하기">+</button></div>`;
 const bSeg = (key, list, v, cls) => `<div class="seg ${cls}">${list.map(([k, l, sm]) => `<button type="button" class="opt" data-bseg="${key}" data-v="${k}" aria-pressed="${k === v}">${l}${sm ? `<small>${sm}</small>` : ''}</button>`).join('')}</div>`;
@@ -3079,6 +3080,7 @@ function bPlaceHotels() {
 function drawBuilder() {
   if (!bRatesOK) bRatesOK = bRates();
   if (!bRatesOK) { $('builder').innerHTML = '<div class="card">단가를 불러오지 못했습니다. Wix 서버 파일(hakeem-core.js)이 최신인지 확인해 주세요.</div>'; return; }
+  try { wfSyncBuilder(); } catch (_) {} // hotel price from the request's Hotel tab
   const days = builtDays();
   const all = Object.keys(SIGHTS).filter(k => k !== HANBOK_KEY).sort((a, b) => sightLabel(a).localeCompare(sightLabel(b)));
   $('builder').innerHTML = `<div class="bwrap${bSvc.on.itin ? '' : ' noitin'}">${bOptions(days)}<div class="bmain">${bPrice(days)}${bSvc.on.hotel ? bHotelsCard(days) : ''}${bSvcCard(days)}<div class="bitin bz-${bSel.season}"><div class="bith"><span class="label">Day-by-day itinerary · ${days.length - 1}박 ${days.length}일</span>${(() => { const all = days.flatMap(d => [...(d.kind === 'tour' ? d.stops || [] : []), ...(d.adds || [])]), t = all.some(x => x.theme), z = all.some(x => x.seasonal); return t || z ? `<span class="bhlk">${t ? `<b class="bhl t">${esc(THEME[bSel.concept])}</b> 테마 추천` : ''}${t && z ? ' · ' : ''}${z ? `<b class="bhl s">${esc(SEASON[bSel.season])}</b> 계절 한정` : ''}</span>` : ''; })()}<span class="sp"></span>${bStays(days).map(s => `<button class="bchip" data-bjump="bd-${s.from}">${CITY[s.city] || s.city} · D${s.from + 1}</button>`).join('')}<button class="bchip" data-bfoldall="1">모두 접기</button><button class="bchip" data-bfoldall="0">모두 펼치기</button></div>
@@ -3201,7 +3203,7 @@ function bSvcSet(path, el) {
   else if (last === 'usd') o[last] = v === '' ? null : Math.max(0, Math.round(+v) || 0);
   else o[last] = Math.max(last === 'qty' || last === 'n' ? 1 : 0, Math.round(+v) || 0);
 }
-const bHotelPayload = () => (wfSyncBuilder(), { arrival: bArrival, markup: +bMarkup || 0, nights: bHotelsFor(builtDays()) });
+const bHotelPayload = () => (wfSyncBuilder(), { arrival: bArrival, markup: +bMarkup || 0, nights: bHotelsFor(builtDays()), fixed: bHotelFixed });
 async function bSaveNew() {
   try {
     const d = await api('/api/admin/draft', { method: 'POST', body: JSON.stringify({ sel: bSel, edits: bEdits, order: bOrder, hotels: bHotelPayload(), svc: bSvc, buyer: { email: bBuyerEmail(), country: bBuyerHit() ? '' : (bBuyer.country || bSel.country || '') }, title: (bTitle.trim() || bAutoTitle()), titleCustom: !!bTitle.trim() }) });
