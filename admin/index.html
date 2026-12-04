@@ -239,6 +239,10 @@ ul.bst small.pm { display: block; font-size: .75rem; color: var(--gold); font-we
 .bprice details { margin-top: 12px; font-size: .85rem; }
 .bdh { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .bdh h4 { margin-right: auto; }
+.bdh h4.bth { display: flex; align-items: center; gap: 6px; flex: 1 1 260px; min-width: 0; }
+.btitle { font: inherit; font-weight: 700; color: inherit; border: 1px solid transparent; border-radius: 7px; background: transparent; padding: 3px 6px; margin-left: -6px; flex: 1 1 auto; min-width: 0; width: 100%; }
+.btitle:hover { border-color: var(--line); } .btitle:focus { border-color: var(--accent, #6b4fa0); background: var(--card, #fff); outline: none; }
+.btitle.on { border-color: #e7c66b; background: #fff8e1; }
 .bdh select { border: 1px solid var(--line); border-radius: 7px; padding: 4px 6px; font-size: .82rem; max-width: 260px; }
 .bmv { display: inline-flex; gap: 2px; }
 ul.bst { list-style: none; padding: 0; margin: 6px 0; }
@@ -982,7 +986,7 @@ const TIER_RANK = { B: 0, R: 1, L: 2 };
 const HANBOK_KEY = 'GYEONGBOKGUNG PALACE (INCLUDING: HANBOK RENTAL)';
 const hanbokOf = sel => typeof sel.hanbok === 'boolean' ? sel.hanbok : sel.tier === 'L';
 const mealKey = (d, m) => (d.slot || 't:' + d.title) + '|' + m; // a meal on one day, for sel.mealOff / sel.mealOn
-const mealEdge = d => d.kind === 'transfer' && (d.title === 'Departure' || d.title.startsWith('Arrival')); // arrival / departure day
+const mealEdge = d => { const t = d.autoTitle || d.title; return d.kind === 'transfer' && (t === 'Departure' || t.startsWith('Arrival')); }; // arrival / departure day
 const REGION_NAME = { seoul: 'Seoul', jeju: 'Jeju', busan: 'Busan' };
 
 /* Source market rules: must = always included (if the city has enough days), never = excluded. */
@@ -1105,7 +1109,7 @@ const MOVE_SIGHTS = { // in visiting order from the airport / station; reversed 
 const MOVE_MAX = 3;
 const FLOAT_STOPS = ['TANGERIN PICKING EXPERIENCE']; // daytime stops that move to another day of the city when their tour day is replaced
 function moveOptions(from, to, sel) {
-  return [from, to].flatMap(city => (MOVE_SIGHTS[city] || []).filter(([, o = {}]) => !o.seasons || o.seasons.includes(sel.season)).map(([id, o = {}]) => {
+  return [from, to].filter(c => MOVE_SIGHTS[c]).flatMap(city => (MOVE_SIGHTS[city] || []).filter(([, o = {}]) => !o.seasons || o.seasons.includes(sel.season)).map(([id, o = {}]) => {
     const key = o.v ? (sel.tier === 'L' ? o.v.L : o.v.B) : id;
     return { id, key, city, when: city === from ? 'before' : 'after', seasonal: !!o.seasons, note: o.note || '', price: SIGHTS[key] || 0 };
   }));
@@ -1115,18 +1119,34 @@ function moveOptions(from, to, sel) {
 const MOVE_COURSE_TITLE = { seoul: 'Namsan & Myeongdong', jeju: 'Jeju East Coast', busan: 'Gamcheon & Old Busan' };
 const MOVE_SKIP = ['gyeongju'];
 function moveTourOptions(from, to, sel) {
-  return [from, to].flatMap(city => [{ city, id: 'course', title: MOVE_COURSE_TITLE[city] },
+  return [from, to].filter(c => SWAPPABLE[c]).flatMap(city => [{ city, id: 'course', title: MOVE_COURSE_TITLE[city] },
     ...swapOptions(city, sel).filter(o => !o.out && !MOVE_SKIP.includes(o.id)).map(o => ({ city, id: o.id, title: o.title }))]
     .map(o => ({ ...o, when: city === from ? 'before' : 'after', value: `${o.city}:${o.id}` })));
 }
 // Cities in the buyer's order (sel.order); Seoul can be left out. At least one city.
-const CITY_ORDER = ['seoul', 'jeju', 'busan'];
+// 'seoul2' is a second stay in Seoul (by default the last city: back to Seoul, then Incheon). The engine treats it as Seoul.
+// Older selections have no 'seoul2' (sel.seoul2 unset), so their route is unchanged.
+const CITY_ORDER = ['seoul', 'jeju', 'busan', 'seoul2'];
+const stayRegion = c => c === 'seoul2' ? 'seoul' : c;
+const STAY_NIGHTS = { seoul: 'nSeoul', jeju: 'nJeju', busan: 'nBusan', seoul2: 'nSeoul2' };
+function orderOf(sel) {
+  let o = Array.isArray(sel.order) ? sel.order.filter((c, i, a) => CITY_ORDER.includes(c) && a.indexOf(c) === i) : [];
+  if (!['seoul', 'jeju', 'busan'].every(c => o.includes(c))) o = ['seoul', 'jeju', 'busan'];
+  if (!o.includes('seoul2')) o.push('seoul2');
+  return o;
+}
 function routeOf(sel) {
-  const ord = Array.isArray(sel.order) && sel.order.length === 3 && CITY_ORDER.every(c => sel.order.includes(c)) ? sel.order : CITY_ORDER;
-  const r = ord.filter(c => c === 'seoul' ? sel.seoul !== false : !!sel[c]);
+  const r = orderOf(sel).filter(c => c === 'seoul' ? sel.seoul !== false : !!sel[c]);
   return r.length ? r : ['seoul'];
 }
-const moveRoute = sel => routeOf(sel);
+const moveRoute = sel => routeOf(sel).map(stayRegion);
+// days that can carry a tour around a transfer, in order, as [from, to]: arrival ('arr' → first city), each change of city, departure (last city → 'dep')
+function movePairs(sel) {
+  const reg = moveRoute(sel), out = [['arr', reg[0]]];
+  reg.forEach((c, k) => { if (reg[k + 1] && reg[k + 1] !== c) out.push([c, reg[k + 1]]); });
+  out.push([reg[reg.length - 1], 'dep']);
+  return out;
+}
 function moveTourRaw(sel, k) {
   const t = sel.moveTour && sel.moveTour[k];
   if (t) return t;
@@ -1134,11 +1154,10 @@ function moveTourRaw(sel, k) {
 }
 // a tour already picked on an earlier travel day cannot be picked again
 function moveTourTaken(from, to, value, sel) {
-  const route = moveRoute(sel);
-  for (let k = 0; k + 1 < route.length; k++) {
-    if (route[k] === from && route[k + 1] === to) return false;
-    const v = moveTourRaw(sel, `${route[k]}>${route[k + 1]}`);
-    if (v && v === value && moveTourOptions(route[k], route[k + 1], sel).some(o => o.value === v)) return true;
+  for (const [a, b] of movePairs(sel)) {
+    if (a === from && b === to) return false;
+    const v = moveTourRaw(sel, `${a}>${b}`);
+    if (v && v === value && moveTourOptions(a, b, sel).some(o => o.value === v)) return true;
   }
   return false;
 }
@@ -1158,29 +1177,40 @@ function movePicks(from, to, sel) {
   return resolveStops(m, sel).filter(s => !FLOAT_STOPS.includes(s.key)).map(s => ({ id: s.key, key: s.key, city: p.city, when: p.when, seasonal: !!s.seasonal, note: s.note || '', price: s.price || 0 }));
 }
 function buildItinerary(sel) {
-  const route = routeOf(sel);
-  const nights = { seoul: sel.nSeoul, jeju: sel.nJeju, busan: sel.nBusan };
+  const route = routeOf(sel), reg = route.map(stayRegion);
+  const nights = { seoul: sel.nSeoul, jeju: sel.nJeju, busan: sel.nBusan, seoul2: sel.nSeoul2 || 1 };
   const lux = sel.tier === 'L';
   const days = [];
-  const ARR = { seoul: ['Incheon', 'Incheon International Airport', 'ICN'], busan: ['Gimhae', 'Gimhae International Airport', 'PUS'], jeju: ['Jeju Airport', 'Jeju International Airport', 'CJU'] }[route[0]];
-  days.push({ kind: 'transfer', region: route[0], title: `Arrival in ${REGION_NAME[route[0]]}`, route: `${ARR[0]} → ${REGION_NAME[route[0]]}`,
-    lines: [`Arrive at ${ARR[1]}`, `Meet your driver and transfer to your hotel in ${REGION_NAME[route[0]]}`, 'Hotel check-in and rest'],
-    transfers: [ARR[2]], tickets: [] });
+  const ARR = { seoul: ['Incheon', 'Incheon International Airport', 'ICN'], busan: ['Gimhae', 'Gimhae International Airport', 'PUS'], jeju: ['Jeju Airport', 'Jeju International Airport', 'CJU'] }[reg[0]];
+  const arrDay = { kind: 'transfer', region: reg[0], title: `Arrival in ${REGION_NAME[reg[0]]}`, route: `${ARR[0]} → ${REGION_NAME[reg[0]]}`,
+    lines: [`Arrive at ${ARR[1]}`, `Meet your driver and transfer to your hotel in ${REGION_NAME[reg[0]]}`, 'Hotel check-in and rest'],
+    transfers: [ARR[2]], tickets: [] };
+  days.push(arrDay);
   const seen = new Set(); // the same paid stop is not repeated on another day
   const reserved = { seoul: new Set(), jeju: new Set(), busan: new Set() }, movePlan = {}; // city tours moved to a travel day
-  route.forEach((r, idx) => { if (!route[idx + 1]) return;
-    const picks = movePicks(r, route[idx + 1], sel).filter(o => !seen.has(o.key)); // travel-day picks come first
-    movePlan[`${r}>${route[idx + 1]}`] = picks; picks.forEach(o => seen.add(o.key));
-    const p = moveTourPick(r, route[idx + 1], sel); if (p && p.id !== 'course') reserved[p.city].add(p.id); });
-  route.forEach((r, idx) => {
-    const tourDays = nights[r] - 1;
+  movePairs(sel).forEach(([a, b]) => { // tours on arrival, travel and departure days come first
+    const picks = movePicks(a, b, sel).filter(o => !seen.has(o.key));
+    movePlan[`${a}>${b}`] = picks; picks.forEach(o => seen.add(o.key));
+    const p = moveTourPick(a, b, sel); if (p && p.id !== 'course') reserved[p.city].add(p.id); });
+  // a transfer day with its tour picked on it (arrival, travel day or departure)
+  const withTour = (t, a, b) => {
+    t.moveKey = `${a}>${b}`; t.moveFrom = a; t.moveTo = b;
+    t.adds = (movePlan[`${a}>${b}`] || []).map(o => ({ key: o.key, id: o.id, city: o.city, when: o.when, seasonal: o.seasonal, note: o.note, price: o.price }));
+    const p = moveTourPick(a, b, sel); if (p && t.adds.length) { t.moveTour = p.value; t.moveTitle = p.title; }
+    return t;
+  };
+  withTour(arrDay, 'arr', reg[0]);
+  route.forEach((st, idx) => {
+    const r = reg[idx];
+    // a stay right after another stay in the same city has no travel day: all its nights are touring days
+    const tourDays = nights[st] - (idx > 0 && reg[idx - 1] === r ? 0 : 1);
     const mods = pickModules(r, tourDays, sel);
     // Budget saves on guide and vehicle costs: the last touring day in each city becomes a free day (when the city has 3+ touring days).
     if (sel.tier === 'B' && tourDays >= CONFIG.budgetFreeDayFrom) mods[tourDays - 1] = null;
     // Client swaps: { 'seoul:2': 'dmz', 'busan:1': 'free', ... } (index = touring day within the city)
     const changed = new Set();
     for (let i = 0; i < tourDays; i++) {
-      const want = sel.swaps && sel.swaps[`${r}:${i}`];
+      const want = sel.swaps && sel.swaps[`${st}:${i}`];
       if (!want) continue;
       const m = swapModule(r, want, sel);
       if (m === undefined || (m && (reserved[r].has(m.id) || mods.some((x, j) => j !== i && x && x.id === m.id)))) continue; // unknown, out of season, already used or on a travel day
@@ -1198,7 +1228,7 @@ function buildItinerary(sel) {
       }
     }
     for (let i = 0; i < tourDays; i++) {
-      let m = mods[i]; const slot = `${r}:${i}`, swapped = changed.has(i);
+      let m = mods[i]; const slot = `${st}:${i}`, swapped = changed.has(i);
       // a day whose sights all went to the travel-day tour takes the next unused tour of the city instead
 
       if (!m) { days.push({ kind: 'free', region: r, slot, moduleId: 'free', swapped, title: `Free day in ${REGION_NAME[r]}`, lines: ['At leisure, without guide or vehicle', FREE_TIPS[r], 'A guided day can be added on request'], transfers: [], tickets: [] }); continue; }
@@ -1213,7 +1243,7 @@ function buildItinerary(sel) {
         route: m.id === 'gyeongju' ? 'Busan → Gyeongju → Busan' : r === 'seoul' && m.area === 'gyeonggi' ? `Seoul → ${({ techday: 'Suwon', nami: stops.some(x => x.goyang) ? 'Gapyeong → Goyang' : 'Gapyeong', namiwinter: stops.some(x => x.goyang) ? 'Gapyeong → Goyang' : 'Gapyeong', hwacheon: 'Hwacheon → Chuncheon', dmz: gy ? 'Goyang → DMZ' : 'DMZ', shopping: 'Gimpo', everland: 'Yongin', summerwater: 'Yongin', folk: 'Yongin · Suwon' })[m.id] || 'Gyeonggi'} → Seoul` : REGION_NAME[r] });
     }
     // a daytime stop whose tour day was replaced (tangerine picking) joins the city's first touring day
-    if (route.some((c, k) => route[k + 1] && movePicks(c, route[k + 1], sel).some(o => o.city === r))) {
+    if (movePairs(sel).some(([a, b]) => movePicks(a, b, sel).some(o => o.city === r))) {
       const cityDays = days.filter(d => d.region === r && d.kind === 'tour');
       for (const fk of FLOAT_STOPS) {
         if (seen.has(fk) || !cityDays.length) continue;
@@ -1222,22 +1252,16 @@ function buildItinerary(sel) {
         cityDays[0].stops.unshift({ key: fk, price: SIGHTS[fk], note: o.note, seasonal: !!o.seasons, i: -1 }); seen.add(fk);
       }
     }
-    const next = route[idx + 1];
-    if (next) {
-      const t = moveDay(r, next, lux);
-      t.moveKey = `${r}>${next}`; t.moveFrom = r; t.moveTo = next;
-      t.adds = (movePlan[`${r}>${next}`] || []).map(o => ({ key: o.key, id: o.id, city: o.city, when: o.when, seasonal: o.seasonal, note: o.note, price: o.price }));
-      { const p = moveTourPick(r, next, sel); if (p && t.adds.length) { t.moveTour = p.value; t.moveTitle = p.title; } }
-      days.push(t);
-    }
+    const next = reg[idx + 1];
+    if (next && next !== r) days.push(withTour(moveDay(r, next, lux), r, next));
   });
-  const last = route[route.length - 1];
+  const last = reg[reg.length - 1];
   const dep = { kind: 'transfer', region: last, title: 'Departure', transfers: [], tickets: [] };
   if (last === 'seoul') { dep.route = 'Seoul → Incheon'; dep.lines = ['Hotel check-out', 'Transfer to Incheon International Airport']; dep.transfers = ['ICN']; }
   if (last === 'jeju') { dep.route = 'Jeju → Seoul → Incheon'; dep.lines = ['Hotel check-out, transfer to Jeju Airport', 'Flight to Seoul Gimpo (economy class)', 'Transfer to Incheon International Airport']; dep.transfers = ['CJU', 'ICN']; dep.tickets = [['Domestic flight Jeju–Gimpo', CONFIG.tickets.flight]]; }
   if (last === 'busan') { dep.route = 'Busan → Seoul → Incheon'; dep.lines = ['Hotel check-out, transfer to Busan Station', `KTX bullet train to Seoul (${lux ? 'first' : 'standard'} class)`, 'Transfer to Incheon International Airport'];
     dep.transfers = ['BUS_STN', 'ICN']; dep.tickets = [[`KTX Busan–Seoul (${lux ? '1st' : 'standard'} class)`, lux ? CONFIG.tickets.ktx1st : CONFIG.tickets.ktx]]; }
-  days.push(dep);
+  days.push(withTour(dep, last, 'dep'));
   const meals = (Array.isArray(sel.meals) ? sel.meals : []).filter(m => m === 'lunch' || m === 'dinner');
   // meals on touring days and travel days between cities (not the arrival day, free days or the departure day)
   // meals are on by default on touring days and travel days between cities (untick: sel.mealOff);
@@ -1393,7 +1417,7 @@ function applyRates(o, d, custom) {
 
 // ---- staff edits from the admin tour builder, applied on top of the engine's itinerary (admin page and server)
 // edits: { dayKey: { rm: [sight keys], add: [sight keys], ord: [sight keys in the staff's order] } }, order: { city: [slot, slot, …] } (touring / free days inside a city)
-const dayKey = d => d.slot || 't:' + d.title;
+const dayKey = d => d.slot || 't:' + (d.autoTitle || d.title); // a renamed day keeps the key of its automatic title
 // stops listed in ord come first in that order; anything not listed keeps its place after them
 const byOrd = (list, ord) => Array.isArray(ord) && ord.length ? list.map((s, i) => ({ s, i })).sort((a, b) => (((ord.indexOf(a.s.key) + 1) || 999) - ((ord.indexOf(b.s.key) + 1) || 999)) || a.i - b.i).map(x => x.s) : list;
 function applyEdits(days, sel, edits, order) {
@@ -1412,10 +1436,13 @@ function applyEdits(days, sel, edits, order) {
       Object.assign(d, { kind: 'tour', stops: byOrd(added, e.ord), title: `Custom day in ${REGION_NAME[d.region]}`, area: d.region === 'seoul' ? 'seoul_city' : d.region, route: REGION_NAME[d.region], edited: true });
       d.mealSlots = (sel.meals || []).slice(); d.meals = d.mealSlots.filter(m => !(sel.mealOff || {})[mealKey(d, m)]);
     } else if (d.kind === 'transfer' && d.moveFrom) {
-      const city = (d.adds && d.adds[0] && d.adds[0].city) || d.moveFrom;
+      const city = (d.adds && d.adds[0] && d.adds[0].city) || (d.moveFrom === 'arr' ? d.moveTo : d.moveFrom); // arrival day: the city reached
       d.adds = byOrd([...(d.adds || []).filter(a => !rm.includes(a.key)), ...added.map(a => ({ ...a, city, when: city === d.moveFrom ? 'before' : 'after' }))], e.ord);
       if (rm.length || added.length || (e.ord || []).length) d.edited = true;
     }
+    // day title typed by staff (edits[key].title); the automatic title stays in autoTitle
+    const tt = typeof e.title === 'string' ? e.title.trim() : '';
+    if (tt && tt !== d.title) { d.autoTitle = d.title; d.title = tt; d.titleEdited = true; }
   }
   return days;
 }
@@ -1733,7 +1760,7 @@ async function wkEnter(r) {
   document.querySelector('#wk-tabs [data-wk=trip]').hidden = !r.builderSel;
   if (r.builderSel) {
     if (!settings || !settings.defaults || !settings.defaults.vehicles) { try { settings = await api('/api/admin/settings'); } catch {} }
-    bSel = { ...bNew(), ...JSON.parse(JSON.stringify(r.builderSel)) }; bEdits = JSON.parse(JSON.stringify(r.builderEdits || {})); for (const [k, o] of Object.entries(bSel.stopOrd || {})) { const e = (bEdits[k] ||= { rm: [], add: [] }); if (Array.isArray(o) && !(e.ord || []).length) e.ord = o.slice(); } /* buyer's own order of places (buyer page drag) */ bOrder = JSON.parse(JSON.stringify(r.builderOrder || {}));
+    bSel = bLoad(JSON.parse(JSON.stringify(r.builderSel))); bSel.order = orderOf(bSel); bEdits = JSON.parse(JSON.stringify(r.builderEdits || {})); for (const [k, o] of Object.entries(bSel.stopOrd || {})) { const e = (bEdits[k] ||= { rm: [], add: [] }); if (Array.isArray(o) && !(e.ord || []).length) e.ord = o.slice(); } /* buyer's own order of places (buyer page drag) */ bOrder = JSON.parse(JSON.stringify(r.builderOrder || {}));
     const bh = r.builderHotels || {}; bHotels = JSON.parse(JSON.stringify(bh.nights || [])); bArrival = bh.arrival || (r.trip && r.trip.arrival) || ''; bMarkup = bh.markup ?? 10; bSvc = r.builderSvc ? JSON.parse(JSON.stringify(r.builderSvc)) : SVC_DEF();
     bFold = {}; bAddOpen = {}; bTitle = r.source === 'staff' && (r.titleCustom || (r.titleCustom === undefined && r.title && !/^Hakeem Travel Korea_/.test(r.title))) ? r.title : ''; bNote = ''; bFrom = r.id; bFromReq = r; wkFromReq = true; bRatesOK = false;
     if (r.source === 'staff') bBuyer = bBuyerOf(r);
@@ -1751,7 +1778,7 @@ function wkLeave(toBuilder) {
 }
 $('wk-tabs').addEventListener('click', e => { const b = e.target.closest('[data-wk]'); if (b) { wkTab(b.dataset.wk); window.scrollTo(0, 0); } });
 // ---- ① land fee quotation and ② hotels, stored on the request as r.workflow
-const CITY = { seoul: '서울', jeju: '제주', busan: '부산' }, CITY_EN = { seoul: 'Seoul', jeju: 'Jeju', busan: 'Busan' };
+const CITY = { seoul: '서울', jeju: '제주', busan: '부산', seoul2: '서울' }, CITY_EN = { seoul: 'Seoul', jeju: 'Jeju', busan: 'Busan', seoul2: 'Seoul' };
 const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 // English hotel names for buyer quotations (the company directory keeps Korean names)
 const HOTEL_EN = {"롯데호텔 서울": "Lotte Hotel Seoul", "더플라자 서울": "The Plaza Seoul, Autograph Collection", "노보텔 앰버서더 동대문": "Novotel Ambassador Seoul Dongdaemun", "노보텔 앰버서더 용산": "Novotel Ambassador Seoul Yongsan", "노보텔 앰버서더 강남": "Novotel Ambassador Seoul Gangnam", "포시즌스 호텔 서울": "Four Seasons Hotel Seoul", "더 신라호텔 서울": "The Shilla Seoul", "그랜드 하얏트 서울": "Grand Hyatt Seoul", "오크우드 프리미어 코엑스 센터": "Oakwood Premier Coex Center", "몬드리안 이태원": "Mondrian Seoul Itaewon", "웨스틴 조선 서울": "The Westin Josun Seoul", "더블트리 바이 힐튼 서울 판교": "DoubleTree by Hilton Seoul Pangyo", "시그니엘 서울": "Signiel Seoul", "그랜드 머큐어 앰버서더 호텔 앤 레지던스 서울 용산": "Grand Mercure Ambassador Hotel and Residences Seoul Yongsan", "페어몬트 앰배서더 서울 호텔": "Fairmont Ambassador Seoul", "JW 매리어트 호텔 서울": "JW Marriott Hotel Seoul", "앰배서더 풀만": "Pullman Ambassador Seoul Eastpole", "소피텔 앰버서더 서울": "Sofitel Ambassador Seoul Hotel & Serviced Residences", "그랜드 워커힐": "Grand Walkerhill Seoul", "파크 하얏트 서울": "Park Hyatt Seoul", "매리어트 이그제큐티브 아파트먼트": "Marriott Executive Apartments Seoul", "그랜드 인터컨티넨탈 서울 파르나스": "Grand InterContinental Seoul Parnas", "호텔 나루 서울 엠갤러리": "Hotel Naru Seoul - MGallery", "JW 메리어트 동대문 스퀘어": "JW Marriott Dongdaemun Square Seoul", "조선 팰리스 서울 강남": "Josun Palace, a Luxury Collection Hotel, Seoul Gangnam", "르메르디앙 서울 명동": "Le Méridien Seoul Myeongdong", "롯데호텔 월드": "Lotte Hotel World", "포포인츠 바이 쉐라톤 서울 구로": "Four Points by Sheraton Seoul, Guro", "나인트리 바이 파르나스 서울 명동 II": "Nine Tree by Parnas Seoul Myeongdong II", "코트야드 바이 메리어트 서울 타임스퀘어": "Courtyard by Marriott Seoul Times Square", "이비스 스타일 앰배서더 서울 용산": "ibis Styles Ambassador Seoul Yongsan", "롯데시티명동": "Lotte City Hotel Myeongdong", "롯데시티마포": "Lotte City Hotel Mapo", "롯데시티김포": "Lotte City Hotel Gimpo Airport", "L7 명동 바이 롯데": "L7 Myeongdong by Lotte", "L7 홍대 바이 롯데": "L7 Hongdae by Lotte", "L7 강남 바이 롯데": "L7 Gangnam by Lotte", "보코 서울 명동": "voco Seoul Myeongdong", "프레이저 플레이스 센트럴, 남대문": "Fraser Place Central Seoul", "소테츠 호텔즈 더 스프라지르 서울 명동": "Sotetsu Hotels The Splaisir Seoul Myeongdong", "글래드 마포/여의도": "GLAD Mapo / GLAD Yeouido", "삼정호텔": "Samjung Hotel", "머큐어 앰배서더 서울 마곡": "Mercure Ambassador Seoul Magok", "알로프트 명동": "Aloft Seoul Myeongdong", "포포인츠 바이 쉐라톤 서울 명동": "Four Points by Sheraton Josun, Seoul Myeongdong", "포포인츠 바이 쉐라톤 서울역": "Four Points by Sheraton Josun, Seoul Station", "포포인츠 바이 쉐라톤 서울 강남": "Four Points by Sheraton Seoul, Gangnam", "코트야드 메리어트 메리어트 서울 남대문": "Courtyard by Marriott Seoul Namdaemun", "서울가든 호텔": "Seoul Garden Hotel", "켄싱턴 호텔 여의도": "Kensington Hotel Yeouido", "나인트리 프리미어 로카우스 호텔 서울 용산": "Nine Tree Premier ROKAUS Hotel Seoul Yongsan", "L'escape Hotel 레스케이프, 럭셔리 컬렉션 호텔": "L'Escape Hotel", "신라스테이 전 지점": "Shilla Stay", "오라카이 인사동 스위츠": "Orakai Insadong Suites", "오라카이 송도 파크 호텔": "Orakai Songdo Park Hotel", "홀리데이 인 인천 송도 호텔": "Holiday Inn Incheon Songdo", "브릿지호텔인천송도": "Bridge Hotel Incheon Songdo", "롯데시티대전": "Lotte City Hotel Daejeon", "롯데시티구로": "Lotte City Hotel Guro", "롯데시티울산": "Lotte City Hotel Ulsan", "프레지던트 서울 호텔": "Hotel President Seoul", "오라카이 대학로 호텔": "Orakai Daehakro Hotel", "트래블로지 호텔": "Travelodge Seoul", "크라운 파크 호텔": "Crown Park Hotel Seoul", "스카이파크": "Hotel Skypark", "메이플레이스": "Mayplace Seoul", "베르누이 호텔": "Bernoulli Hotel", "호텔 카푸치노": "Hotel Cappuccino", "이비스 스타일 앰배서더 서울 강남": "ibis Styles Ambassador Seoul Gangnam", "알로프트 서울 강남": "Aloft Seoul Gangnam", "글래드 강남 삼성 코엑스 지점": "GLAD Gangnam COEX Center", "라마다 호텔 앤 스위트 서울 남대문": "Ramada Hotel & Suites by Wyndham Seoul Namdaemun", "호텔 아트리움": "Hotel Atrium Jongno", "WECO STAY (위코스테이)": "WECO STAY", "호텔 더 보타닉 세운 명동": "Hotel The Botanik Sewoon Myeongdong", "그랜드 머큐어 임피리얼 팰리스 서울 강남": "Grand Mercure Imperial Palace Seoul Gangnam", "세종호텔": "Sejong Hotel Seoul Myeongdong", "경원재 바이 워커힐": "Gyeongwonjae by Walkerhill", "스탠포드호텔 서울": "Stanford Hotel Seoul", "롯데호텔 부산": "Lotte Hotel Busan", "윈덤그랜드부산": "Wyndham Grand Busan", "파라다이스 부산": "Paradise Hotel Busan", "그랜드조선 부산": "Grand Josun Busan", "시그니엘 부산": "Signiel Busan", "파크 하얏트 부산": "Park Hyatt Busan", "웨스틴 조선 부산": "The Westin Josun Busan", "아스티 부산": "Asti Hotel Busan Station", "아바니 부산": "Avani Central Busan", "코오롱 씨클라우드": "Kolon Seacloud Hotel", "L7 해운대": "L7 Haeundae by Lotte", "신라스테이 해운대": "Shilla Stay Haeundae", "영무 파라드 호텔 해운대 비치": "Youngmoo Parade Hotel Haeundae Beach", "스탠포드 부산": "Stanford Hotel Busan", "부산 코모도 호텔": "Commodore Hotel Busan", "켄싱턴 호텔 부산": "Kensington Hotel Busan", "라마다 앙코르 부산역": "Ramada Encore by Wyndham Busan Station", "라발스 호텔 (La Valse)": "Lavalse Hotel", "솔라리아 니시테츠 부산 호텔": "Solaria Nishitetsu Hotel Busan", "라마다앙코르 바이 윈덤 부산 해운대": "Ramada Encore by Wyndham Busan Haeundae", "하얏트 플레이스 부산 연산": "Hyatt Place Busan Yeonsan", "롯데제주리조트": "Lotte Resort Jeju", "롯데리조트 아트 빌라스": "Lotte Resort Jeju Art Villas", "메종글래드 제주": "Maison Glad Jeju", "신라스테이": "Shilla Stay", "제주라마다플라자": "Ramada Plaza by Wyndham Jeju Ocean Front", "제주그랜드하얏트": "Grand Hyatt Jeju", "파르나스 호텔 제주": "Parnas Hotel Jeju", "롯데시티호텔 제주": "Lotte City Hotel Jeju", "라마다함덕": "Ramada Jeju Hamdeok", "아스타 제주": "Asta Hotel Jeju", "스카이파크 제주": "Hotel Skypark Jeju", "오션스위츠 제주 호텔": "Ocean Suites Jeju Hotel", "엠버퓨어힐 호텔&리조트": "Amber Pure Hill Hotel & Resort", "시리우스": "Sirius Hotel Jeju", "JW 마리어트": "JW Marriott Jeju Resort & Spa", "글로스터 제주": "Gloucester Hotel Jeju", "베스트 웨스턴 제주": "Best Western Jeju Hotel", "씨에스 호텔 앤 리조트": "The Seaes Hotel & Resort", "제주신화월드": "Jeju Shinhwa World", "제주 골드원 호텔 앤 스위트": "Jeju Gold One Hotel & Suites", "베이힐풀앤빌라": "Bay Hill Pool & Villa", "세인트존스 호텔": "St. John's Hotel Gangneung", "카시아 속초": "Cassia Sokcho", "라마다 속초": "Ramada by Wyndham Sokcho", "홀리데이인/인터콘티넨탈 알펜시아 리조트": "Holiday Inn / InterContinental Alpensia Pyeongchang Resort"};
@@ -2163,7 +2190,7 @@ function vehicleName(r) {
 }
 const PLACE_KO = { Seoul: '서울', Busan: '부산', Jeju: '제주', Gyeongju: '경주', Suwon: '수원', Gapyeong: '가평', Goyang: '고양', Hwacheon: '화천', Chuncheon: '춘천', DMZ: 'DMZ', Gimpo: '김포', Yongin: '용인', Gyeonggi: '경기', Incheon: '인천', Gimhae: '김해' };
 const tripKo = d => { const p = String(d.route || '').split('→').map(x => x.trim()).filter(Boolean), mid = p.slice(1, -1).flatMap(x => x.split('·').map(y => y.trim())); return mid.length ? ' · ' + mid.map(x => PLACE_KO[x] || x).join('·') : ''; };
-const cityOf = d => d.kind === 'tour' && d.region ? d.region : /Busan|Gyeongju|Haeundae|Gamcheon|Spa Day/.test(d.title + d.route) ? 'busan' : /Jeju|Sunrise Peak|Waterfalls|Alpacas|Markets & Café|Beaches & Volcanic/.test(d.title + d.route) ? 'jeju' : 'seoul';
+const cityOf = d => d.kind === 'tour' && d.region ? d.region : /Busan|Gyeongju|Haeundae|Gamcheon|Spa Day/.test((d.autoTitle || d.title) + d.route) ? 'busan' : /Jeju|Sunrise Peak|Waterfalls|Alpacas|Markets & Café|Beaches & Volcanic/.test((d.autoTitle || d.title) + d.route) ? 'jeju' : 'seoul';
 // every day the vehicle company works, in order. type: tour / half (travel-day sightseeing) / transfer; free = done by the touring vehicle, not charged
 function vehicleSchedule(r) {
   const out = [], mix = isMix(r), lugOn = hasLuggage(r), last = r.itinerary.length - 1;
@@ -2244,7 +2271,7 @@ function buildOps(r) {
   r.itinerary.forEach((d, i) => {
     if (d.kind !== 'transfer') return;
     const m = d.title.match(/^(Seoul|Jeju|Busan) to (Seoul|Jeju|Busan)$/);
-    const k = m ? `${m[1]}>${m[2]}`.toLowerCase() : /Departure/.test(d.title) ? (/Jeju/.test(d.route) ? 'jeju>seoul' : /Busan/.test(d.route) ? 'busan>seoul' : '') : '';
+    const k = m ? `${m[1]}>${m[2]}`.toLowerCase() : /Departure/.test(d.autoTitle || d.title) ? (/Jeju/.test(d.route) ? 'jeju>seoul' : /Busan/.test(d.route) ? 'busan>seoul' : '') : '';
     const TR = { 'seoul>jeju': '국내선 김포 → 제주', 'jeju>seoul': '국내선 제주 → 김포', 'jeju>busan': '국내선 제주 → 김해', 'busan>jeju': '국내선 김해 → 제주',
       'seoul>busan': `KTX 서울 → 부산 (${kt})`, 'busan>seoul': `KTX 부산 → 서울 (${kt})` };
     if (TR[k]) add('transport', date(i), TR[k], `${pax}명`);
@@ -2256,7 +2283,7 @@ function buildOps(r) {
   });
   // hotels from step ②, meals, add-ons
   (wf.hotels || []).filter(h => h.status !== 'no' && h.offer).forEach(h => add('hotel', h.checkIn, `${CITY[h.city]} 호텔: ${h.name || '미정'}`, `${roomsKo(h)} · ${nightsBetween(h.checkIn, h.checkOut)}박`));
-  if (r.meals.length) r.itinerary.forEach((d, i) => { const dm = Array.isArray(d.meals) ? d.meals.map(m => m[0].toUpperCase() + m.slice(1)) : (d.kind === 'tour' || (d.kind === 'transfer' && d.title !== 'Departure' && !d.title.startsWith('Arrival'))) ? r.meals : []; if (dm.length) add('meal', date(i), `식당 예약: ${dm.map(m => ({ Lunch: '점심', Dinner: '저녁' })[m]).join('·')}`, [...r.diet, r.dietOther].filter(Boolean).join(', ') || ''); });
+  if (r.meals.length) r.itinerary.forEach((d, i) => { const dm = Array.isArray(d.meals) ? d.meals.map(m => m[0].toUpperCase() + m.slice(1)) : (d.kind === 'tour' || (d.kind === 'transfer' && !/^(Departure$|Arrival)/.test(d.autoTitle || d.title))) ? r.meals : []; if (dm.length) add('meal', date(i), `식당 예약: ${dm.map(m => ({ Lunch: '점심', Dinner: '저녁' })[m]).join('·')}`, [...r.diet, r.dietOther].filter(Boolean).join(', ') || ''); });
   r.addons.forEach(a => add('addon', '', a, '날짜 협의'));
   return ops;
 }
@@ -2578,7 +2605,7 @@ const BMARKET = [['mideast', '중동'], ['india', '인도'], ['other', '기타 (
 const BSEASON = [['spring', '봄'], ['summer', '여름'], ['autumn', '가을'], ['winter', '겨울']];
 const BTIER = [['B', 'Budget'], ['R', 'Regular'], ['L', 'Luxury']];
 // ---- what the buyer picked on the buyer page (anything other than that page's defaults) shows in red in the builder
-const BUYER_DEF = { market: 'other', pax: 10, foc: 0, season: 'spring', tier: 'R', concept: 'classic', vehicle: 'std', seoul: true, jeju: true, busan: true, order: 'seoul,jeju,busan', nSeoul: 4, nJeju: 3, nBusan: 3, luggage: false };
+const BUYER_DEF = { market: 'other', pax: 10, foc: 0, season: 'spring', tier: 'R', concept: 'classic', vehicle: 'std', seoul: true, jeju: true, busan: true, seoul2: true, order: 'seoul,jeju,busan,seoul2', nSeoul: 4, nJeju: 3, nBusan: 3, nSeoul2: 1, luggage: false };
 const bBuyerSel = () => bFromReq && bFromReq.source !== 'staff' ? (bFromReq.buyerSel || (!bFromReq.original && !bFromReq.builder ? bFromReq.builderSel : null)) : null;
 function bMarkPicks() {
   const bs = bBuyerSel(), root = $('builder'); if (!bs || !root) return;
@@ -2588,9 +2615,9 @@ function bMarkPicks() {
   if ((bs.pax | 0) !== BUYER_DEF.pax) mark(root.querySelector('[data-bnum="pax"]'), bs.pax + '명');
   if ((bs.foc | 0) !== BUYER_DEF.foc) mark(root.querySelector('[data-bnum="foc"]'), bs.foc + '명');
   const arr = ((bFromReq.original && bFromReq.original.trip) || bFromReq.trip || {}).arrival; if (arr) mark(root.querySelector('[data-bdp]'), bDpLabel(arr));
-  const cities = ['seoul', 'jeju', 'busan'], route = (bs.order || []).filter(c => c === 'seoul' ? bs.seoul !== false : bs[c]);
-  if (cities.some(c => !!(c === 'seoul' ? bs.seoul !== false : bs[c]) !== BUYER_DEF[c] || (+bs['n' + CITY_EN[c]] || 0) !== BUYER_DEF['n' + CITY_EN[c]]) || (bs.order || []).join(',') !== BUYER_DEF.order)
-    mark(root.querySelector('.bcities'), route.map(c => `${CITY[c]} ${bs['n' + CITY_EN[c]]}박`).join(' → '));
+  const cities = ['seoul', 'jeju', 'busan', 'seoul2'], route = routeOf(bs), on = c => !!(c === 'seoul' ? bs.seoul !== false : bs[c]);
+  if (cities.some(c => on(c) !== BUYER_DEF[c] || (on(c) && (+bs[STAY_NIGHTS[c]] || 0) !== BUYER_DEF[STAY_NIGHTS[c]])) || orderOf(bs).join(',') !== BUYER_DEF.order)
+    mark(root.querySelector('.bcities'), route.map(c => `${CITY[c]} ${bs[STAY_NIGHTS[c]]}박`).join(' → '));
   if ((bs.meals || []).length || Object.keys(bs.mealOff || {}).length || Object.keys(bs.mealOn || {}).length) mark(root.querySelector('[data-bmall]'), (bs.meals || []).map(m => m === 'lunch' ? '점심' : '저녁').join('·') || '일부 날짜만');
   const lug = document.querySelector('[data-bb="luggage"]'); if (bs.luggage && lug) lug.closest('label').classList.add('bpick');
   // days the buyer changed: a swapped tour or a tour added on a travel day
@@ -2601,7 +2628,9 @@ function bMarkPicks() {
 
 const BTHEME = Object.entries(THEME);
 const ORDERS = [['seoul', 'jeju', 'busan'], ['seoul', 'busan', 'jeju'], ['jeju', 'seoul', 'busan'], ['jeju', 'busan', 'seoul'], ['busan', 'seoul', 'jeju'], ['busan', 'jeju', 'seoul']];
-const bNew = () => ({ market: 'other', country: '', season: 'spring', tier: 'R', concept: 'classic', pax: 10, seoul: true, jeju: true, busan: true, order: ['seoul', 'jeju', 'busan'], nSeoul: 4, nJeju: 3, nBusan: 3,
+// a saved selection on top of the defaults; one saved before the second Seoul stay existed keeps its route (no seoul2)
+const bLoad = src => ({ ...bNew(), ...src, ...('seoul2' in (src || {}) ? {} : { seoul2: false }) });
+const bNew = () => ({ market: 'other', country: '', season: 'spring', tier: 'R', concept: 'classic', pax: 10, seoul: true, jeju: true, busan: true, seoul2: true, order: ['seoul', 'jeju', 'busan', 'seoul2'], nSeoul: 4, nJeju: 3, nBusan: 3, nSeoul2: 1,
   swaps: {}, moveTour: {}, lotte: null, hanbok: null, meals: [], mealOff: {}, mealOn: {}, luggage: false, vehicle: 'std', addons: [] });
 let bSel = bNew(), bEdits = {}, bOrder = {}, bFrom = '', bFromReq = null, bRatesOK = false, bOpen = {};
 // hotels night by night: bHotels[i] = null or { name, star, rooms: [{ type, qty, net }] } (net = KRW per room-night incl. tax)
@@ -2878,7 +2907,7 @@ function bMealAll(m) {
 }
 function bAutoTitle() {
   // Hakeem Travel Korea_Package_SEL_BUS_CJU_3N4D(261105-261108)_Agency_261124 (cities, nights/days, travel dates, agency, request date KST)
-  const s = bSel, route = routeOf(s), n = route.reduce((a, c) => a + (+s['n' + CITY_EN[c]] || 0), 0);
+  const s = bSel, route = routeOf(s), n = route.reduce((a, c) => a + (+s[STAY_NIGHTS[c]] || 0), 0);
   const CODE = { seoul: 'SEL', busan: 'BUS', jeju: 'CJU' }, yymmdd = iso => iso.slice(2, 10).replace(/-/g, '');
   const today = yymmdd(new Date((bFromReq && bFromReq.createdAt ? Date.parse(bFromReq.createdAt) : Date.now()) + 9 * 3600e3).toISOString()); // request date (KST)
   let dates = '';
@@ -2888,7 +2917,7 @@ function bAutoTitle() {
   const agency = ((hit && hit.company) || (rq && (rq.contact || {}).company) || (w && !FREE_MAILS.includes(w) ? w[0].toUpperCase() + w.slice(1) : '') || (rw && !FREE_MAILS.includes(rw) ? rw[0].toUpperCase() + rw.slice(1) : '') || (hit && hit.name) || (rq && (rq.contact || {}).name) || '').replace(/[_\s]+/g, ' ').trim();
   const kind = bSvc.on.itin ? 'Package' : bSvcNames('+').replace(/ · /g, '') || 'Services', nc = bNoCity();
   if (nc && bArrival) dates = `(${yymmdd(bArrival)})`;
-  return ['Hakeem Travel Korea', kind, ...(nc ? [] : route.map(c => CODE[c])), nc ? dates : `${n}N${n + 1}D${dates}`, agency, today].filter(Boolean).join('_');
+  return ['Hakeem Travel Korea', kind, ...(nc ? [] : route.map(c => CODE[stayRegion(c)])), nc ? dates : `${n}N${n + 1}D${dates}`, agency, today].filter(Boolean).join('_');
 }
 const bStep = (attr, v, min, max, w) => `<div class="stepper"><button type="button" data-bstep="-1" aria-label="빼기">−</button><input type="number" min="${min}" max="${max}" ${attr} value="${v}"${w ? ` style="width:${w}px"` : ''}><button type="button" data-bstep="1" aria-label="더하기">+</button></div>`;
 const bSeg = (key, list, v, cls) => `<div class="seg ${cls}">${list.map(([k, l, sm]) => `<button type="button" class="opt" data-bseg="${key}" data-v="${k}" aria-pressed="${k === v}">${l}${sm ? `<small>${sm}</small>` : ''}</button>`).join('')}</div>`;
@@ -2900,7 +2929,8 @@ function bOptions(days) {
     : `<span class="em-id bem"><input data-bbuy="id" value="${esc(bBuyer.id)}" placeholder="agent" autocapitalize="off" spellcheck="false"><span>@</span><input data-bbuy="dom" value="${esc(bBuyer.dom)}" placeholder="company.com" autocapitalize="off" spellcheck="false"></span>
       ${hit ? `<div class="hint"><b>${esc(hit.code)}</b> · ${esc(hit.name)} · ${esc(hit.company)} · ${esc(bCountryName(hit.country))} (가입 바이어)</div>`
         : `<input data-bbuy="country" list="b-cc-list" class="bcc" value="${esc((bBuyer.country || s.country) ? bCountryName(bBuyer.country || s.country) : '')}" placeholder="국가" autocomplete="off" spellcheck="false" title="국가명·코드(UAE, KSA, KOR…) 입력"><datalist id="b-cc-list">${CC_TOP.map(c => `<option value="${esc(bCountryName(c))}">${c}</option>`).join('')}${COUNTRIES.filter(x => !CC_TOP.includes(x[1])).map(([n, c]) => `<option value="${esc(n)}">${c}</option>`).join('')}</datalist>${bBuyerEmail() ? '<div class="hint">미가입 바이어</div>' : ''}`}`;
-  const cityRow = c => { const on = !bNoCity() && (c === 'seoul' ? s.seoul !== false : !!s[c]); return `<div class="bcrow${on ? '' : ' off'}" draggable="true" data-bcity="${c}" title="끌어서 도시 순서 바꾸기"><i class="bgrip" aria-hidden="true">⠿</i><label class="bc"><input type="checkbox" data-bk="${c}"${on ? ' checked' : ''}> ${CITY[c]}</label><span class="bnl">박</span>${bStep(`data-bn="n${CITY_EN[c]}"`, s['n' + CITY_EN[c]], 1, c === 'seoul' ? 8 : 6)}</div>`; };
+  s.order = orderOf(s);
+  const cityRow = c => { const on = !bNoCity() && (c === 'seoul' ? s.seoul !== false : !!s[c]); return `<div class="bcrow${on ? '' : ' off'}" draggable="true" data-bcity="${c}" title="끌어서 도시 순서 바꾸기"><i class="bgrip" aria-hidden="true">⠿</i><label class="bc"><input type="checkbox" data-bk="${c}"${on ? ' checked' : ''}> ${CITY[c]}</label><span class="bnl">박</span>${bStep(`data-bn="${STAY_NIGHTS[c]}"`, s[STAY_NIGHTS[c]] || 1, 1, c === 'seoul' || c === 'seoul2' ? 8 : 6)}</div>`; };
   const VEH = [['std', '기본'], ...Object.entries(CONFIG.upgrades).map(([k, u]) => [k, u.short, `~${u.maxPax}명`])];
   return `<aside class="panel bpanel">
     ${bSvcSwitch()}
@@ -2934,7 +2964,7 @@ function bMovePanel(d) {
   const s = bSel, opts = moveTourOptions(d.moveFrom, d.moveTo, s), pick = moveTourPick(d.moveFrom, d.moveTo, s);
   if (!opts.length) return '';
   const group = (city, when) => `<optgroup label="${CITY[city]} ${when === 'before' ? '출발 전' : '도착 후'}">${opts.filter(o => o.city === city).map(o => { const taken = moveTourTaken(d.moveFrom, d.moveTo, o.value, s); return `<option value="${o.value}"${pick && pick.value === o.value ? ' selected' : ''}${taken ? ' disabled' : ''}>${esc(o.title)}${taken ? ' (다른 이동일에 있음)' : ''}</option>`; }).join('')}</optgroup>`;
-  return `<span class="bmvp"><label class="bmv-on"><input type="checkbox" data-bmvon="${d.moveKey}"${pick ? ' checked' : ''}>이동일 투어</label>${pick ? `<select data-bmvt="${d.moveKey}" aria-label="이동일 투어">${group(d.moveFrom, 'before')}${group(d.moveTo, 'after')}</select>` : ''}</span>`;
+  return `<span class="bmvp"><label class="bmv-on"><input type="checkbox" data-bmvon="${d.moveKey}"${pick ? ' checked' : ''}>이동일 투어</label>${pick ? `<select data-bmvt="${d.moveKey}" aria-label="이동일 투어">${CITY[d.moveFrom] ? group(d.moveFrom, 'before') : ''}${CITY[d.moveTo] ? group(d.moveTo, 'after') : ''}</select>` : ''}</span>`;
 }
 function bDay(d, i, days) {
   const e = bEdits[dk(d)] || { rm: [], add: [] }, fk = dk(d), folded = !!bFold[fk];
@@ -2951,7 +2981,7 @@ function bDay(d, i, days) {
   const meals = (d.kind === 'tour' || d.kind === 'transfer' ? ['lunch', 'dinner'] : []).map(m => `<label><input type="checkbox" data-bml="${i}|${m}"${(d.meals || []).includes(m) ? ' checked' : ''}> ${m === 'lunch' ? '점심' : '저녁'}</label>`).join('')
     + (d.lotteOpt ? `<label><input type="checkbox" data-bb="lotte"${(typeof bSel.lotte === 'boolean' ? bSel.lotte : bSel.concept === 'romantic') ? ' checked' : ''}> 롯데월드 어드벤처</label>` : '');
   const stopsAll = d.kind === 'tour' ? d.stops : (d.adds || []), fee = stopsAll.reduce((a, s) => a + (s.price || 0), 0);
-  const head = `<div class="bdh"><button class="bfold" data-bfold="${esc(fk)}" title="${folded ? '펼치기' : '접기'}">${folded ? '▸' : '▾'}</button><h4>${esc(d.title)} <span class="tag">${d.kind === 'tour' ? '투어' : d.kind === 'free' ? '자유' : '이동'}</span></h4>${swap}${move}${bMovePanel(d)}</div>`;
+  const head = `<div class="bdh"><button class="bfold" data-bfold="${esc(fk)}" title="${folded ? '펼치기' : '접기'}">${folded ? '▸' : '▾'}</button><h4 class="bth"><input class="btitle${d.titleEdited ? ' on' : ''}" data-btitle="${esc(fk)}" value="${esc(d.title)}" placeholder="${esc(d.autoTitle || d.title)}" aria-label="Day ${i + 1} 제목" title="제목 직접 수정 (Enter) · 지우면 자동 제목${d.titleEdited ? `: ${esc(d.autoTitle)}` : ''}"> <span class="tag">${d.kind === 'tour' ? '투어' : d.kind === 'free' ? '자유' : '이동'}</span>${d.titleEdited ? `<button class="linkbtn" data-btreset="${esc(fk)}" title="${esc(d.autoTitle)}">자동 제목</button>` : ''}</h4>${swap}${move}${bMovePanel(d)}</div>`;
   if (folded) return `<div class="day bday folded" id="bd-${i}"><div class="n">${i + 1}</div><div>${head}
     <div class="bsum">${stopsAll.length ? `<b>${stopsAll.length}곳</b> · ${esc(stopsAll.slice(0, 4).map(s => sightLabel(s.key)).join(', '))}${stopsAll.length > 4 ? ' 외' : ''}${fee ? ` · 입장 ${krw(fee)}/인` : ''}` : esc(d.route || '')}${d.meals && d.meals.length ? ` · ${d.meals.map(m => m === 'lunch' ? '점심' : '저녁').join('·')}` : ''}${e.rm.length + e.add.length ? ` · <b>편집 ${e.rm.length + e.add.length}</b>` : ''}${(bSel.addons || []).filter(k => (bSel.addonDay || {})[k] === fk).map(k => ` · ${esc(CONFIG.addonPaid[k])}`).join('')}</div></div></div>`;
   return `<div class="day bday" id="bd-${i}"><div class="n">${i + 1}${bArrival ? (dt => `<span class="bdt">${+dt.slice(5, 7)}/${+dt.slice(8, 10)} (${'일월화수목금토'[new Date(dt + 'T00:00:00Z').getUTCDay()]})</span>`)(addDays(bArrival, i)) : ''}</div><div>
@@ -2967,7 +2997,7 @@ function bPrice(days) {
   const sq = bSvcQuote(), q = bSvc.on.itin ? q0 : { ...q0, perPerson: 0, total: 0 };
   const n = days.length - 1, TH = Object.fromEntries(BTHEME), SE = Object.fromEntries(BSEASON), TI = Object.fromEntries(BTIER);
   const veh = s.vehicle !== 'std' && q.upgrade !== 'std' ? CONFIG.upgrades[q.upgrade].label : vehicleKo(q.plan);
-  const routeEn = [bSvc.on.itin ? '' : bSvcNames(' + '), bNoCity() ? '' : `${n}N${n + 1}D · ${route.map(c => `${CITY_EN[c]} ${s['n' + CITY_EN[c]]}N`).join(' → ')}`].filter(Boolean).join(' · ');
+  const routeEn = [bSvc.on.itin ? '' : bSvcNames(' + '), bNoCity() ? '' : `${n}N${n + 1}D · ${route.map(c => `${CITY_EN[c]} ${s[STAY_NIGHTS[c]]}N`).join(' → ')}`].filter(Boolean).join(' · ');
   const title = bFrom ? `<h2 class="bq-t bq-name" title="${esc(routeEn)}">${esc(bTitle || bAutoTitle())}</h2>`
     : `<input id="b-title" class="bq-in" placeholder="투어 이름" title="기본 정보로 자동 지정 · 직접 고치면 그 이름으로 저장 (지우면 자동 이름으로 돌아감)" value="${esc(bTitle || bAutoTitle())}"><div class="bq-route">${n}박 ${n + 1}일 · ${route.map(c => `${CITY[c]} ${s['n' + CITY_EN[c]]}박`).join(' → ')}</div>`;
   const chips = `<div class="chips">${bSvc.on.itin ? '' : `${SVC_LBL.filter(([k]) => bSvc.on[k]).map(([, l]) => `<span class="chip">${l}</span>`).join('')}<span class="chip">${s.pax}명</span>`}${!bSvc.on.itin ? '' : `<span class="chip">${SE[s.season] || s.season}</span><span class="chip">${TI[s.tier] || s.tier}</span><span class="chip">${TH[s.concept] || s.concept}</span><span class="chip">${s.pax}명${focOf(s) ? ` + FOC ${focOf(s)}` : ''}</span><span class="chip">${esc(veh)}${q.plan.extraLuggage ? ' + 짐차' : ''}</span>
@@ -3058,7 +3088,7 @@ async function bAddSight(k, name, priceEl) {
 const alertBox = t => { const m = $('b-msg'); if (m) m.textContent = t; };
 function bText(days) {
   const q = quoteFor(days, bSel), tbl = bracketTable(days, bSel);
-  return [`${days.length - 1}N${days.length}D Korea · ${routeOf(bSel).map(c => `${CITY_EN[c]} ${bSel['n' + CITY_EN[c]]}N`).join(' → ')} · ${bSel.pax} pax${focOf(bSel) ? ` + ${focOf(bSel)} FOC` : ''}`, '',
+  return [`${days.length - 1}N${days.length}D Korea · ${routeOf(bSel).map(c => `${CITY_EN[c]} ${bSel[STAY_NIGHTS[c]]}N`).join(' → ')} · ${bSel.pax} pax${focOf(bSel) ? ` + ${focOf(bSel)} FOC` : ''}`, '',
     ...days.map((d, i) => `Day ${i + 1}: ${d.title}${d.kind === 'tour' ? ' – ' + d.stops.map(s => sightLabel(s.key)).join(', ') : (d.adds || []).length ? ' – ' + d.adds.map(a => sightLabel(a.key)).join(', ') : ''}${(bSel.addons || []).filter(k => (bSel.addonDay || {})[k] === dk(d)).map(k => ` + ${CONFIG.addonPaid[k]}`).join('')}${(d.meals || []).length ? ` (${d.meals.join(' & ')})` : ''}`), '',
     ...(() => { const hs = bStays(days).map(s => { const h = bStayHotel(s), n = s.to - s.from + 1; return h && h.name ? `${CITY_EN[s.city]} ${n}N${bNightDate(s.from) ? ` (${bNightDate(s.from)} – ${addDays(bNightDate(s.from), n)})` : ''}: ${h.name}${h.rooms.length ? ' – ' + h.rooms.filter(x => x.qty > 0).map(x => `${x.qty} ${x.type}`).join(', ') : ''}` : ''; }).filter(Boolean); return hs.length ? ['', 'Hotels:', ...hs] : []; })(), '',
     ...(() => { const hq = bHotelQuote(days); return hq ? [`Land fee per person: US$ ${q.perPerson.toLocaleString('en-US')}`, `Hotel per person: US$ ${hq.perPerson.toLocaleString('en-US')}`, `Total per person (land + hotel): US$ ${(q.perPerson + hq.perPerson).toLocaleString('en-US')} for ${bSel.pax} paying pax${focOf(bSel) ? ` (+${focOf(bSel)} FOC)` : ''}`, '', 'Land fee per person by group size (hotel excluded):'] : [`Land fee per person (hotel excluded): US$ ${q.perPerson.toLocaleString('en-US')} for ${bSel.pax} paying pax${focOf(bSel) ? ` (+${focOf(bSel)} FOC)` : ''}`, '']; })(),
@@ -3067,7 +3097,7 @@ function bText(days) {
 function openInBuilder(r) {
   if (r && r.id) { showTab('list'); open(r.id); return; }
   if (!r.builderSel) { alert('이 요청은 저장된 선택값이 없어 투어 빌더로 열 수 없습니다.'); return; }
-  bSel = { ...bNew(), ...JSON.parse(JSON.stringify(r.builderSel)) }; bEdits = JSON.parse(JSON.stringify(r.builderEdits || {})); for (const [k, o] of Object.entries(bSel.stopOrd || {})) { const e = (bEdits[k] ||= { rm: [], add: [] }); if (Array.isArray(o) && !(e.ord || []).length) e.ord = o.slice(); } /* buyer's own order of places (buyer page drag) */ bOrder = JSON.parse(JSON.stringify(r.builderOrder || {}));
+  bSel = bLoad(JSON.parse(JSON.stringify(r.builderSel))); bSel.order = orderOf(bSel); bEdits = JSON.parse(JSON.stringify(r.builderEdits || {})); for (const [k, o] of Object.entries(bSel.stopOrd || {})) { const e = (bEdits[k] ||= { rm: [], add: [] }); if (Array.isArray(o) && !(e.ord || []).length) e.ord = o.slice(); } /* buyer's own order of places (buyer page drag) */ bOrder = JSON.parse(JSON.stringify(r.builderOrder || {}));
   const bh = r.builderHotels || {}; bHotels = JSON.parse(JSON.stringify(bh.nights || [])); bArrival = bh.arrival || (r.trip && r.trip.arrival) || ''; bMarkup = bh.markup ?? 10; bSvc = r.builderSvc ? JSON.parse(JSON.stringify(r.builderSvc)) : SVC_DEF();
   bFold = {}; bAddOpen = {}; bFrom = r.id; bFromReq = r; showTab('builder');
 }
@@ -3168,10 +3198,11 @@ bOn('change', e => {
   if (d.sv) { bSvcSet(d.sv, el); drawBuilder(); return; }
   if (d.bmvon) { const k = d.bmvon; bSel.moveTour ||= {}; if (el.checked) { const [f, to] = k.split('>'); const o = moveTourOptions(f, to, bSel).find(x => !moveTourTaken(f, to, x.value, bSel)); if (o) bSel.moveTour[k] = o.value; } else delete bSel.moveTour[k]; drawBuilder(); return; }
   if (d.bmvt) { bSel.moveTour ||= {}; bSel.moveTour[d.bmvt] = el.value; drawBuilder(); return; }
+  if (d.btitle !== undefined) { const k = d.btitle, v = el.value.trim(), e2 = (bEdits[k] ||= { rm: [], add: [] }); if (v && v !== el.placeholder) e2.title = v; else delete e2.title; drawBuilder(); return; }
   if (d.b) { if (d.b === 'order') bSel.order = el.value.split(','); else { bSel[d.b] = el.value; if (d.b === 'market' && marketOf(bSel.country) !== el.value) bSel.country = ''; } if (bSel.tier !== 'L') bSel.vehicle = 'std'; }
   else if (d.bnum === 'foc') bSel.foc = Math.min(5, Math.max(0, +el.value || 0));
   else if (d.bnum) bSel.pax = Math.min(40, Math.max(1, +el.value || 1));
-  else if (d.bk) { bSel[d.bk] = el.checked; if (bSel.seoul === false && !bSel.jeju && !bSel.busan) { if (bSvc.on.itin) bSel.seoul = true; else bSel.noCity = true; } else bSel.noCity = false; }
+  else if (d.bk) { bSel[d.bk] = el.checked; if (bSel.seoul === false && !bSel.jeju && !bSel.busan && !bSel.seoul2) { if (bSvc.on.itin) bSel.seoul = true; else bSel.noCity = true; } else bSel.noCity = false; }
   else if (d.bn) bSel[d.bn] = Math.max(1, Math.min(+el.max, +el.value || 1));
   else if (d.bmeal) bSel.meals = ['lunch', 'dinner'].filter(m => m === d.bmeal ? el.checked : bSel.meals.includes(m));
   else if (d.bb) bSel[d.bb] = el.checked;
@@ -3194,7 +3225,7 @@ bOn('change', e => {
   drawBuilder();
 });
 bOn('input', e => { if (e.target.dataset.bnote) bNote = e.target.value; if (e.target.id === 'b-title') bTitle = e.target.value === bAutoTitle() ? '' : e.target.value; });
-bOn('keydown', e => { if (e.key === 'Enter' && e.target.dataset.badd) { e.preventDefault(); bAddSight(e.target.dataset.badd, e.target.value); } });
+bOn('keydown', e => { if (e.key === 'Enter' && e.target.dataset.btitle !== undefined) { e.preventDefault(); e.target.blur(); return; } if (e.key === 'Enter' && e.target.dataset.badd) { e.preventDefault(); bAddSight(e.target.dataset.badd, e.target.value); } });
 // drag a sight to reorder it within its day (same result as ▲▼: edits[day].ord)
 let bDrag = null;
 bOn('dragstart', e => { const li = e.target.closest('[data-bdrag]'); if (!li) return; const p = li.dataset.bdrag.split('|'), j = +p.pop(); bDrag = { k: p.join('|'), j }; li.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', li.dataset.bdrag); } catch {} });
@@ -3281,6 +3312,7 @@ bOn('click', e => {
   if (d.bsend) { bSend(); return; }
   if (d.bqpdf) { qdShow(bFromReq.quotes[+d.bqpdf]); return; }
   if (d.bmall) { bMealAll(d.bmall); drawBuilder(); }
+  if (d.btreset) { const e2 = bEdits[d.btreset]; if (e2) delete e2.title; drawBuilder(); }
   if (d.bfold) { bFold[d.bfold] = !bFold[d.bfold]; drawBuilder(); }
   if (d.bfoldall) { bFold = {}; if (d.bfoldall === '1') (bLast || []).forEach(x => { bFold[dk(x)] = true; }); drawBuilder(); }
   if (d.baddopen) { bAddOpen[d.baddopen] = !bAddOpen[d.baddopen]; drawBuilder(); const inp = document.querySelector(`[data-badd="${CSS.escape(d.baddopen)}"]`); if (inp) inp.focus(); }
@@ -3371,7 +3403,7 @@ function invoiceLines(r) {
   item(`Private vehicle : ${vehicleEn(r)}`);
   // meals, on the same days the arrangements list books restaurants
   if (r.meals.length) {
-    const md = it.map((d, i) => ({ d, i })).filter(x => x.d.kind === 'tour' || (x.d.kind === 'transfer' && x.d.title !== 'Departure' && !x.d.title.startsWith('Arrival')));
+    const md = it.map((d, i) => ({ d, i })).filter(x => x.d.kind === 'tour' || (x.d.kind === 'transfer' && !/^(Departure$|Arrival)/.test(x.d.autoTitle || x.d.title)));
     const diet = [...r.diet, r.dietOther].filter(Boolean).join(', ');
     sec('FOOD AND BEVERAGE');
     item(`Daily ${r.meals.join(' & ').toLowerCase()}${md.length && r.trip.arrival ? `, from ${dm(date(md[0].i))} to ${dm(date(md[md.length - 1].i))}` : ''}${diet ? ` (${diet})` : ''}`);
@@ -3452,6 +3484,8 @@ function invoiceHTML(v) {
     <div class="iv-foot">#707, SK V1 Center, Seonyu-ro 9 gil 10, Yeongdeungpo-gu, Seoul, 07281, Korea<br>Tel: +82-2-6166-7112 &nbsp; Fax: +82-2-6166-7113 &nbsp; E-mail : contact@hakeemtravel.com &nbsp; Website : www.hakeemtravel.com</div>
   </div>`;
 }
+// invoice action row (PDF, mail, sent, revision, save, void): only for the master admin password login
+const invLock = () => !(ME && ME.master);
 function invoiceSection() {
   const v = wf.invoice;
   if (!v) return `<div class="step" id="w-inv"><h3>인보이스</h3>
@@ -3459,7 +3493,7 @@ function invoiceSection() {
     <div class="acts"><button class="btn ghost" id="i-issue">지금 발급</button><span class="saved" id="i-msg"></span></div></div>`;
   const t = invTotals(v), b = v.billTo, f = (k, l, w, type = 'text') => `<label>${l}<input data-iv="${k}" type="${type}" value="${esc(v[k])}" style="width:${w}px"></label>`;
   const bt = (k, l, w) => `<label>${l}<input data-ib="${k}" value="${esc(b[k])}" style="width:${w}px"${!b[k] ? ' class="need"' : ''}></label>`;
-  const K = { h: '제목', i: '항목', t: '총액' };
+  const K = { h: '제목', i: '항목', t: '총액' }, invLk = invLock() ? ' disabled title="관리자 모드에서만 사용 가능"' : '';
   return `<div class="step" id="w-inv"><h3>인보이스 <span class="done">발급 ${esc(v.no)}${v.rev ? ' · R' + v.rev : ''}</span>${v.sentAt ? ` <span class="done">발송 ${fmtT(v.sentAt)}</span>` : ''}</h3>
     <div class="row">${f('no', 'Invoice #', 170)}${f('date', '발행일', 140, 'date')}${f('due', '입금 기한 (Payment Due)', 150, 'date')}${f('customerId', 'Customer ID', 110)}${f('quotationNo', 'Quotation #', 130)}</div>
     <div class="row">${bt('name', 'Bill To · 회사명', 260)}<label>주소<textarea data-ib="address" rows="2" style="width:300px;min-height:0"${!b.address ? ' class="need"' : ''}>${esc(b.address)}</textarea></label>${bt('tel', '전화', 160)}${bt('atten', 'Atten', 160)}</div>
@@ -3475,13 +3509,13 @@ function invoiceSection() {
         <label class="chk"><input type="checkbox" data-ic="sc"${v.sc ? ' checked' : ''}> 봉사료 10% 별도</label><label class="chk"><input type="checkbox" data-ic="vat"${v.vat ? ' checked' : ''}> VAT 10% 별도</label><label class="chk"><input type="checkbox" data-ic="stamp"${v.stamp ? ' checked' : ''}> 직인·서명</label></div>
     </details>
     <div class="acts">
-      <button class="btn" id="i-pdf">인보이스 PDF</button>
-      <a class="btn ghost" id="i-mail" href="#">인보이스 메일 작성</a>
-      ${v.sentAt ? '<button class="btn ghost" id="i-sent">발송 완료 취소</button>' : '<button class="btn ghost" id="i-sent">발송 완료로 표시</button>'}
-      <button class="btn ghost" id="i-rev">수정본 발행 (R${(v.rev || 0) + 1})</button>
-      <button class="btn ghost" id="i-save">저장</button>
-      <button class="btn ghost" id="i-void">발급 취소</button>
-      <span class="saved" id="i-msg"></span>
+      <button class="btn" id="i-pdf"${invLk}>인보이스 PDF</button>
+      <a class="btn ghost" id="i-mail" href="#"${invLock() ? ' aria-disabled="true" tabindex="-1" style="opacity:.35;pointer-events:none;cursor:default"' : ''}>인보이스 메일 작성</a>
+      <button class="btn ghost" id="i-sent"${invLk}>${v.sentAt ? '발송 완료 취소' : '발송 완료로 표시'}</button>
+      <button class="btn ghost" id="i-rev"${invLk}>수정본 발행 (R${(v.rev || 0) + 1})</button>
+      <button class="btn ghost" id="i-save"${invLk}>저장</button>
+      <button class="btn ghost" id="i-void"${invLk}>발급 취소</button>
+      <span class="saved" id="i-msg">${invLock() ? '관리자 모드(관리자 비밀번호)로 로그인해야 사용할 수 있습니다.' : ''}</span>
     </div>
     <div class="inv-wrap"><div id="inv-prev">${invoiceHTML(v)}</div></div>
   </div>`;
@@ -3546,6 +3580,7 @@ $('wfinv').addEventListener('click', e => {
   const v = wf.invoice, err = x => { if ($('i-msg')) $('i-msg').textContent = KERR(x); };
   if (b.id === 'i-issue') { e.preventDefault(); b.disabled = true; return issueInvoice(false).catch(err); }
   if (!v) return;
+  if (['i-pdf', 'i-mail', 'i-sent', 'i-rev', 'i-save', 'i-void'].includes(b.id) && invLock()) { e.preventDefault(); return; }
   if (b.id === 'i-pdf') return invoicePDF();
   if (b.id === 'i-mail') { e.preventDefault(); openMail(invoiceMail(v), 'invoice'); return; }
   if (b.id === 'i-save') return saveWorkflow(null, '인보이스 저장 완료').then(() => { $('i-msg').textContent = '저장 완료'; }).catch(err);
