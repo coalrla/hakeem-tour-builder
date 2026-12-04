@@ -248,6 +248,7 @@ ul.bst small.pm { display: block; font-size: .75rem; color: var(--gold); font-we
 ul.bst { list-style: none; padding: 0; margin: 6px 0; }
 ul.bst li { display: grid; grid-template-columns: minmax(0, 1fr) auto 24px; gap: 8px; align-items: center; padding: 3px 0; border-bottom: 1px dashed var(--line); font-size: .9rem; }
 ul.bst li.ln { display: block; color: var(--muted); font-size: .82rem; border: 0; }
+ul.bst li.ln.mx { cursor: grab; padding: 3px 0; border-bottom: 1px dashed var(--line); }
 ul.bst li.add span:first-child { color: var(--brand); font-weight: 600; }
 ul.bst li em { font-style: normal; font-size: .72rem; color: var(--gold); }
 ul.bst .rx { border: 0; background: none; color: var(--muted); cursor: pointer; }
@@ -1281,6 +1282,25 @@ function moveDay(from, to, lux) {
   return d;
 }
 
+// a transfer day with a tour (arrival, travel day, departure) as one list in order: the day's steps { k: 'L:<text>', line } and the tour's places { k: <sight key>, add }.
+// ord = saved order of those keys (staff: edits[day].mix, buyer: sel.stopOrd['mv:<from>><to>']); without it, the places sit where they happen.
+function moveSeq(d, ord) {
+  const T = l => ({ k: 'L:' + l, line: l }), A = a => ({ k: a.key, add: a });
+  const lines = d.lines || [], before = (d.adds || []).filter(a => a.when === 'before'), after = (d.adds || []).filter(a => a.when !== 'before');
+  if (!before.length && !after.length) return lines.map(T);
+  const I = [];
+  lines.forEach((l, i) => {
+    if (i === 0 && /^Hotel check-out, /.test(l)) { I.push(T('Hotel check-out'), ...before.map(A), T(l.replace(/^Hotel check-out, t/, 'T'))); return; } // travel day / departure from Jeju or Busan
+    if (i === 0 && l === 'Hotel check-out') { I.push(T(l), ...before.map(A)); return; } // departure from Seoul: before the airport transfer
+    if (/^Meet your driver and transfer to your hotel/.test(l)) { I.push(T(l), ...after.map(A)); return; } // arrival: before hotel check-in
+    if (after.length && /^Transfer to your hotel/.test(l) && !/^Arrival/.test(d.autoTitle || d.title)) { I.push(...after.map(A), T(l)); return; } // travel day: after arriving, before the hotel
+    if (after.length && /^Free time/.test(l)) return;
+    I.push(T(l));
+  });
+  if (!Array.isArray(ord) || !ord.length) return I;
+  return I.map((x, i) => ({ x, i })).sort((a, b) => (((ord.indexOf(a.x.k) + 1) || 999) - ((ord.indexOf(b.x.k) + 1) || 999)) || a.i - b.i).map(o => o.x);
+}
+
 const mround = (x, m) => Math.round(x / m) * m;
 
 const upgradeOK = (u, pax) => !u || u === 'std' || pax <= CONFIG.upgrades[u].maxPax;
@@ -1429,7 +1449,10 @@ function applyEdits(days, sel, edits, order) {
     idx.forEach((i, j) => { days[i] = list[j]; });
   }
   for (const d of days) {
-    const e = edits[dayKey(d)]; if (!e) continue;
+    const e = edits[dayKey(d)];
+    // transfer day with a tour: the saved order of its steps and places (staff's, else the buyer's)
+    if (d.kind === 'transfer' && d.moveKey) { const mx = e && Array.isArray(e.mix) && e.mix.length ? e.mix : (sel.stopOrd || {})['mv:' + d.moveKey]; if (Array.isArray(mx) && mx.length) d.mix = mx; }
+    if (!e) continue;
     const rm = e.rm || [], added = (e.add || []).filter(k => k in SIGHTS).map(k => ({ key: k, price: SIGHTS[k] ?? 0, added: true, custom: !(k in SIGHTS_BASE) }));
     if (d.kind === 'tour') { d.stops = byOrd([...d.stops.filter(s => !rm.includes(s.key)), ...added], e.ord); if (rm.length || added.length || (e.ord || []).length) d.edited = true; }
     else if (d.kind === 'free' && added.length) {
@@ -2573,7 +2596,7 @@ function drawRates() {
     <input id="r-q" placeholder="관광지 검색" value="${esc(rq)}" style="width:260px;text-align:left;margin-top:8px">
     <table>${sights.map(k => `<tr><td>${esc(names[k])}</td><td><label>${rIn(['sights', k])}</label></td></tr>`).join('') || '<tr><td>검색 결과 없음</td></tr>'}</table></div>
   <div class="card"><h3>추가한 관광지 <span class="sub">투어 빌더에서 새로 넣은 곳 · ${Object.keys(cDraft).length}곳</span></h3>
-    <table>${Object.entries(cDraft).map(([k, v]) => `<tr><td>${esc(k)}</td><td><label><input type="number" step="any" data-cs="${esc(k)}" value="${v}"><span class="def">1인 ₩</span></label></td><td><button class="btn ghost sm" data-cdel="${esc(k)}">삭제</button></td></tr>`).join('') || '<tr><td class="sub">아직 없음</td></tr>'}</table>
+    <table>${Object.entries(cDraft).map(([k, v]) => `<tr><td>${esc(PRETTY(k))}</td><td><label><input type="number" step="any" data-cs="${esc(k)}" value="${v}"><span class="def">1인 ₩</span></label></td><td><button class="btn ghost sm" data-cdel="${esc(k)}">삭제</button></td></tr>`).join('') || '<tr><td class="sub">아직 없음</td></tr>'}</table>
     <div class="row" style="margin-top:8px"><label>새 관광지 이름<input id="c-name" style="min-width:240px"></label><label>1인 입장료 ₩<input id="c-price" type="number" value="0" style="width:110px"></label><button class="btn ghost" id="c-add">추가</button></div></div>
   <div class="card"><h3>직원 목록</h3><div class="sub">견적 요청의 '하킴 담당'에서 고를 이름. 한 줄에 한 명</div>
     <textarea id="r-staff">${esc(staff.join('\n'))}</textarea></div>
@@ -2707,7 +2730,7 @@ ${s.vehicle ? `<div class="qd-tags" style="margin-top:10px"><span class="qd-tag 
 ${(s.hotels || []).length ? `<h2>Hotels</h2><table><tr><th>City</th><th>Hotel</th><th>Check-in – Check-out</th><th>Stay</th><th>Rooms</th></tr>${s.hotels.map(h => `<tr><td><b>${e(h.city)}</b></td><td><b>${e(h.name)}</b>${+h.star ? `<div class="qd-star">${'★'.repeat(+h.star)} <span>${+h.star}-star</span></div>` : ''}</td><td>${h.checkIn ? `${e(dt(h.checkIn))} – ${e(dt(h.checkOut))}` : 'To be confirmed'}</td><td style="white-space:nowrap">${h.nights} night${h.nights > 1 ? 's' : ''}</td><td>${e(h.rooms)}</td></tr>`).join('')}</table>` : ''}
 ${sv.length ? `<h2>Services</h2><table><tr><th>Date</th><th>Service</th><th>City</th><th style="text-align:right">Rate</th><th style="text-align:right">Qty</th><th style="text-align:right">Amount</th></tr>${sv.map(x => `<tr><td>${x.date ? e(dt(x.date)) : x.day ? 'Day ' + x.day : '–'}</td><td><b>${e(x.label)}</b></td><td>${e(x.city || '')}</td><td style="text-align:right">${usd(x.unit)}</td><td style="text-align:right">${x.qty}${x.per === 'pax' ? ' pax' : x.per === 'day' ? (/extra/i.test(x.label) ? ' hrs' : ' days') : ' veh.'}</td><td style="text-align:right"><b>${usd(x.amount)}</b></td></tr>`).join('')}<tr><td colspan="5" style="text-align:right"><b>Services total</b></td><td style="text-align:right"><b>${usd(p.servicesTotal || sv.reduce((a, x) => a + x.amount, 0))}</b></td></tr></table>` : ''}
 ${(s.itinerary || []).length ? '<h2>Day-by-day itinerary</h2>' : ''}${hasT || hasS ? `<div class="qd-hlk">${[hasT && H.theme ? `<span class="qd-hl t">${e(H.theme)}</span> stops are chosen for your theme` : '', hasS && H.season ? `<span class="qd-hl s"${SZ ? ` style="--qz:${SZ[0]};--qzb:${SZ[1]}"` : ''}>${e(H.season)}</span> stops are seasonal highlights` : ''].filter(Boolean).join(' · ')}</div>` : ''}${(s.itinerary || []).map(d => `<div class="qd-day"><div class="qd-n">DAY<b>${d.day}</b>${d.date ? `<em>${e(dt(d.date).replace(/ \d{4}$/, ''))}</em>` : ''}</div><div><h3>${e(d.title)}</h3>${d.route ? `<div class="qd-rt">${e(d.route)}</div>` : ''}
-${(d.stops || []).length || (d.adds || []).length ? `<ul>${[...(d.stops || []), ...(d.adds || [])].map(x => { const t = ((d.hl || {}).theme || []).includes(x), z = ((d.hl || {}).season || []).includes(x); return `<li${t || z ? ` class="${[t && 'hl-t', z && 'hl-s'].filter(Boolean).join(' ')}"${z && SZ ? ` style="--qz:${SZ[0]};--qzb:${SZ[1]}"` : ''}` : ''}>${e(x)}${t && H.theme ? `<span class="qd-hl t">${e(H.theme)}</span>` : ''}${z && H.season ? `<span class="qd-hl s">${e(H.season)}</span>` : ''}</li>`; }).join('')}</ul>` : ''}
+${(d.stops || []).length || (d.adds || []).length ? `<ul>${((d.seq || []).length ? d.seq : [...(d.stops || []), ...(d.adds || [])]).map(x => { const t = ((d.hl || {}).theme || []).includes(x), z = ((d.hl || {}).season || []).includes(x); return `<li${t || z ? ` class="${[t && 'hl-t', z && 'hl-s'].filter(Boolean).join(' ')}"${z && SZ ? ` style="--qz:${SZ[0]};--qzb:${SZ[1]}"` : ''}` : ''}>${e(x)}${t && H.theme ? `<span class="qd-hl t">${e(H.theme)}</span>` : ''}${z && H.season ? `<span class="qd-hl s">${e(H.season)}</span>` : ''}</li>`; }).join('')}</ul>` : ''}
 ${(d.extras || []).length || (d.meals || []).length ? `<div class="qd-tags">${(d.extras || []).map(x => `<span class="qd-tag exp">${e(x)}</span>`).join('')}${(d.meals || []).length ? `<span class="qd-tag">${e(d.meals.join(' & '))} at local restaurants</span>` : ''}</div>` : ''}</div></div>`).join('')}
 ${(s.included || []).length || (s.excluded || []).length ? `<div class="qd-cols"><div><h2>Included</h2><ul class="qd-in">${(s.included || []).map(x => `<li>${e(x)}</li>`).join('')}</ul></div><div><h2>Not included</h2><ul class="qd-out">${(s.excluded || []).map(x => `<li>${e(x)}</li>`).join('')}</ul></div></div>` : ''}
 <h2>Remarks</h2><ul class="qd-rm"><li>This quotation is valid until ${qdValid(s.sentAt)}.</li>${(s.itinerary || []).length ? `<li>This tour is limited to 10 hours per day. An additional fee of USD 80 per extra hour will apply.</li><li>Please note that the itinerary is subject to change depending on local conditions.</li>` : ''}</ul>
@@ -2881,7 +2904,7 @@ function bHotelMail(s) {
 }
 const dk = dayKey;
 const isCustom = k => !(k in (settings && settings.defaults ? settings.defaults.sights : {})) && k !== HANBOK_KEY;
-const sightLabel = k => isCustom(k) ? k : PRETTY(k);
+const sightLabel = k => PRETTY(k); // custom sights too: first letters capitalised, like the other places
 // today's rates from the server (defaults + saved overrides + sights added here)
 function bRates() {
   if (!settings || !settings.defaults || !settings.defaults.vehicles) return false;
@@ -2978,13 +3001,10 @@ function bDay(d, i, days) {
   const pos = same.findIndex(o => o.j === i);
   const move = d.slot ? `<span class="bmv"><button class="btn ghost sm" data-bup="${i}"${pos <= 0 ? ' disabled' : ''}>▲</button><button class="btn ghost sm" data-bdn="${i}"${pos < 0 || pos >= same.length - 1 ? ' disabled' : ''}>▼</button></span>` : '';
   const swap = d.slot ? `<select data-bswap="${d.slot}">${swapOptions(d.region, bSel).map(o => `<option value="${o.id}"${o.id === d.moduleId ? ' selected' : ''}>${esc(o.title)}${o.out ? ' (근교)' : ''}</option>`).join('')}<option value="free"${d.moduleId === 'free' ? ' selected' : ''}>자유일 (가이드·차량 없음)</option></select>` : '';
-  const sn = (d.kind === 'tour' ? d.stops : (d.adds || [])).length;
+  const tSeq = d.kind !== 'tour' && (d.adds || []).length ? moveSeq(d, d.mix) : null, sn = tSeq ? tSeq.length : (d.kind === 'tour' ? d.stops : (d.adds || [])).length; // a transfer day with a tour: steps and places in one list
   const so = j => sn > 1 ? `<span class="bso"><button title="위로" data-bso="${esc(fk)}|${j}|-1"${j === 0 ? ' disabled' : ''}>▲</button><button title="아래로" data-bso="${esc(fk)}|${j}|1"${j === sn - 1 ? ' disabled' : ''}>▼</button></span>` : '<span></span>';
   const stop = (s, where, j) => `<li${s.added || s.theme || s.seasonal ? ` class="${[s.added && 'add', s.theme && 'hl-t', s.seasonal && 'hl-s'].filter(Boolean).join(' ')}"` : ''}${sn > 1 ? ` draggable="true" data-bdrag="${esc(fk)}|${j}" title="끌어서 순서 바꾸기"` : ''}><span>${sn > 1 ? `${so(j)} <i class="bgrip" aria-hidden="true">⠿</i>` : ''}${esc(sightLabel(s.key))}${s.theme ? `<b class="bhl t">${esc(THEME[bSel.concept] || bSel.concept)}</b>` : ''}${s.seasonal ? `<b class="bhl s">${esc(SEASON[bSel.season] || bSel.season)}</b>` : ''}${where ? ` <em>${where}</em>` : ''}${placeMemo(s.key) ? `<small class="pm">${esc(placeMemo(s.key))}</small>` : ''}${d.hanbokOpt && /^GYEONGBOKGUNG PALACE/.test(s.key) ? `<label class="bhb"><input type="checkbox" data-bb="hanbok"${hanbokOf(bSel) ? ' checked' : ''}>한복 +US$${CONFIG.hanbokUSD}/인</label>` : ''}</span><span class="num">${s.price ? krw(s.price) : '–'}${s.key === HANBOK_KEY ? ` + US$${CONFIG.hanbokUSD}` : ''}</span><button class="rx" title="빼기" data-brm="${esc(dk(d))}|${esc(s.key)}">✕</button></li>`;
-  // transfer days: the tour sits where it happens — arrival: after meeting the driver, before hotel check-in; departure: after check-out, before the airport transfer
-  const tLines = (d.lines || []).map(l => `<li class="ln">${esc(l)}</li>`), tAdds = (d.adds || []).map((a, j) => stop(a, '이동일 관광', j)).join(''), tTitle = d.autoTitle || d.title;
-  const tAt = /^Arrival/.test(tTitle) ? (d.lines || []).findIndex(l => /^Meet your driver/.test(l)) + 1 : tTitle === 'Departure' ? (d.lines || []).findIndex(l => /^Transfer to Incheon/.test(l)) : -1;
-  const list = d.kind === 'tour' ? d.stops.map((s, j) => stop(s, '', j)).join('') : tAt > 0 ? [...tLines.slice(0, tAt), tAdds, ...tLines.slice(tAt)].join('') : tAdds + tLines.join('');
+  const list = d.kind === 'tour' ? d.stops.map((s, j) => stop(s, '', j)).join('') : tSeq ? tSeq.map((x, j) => x.add ? stop(x.add, '이동일 관광', j) : `<li class="ln mx" draggable="true" data-bdrag="${esc(fk)}|${j}" title="끌어서 순서 바꾸기"><span>${so(j)} <i class="bgrip" aria-hidden="true">⠿</i>${esc(x.line)}</span></li>`).join('') : (d.lines || []).map(l => `<li class="ln">${esc(l)}</li>`).join('');
   const removed = e.rm.length ? `<div class="hint">뺀 곳: ${e.rm.map(k => `${esc(sightLabel(k))} <button class="linkbtn" data-bback="${esc(dk(d))}|${esc(k)}">되돌리기</button>`).join(' · ')}</div>` : '';
   const canAdd = d.kind === 'tour' || d.kind === 'free' || (d.kind === 'transfer' && d.moveFrom);
   const meals = (d.kind === 'tour' || d.kind === 'transfer' ? ['lunch', 'dinner'] : []).map(m => `<label><input type="checkbox" data-bml="${i}|${m}"${(d.meals || []).includes(m) ? ' checked' : ''}> ${m === 'lunch' ? '점심' : '저녁'}</label>`).join('')
@@ -3249,8 +3269,8 @@ bOn('drop', e => {
   const li = e.target.closest('[data-bdrag]'); if (!li || !bDrag) return;
   const p = li.dataset.bdrag.split('|'), j = +p.pop(), k = p.join('|'); if (k !== bDrag.k) return; e.preventDefault();
   const r = li.getBoundingClientRect(), after = e.clientY > r.top + r.height / 2, day = (bLast || []).find(x => dk(x) === k); if (!day) return;
-  const keys = (day.kind === 'tour' ? day.stops : (day.adds || [])).map(x => x.key), [mv] = keys.splice(bDrag.j, 1);
-  let to = j + (after ? 1 : 0); if (bDrag.j < to) to--; keys.splice(to, 0, mv); bEdit(k).ord = keys; bDrag = null; drawBuilder();
+  const mixDay = day.kind !== 'tour' && (day.adds || []).length, keys = mixDay ? moveSeq(day, day.mix).map(x => x.k) : (day.kind === 'tour' ? day.stops : (day.adds || [])).map(x => x.key), [mv] = keys.splice(bDrag.j, 1);
+  let to = j + (after ? 1 : 0); if (bDrag.j < to) to--; keys.splice(to, 0, mv); if (mixDay) bEdit(k).mix = keys; else bEdit(k).ord = keys; bDrag = null; drawBuilder();
 });
 // drag a city row to change the order of cities (bSel.order)
 let bCityDrag = null;
@@ -3295,7 +3315,7 @@ bOn('click', e => {
 bOn('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.brm) { const [k, s] = d.brm.split('|'); const ed = bEdit(k); if (ed.add.includes(s)) ed.add.splice(ed.add.indexOf(s), 1); else ed.rm.push(s); drawBuilder(); }
-  if (d.bso) { const p = d.bso.split('|'), dir = +p.pop(), j = +p.pop(), k = p.join('|'), day = (bLast || []).find(x => dk(x) === k); if (!day) return; const keys = (day.kind === 'tour' ? day.stops : (day.adds || [])).map(x => x.key), t = j + dir; if (t < 0 || t >= keys.length) return; [keys[j], keys[t]] = [keys[t], keys[j]]; bEdit(k).ord = keys; drawBuilder(); return; }
+  if (d.bso) { const p = d.bso.split('|'), dir = +p.pop(), j = +p.pop(), k = p.join('|'), day = (bLast || []).find(x => dk(x) === k); if (!day) return; const mixDay = day.kind !== 'tour' && (day.adds || []).length, keys = mixDay ? moveSeq(day, day.mix).map(x => x.k) : (day.kind === 'tour' ? day.stops : (day.adds || [])).map(x => x.key), t = j + dir; if (t < 0 || t >= keys.length) return; [keys[j], keys[t]] = [keys[t], keys[j]]; if (mixDay) bEdit(k).mix = keys; else bEdit(k).ord = keys; drawBuilder(); return; }
   if (d.bback) { const [k, s] = d.bback.split('|'); bEdit(k).rm = bEdit(k).rm.filter(x => x !== s); drawBuilder(); }
   if (d.bgo) { const inp = document.querySelector(`[data-badd="${CSS.escape(d.bgo)}"]`); bAddSight(d.bgo, inp.value); }
   if (d.bsave) { const inp = document.querySelector(`[data-badd="${CSS.escape(d.bsave)}"]`); bAddSight(d.bsave, inp.value, document.querySelector(`[data-bprice="${CSS.escape(d.bsave)}"]`)); }

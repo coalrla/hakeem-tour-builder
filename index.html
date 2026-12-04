@@ -1407,6 +1407,25 @@ function moveDay(from, to, lux) {
   return d;
 }
 
+// a transfer day with a tour (arrival, travel day, departure) as one list in order: the day's steps { k: 'L:<text>', line } and the tour's places { k: <sight key>, add }.
+// ord = saved order of those keys (staff: edits[day].mix, buyer: sel.stopOrd['mv:<from>><to>']); without it, the places sit where they happen.
+function moveSeq(d, ord) {
+  const T = l => ({ k: 'L:' + l, line: l }), A = a => ({ k: a.key, add: a });
+  const lines = d.lines || [], before = (d.adds || []).filter(a => a.when === 'before'), after = (d.adds || []).filter(a => a.when !== 'before');
+  if (!before.length && !after.length) return lines.map(T);
+  const I = [];
+  lines.forEach((l, i) => {
+    if (i === 0 && /^Hotel check-out, /.test(l)) { I.push(T('Hotel check-out'), ...before.map(A), T(l.replace(/^Hotel check-out, t/, 'T'))); return; } // travel day / departure from Jeju or Busan
+    if (i === 0 && l === 'Hotel check-out') { I.push(T(l), ...before.map(A)); return; } // departure from Seoul: before the airport transfer
+    if (/^Meet your driver and transfer to your hotel/.test(l)) { I.push(T(l), ...after.map(A)); return; } // arrival: before hotel check-in
+    if (after.length && /^Transfer to your hotel/.test(l) && !/^Arrival/.test(d.autoTitle || d.title)) { I.push(...after.map(A), T(l)); return; } // travel day: after arriving, before the hotel
+    if (after.length && /^Free time/.test(l)) return;
+    I.push(T(l));
+  });
+  if (!Array.isArray(ord) || !ord.length) return I;
+  return I.map((x, i) => ({ x, i })).sort((a, b) => (((ord.indexOf(a.x.k) + 1) || 999) - ((ord.indexOf(b.x.k) + 1) || 999)) || a.i - b.i).map(o => o.x);
+}
+
 const mround = (x, m) => Math.round(x / m) * m;
 
 const upgradeOK = (u, pax) => !u || u === 'std' || pax <= CONFIG.upgrades[u].maxPax;
@@ -1665,30 +1684,31 @@ document.addEventListener('change', e => {
   if (e.target.id === 'hanbok-on') { sel.hanbok = e.target.checked; render(); return; }
   if (e.target.id === 'lug-on') { sel.luggage = e.target.checked; render(); return; }
   if (e.target.dataset.meal) { const k = e.target.dataset.meal, f = e.target.dataset.edge ? 'mealOn' : 'mealOff', on = e.target.dataset.edge ? e.target.checked : !e.target.checked; sel[f] ||= {}; if (on) sel[f][k] = true; else delete sel[f][k]; render(); return; }
+  if ((e.target.dataset.mvOn || e.target.dataset.mv) && sel.stopOrd) delete sel.stopOrd['mv:' + (e.target.dataset.mvOn || e.target.dataset.mv)]; // a new tour starts in the default order
   if (e.target.dataset.mvOn) { const k = e.target.dataset.mvOn; if (e.target.checked) { const [f, to] = k.split('>'); const o = moveTourOptions(f, to, sel).find(x => !moveTourTaken(f, to, x.value, sel)); if (o) sel.moveTour[k] = o.value; } else delete sel.moveTour[k]; render(); return; }
   if (e.target.dataset.mv) { sel.moveTour[e.target.dataset.mv] = e.target.value; render(); return; }
   const s = e.target.closest('select[data-slot]'); if (!s) return;
   sel.swaps[s.dataset.slot] = s.value; render();
 });
 // travel-day lines with the chosen sightseeing in place: after check-out, and after arrival before the hotel
-function moveLines(d) {
+// a transfer day with a tour: the tour's places and the transfer steps form one list the buyer can drag into any order (sel.stopOrd['mv:<from>><to>'])
+const moveDk = d => 'mv:' + d.moveKey;
+function moveOrder(d, I) {
+  const ord = (sel.stopOrd || {})[moveDk(d)]; if (!Array.isArray(ord) || !ord.length) return I;
+  return I.map((x, i) => ({ x, i })).sort((a, b) => (((ord.indexOf(a.x.k) + 1) || 999) - ((ord.indexOf(b.x.k) + 1) || 999)) || a.i - b.i).map(o => o.x);
+}
+// the day's items in order: { k, cls, html, add }; transfer steps have keys 'L:<text>', places their sight key
+function moveItems(d) {
   const sz = SEASON_NAME[sel.season].split(' ')[0];
-  const li = a => `<li class="mv-li${a.seasonal ? ' seasonal' : ''}">${pretty(a.key)}${a.seasonal ? `<span class="st">${sz}</span>` : ''}${a.note ? `<small class="nt">${a.note}</small>` : ''}</li>`;
-  const head = d.moveTitle ? `<li class="mv-t">Tour: ${d.moveTitle}</li>` : '';
-  const before = (d.adds || []).filter(a => a.when === 'before'), after = (d.adds || []).filter(a => a.when === 'after');
-  let L = (d.lines || []).map(l => `<li>${l}</li>`);
-  if (!d.moveKey || (!before.length && !after.length)) return L;
-  L = [];
-  d.lines.forEach((l, i) => {
-    if (i === 0 && before.length && l === 'Hotel check-out') { L.push('<li>Hotel check-out</li>', head, ...before.map(li)); return; } // departure from Seoul
-    if (after.length && /^Meet your driver and transfer to your hotel in /.test(l)) { L.push('<li>Meet your driver</li>', head, ...after.map(li), `<li>${l.replace(/^Meet your driver and t/, 'T')}, check-in</li>`); return; } // arrival
-    if (after.length && l === 'Hotel check-in and rest') return;
-    if (i === 0 && before.length && /^Hotel check-out, /.test(l)) { L.push('<li>Hotel check-out</li>', head, ...before.map(li), `<li>${l.replace(/^Hotel check-out, t/, 'T')}</li>`); return; }
-    if (after.length && /^Transfer to your hotel/.test(l)) { L.push(head, ...after.map(li), '<li>Transfer to your hotel, check-in</li>'); return; }
-    if (after.length && /^Free time/.test(l)) return;
-    L.push(`<li>${l}</li>`);
-  });
-  return L;
+  return moveSeq(d, (sel.stopOrd || {})[moveDk(d)]).map(x => x.add
+    ? { k: x.k, add: true, cls: 'mv-li' + (x.add.seasonal ? ' seasonal' : ''), html: `${pretty(x.k)}${x.add.seasonal ? `<span class="st">${sz}</span>` : ''}${x.add.note ? `<small class="nt">${x.add.note}</small>` : ''}` }
+    : { k: x.k, cls: '', html: x.line });
+}
+function moveLines(d) {
+  const I = moveItems(d);
+  if (!I.some(x => x.add)) return I.map(x => `<li>${x.html}</li>`);
+  const head = d.moveTitle ? `<li class="mv-t">Tour: ${d.moveTitle}</li>` : '', fa = I.findIndex(x => x.add);
+  return I.map((x, j) => (j === fa ? head : '') + `<li${x.cls ? ` class="${x.cls}"` : ''} draggable="true" data-k="${encodeURIComponent(x.k)}" title="Drag to change the order">${x.html}</li>`);
 }
 function movePanel(d) {
   if (!d.moveKey) return '';
@@ -1718,7 +1738,7 @@ function renderDays(days) {
       ? d.stops.map(s => `<li class="${[s.theme && 'theme', s.seasonal && 'seasonal'].filter(Boolean).join(' ')}"${d.stops.length > 1 ? ` draggable="true" data-k="${encodeURIComponent(s.key)}" title="Drag to change the order"` : ''}>${pretty(s.key)}${s.theme && !d.themeDay ? `<span class="tt">${CONCEPT_NAME[sel.concept]}</span>` : ''}${s.seasonal && !d.seasonDay ? `<span class="st">${SEASON_NAME[sel.season].split(' ')[0]}</span>` : ''}${s.note ? `<em>${s.note}</em>` : ''}</li>`).join('')
       : moveLines(d).join('');
     const dd = dayDate(i), ctl = [swapSelect(d, days), movePanel(d)].join('');
-    return `<article class="day${d.kind !== 'tour' ? ' move' : ''}"${d.kind === 'tour' ? ` data-dk="${encodeURIComponent(d.slot || 't:' + d.title)}"` : ''}><div class="dn">Day<b>${i + 1}</b>${dd ? `<span class="dd">${dd}</span>` : ''}</div><div class="dbody">
+    return `<article class="day${d.kind !== 'tour' ? ' move' : ''}"${d.kind === 'tour' ? ` data-dk="${encodeURIComponent(d.slot || 't:' + d.title)}"` : d.moveKey && (d.adds || []).length ? ` data-dk="${encodeURIComponent(moveDk(d))}"` : ''}><div class="dn">Day<b>${i + 1}</b>${dd ? `<span class="dd">${dd}</span>` : ''}</div><div class="dbody">
       <div class="dtop"><h4>${d.title}</h4>${ctl}</div><div class="dmeta">${tag}${d.swapped ? '<span class="tag chg">Changed</span>' : ''}${d.route ? `<span class="rt">${d.route}</span>` : ''}</div>${d.blurb ? `<p class="bl">${d.blurb}</p>` : ''}<ul class="stops">${items}${reqItems(d)}</ul><div class="dctl">${d.lotteOpt ? `<label class="lotte-opt"><input type="checkbox" id="lotte-on"${d.stops.some(s => s.key === 'LOTTE WORLD THEME PARK') ? ' checked' : ''}> Add Lotte World theme park (rides & parades, about half a day)</label>` : ''}${d.hanbokOpt ? `<label class="lotte-opt"><input type="checkbox" id="hanbok-on"${d.stops.some(s => s.key === HANBOK_KEY) ? ' checked' : ''}> Wear hanbok at Gyeongbokgung Palace</label>` : ''}${mealOpt(d)}${reqInput(d)}</div></div></article>`;
   }).join('');
 
@@ -1735,7 +1755,7 @@ function requestText(days, q) {
     `Cities: ${routeOf(sel).map(c => `${CITY_NAME[c]} ${sel[STAY_NIGHTS[c]]}N`).join(' → ')} (${days.length - 1}N${days.length}D)`,
     `Luggage: ${q.plan.luggage ? (q.plan.extraLuggage ? 'Extra luggage (luggage van requested)' : 'Luggage van included') : 'One large suitcase per person'}`, '',
     'Itinerary:',
-    ...days.map((d, i) => `Day ${i + 1}: ${d.title}${d.swapped ? ' (changed by client)' : ''}${d.kind === 'tour' ? ' – ' + d.stops.map(s => pretty(s.key)).join(', ') : (d.adds || []).length ? ' – tour: ' + d.adds.map(a => pretty(a.key)).join(', ') : ''}${(dayReq[reqKey(d)] || []).length ? `\n   + Client request: ${dayReq[reqKey(d)].join('; ')}` : ''}`),
+    ...days.map((d, i) => `Day ${i + 1}: ${d.title}${d.swapped ? ' (changed by client)' : ''}${d.kind === 'tour' ? ' – ' + d.stops.map(s => pretty(s.key)).join(', ') : (d.adds || []).length ? ' – ' + moveItems(d).map(x => x.add ? 'Tour: ' + pretty(x.k) : x.html).join(' → ') : ''}${(dayReq[reqKey(d)] || []).length ? `\n   + Client request: ${dayReq[reqKey(d)].join('; ')}` : ''}`),
   ];
   const ad = pickedAddonNames();
   if (ad.length) lines.push('', 'Add-on experiences: ' + ad.join(', '));
@@ -2206,7 +2226,7 @@ ${s.vehicle ? `<div class="qd-tags" style="margin-top:10px"><span class="qd-tag 
 ${(s.hotels || []).length ? `<h2>Hotels</h2><table><tr><th>City</th><th>Hotel</th><th>Check-in – Check-out</th><th>Stay</th><th>Rooms</th></tr>${s.hotels.map(h => `<tr><td><b>${e(h.city)}</b></td><td><b>${e(h.name)}</b>${+h.star ? `<div class="qd-star">${'★'.repeat(+h.star)} <span>${+h.star}-star</span></div>` : ''}</td><td>${h.checkIn ? `${e(dt(h.checkIn))} – ${e(dt(h.checkOut))}` : 'To be confirmed'}</td><td style="white-space:nowrap">${h.nights} night${h.nights > 1 ? 's' : ''}</td><td>${e(h.rooms)}</td></tr>`).join('')}</table>` : ''}
 ${sv.length ? `<h2>Services</h2><table><tr><th>Date</th><th>Service</th><th>City</th><th style="text-align:right">Rate</th><th style="text-align:right">Qty</th><th style="text-align:right">Amount</th></tr>${sv.map(x => `<tr><td>${x.date ? e(dt(x.date)) : x.day ? 'Day ' + x.day : '–'}</td><td><b>${e(x.label)}</b></td><td>${e(x.city || '')}</td><td style="text-align:right">${usd(x.unit)}</td><td style="text-align:right">${x.qty}${x.per === 'pax' ? ' pax' : x.per === 'day' ? (/extra/i.test(x.label) ? ' hrs' : ' days') : ' veh.'}</td><td style="text-align:right"><b>${usd(x.amount)}</b></td></tr>`).join('')}<tr><td colspan="5" style="text-align:right"><b>Services total</b></td><td style="text-align:right"><b>${usd(p.servicesTotal || sv.reduce((a, x) => a + x.amount, 0))}</b></td></tr></table>` : ''}
 ${(s.itinerary || []).length ? '<h2>Day-by-day itinerary</h2>' : ''}${hasT || hasS ? `<div class="qd-hlk">${[hasT && H.theme ? `<span class="qd-hl t">${e(H.theme)}</span> stops are chosen for your theme` : '', hasS && H.season ? `<span class="qd-hl s"${SZ ? ` style="--qz:${SZ[0]};--qzb:${SZ[1]}"` : ''}>${e(H.season)}</span> stops are seasonal highlights` : ''].filter(Boolean).join(' · ')}</div>` : ''}${(s.itinerary || []).map(d => `<div class="qd-day"><div class="qd-n">DAY<b>${d.day}</b>${d.date ? `<em>${e(dt(d.date).replace(/ \d{4}$/, ''))}</em>` : ''}</div><div><h3>${e(d.title)}</h3>${d.route ? `<div class="qd-rt">${e(d.route)}</div>` : ''}
-${(d.stops || []).length || (d.adds || []).length ? `<ul>${[...(d.stops || []), ...(d.adds || [])].map(x => { const t = ((d.hl || {}).theme || []).includes(x), z = ((d.hl || {}).season || []).includes(x); return `<li${t || z ? ` class="${[t && 'hl-t', z && 'hl-s'].filter(Boolean).join(' ')}"${z && SZ ? ` style="--qz:${SZ[0]};--qzb:${SZ[1]}"` : ''}` : ''}>${e(x)}${t && H.theme ? `<span class="qd-hl t">${e(H.theme)}</span>` : ''}${z && H.season ? `<span class="qd-hl s">${e(H.season)}</span>` : ''}</li>`; }).join('')}</ul>` : ''}
+${(d.stops || []).length || (d.adds || []).length ? `<ul>${((d.seq || []).length ? d.seq : [...(d.stops || []), ...(d.adds || [])]).map(x => { const t = ((d.hl || {}).theme || []).includes(x), z = ((d.hl || {}).season || []).includes(x); return `<li${t || z ? ` class="${[t && 'hl-t', z && 'hl-s'].filter(Boolean).join(' ')}"${z && SZ ? ` style="--qz:${SZ[0]};--qzb:${SZ[1]}"` : ''}` : ''}>${e(x)}${t && H.theme ? `<span class="qd-hl t">${e(H.theme)}</span>` : ''}${z && H.season ? `<span class="qd-hl s">${e(H.season)}</span>` : ''}</li>`; }).join('')}</ul>` : ''}
 ${(d.extras || []).length || (d.meals || []).length ? `<div class="qd-tags">${(d.extras || []).map(x => `<span class="qd-tag exp">${e(x)}</span>`).join('')}${(d.meals || []).length ? `<span class="qd-tag">${e(d.meals.join(' & '))} at local restaurants</span>` : ''}</div>` : ''}</div></div>`).join('')}
 ${(s.included || []).length || (s.excluded || []).length ? `<div class="qd-cols"><div><h2>Included</h2><ul class="qd-in">${(s.included || []).map(x => `<li>${e(x)}</li>`).join('')}</ul></div><div><h2>Not included</h2><ul class="qd-out">${(s.excluded || []).map(x => `<li>${e(x)}</li>`).join('')}</ul></div></div>` : ''}
 <h2>Remarks</h2><ul class="qd-rm"><li>This quotation is valid until ${qdValid(s.sentAt)}.</li>${(s.itinerary || []).length ? `<li>This tour is limited to 10 hours per day. An additional fee of USD 80 per extra hour will apply.</li><li>Please note that the itinerary is subject to change depending on local conditions.</li>` : ''}</ul>
