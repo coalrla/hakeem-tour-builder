@@ -985,7 +985,7 @@ const MIN_STOPS = 4;
 const TIER_RANK = { B: 0, R: 1, L: 2 };
 const HANBOK_KEY = 'GYEONGBOKGUNG PALACE (INCLUDING: HANBOK RENTAL)';
 const hanbokOf = sel => typeof sel.hanbok === 'boolean' ? sel.hanbok : sel.tier === 'L';
-const mealKey = (d, m) => (d.slot || 't:' + d.title) + '|' + m; // a meal on one day, for sel.mealOff / sel.mealOn
+const mealKey = (d, m) => (d.slot || 't:' + (d.autoTitle || d.title)) + '|' + m; // a meal on one day, for sel.mealOff / sel.mealOn
 const mealEdge = d => { const t = d.autoTitle || d.title; return d.kind === 'transfer' && (t === 'Departure' || t.startsWith('Arrival')); }; // arrival / departure day
 const REGION_NAME = { seoul: 'Seoul', jeju: 'Jeju', busan: 'Busan' };
 
@@ -2986,7 +2986,7 @@ function bDay(d, i, days) {
     <div class="bsum">${stopsAll.length ? `<b>${stopsAll.length}곳</b> · ${esc(stopsAll.slice(0, 4).map(s => sightLabel(s.key)).join(', '))}${stopsAll.length > 4 ? ' 외' : ''}${fee ? ` · 입장 ${krw(fee)}/인` : ''}` : esc(d.route || '')}${d.meals && d.meals.length ? ` · ${d.meals.map(m => m === 'lunch' ? '점심' : '저녁').join('·')}` : ''}${e.rm.length + e.add.length ? ` · <b>편집 ${e.rm.length + e.add.length}</b>` : ''}${(bSel.addons || []).filter(k => (bSel.addonDay || {})[k] === fk).map(k => ` · ${esc(CONFIG.addonPaid[k])}`).join('')}</div></div></div>`;
   return `<div class="day bday" id="bd-${i}"><div class="n">${i + 1}${bArrival ? (dt => `<span class="bdt">${+dt.slice(5, 7)}/${+dt.slice(8, 10)} (${'일월화수목금토'[new Date(dt + 'T00:00:00Z').getUTCDay()]})</span>`)(addDays(bArrival, i)) : ''}</div><div>
     ${head}
-    <div class="rt">${esc(d.route || '')}</div>${(() => { const q = bFromReq && bFromReq.dayRequests && bFromReq.dayRequests[d.slot || 't:' + d.title]; return q && q.length ? `<div class="breq">고객 요청 · ${q.map(esc).join(' · ')}</div>` : ''; })()}
+    <div class="rt">${esc(d.route || '')}</div>${(() => { const q = bFromReq && bFromReq.dayRequests && bFromReq.dayRequests[dk(d)]; return q && q.length ? `<div class="breq">고객 요청 · ${q.map(esc).join(' · ')}</div>` : ''; })()}
     <ul class="bst">${list}</ul>${removed}
     ${meals ? `<div class="bchk">${meals}</div>` : ''}
     ${canAdd ? (bAddOpen[fk] ? `<div class="badd"><input list="b-sights" placeholder="관광지 추가 (목록에서 고르거나 새 이름 입력)" data-badd="${esc(fk)}"><button class="btn ghost sm" data-bgo="${esc(fk)}">추가</button><button class="linkbtn" data-baddopen="${esc(fk)}">닫기</button></div>` : `<div class="baddo"><button class="linkbtn" data-baddopen="${esc(fk)}">+ 관광지 추가</button></div>`) : ''}
