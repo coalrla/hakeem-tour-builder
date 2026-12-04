@@ -90,6 +90,17 @@ table.mt th:first-child,table.mt td:first-child{text-align:left;color:var(--mute
 .sres .lab{font-size:12px;color:var(--muted)}
 .sres b{font-size:17px;display:block}
 .pay-card{color:var(--accent)}
+.dgchk{display:flex;gap:5px;align-items:center;font-size:12.5px;font-weight:600;color:var(--accent);background:var(--accent-soft);border-radius:99px;padding:2px 10px;cursor:pointer}
+.invhead{justify-content:flex-start!important;gap:6px 18px!important;padding:8px 14px!important}
+.invhead .sp{flex:1}
+.invsum{margin:0!important;gap:4px 18px!important}
+.invsum b{font-size:15px!important}
+.invbody{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:10px 14px!important;align-items:start}
+.invgrid{grid-template-columns:1.3fr 1fr 1fr 1fr 1fr!important;gap:6px 10px!important}
+.invgrid input.f{padding:4px 7px}
+.invitems td,.invitems th{padding-top:3px;padding-bottom:3px}
+@media (max-width:900px){.invgrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+.invgrid .note{font-size:11px;line-height:1.3}
 .rgn{font-size:11px;font-weight:700;color:var(--accent);margin:4px 0 1px}
 .rgn:first-child{margin-top:0}
 .rgnrow td{background:var(--accent-soft);font-weight:700;font-size:12.5px;padding:4px 10px}
@@ -438,6 +449,7 @@ function fromRow(r){
     vehicle:oc?mergeHalf(oc.vehicle||[]):pf.vehicle,hotels:oc?oc.hotels:pf.hotels,ktx:oc?oc.ktx:pf.ktx,flights:oc?oc.flights:pf.flights,guides:oc?oc.guides:pf.guides,
     invoice:{no:inv?inv.no:'',date:inv?inv.date:'',rate:num(ic.rate),collected:ic.collected==null?'':ic.collected,collectedDate:ic.collectedDate||'',items},
     settle:oc&&oc.settle?oc.settle:{status:'미작성',ref:''},
+    drivingGuide:!!(oc&&oc.settle&&oc.settle.drivingGuide),
     saved:!!oc,editedAt:oc?oc.editedAt:'',editedBy:oc?oc.editedBy:'',_row:r,_rateDate:ic.rateDate||''};
   return t;
 }
@@ -445,7 +457,7 @@ function toOps(t){
   return{vehicle:t.vehicle,hotels:t.hotels,ktx:t.ktx,flights:t.flights,guides:t.guides,
     invoice:{rate:t.invoice.rate,rateDate:t.invoice.date||'',collected:t.invoice.collected,collectedDate:t.invoice.collectedDate,
       extra:t.invoice.items.filter(i=>!i.fixed).map(i=>({desc:i.desc,usd:i.usd}))},
-    settle:t.settle};
+    settle:Object.assign({},t.settle,{drivingGuide:!!t.drivingGuide})};
 }
 let state={tours:[],rates:{},sel:''};
 const cur=()=>state.tours.find(t=>t.id===state.sel);
@@ -505,18 +517,66 @@ const SCATS=[['guide','1. 가이드 비용','가이드'],['hotel','2. 숙박 비
 const PAYS=['회사카드','현금'];
 const openSettle=new Set();
 const ROW=(date,desc,amt,pay)=>({date:date||'',desc:desc||'',amt:amt==null?'':amt,pay:pay||'회사카드'});
+/* 차량(Transportation) 표 → 차량 비용 자동 생성: 지역·운송회사가 같은 연속 구간마다 한 줄 (시작일~종료일) */
+/* 차량 표 → 지역·운송회사가 같은 연속 구간 */
+function vehRuns(t){
+  const act=(t.vehicle||[]).filter(x=>x.status!=='해당 없음'&&x.status!=='예약 취소'&&(x.date||x.type||x.vendor));
+  const runs=[],cnt={};
+  vordered(act).forEach(o=>{
+    const v=(o.r.vendor||'').trim(),l=runs[runs.length-1];
+    if(l&&l.region===o.g&&l.vendor===v){l.end=o.r.date||l.end}
+    else{const kk=o.g+'|'+v;cnt[kk]=(cnt[kk]||0)+1;runs.push({region:o.g,vendor:v,start:o.r.date||'',end:o.r.date||'',key:kk+'#'+cnt[kk]})}
+  });
+  return runs;
+}
+/* 자동 줄 동기화 (줄 순서 유지: 기존 자동 줄은 제자리 갱신, 사라진 구간은 삭제, 새 구간은 앞 구간 뒤에 삽입) */
+function syncAuto(old,runs,skip,fill0,defs){
+  const use=runs.filter(r=>!skip.includes(r.key));
+  const autos=old.filter(r=>r.auto),asg=new Map();
+  const free=()=>autos.filter(r=>![...asg.values()].includes(r));
+  use.forEach(r=>{const m=free().find(x=>x.key===r.key);if(m)asg.set(r,m)});
+  use.forEach(r=>{if(!asg.has(r)){const m=free().find(x=>x.region===r.region&&x.vendor===r.vendor);if(m)asg.set(r,m)}});
+  use.forEach(r=>{if(!asg.has(r)){const m=free().find(x=>x.region===r.region);if(m)asg.set(r,m)}});
+  const fill=(row,r)=>Object.assign(row,fill0(r),{auto:true});
+  const out=old.filter(r=>!r.auto||[...asg.values()].includes(r));
+  asg.forEach((row,r)=>fill(row,r));
+  let prev=null;
+  use.forEach(r=>{
+    if(asg.has(r)){prev=asg.get(r);return}
+    const row=fill({...defs},r);
+    out.splice(prev?out.indexOf(prev)+1:0,0,row);prev=row;
+  });
+  return out;
+}
+function syncVehCost(t){
+  const S=t.settle;S.vehSkip=S.vehSkip||[];S.dgSkip=S.dgSkip||[];
+  /* 드라이빙 가이드: 차량 비용은 정산하지 않고(자동 줄 없음), 같은 구간이 가이드 비용으로 들어갑니다 */
+  const runs=vehRuns(t),dg=!!t.drivingGuide;
+  S.cats.vehicle=syncAuto(S.cats.vehicle,dg?[]:runs,S.vehSkip,r=>({start:r.start,end:r.end,region:r.region,vendor:r.vendor,key:r.key}),{amt:'',pay:'회사카드'});
+  S.cats.guide=syncAuto(S.cats.guide,dg?runs:[],S.dgSkip,r=>({start:r.start,end:r.end,region:r.region,vendor:r.vendor,desc:(r.vendor?r.vendor+' ':'')+'(드라이빙 가이드)',key:r.key}),{amt:'',pay:'현금'});
+}
+function autoTable(t,k){
+  const S=ensureSettle(t),isV=k==='vehicle',f=isV?'vendor':'desc';
+  const rows=S.cats[k].map((r,i)=>{const kk=`settle.cats.${k}.${i}`;
+    return `<tr><td>${inp(kk+'.start',r.start,{type:'date',cls:'date',label:'시작일'})}</td><td>${inp(kk+'.end',r.end,{type:'date',cls:'date',label:'종료일'})}</td><td>${inp(kk+'.region',r.region,{ph:'지역',cls:'w-sm'})}</td><td>${inp(kk+'.'+f,r[f],{ph:isV?'운송회사':'내역 (가이드명)'})}</td><td>${inp(kk+'.amt',r.amt,{type:'number',num:1,cls:'num',ph:'KRW',label:'금액 (원)'})}</td><td>${sel(kk+'.pay',r.pay,PAYS,'결제 수단')}</td><td>${r.auto?'<span class="note" title="자동 생성된 줄 (직접 고치면 수동 줄로 바뀝니다)">자동</span> ':''}${delBtn('settle.cats.'+k,i)}</td></tr>`}).join('');
+  return tbl(['시작일','종료일','지역',isV?'운송회사':'내역 (가이드)','금액 (원)','결제 수단',''],rows,isV?'위 차량(Transportation)에 구간이 입력되면 자동으로 채워집니다. "내역 추가"로 직접 입력할 수도 있습니다.':'내역이 없습니다. "내역 추가"로 입력하세요. 차량의 "드라이빙 가이드"를 체크하면 해당 구간이 자동으로 들어옵니다.');
+}
+const vehCostTable=t=>autoTable(t,'vehicle');
 function ensureSettle(t){
   const S=t.settle=t.settle||{};
   if(!S.cats){
     S.cats={guide:[],hotel:[],meal:[],ticket:[],vehicle:[],etc:[]};
     /* 운영 입력에서 자동으로 채울 수 있는 부분: 가이드·숙소·차량 (금액은 직접 입력) */
     (t.guides||[]).forEach(g=>{
-      if(g.name||num(g.fee))S.cats.guide.push(ROW(g.feeDate||g.from,(g.name||'가이드')+' 일비',num(g.fee),'현금'));
-      if(num(g.cash))S.cats.guide.push(ROW(g.feeDate||g.to,(g.name||'가이드')+' 현금 사용분·기타',num(g.cash),'현금'));
+      if(g.name||num(g.fee))S.cats.guide.push({start:g.from||'',end:g.to||'',region:g.city||'',desc:(g.name||'가이드')+' 일비',amt:num(g.fee)==null?'':num(g.fee),pay:'현금',auto:false});
+      if(num(g.cash))S.cats.guide.push({start:g.from||'',end:g.to||'',region:g.city||'',desc:(g.name||'가이드')+' 현금 사용분·기타',amt:num(g.cash),pay:'현금',auto:false});
     });
     (t.hotels||[]).forEach(h=>{if(h.hotel)S.cats.hotel.push(ROW(h.checkin,h.hotel+(h.city?' ('+h.city+')':''),null,'회사카드'))});
-    (t.vehicle||[]).forEach(v=>{if(v.status!=='해당 없음'&&v.status!=='예약 취소'&&(v.type||v.vendor))S.cats.vehicle.push(ROW(v.date,(v.type||'차량')+(v.vendor?' · '+v.vendor:''),null,'회사카드'))});
   }
+  /* 구버전 차량 비용 행(일시·내역) → 직접 입력 행으로 정리: 금액이 있는 것만 남기고, 나머지는 차량 표에서 자동 생성 */
+  S.cats.vehicle=(S.cats.vehicle||[]).filter(r=>r.auto!==undefined||r.start!==undefined||num(r.amt)).map(r=>r.auto!==undefined||r.start!==undefined?r:{start:r.date||'',end:r.date||'',region:'',vendor:r.desc||'',amt:r.amt,pay:r.pay||'회사카드',auto:false});
+  S.cats.guide=(S.cats.guide||[]).map(r=>r.start!==undefined?r:{start:r.date||'',end:r.date||'',region:'',desc:r.desc||'',amt:r.amt,pay:r.pay||'현금',auto:false});
+  syncVehCost(t);
   if(!S.shop)S.shop=[];
   if(!S.orev)S.orev=[];
   return S;
@@ -546,7 +606,8 @@ function settleHTML(t){
     return `<div class="scat"><header><div><h3>${lab}</h3><span class="sub2" id="sc-sum-${k}"></span></div>
       <div class="tools"><select class="bulk" data-bulk="${k}" aria-label="${lab} 결제 수단 일괄 변경"><option value="">일괄 결제 수단…</option>${PAYS.map(p=>`<option>${p}</option>`).join('')}</select>
       <button class="btn small" type="button" data-add="sc:${k}">+ 내역 추가</button></div></header>
-      ${tbl(['일시','내역','금액 (원)','결제 수단',''],settleRows('cats.'+k,list,true),'내역이 없습니다. "내역 추가"로 건별로 입력하세요.')}</div>`;
+      ${k==='guide'?`<div id="gc-wrap">${autoTable(t,'guide')}</div><div class="note" style="padding:6px 12px">시작일·종료일·지역을 건마다 입력합니다. 차량(Transportation)에서 "드라이빙 가이드"를 체크하면 해당 구간이 자동으로 들어옵니다("자동" 표시).${t.drivingGuide?` <button class="btn small" type="button" id="btn-gc-reset" style="margin-left:8px">드라이빙 가이드 구간 다시 채우기</button>`:''}</div>`:k==='vehicle'?`${t.drivingGuide?'<div class="note" style="padding:6px 12px;color:var(--accent)">드라이빙 가이드가 체크되어 차량 비용은 정산하지 않습니다 (가이드 비용에 자동 반영).</div>':''}<div id="vc-wrap">${vehCostTable(t)}</div><div class="note" style="padding:6px 12px">위 차량(Transportation)의 지역·운송회사별 구간이 자동으로 채워집니다("자동" 표시). 모든 칸을 직접 수정할 수 있고, 수정하면 그 줄은 수동 줄이 되어 더 이상 자동으로 바뀌지 않습니다. 줄은 추가·삭제할 수 있습니다.
+        <button class="btn small" type="button" id="btn-vc-reset" style="margin-left:8px">차량 표에서 다시 채우기</button></div>`:tbl(['일시','내역','금액 (원)','결제 수단',''],settleRows('cats.'+k,list,true),'내역이 없습니다. "내역 추가"로 건별로 입력하세요.')}</div>`;
   };
   const revBlock=(k,lab,note)=>`<div class="scat"><header><div><h3>${lab}</h3><span class="sub2">${note}</span></div><div class="tools"><span class="sub2" id="sc-sum-${k}"></span><button class="btn small" type="button" data-add="sr:${k}">+ 내역 추가</button></div></header>
       ${tbl(['일시','내역 (업체)','금액 (원)',''],settleRows(k,S[k],false),'내역이 없습니다.')}</div>`;
@@ -788,29 +849,31 @@ function renderDetail(){
     </div>
   </section>
 
-  <section class="card"><header><div style="display:flex;gap:10px;align-items:center"><h2>차량 (Transportation)</h2><span id="sum-vehicle"></span></div><select class="f" id="vadd" style="width:auto" aria-label="차량 구간 추가"><option value="">+ 구간 선택해 추가</option>${VTYPES.map(v=>`<option>${v}</option>`).join('')}</select></header>${tbl(['구분','날짜','업체 / 기사','메모','상태',''],vehicle,'구간을 추가하세요. 예: 공항 픽업, 서울 전일투어, 부산 전일투어, 제주도 전일투어')}</section>
+  <section class="card"><header><div style="display:flex;gap:10px;align-items:center"><h2>차량 (Transportation)</h2><label class="dgchk"><input type="checkbox" id="f-drivingGuide" data-path="drivingGuide" data-bool="1" ${t.drivingGuide?'checked':''}> 드라이빙 가이드</label><span id="sum-vehicle"></span></div><select class="f" id="vadd" style="width:auto" aria-label="차량 구간 추가"><option value="">+ 구간 선택해 추가</option>${VTYPES.map(v=>`<option>${v}</option>`).join('')}</select></header>${tbl(['구분','날짜','업체 / 기사','메모','상태',''],vehicle,'구간을 추가하세요. 예: 공항 픽업, 서울 전일투어, 부산 전일투어, 제주도 전일투어')}</section>
   <section class="card">${secHead('hotels','숙소','숙소 추가')}${tbl(['도시','호텔','체크인','체크아웃','박','예약번호','무료 취소 (n일 전)','상태',''],hotels,'숙소가 없습니다.')}</section>
+  <section class="card">${secHead('guides','투어 가이드','가이드 추가')}${tbl(['가이드','도시 / 구분','시작','종료','일수','상태',''],guides,'가이드가 없습니다.')}</section>
   <section class="card">${secHead('ktx','KTX','KTX 추가')}${tbl(['날짜','구간','열차 / 시간','좌석','예약번호','상태',''],ktx,'KTX 예약이 없습니다.')}</section>
-  <div class="two-col">
-    <section class="card">${secHead('guides','투어 가이드','가이드 추가')}${tbl(['가이드','도시 / 구분','시작','종료','일수','상태',''],guides,'가이드가 없습니다.')}</section>
-    <section class="card">${secHead('flights','국내 항공','항공 추가')}${tbl(['날짜','구간','항공편 / 시간','예약번호','상태',''],flights,'국내 항공 예약이 없습니다.')}</section>
-  </div>
+  <section class="card">${secHead('flights','국내 항공','항공 추가')}${tbl(['날짜','구간','항공편 / 시간','예약번호','상태',''],flights,'국내 항공 예약이 없습니다.')}</section>
 
   <section class="card">
-    <header><h2>인보이스</h2><span class="note">환율은 인보이스 발행일 기준 USD/KRW 매매기준율입니다. <a href="${SMBS}" target="_blank" rel="noopener">서울외국환중개 환율 조회</a></span></header>
-    <div class="body">
-      ${hasInv?`<div class="grid" style="margin-bottom:12px">
+    <header class="invhead"><h2>인보이스</h2>
+      ${hasInv?`<div class="sumrow invsum">
+        <span>합계 <b id="inv-usd"></b></span><span>원화 환산 <b id="inv-krw"></b></span>
+        <span>미수금 <b id="inv-bal"></b> <span class="note" id="inv-bal-krw"></span></span><span id="inv-st"></span>
+      </div>`:''}
+      <span class="sp"></span>
+      <a class="note" href="${SMBS}" target="_blank" rel="noopener" style="color:var(--accent)" title="환율은 인보이스 발행일 기준 USD/KRW 매매기준율입니다">환율 조회 ↗</a></header>
+    <div class="body invbody">
+      ${hasInv?`<div class="grid invgrid">
         <label>인보이스 번호<b style="color:var(--text);font-size:14px">${esc(t.invoice.no)}</b></label>
-        <label>인보이스 발행일<b style="color:var(--text);font-size:14px">${esc(t.invoice.date)||'—'}</b></label>
+        <label>발행일<b style="color:var(--text);font-size:14px">${esc(t.invoice.date)||'—'}</b></label>
         <label>환율 (1 USD = ₩)${inp('invoice.rate',t.invoice.rate==null?'':t.invoice.rate,{type:'number',num:1,step:'0.01',cls:'num',ph:'예: 1343.90'})}<span class="note" id="rate-note"></span></label>
         <label>수금액 (USD)${inp('invoice.collected',t.invoice.collected,{type:'number',num:1,step:'0.01',cls:'num'})}</label>
         <label>수금일${inp('invoice.collectedDate',t.invoice.collectedDate,{type:'date'})}</label>
       </div>
-      ${tbl(['항목','금액 (USD)',''],items,'인보이스 항목이 없습니다.')}
-      <div style="margin-top:8px"><button class="btn small" type="button" data-add="items">+ 추가 항목</button> <span class="note">인보이스 외에 따로 받는 금액이 있을 때만 추가하세요.</span></div>
-      <div class="sumrow">
-        <span>합계 <b id="inv-usd"></b></span><span>원화 환산 <b id="inv-krw"></b></span>
-        <span>미수금 <b id="inv-bal"></b> <span class="note" id="inv-bal-krw"></span></span><span id="inv-st"></span>
+      <div class="invitems">
+        ${tbl(['항목','금액 (USD)',''],items,'인보이스 항목이 없습니다.')}
+        <div style="margin-top:6px"><button class="btn small" type="button" data-add="items">+ 항목 추가</button> <span class="note">인보이스 외에 따로 받는 금액이 있을 때만 추가하세요.</span></div>
       </div>`:`<div class="empty">아직 발급된 인보이스가 없습니다. 견적 요청의 Invoice 탭에서 발급하면 여기에 금액이 자동으로 들어옵니다. <a href="./index.html?open=${encodeURIComponent(t.id)}">견적 요청 열기</a></div>`}
     </div>
   </section>
@@ -873,7 +936,11 @@ function onEdit(e){
   if(el.dataset.num)v=num(v);
   if(el.dataset.bool)v=el.checked;
   if(el.dataset.st)el.className='st s-'+STCLS[v];
+  {const m=path.match(/^settle\.cats\.(vehicle|guide)\.(\d+)\.(start|end|region|vendor|desc)$/);
+   if(m){const r=ensureSettle(t).cats[m[1]][+m[2]];if(r&&r.auto){r.auto=false;const sn=m[1]==='vehicle'?'vehSkip':'dgSkip';const sk=t.settle[sn]=t.settle[sn]||[];if(r.key&&!sk.includes(r.key))sk.push(r.key)}}}
   setP(t,path,v);
+  if(path==='drivingGuide'){persist();renderDetail();refresh();return}
+  if(path.startsWith('vehicle.')){ensureSettle(t);const w=document.getElementById('vc-wrap');if(w)w.innerHTML=autoTable(t,'vehicle');const g=document.getElementById('gc-wrap');if(g)g.innerHTML=autoTable(t,'guide')}
   if(path==='invoice.rate'&&t.invoice.date&&num(v)!=null)state.rates[t.invoice.date]=num(v);
   persist();refresh();
 }
@@ -882,7 +949,7 @@ detail.addEventListener('change',onEdit);
 
 function addRow(k,arg){
   const t=cur();if(!t)return;
-  if(k.startsWith('sc:')){const c=k.slice(3);ensureSettle(t).cats[c].push(ROW(t.start,'',null,c==='guide'?'현금':'회사카드'));persist();renderDetail();refresh();return}
+  if(k.startsWith('sc:')){const c=k.slice(3);ensureSettle(t).cats[c].push(c==='vehicle'?{start:t.start,end:t.end,region:'',vendor:'',amt:'',pay:'회사카드',auto:false}:c==='guide'?{start:t.start,end:t.end,region:'',desc:'',amt:'',pay:'현금',auto:false}:ROW(t.start,'',null,'회사카드'));persist();renderDetail();refresh();return}
   if(k.startsWith('sr:')){const c=k.slice(3);ensureSettle(t)[c].push({date:t.end||t.start,desc:'',amt:''});persist();renderDetail();refresh();return}
   if(k==='hotels'){const last=t.hotels[t.hotels.length-1];t.hotels.push({city:'',hotel:'',checkin:last?last.checkout:t.start,checkout:t.end,conf:'',fc:'',status:'예약 필요'})}
   if(k==='vehicle')t.vehicle.push({type:arg||'',date:t.start,vendor:'',note:'',status:'예약 필요'});
@@ -899,7 +966,15 @@ detail.addEventListener('click',e=>{
   const del=e.target.closest('[data-del]');
   if(del){
     const t=cur();const [k,i]=[del.dataset.del.replace(/\.\d+$/,''),+del.dataset.del.match(/\d+$/)[0]];
+    if(k==='settle.cats.vehicle'||k==='settle.cats.guide'){const r=getP(t,k)[i];if(r&&r.auto&&r.key){const sn=k.endsWith('vehicle')?'vehSkip':'dgSkip';const sk=t.settle[sn]=t.settle[sn]||[];if(!sk.includes(r.key))sk.push(r.key)}}
     getP(t,k).splice(i,1);persist();renderDetail();refresh();return;
+  }
+  if(e.target.id==='btn-gc-reset'){const t=cur();const S=ensureSettle(t);S.dgSkip=[];S.cats.guide=S.cats.guide.filter(r=>!r.auto);persist();renderDetail();refresh();return}
+  if(e.target.id==='btn-vc-reset'){
+    const b=e.target;
+    if(b.dataset.armed){const t=cur();const S=ensureSettle(t);S.vehSkip=[];S.cats.vehicle=[];persist();renderDetail();refresh();return}
+    b.dataset.armed='1';b.textContent='입력한 차량 비용 줄·금액이 모두 지워집니다. 한 번 더 누르면 실행';
+    setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='차량 표에서 다시 채우기'}},4000);return;
   }
   if(e.target.id==='btn-resync'){
     const b=e.target;
