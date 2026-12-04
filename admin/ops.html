@@ -468,16 +468,24 @@ function fromRow(r){
     vehicle:oc?mergeHalf(oc.vehicle||[]):pf.vehicle,hotels:oc?oc.hotels:pf.hotels,ktx:oc?oc.ktx:pf.ktx,flights:oc?oc.flights:pf.flights,guides:oc?oc.guides:pf.guides,
     invoice:{no:inv?inv.no:'',date:inv?inv.date:'',rate:num(ic.rate),collected:ic.collected==null?'':ic.collected,collectedDate:ic.collectedDate||'',items},
     settle:oc&&oc.settle?oc.settle:{status:'미작성',ref:''},
-    drivingGuide:!!(oc&&oc.settle&&oc.settle.drivingGuide),
+    drivingGuide:!!(oc&&oc.settle&&(oc.settle.drivingGuide||(oc.settle.cats&&oc.settle.cats._meta&&oc.settle.cats._meta.dg))),
     saved:!!oc,editedAt:oc?oc.editedAt:'',editedBy:oc?oc.editedBy:'',_row:r,_rateDate:ic.rateDate||''};
-  t.invoice.extra=(oc&&oc.settle&&Array.isArray(oc.settle.invoices))?oc.settle.invoices:[];
+  {/* 서버가 settle의 알 수 없는 항목을 버려도 cats._meta(정산 카테고리 안)에 함께 저장해 둔 값으로 복원 */
+   const S0=oc&&oc.settle,M=(S0&&S0.cats&&S0.cats._meta)||{};
+   t.invoice.extra=S0&&Array.isArray(S0.invoices)?S0.invoices:(Array.isArray(M.invoices)?M.invoices:[]);
+   if(S0){if(!S0.vehSkip&&Array.isArray(M.vehSkip))S0.vehSkip=M.vehSkip;if(!S0.dgSkip&&Array.isArray(M.dgSkip))S0.dgSkip=M.dgSkip}}
   return t;
+}
+function settleOut(t){
+  const S=Object.assign({},t.settle,{drivingGuide:!!t.drivingGuide,invoices:t.invoice.extra||[]});
+  if(S.cats)S.cats=Object.assign({},S.cats,{_meta:{dg:!!t.drivingGuide,vehSkip:S.vehSkip||[],dgSkip:S.dgSkip||[],invoices:t.invoice.extra||[]}});
+  return S;
 }
 function toOps(t){
   return{vehicle:t.vehicle,hotels:t.hotels,ktx:t.ktx,flights:t.flights,guides:t.guides,
     invoice:{rate:t.invoice.rate,rateDate:t.invoice.date||'',collected:t.invoice.collected,collectedDate:t.invoice.collectedDate,
       extra:t.invoice.items.filter(i=>!i.fixed).map(i=>({desc:i.desc,usd:i.usd}))},
-    settle:Object.assign({},t.settle,{drivingGuide:!!t.drivingGuide,invoices:t.invoice.extra||[]})};
+    settle:settleOut(t)};
 }
 let state={tours:[],rates:{},sel:''};
 const cur=()=>state.tours.find(t=>t.id===state.sel);
@@ -504,7 +512,7 @@ async function flush(){
       const r=await api('/api/admin/opssave?id='+encodeURIComponent(id),{method:'POST',body:JSON.stringify({ops:toOps(t)})});
       t.saved=true;if(r.opsCheck){t.editedAt=r.opsCheck.editedAt;t.editedBy=r.opsCheck.editedBy}
       /* 서버가 돌려준 값과 비교: 정산 항목이 서버에서 빠졌는지 확인 */
-      if(r&&r.opsCheck){const ss=toOps(t).settle||{},gs=r.opsCheck.settle||{};Object.keys(ss).forEach(k=>{if(gs[k]===undefined&&!(ss[k]==null||(Array.isArray(ss[k])&&!ss[k].length)||ss[k]===false||ss[k]===''))lost.push(k)})}
+      if(r&&r.opsCheck){const ss=toOps(t).settle||{},gs=r.opsCheck.settle||{};Object.keys(ss).forEach(k=>{if(gs[k]===undefined&&!(ss[k]==null||(Array.isArray(ss[k])&&!ss[k].length)||ss[k]===false||ss[k]===''))lost.push(k)});if(ss.cats&&ss.cats._meta&&!(gs.cats&&gs.cats._meta))lost.push('cats._meta');else if(gs.cats&&gs.cats._meta){['drivingGuide','invoices','vehSkip','dgSkip'].forEach(k=>{let i;while((i=lost.indexOf(k))>=0)lost.splice(i,1)})}}
     }
     if(lost.length){smsg('⚠ 서버가 일부 정산 항목을 저장하지 않았습니다 ('+[...new Set(lost)].join(', ')+') — 서버(Wix) 저장 설정 확인이 필요합니다',true);console.warn('server dropped settle keys',lost)}
     else smsg('저장됨 '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}));
