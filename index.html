@@ -385,6 +385,7 @@ body.gated { overflow: hidden; }
 .addon:has(input:checked) { border-color: var(--accent); background: var(--gold-soft); }
 .incl { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 @media (max-width: 620px) { .incl { grid-template-columns: 1fr; } }
+.incl .incl-rm { grid-column: 1 / -1; } .incl li.tc-red { color: #c62828; font-style: italic; } .incl li.tc-yel { background: #fff59d; color: #1f1a10; padding: 1px 4px; margin-left: -4px; border-radius: 3px; }
 .incl ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: .92rem; }
 
 .ask { display: grid; gap: 14px; }
@@ -785,6 +786,27 @@ footer { max-width: 1240px; margin: 0 auto; padding: 8px 20px 36px; font-size: .
           <li>Tips for guides and drivers</li>
           <li>Optional activities and personal expenses</li>
           <li>Touring beyond 10 hours a day</li>
+        </ul>
+      </div>
+      <div class="incl-rm">
+        <div class="sec-h">Remarks</div>
+        <ul id="remarks">
+          <li>This quotation is valid until <span id="rm-valid"></span>.</li>
+          <li>This tour is limited to 10 hours per day. An additional fee of USD 80 per extra hour will apply.</li>
+          <li>Please note that the itinerary is subject to change depending on local conditions.</li>
+        </ul>
+      </div>
+      <div class="incl-rm">
+        <div class="sec-h">Tour condition</div>
+        <ul id="tour-cond">
+          <li>Gyeongbokgung Palace may be replaced with Changdeokgung Palace on Tuesdays.</li>
+          <li>The menu and itinerary are subject to change depending on local conditions.</li>
+          <li>The above prices are based on adult rates.</li>
+          <li class="tc-red">Child policy (3–12 years): twin sharing 100%, extra bed 75%, no bed 50%; infant (0–24 months): no charge, no service provided.</li>
+          <li>Individual schedules are not permitted within this itinerary.</li>
+          <li>Unused services are non-refundable.</li>
+          <li>In the event that a passenger is denied entry at the international airport, the tour fare is non-refundable.</li>
+          <li class="tc-yel">Tour cancellations must be notified at least 14 days prior to the scheduled departure date; otherwise, the tour fare is non-refundable.</li>
         </ul>
       </div>
     </section>
@@ -1400,6 +1422,8 @@ const bracketLabel = ([a, b]) => a === b ? `${a} pax` : `${a}–${b} pax`;
 
 </script>
 <script>
+// quotation validity: quotation date + 5 working days (Mon–Fri), as DD-Mmm-YYYY
+const qdValid = iso => { const t = new Date(((iso || '').slice(0, 10) || new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)) + 'T00:00:00Z'); for (let n = 0; n < 5;) { t.setUTCDate(t.getUTCDate() + 1); if (t.getUTCDay() % 6) n++; } return `${String(t.getUTCDate()).padStart(2, '0')}-${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][t.getUTCMonth()]}-${t.getUTCFullYear()}`; };
 const CITY_NAME = { seoul: 'Seoul', jeju: 'Jeju', busan: 'Busan', seoul2: 'Seoul' };
 const SEASON_NAME = { spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' };
 const TIER_NAME = { B: 'Budget', R: 'Regular', L: 'Luxury' };
@@ -1602,6 +1626,7 @@ function renderPrice(days, q) {
   document.getElementById('note-lug').textContent = q.plan.luggage ? 'A luggage van is included for arrival and departure.' : 'Based on one large suitcase per person. An extra luggage van can be added under Luggage.';
   document.getElementById('note-meal').textContent = sel.meals.length ? 'Halal, vegetarian, vegan or Jain meals can be arranged: choose under Meals.' : 'Lunch and dinner can be added under Meals, with halal, vegetarian, vegan or Jain options.';
   document.getElementById('incl').innerHTML = incl.map(t => `<li>${t}</li>`).join('');
+  document.getElementById('rm-valid').textContent = qdValid(''); // today + 5 working days
   updateRequest();
 }
 
@@ -2144,7 +2169,7 @@ const QD_CSS = `.hq-doc{--plum:#2A1240;--plum2:#4A2A73;--gold:#A87A24;--gold2:#C
 .hq-doc .qd-day h3{font-size:15.5px;font-weight:800;color:var(--plum)}.hq-doc .qd-day .qd-rt{font-size:11.5px;color:var(--mut);margin-top:1px}
 .hq-doc .qd-day ul{margin:8px 0 0;padding:0 0 0 2px;list-style:none;border-left:2px solid var(--line)}.hq-doc .qd-day li{position:relative;padding:2px 0 2px 16px}.hq-doc .qd-day li:before{content:"";position:absolute;left:-5px;top:.62em;width:8px;height:8px;border-radius:50%;background:var(--gold2)}
 .hq-doc .qd-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.hq-doc .qd-tag{font-size:11px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--gsoft);color:#7A5714}.hq-doc .qd-tag.exp{background:#F1ECF9;color:var(--plum2)}
-.hq-doc .qd-cols{display:grid;grid-template-columns:1fr 1fr;gap:28px}.hq-doc .qd-cols ul{margin:0;padding:0;list-style:none}.hq-doc .qd-cols li{position:relative;padding:3px 0 3px 22px}
+.hq-doc li.qd-tc-red{color:#c62828;font-style:italic}.hq-doc li.qd-tc-yel{background:#fff59d;-webkit-print-color-adjust:exact;print-color-adjust:exact}.hq-doc .qd-cols{display:grid;grid-template-columns:1fr 1fr;gap:28px}.hq-doc .qd-cols ul{margin:0;padding:0;list-style:none}.hq-doc .qd-cols li{position:relative;padding:3px 0 3px 22px}
 .hq-doc .qd-in li:before{content:"✓";position:absolute;left:0;color:var(--gold);font-weight:800}.hq-doc .qd-out li:before{content:"–";position:absolute;left:2px;color:#9C90AA;font-weight:800}.hq-doc .qd-out li{color:var(--mut)}
 .hq-doc .qd-star{color:var(--gold2);font-size:12px;letter-spacing:1px;margin-top:2px}.hq-doc .qd-star span{color:var(--mut);font-size:11px;letter-spacing:0;margin-left:4px}
 .hq-doc .qd-note{background:var(--gsoft);border-left:3px solid var(--gold2);border-radius:0 10px 10px 0;padding:12px 16px;white-space:pre-line}
@@ -2184,6 +2209,8 @@ ${(s.itinerary || []).length ? '<h2>Day-by-day itinerary</h2>' : ''}${hasT || ha
 ${(d.stops || []).length || (d.adds || []).length ? `<ul>${[...(d.stops || []), ...(d.adds || [])].map(x => { const t = ((d.hl || {}).theme || []).includes(x), z = ((d.hl || {}).season || []).includes(x); return `<li${t || z ? ` class="${[t && 'hl-t', z && 'hl-s'].filter(Boolean).join(' ')}"${z && SZ ? ` style="--qz:${SZ[0]};--qzb:${SZ[1]}"` : ''}` : ''}>${e(x)}${t && H.theme ? `<span class="qd-hl t">${e(H.theme)}</span>` : ''}${z && H.season ? `<span class="qd-hl s">${e(H.season)}</span>` : ''}</li>`; }).join('')}</ul>` : ''}
 ${(d.extras || []).length || (d.meals || []).length ? `<div class="qd-tags">${(d.extras || []).map(x => `<span class="qd-tag exp">${e(x)}</span>`).join('')}${(d.meals || []).length ? `<span class="qd-tag">${e(d.meals.join(' & '))} at local restaurants</span>` : ''}</div>` : ''}</div></div>`).join('')}
 ${(s.included || []).length || (s.excluded || []).length ? `<div class="qd-cols"><div><h2>Included</h2><ul class="qd-in">${(s.included || []).map(x => `<li>${e(x)}</li>`).join('')}</ul></div><div><h2>Not included</h2><ul class="qd-out">${(s.excluded || []).map(x => `<li>${e(x)}</li>`).join('')}</ul></div></div>` : ''}
+<h2>Remarks</h2><ul class="qd-in"><li>This quotation is valid until ${qdValid(s.sentAt)}.</li>${(s.itinerary || []).length ? `<li>This tour is limited to 10 hours per day. An additional fee of USD 80 per extra hour will apply.</li><li>Please note that the itinerary is subject to change depending on local conditions.</li>` : ''}</ul>
+${(s.itinerary || []).length ? `<h2>Tour condition</h2><ul class="qd-in qd-tc"><li>Gyeongbokgung Palace may be replaced with Changdeokgung Palace on Tuesdays.</li><li>The menu and itinerary are subject to change depending on local conditions.</li><li>The above prices are based on adult rates.</li><li class="qd-tc-red">Child policy (3–12 years): twin sharing 100%, extra bed 75%, no bed 50%; infant (0–24 months): no charge, no service provided.</li><li>Individual schedules are not permitted within this itinerary.</li><li>Unused services are non-refundable.</li><li>In the event that a passenger is denied entry at the international airport, the tour fare is non-refundable.</li><li class="qd-tc-yel">Tour cancellations must be notified at least 14 days prior to the scheduled departure date; otherwise, the tour fare is non-refundable.</li></ul>` : ''}
 ${s.note ? `<h2>Note from our team</h2><div class="qd-note">${e(s.note)}</div>` : ''}
 <div class="qd-ft"><span>Prices in US dollars for private touring, confirmed at booking.</span><span><b>Hakeem Travel Korea</b> · contact@hakeemtravel.com · WhatsApp +82 10 5426 7112</span></div>
 </div></div>`;
