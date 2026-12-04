@@ -90,6 +90,9 @@ table.mt th:first-child,table.mt td:first-child{text-align:left;color:var(--mute
 .sres .lab{font-size:12px;color:var(--muted)}
 .sres b{font-size:17px;display:block}
 .pay-card{color:var(--accent)}
+.rgn{font-size:11px;font-weight:700;color:var(--accent);margin:4px 0 1px}
+.rgn:first-child{margin-top:0}
+.rgnrow td{background:var(--accent-soft);font-weight:700;font-size:12.5px;padding:4px 10px}
 .ln{display:flex;gap:6px;align-items:baseline;font-size:12.5px;line-height:1.55}
 .ln.done{color:var(--muted)}
 .mini{display:inline-block;flex:none;font-size:11px;font-weight:700;padding:0 7px;border-radius:999px}
@@ -585,7 +588,20 @@ function settleDerived(t,set){
   SCATS.forEach(([k])=>{const p=c.per[k];set('sc-sum-'+k,`합계 ${fmtW(p.total)} · 회사카드 ${fmtW(p.card)} · 현금 ${fmtW(p.cash)}`)});
   set('sc-sum-shop',`합계 ${fmtW(c.shop)}`);set('sc-sum-orev',`합계 ${fmtW(c.orev)}`);
 }
+/* 차량: 투어 순서(날짜순) + 지역 구분 */
+function vregion(x){const t=(x.type||'')+' '+(x.note||'');
+  if(/부산|김해/.test(t))return '부산';if(/제주/.test(t))return '제주';
+  if(/서울|공항|인천|김포/.test(t))return '서울';return '기타'}
+function vordered(list){
+  return list.map((r,i)=>({r,i,g:vregion(r)})).sort((a,b)=>(a.r.date||'9999').localeCompare(b.r.date||'9999')||a.i-b.i);
+}
 function todoCell(t,k){
+  if(k==='vehicle'){
+    const act=t.vehicle.filter(x=>x.status!=='해당 없음'&&x.status!=='예약 취소');
+    if(!act.length)return '<span class="note">—</span>';
+    let g='';return vordered(act).map(o=>{const x=o.r;const h=o.g!==g?`<div class="rgn">${o.g}</div>`:'';g=o.g;
+      return h+`<div class="ln ${x.status==='예약 완료'?'done':''}"><span class="mini s-${STCLS[x.status]}">${MINI[x.status]}</span><span>${esc(itemLabel(k,x))}</span></div>`}).join('');
+  }
   const act=t[k].filter(x=>x.status!=='해당 없음'&&x.status!=='예약 취소');
   if(!act.length)return '<span class="note">—</span>';
   const ord={'예약 필요':0,'예약 중':1,'예약 완료':2};
@@ -700,7 +716,7 @@ function renderDetail(){
   const t=cur();
   const el=document.getElementById('detail');
   if(!t){el.innerHTML='';return}
-  const vehicle=t.vehicle.map((r,i)=>`<tr><td>${inp(`vehicle.${i}.type`,r.type,{ph:'구분 (선택 또는 입력)',list:'vtypes'})}</td><td>${inp(`vehicle.${i}.date`,r.date,{type:'date',cls:'date',label:'날짜'})}</td><td>${inp(`vehicle.${i}.vendor`,r.vendor,{ph:'업체 / 기사'})}</td><td>${inp(`vehicle.${i}.note`,r.note,{ph:'메모'})}</td><td>${stSel(`vehicle.${i}.status`,r.status,(r.type||'차량')+' 상태')}</td><td>${delBtn('vehicle',i)}</td></tr>`).join('');
+  let vg='';const vehicle=vordered(t.vehicle).map(({r,i,g})=>`${g!==vg?(vg=g,`<tr class="rgnrow"><td colspan="6">${g}</td></tr>`):''}<tr><td>${inp(`vehicle.${i}.type`,r.type,{ph:'구분 (선택 또는 입력)',list:'vtypes'})}</td><td>${inp(`vehicle.${i}.date`,r.date,{type:'date',cls:'date',label:'날짜'})}</td><td>${inp(`vehicle.${i}.vendor`,r.vendor,{ph:'업체 / 기사'})}</td><td>${inp(`vehicle.${i}.note`,r.note,{ph:'메모'})}</td><td>${stSel(`vehicle.${i}.status`,r.status,(r.type||'차량')+' 상태')}</td><td>${delBtn('vehicle',i)}</td></tr>`).join('');
   const hotels=t.hotels.map((r,i)=>`<tr><td>${inp(`hotels.${i}.city`,r.city,{ph:'도시',cls:'w-sm'})}</td><td>${inp(`hotels.${i}.hotel`,r.hotel,{ph:'호텔명'})}</td><td>${inp(`hotels.${i}.checkin`,r.checkin,{type:'date',cls:'date',label:'체크인'})}</td><td>${inp(`hotels.${i}.checkout`,r.checkout,{type:'date',cls:'date',label:'체크아웃'})}</td><td id="hn-${i}"></td><td>${inp(`hotels.${i}.conf`,r.conf,{ph:'예약번호'})}</td><td><div style="display:flex;gap:6px;align-items:center">${inp(`hotels.${i}.fc`,r.fc,{type:'number',num:1,cls:'w-sm num',ph:'일',label:'무료 취소 며칠 전'})}<span class="note" id="hc-${i}"></span></div></td><td>${stSel(`hotels.${i}.status`,r.status,'숙소 상태')}</td><td>${delBtn('hotels',i)}</td></tr>`).join('');
   const guides=t.guides.map((r,i)=>`<tr><td>${inp(`guides.${i}.name`,r.name,{ph:'가이드명'})}</td><td>${inp(`guides.${i}.city`,r.city,{ph:'도시 / 구분'})}</td><td>${inp(`guides.${i}.from`,r.from,{type:'date',cls:'date',label:'시작'})}</td><td>${inp(`guides.${i}.to`,r.to,{type:'date',cls:'date',label:'종료'})}</td><td id="gd-${i}"></td><td>${stSel(`guides.${i}.status`,r.status,'가이드 상태')}</td><td>${delBtn('guides',i)}</td></tr>`).join('');
   const ktx=t.ktx.map((r,i)=>`<tr><td>${inp(`ktx.${i}.date`,r.date,{type:'date',cls:'date',label:'날짜'})}</td><td>${inp(`ktx.${i}.route`,r.route,{ph:'구간'})}</td><td>${inp(`ktx.${i}.time`,r.time,{ph:'열차 / 시간'})}</td><td>${inp(`ktx.${i}.seats`,r.seats,{ph:'좌석',cls:'w-sm'})}</td><td>${inp(`ktx.${i}.conf`,r.conf,{ph:'예약번호'})}</td><td>${stSel(`ktx.${i}.status`,r.status,'KTX 상태')}</td><td>${delBtn('ktx',i)}</td></tr>`).join('');
