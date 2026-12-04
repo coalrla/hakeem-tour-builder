@@ -306,7 +306,7 @@ function vehicleRowsRaw(r,D,ms){
   rows.sort((a,b)=>(a.date||'9').localeCompare(b.date||'9')||(a._d||0)-(b._d||0)||(a._i||0)-(b._i||0));
   return rows;
 }
-const vehicleRows=(r,D,ms)=>vehicleRowsRaw(r,D,ms).map(x=>{const y={...x};delete y._c;delete y._d;delete y._i;return y});
+const vehicleRows=(r,D,ms)=>mergeHalf(vehicleRowsRaw(r,D,ms).map(x=>{const y={...x};delete y._c;delete y._d;delete y._i;return y}));
 
 /* ---------- 서버 연결 (admin과 같은 엔드포인트·같은 로그인) ---------- */
 const HK_API='https://www.hakeemtravel.com/_functions/hk';
@@ -435,7 +435,7 @@ function fromRow(r){
     program:[r.nights?`${r.nights}박 ${r.days}일`:'',nd(r.cities)].filter(Boolean).join(' · '),
     special:[r.diet?'식사: '+r.diet:'',r.notes||''].filter(Boolean).join('\n'),
     assignee:r.assignee||'',buyerCode:r.buyerCode||'',
-    vehicle:oc?oc.vehicle:pf.vehicle,hotels:oc?oc.hotels:pf.hotels,ktx:oc?oc.ktx:pf.ktx,flights:oc?oc.flights:pf.flights,guides:oc?oc.guides:pf.guides,
+    vehicle:oc?mergeHalf(oc.vehicle||[]):pf.vehicle,hotels:oc?oc.hotels:pf.hotels,ktx:oc?oc.ktx:pf.ktx,flights:oc?oc.flights:pf.flights,guides:oc?oc.guides:pf.guides,
     invoice:{no:inv?inv.no:'',date:inv?inv.date:'',rate:num(ic.rate),collected:ic.collected==null?'':ic.collected,collectedDate:ic.collectedDate||'',items},
     settle:oc&&oc.settle?oc.settle:{status:'미작성',ref:''},
     saved:!!oc,editedAt:oc?oc.editedAt:'',editedBy:oc?oc.editedBy:'',_row:r,_rateDate:ic.rateDate||''};
@@ -592,6 +592,26 @@ function settleDerived(t,set){
 function vregion(x){
   const f=t=>/부산|김해/.test(t)?'부산':/제주/.test(t)?'제주':/서울|인천|김포/.test(t)?'서울':'';
   return f(x.type||'')||f((x.type||'')+' '+(x.note||''))||(/공항/.test(x.type||'')?'서울':'기타')}
+/* 같은 날·같은 지역의 "이동일 관광"은 차량 1대로 합칩니다 (이동일 관광 수만큼 차량이 잡히지 않도록) */
+function mergeHalf(list){
+  const out=[],idx={},rank={'예약 필요':0,'예약 중':1,'예약 완료':2,'예약 취소':3,'해당 없음':4};
+  const clean=n=>String(n||'').replace(/\s*\(이동일 관광 차량이[^)]*\)/,'').trim();
+  list.forEach(r=>{
+    if(/이동일 관광/.test(r.type||'')&&r.date){
+      const key=r.date+'|'+vregion(r);
+      if(idx[key]!=null){
+        let k=out[idx[key]],o=r;
+        if((rank[o.status]??9)<(rank[k.status]??9)){const t=k;k=o;o=t}
+        const extra=clean(o.note);
+        const m={...k,vendor:k.vendor||o.vendor,note:[k.note,extra&&!String(k.note||'').includes(extra)?extra:''].filter(Boolean).join(' + ')};
+        out[idx[key]]=m;return;
+      }
+      idx[key]=out.length;
+    }
+    out.push({...r});
+  });
+  return out;
+}
 function vordered(list){
   /* 날짜순. 같은 날 지역이 둘 이상이면, 전날 마지막 지역(출발 도시)을 먼저, 새 도착 지역을 나중에 둡니다 */
   const arr=list.map((r,i)=>({r,i,g:vregion(r)})).sort((a,b)=>(a.r.date||'9999').localeCompare(b.r.date||'9999')||a.i-b.i);
