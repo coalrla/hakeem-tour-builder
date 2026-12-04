@@ -593,7 +593,16 @@ function vregion(x){
   const f=t=>/부산|김해/.test(t)?'부산':/제주/.test(t)?'제주':/서울|인천|김포/.test(t)?'서울':'';
   return f(x.type||'')||f((x.type||'')+' '+(x.note||''))||(/공항/.test(x.type||'')?'서울':'기타')}
 function vordered(list){
-  return list.map((r,i)=>({r,i,g:vregion(r)})).sort((a,b)=>(a.r.date||'9999').localeCompare(b.r.date||'9999')||a.i-b.i);
+  /* 날짜순. 같은 날 지역이 둘 이상이면, 전날 마지막 지역(출발 도시)을 먼저, 새 도착 지역을 나중에 둡니다 */
+  const arr=list.map((r,i)=>({r,i,g:vregion(r)})).sort((a,b)=>(a.r.date||'9999').localeCompare(b.r.date||'9999')||a.i-b.i);
+  const out=[];let prev='',k=0;
+  while(k<arr.length){
+    let e=k;while(e<arr.length&&(arr[e].r.date||'')===(arr[k].r.date||''))e++;
+    let grp=arr.slice(k,e);
+    if(prev&&new Set(grp.map(o=>o.g)).size>1&&grp.some(o=>o.g===prev))grp=[...grp.filter(o=>o.g===prev),...grp.filter(o=>o.g!==prev)];
+    out.push(...grp);prev=grp[grp.length-1].g;k=e;
+  }
+  return out;
 }
 function todoCell(t,k){
   if(k==='vehicle'){
