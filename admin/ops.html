@@ -616,10 +616,15 @@ function syncVehCost(t){
   S.cats.vehicle=syncAuto(S.cats.vehicle,runs.filter(r=>r.kind==='운송업체'),S.vehSkip,r=>({start:r.start,end:r.end,region:r.region,vendor:r.vendor,key:r.key}),{amt:'',pay:'회사카드'});
   S.cats.guide=syncAuto(S.cats.guide,runs.filter(r=>r.kind==='드라이빙'),S.dgSkip,r=>({start:r.start,end:r.end,region:r.region,vendor:r.vendor,desc:r.vendor||'',gtype:'드라이빙',key:r.key}),{amt:'',daily:'',ot:'',gtype:'일반',pay:'현금'});
 }
+/* 운송회사 드롭다운: 지역별 목록 + 전 지역 공통(전국레츠고화물) + 직접입력 */
+const VENDORS={'서울':['CFC','타시오','광버스','가현투어'],'부산':['스타엘','신라투어'],'제주':['제주VIP밴','금오고속']},VENDOR_ALL=['전국레츠고화물'],V_CUSTOM='직접입력';
+const vendorOpts=region=>{const r=String(region||''),k=Object.keys(VENDORS).find(x=>r.includes(x));return[...(k?VENDORS[k]:[]),...VENDOR_ALL]};
+const vendorCell=(kk,r)=>{const o=vendorOpts(r.region),v=r.vendor||'',custom=!!r.vcustom||(v!==''&&!o.includes(v)),cur=custom?V_CUSTOM:v;
+  return `<select class="f" id="${fid(kk+'.vsel')}" data-path="${kk}.vsel" aria-label="운송회사">${['',...o,V_CUSTOM].map(x=>`<option value="${esc(x)}" ${x===cur?'selected':''}>${x===''?'선택':esc(x)}</option>`).join('')}</select>${custom?inp(kk+'.vendor',v,{ph:'운송회사 직접 입력'}):''}`};
 function autoTable(t,k){
   const S=ensureSettle(t),isV=k==='vehicle',f=isV?'vendor':'desc';
   const rows=S.cats[k].map((r,i)=>{const kk=`settle.cats.${k}.${i}`;
-    return `<tr><td>${inp(kk+'.start',r.start,{type:'date',cls:'date',label:'시작일'})}</td><td>${inp(kk+'.end',r.end,{type:'date',cls:'date',label:'종료일'})}</td><td>${inp(kk+'.region',r.region,{ph:'지역',cls:'w-sm'})}</td>${isV?'':`<td>${sel(kk+'.gtype',gtype(r),GTYPES,'유형 (일반 / 드라이빙 / 기타)')}</td>`}<td>${inp(kk+'.'+f,r[f],{ph:isV?'운송회사':'내역 (가이드명)'})}</td>${isV?`<td>${inp(kk+'.amt',r.amt,{type:'number',num:1,cls:'num',ph:'KRW',label:'금액 (원)'})}</td>`:`<td>${inp(kk+'.daily',r.daily,{type:'number',num:1,cls:'num',ph:'KRW',label:'일비 (원)'})}</td><td>${inp(kk+'.ot',r.ot,{type:'number',num:1,cls:'num',ph:'KRW',label:'OT (원)'})}</td><td>${inp(kk+'.amt',r.amt,{type:'number',num:1,cls:'num',ro:1,label:'총액 (원) — 일비+OT 자동 계산'})}</td>`}${isV?`<td>${sel(kk+'.pay',r.pay,PAYS,'결제 수단')}</td>`:''}<td>${r.auto?'<span class="note" title="자동 생성된 줄 (직접 고치면 수동 줄로 바뀝니다)">자동</span> ':''}${delBtn('settle.cats.'+k,i)}</td></tr>`}).join('');
+    return `<tr><td>${inp(kk+'.start',r.start,{type:'date',cls:'date',label:'시작일'})}</td><td>${inp(kk+'.end',r.end,{type:'date',cls:'date',label:'종료일'})}</td><td>${inp(kk+'.region',r.region,{ph:'지역',cls:'w-sm'})}</td>${isV?'':`<td>${sel(kk+'.gtype',gtype(r),GTYPES,'유형 (일반 / 드라이빙 / 기타)')}</td>`}<td>${isV?vendorCell(kk,r):inp(kk+'.'+f,r[f],{ph:'내역 (가이드명)'})}</td>${isV?`<td>${inp(kk+'.amt',r.amt,{type:'number',num:1,cls:'num',ph:'KRW',label:'금액 (원)'})}</td>`:`<td>${inp(kk+'.daily',r.daily,{type:'number',num:1,cls:'num',ph:'KRW',label:'일비 (원)'})}</td><td>${inp(kk+'.ot',r.ot,{type:'number',num:1,cls:'num',ph:'KRW',label:'OT (원)'})}</td><td>${inp(kk+'.amt',r.amt,{type:'number',num:1,cls:'num',ro:1,label:'총액 (원) — 일비+OT 자동 계산'})}</td>`}${isV?`<td>${sel(kk+'.pay',r.pay,PAYS,'결제 수단')}</td>`:''}<td>${r.auto?'<span class="note" title="자동 생성된 줄 (직접 고치면 수동 줄로 바뀝니다)">자동</span> ':''}${delBtn('settle.cats.'+k,i)}</td></tr>`}).join('');
   return tbl(['시작일','종료일','지역',...(isV?[]:['유형']),isV?'운송회사':'가이드',...(isV?['금액 (원)','결제 수단']:['일비 (원)','OT (원)','총액 (원)']),''],rows,isV?'위 차량(Transportation)에 구간이 입력되면 자동으로 채워집니다. "내역 추가"로 직접 입력할 수도 있습니다.':'내역이 없습니다. "내역 추가"로 입력하세요. 차량의 "드라이빙 가이드"를 체크하면 해당 구간이 자동으로 들어옵니다.');
 }
 const vehCostTable=t=>autoTable(t,'vehicle');
@@ -1010,6 +1015,10 @@ function onEdit(e){
   if(el.dataset.num)v=num(v);
   if(el.dataset.bool)v=el.checked;
   if(el.dataset.st)el.className='st s-'+STCLS[v];
+  {const vm=path.match(/^settle\.cats\.vehicle\.(\d+)\.vsel$/);
+   if(vm){const r=ensureSettle(t).cats.vehicle[+vm[1]];if(r){if(r.auto){r.auto=false;const sk=t.settle.vehSkip=t.settle.vehSkip||[];if(r.key&&!sk.includes(r.key))sk.push(r.key)}
+     if(v===V_CUSTOM){r.vcustom=true;if(vendorOpts(r.region).includes(r.vendor))r.vendor=''}else{r.vcustom=false;r.vendor=v}
+     persist();renderDetail();refresh();return}}}
   {const m=path.match(/^settle\.cats\.(vehicle|guide)\.(\d+)\.(start|end|region|vendor|desc)$/);
    if(m){const r=ensureSettle(t).cats[m[1]][+m[2]];if(r&&r.auto){r.auto=false;const sn=m[1]==='vehicle'?'vehSkip':'dgSkip';const sk=t.settle[sn]=t.settle[sn]||[];if(r.key&&!sk.includes(r.key))sk.push(r.key)}}}
   setP(t,path,v);
