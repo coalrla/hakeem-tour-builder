@@ -3081,7 +3081,7 @@ function bPrice(days) {
   bSumHTML = wkFromReq ? left : '';
   // the menu's tour builder gets the same header + tab bar as a request's work screen (title on top, summary beside the tab)
   bHeadHTML = wkFromReq ? '' : `<div class="wk-head dtop bk-head"><div class="wk-id">${bFrom ? `<div class="wk-t">${esc(bTitle || bFrom)}</div>` : `<input id="b-title" class="bk-title" placeholder="투어 이름" title="기본 정보로 자동 지정 · 직접 고치면 그 이름으로 저장 (지우면 자동 이름으로 돌아감)" value="${esc(bTitle || bAutoTitle())}">`}</div></div>
-    <nav class="wk-tabs bk-tabs"><button type="button" class="on">Itinerary</button><div class="wk-sum"><h2 class="bq-t">${routeTxt}</h2>${chips}</div></nav>`;
+    <nav class="wk-tabs bk-tabs"><button type="button" class="on">Itinerary</button><button type="button" data-bkgo="hotel" title="저장하고 Hotel 탭으로">Hotel</button><button type="button" data-bkgo="ops" title="저장하고 수배 탭으로">수배</button><button type="button" data-bkgo="inv" title="저장하고 Invoice 탭으로">Invoice</button><div class="wk-sum"><h2 class="bq-t">${routeTxt}</h2>${chips}</div></nav>`;
   // the land fee staff set on the request (Hotel tab) is what the buyer gets; otherwise the price worked out here
   const lpStaff = wkFromReq && typeof wf !== 'undefined' && wf && wf.land && wf.land.manual && current && bFrom === current.id, lp = lpStaff ? +wf.land.perPerson : q.perPerson;
   return `<div class="card bquote nol">
@@ -3248,13 +3248,23 @@ function bSvcSet(path, el) {
   else o[last] = Math.max(last === 'qty' || last === 'n' ? 1 : 0, Math.round(+v) || 0);
 }
 const bHotelPayload = () => (wfSyncBuilder(), { arrival: bArrival, markup: +bMarkup || 0, nights: bHotelsFor(builtDays()), fixed: bHotelFixed });
-async function bSaveNew() {
+async function bSaveNew(go) {
   try {
     const d = await api('/api/admin/draft', { method: 'POST', body: JSON.stringify({ sel: bSel, edits: bEdits, order: bOrder, hotels: bHotelPayload(), svc: bSvc, buyer: { email: bBuyerEmail(), country: bBuyerHit() ? '' : (bBuyer.country || bSel.country || '') }, title: (bTitle.trim() || bAutoTitle()), titleCustom: !!bTitle.trim() }) });
     bFrom = d.id; bTitle = bTitle.trim(); bFromReq = await api('/api/admin/get?id=' + encodeURIComponent(d.id)); bBuyer = bBuyerOf(bFromReq);
     try { rows = (await api('/api/admin/list')).rows; } catch {}
-    drawBuilder(); $('b-msg').textContent = `${d.id}로 저장 · ${d.svcQuote ? `서비스 ${money(d.svcQuote.total)}` : `지상비 1인 ${money(d.price.perPerson)}`}${d.hotelQuote ? ` + 호텔 ${money(d.hotelQuote.perPerson)}` : ''} · '내 투어'에서 볼 수 있음`;
+    const msg = `${d.id}로 저장 · ${d.svcQuote ? `서비스 ${money(d.svcQuote.total)}` : `지상비 1인 ${money(d.price.perPerson)}`}${d.hotelQuote ? ` + 호텔 ${money(d.hotelQuote.perPerson)}` : ''}`;
+    // one work screen: from the first save on, the new tour is worked on like any request (Itinerary · Hotel · 수배 · Invoice)
+    await bToWork(d.id, go || 'trip'); if ($('b-msg')) $('b-msg').textContent = msg;
   } catch (err) { if ($('b-msg')) $('b-msg').textContent = KERR(err); }
+}
+async function bToWork(id, tab) {
+  showTab('list'); await open(id); wkSetMode('edit');
+  if (tab && tab !== 'trip') wkTab(tab);
+}
+// the menu's tour builder: Hotel / 수배 / Invoice save the tour first, then open that tab of its work screen
+async function bGoWork(tab) {
+  if (bFrom) { await bSaveToRequest(); await bToWork(bFrom, tab); } else await bSaveNew(tab);
 }
 async function bSaveToRequest() {
   const msg = $('b-msg');
@@ -3360,6 +3370,7 @@ bOn('click', e => {
 });
 bOn('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.bkgo) { bGoWork(d.bkgo); return; }
   if (d.brm) { const [k, s] = d.brm.split('|'); const ed = bEdit(k); if (ed.add.includes(s)) ed.add.splice(ed.add.indexOf(s), 1); else ed.rm.push(s); drawBuilder(); }
   if (d.bso) { const p = d.bso.split('|'), dir = +p.pop(), j = +p.pop(), k = p.join('|'), day = (bLast || []).find(x => dk(x) === k); if (!day) return; const mixDay = day.kind !== 'tour' && (day.adds || []).length, keys = mixDay ? moveSeq(day, day.mix).map(x => x.k) : (day.kind === 'tour' ? day.stops : (day.adds || [])).map(x => x.key), t = j + dir; if (t < 0 || t >= keys.length) return; [keys[j], keys[t]] = [keys[t], keys[j]]; if (mixDay) bEdit(k).mix = keys; else bEdit(k).ord = keys; drawBuilder(); return; }
   if (d.bback) { const [k, s] = d.bback.split('|'); bEdit(k).rm = bEdit(k).rm.filter(x => x !== s); drawBuilder(); }
