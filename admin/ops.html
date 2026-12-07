@@ -206,14 +206,17 @@ td input.f.w-sm{min-width:70px;width:84px}
 @media (max-width:600px){.two-col{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 #print-root{display:none}
-#print-root.measure{display:block;position:absolute;left:-9999px;top:0;width:718px;visibility:hidden}
+#print-root.preview{display:block;position:fixed;inset:0;z-index:9999;background:rgba(20,28,36,.62);overflow:auto;padding-bottom:30px}
 @media print{
   @page{size:A4;margin:10mm}
   html,body{background:#fff!important}
   body>*:not(#print-root){display:none!important}
   #print-root{display:block!important;position:static;width:auto;visibility:visible}
+  #print-root.preview{position:static!important;background:none!important;overflow:visible!important;padding:0!important}
+  #print-root .pr-bar{display:none!important}
+  #print-root .pr-sheet{width:auto!important;margin:0!important;padding:0!important;box-shadow:none!important}
 }
-#print-root,#print-root *{color:#111;font-family:var(--font)}
+#print-root,#print-root *{color:#111;font-family:var(--font);-webkit-print-color-adjust:exact;print-color-adjust:exact}
 #print-root .pr-in{width:100%;font-size:10.5px;line-height:1.35}
 #print-root .pr-title{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #111;padding-bottom:6px;margin-bottom:8px}
 #print-root h1{font-size:24px;margin:0;font-weight:800;letter-spacing:.2px}
@@ -234,10 +237,26 @@ td input.f.w-sm{min-width:70px;width:84px}
 #print-root .pr-sum .r{display:flex;justify-content:space-between;align-items:baseline;padding:4px 10px;border-bottom:1px solid #bbb;font-size:12px;text-align:left}
 #print-root .pr-sum .r small{font-size:9.5px;color:#555;margin-left:8px}
 #print-root .pr-sum .tot{font-weight:700;font-size:13.5px;background:#f3f5f7}
-#print-root .pr-sum .fin{border-bottom:0;background:#111;padding:8px 10px;font-size:17px;font-weight:800}
-#print-root .pr-sum .fin,#print-root .pr-sum .fin *{color:#fff}
-#print-root .pr-sum .fin.neg b{color:#ffb4ab}
+#print-root .pr-sum .fin{border-bottom:0;border-top:3px double #111;background:#fff;padding:9px 10px;font-size:18px;font-weight:800}
+#print-root .pr-sum .fin.neg b{color:#b3261e}
+#print-root .pr-sum .ps-h{text-align:center;font-weight:800;font-size:13px;padding:4px;background:#fce4d6;border-bottom:1px solid #111}
+#print-root .ps-t{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px}
+#print-root .ps-t th{text-align:center;font-size:12.5px;font-weight:800;background:#fff;color:#111;border-bottom:1px solid #111;padding:3px}
+#print-root .ps-t td{padding:4px 10px;border-bottom:1px solid #bbb;vertical-align:middle}
+#print-root .ps-t td.n{text-align:right}
+#print-root .ps-t th:nth-child(2),#print-root .ps-t td:nth-child(3){border-left:2px solid #111}
+#print-root .ps-t tr.sum td{font-weight:700;font-size:13px;background:#e2efda;border-bottom:1px solid #111}
+#print-root .ps-t small{font-size:9px;color:#555;margin-left:6px}
 #print-root .pr-none{color:#666;margin:10px 0}
+#print-root .pr-bar{position:sticky;top:0;z-index:2;display:flex;gap:10px;align-items:center;padding:10px 16px;background:#1b2530;font-size:12.5px}
+#print-root .pr-bar,#print-root .pr-bar *{color:#fff}
+#print-root .pr-bar .sp{flex:1}
+#print-root .pr-bar button{font:inherit;font-weight:700;border:1px solid #fff;background:transparent;border-radius:6px;padding:6px 16px;cursor:pointer}
+#print-root .pr-bar #pr-go{background:#fff;color:#1b2530}
+#print-root .pr-bar #pr-go{color:#1b2530}
+#print-root .pr-sheet{box-sizing:content-box;width:718px;margin:16px auto;padding:38px;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.4)}
+#print-root .pr-in:focus{outline:none}
+#print-root.preview .pr-in td:hover,#print-root.preview .pr-in .pr-info div:hover,#print-root.preview .pr-in h3:hover{background:#fff8d6}
 </style>
 </head>
 <body>
@@ -916,7 +935,7 @@ const vdlHTML=`<datalist id="vtypes">${VTYPES.map(v=>`<option value="${v}"></opt
 /* ===== 정산 인쇄 (A4 한 장): 제목=투어 번호 → 기본 정보 → 내역이 있는 정산 항목 → 맨 아래 금액 계산 ===== */
 function printSettle(){
   const t=cur();if(!t)return;
-  const S=ensureSettle(t),c=settleCalc(t),W=n=>fmtW(n),D=x=>x?md(x):'';
+  const S=ensureSettle(t),c=settleCalc(t),W=n=>fmtW(n),Z=n=>n?fmtW(n):'-',D=x=>x?md(x):'';
   const rng=r=>r.start||r.end?(D(r.start)+(r.end&&r.end!==r.start?'~'+D(r.end):'')):'';
   const has=r=>[r.desc,r.vendor,r.region,r.start,r.date].some(v=>String(v==null?'':v).trim())||num(r.amt)||num(r.daily)||num(r.ot);
   const tb=(head,rows,al)=>`<table><thead><tr>${head.map((h,i)=>`<th${al[i]?` class="${al[i]}"`:''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((v,i)=>`<td${al[i]?` class="${al[i]}"`:''}>${v}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
@@ -945,22 +964,31 @@ function printSettle(){
     ${longs.map(([a,b])=>`<div class="pr-long"><span>${a}</span>${esc(b)}</div>`).join('')}
     ${parts.join('')||'<p class="pr-none">정산 내역이 없습니다.</p>'}
     <div class="pr-sum">
-      <div class="r"><span>인보이스 (원화 환산) <small>${inv}</small></span><b>${W(c.inv)}</b></div>
-      <div class="r"><span>쇼핑·옵션 + 기타 매출</span><b>${W(c.shop+c.orev)}</b></div>
-      <div class="r tot"><span>총 매출</span><b>${W(c.rev)}</b></div>
-      <div class="r tot"><span>총 매입 <small>회사카드 ${W(c.card)} · 현금 ${W(c.cash)}</small></span><b>${W(c.cost)}</b></div>
+      <div class="ps-h">총 결산내역</div>
+      <table class="ps-t"><thead><tr><th colspan="2">매출</th><th colspan="2">매입</th></tr></thead><tbody>
+        <tr><td>인보이스<small>${inv}</small></td><td class="n">${Z(c.inv)}</td><td>카드매입</td><td class="n">${Z(c.card)}</td></tr>
+        <tr><td>쇼핑/옵션 매출</td><td class="n">${Z(c.shop)}</td><td>현금매입</td><td class="n">${Z(c.cash)}</td></tr>
+        <tr><td>기타(팁)</td><td class="n">${Z(c.orev)}</td><td>후불매입</td><td class="n"></td></tr>
+        <tr class="sum"><td>합계</td><td class="n">${W(c.rev)}</td><td>합계</td><td class="n">${W(c.cost)}</td></tr>
+      </tbody></table>
       <div class="r fin ${c.profit<0?'neg':''}"><span>회사 총 수익 (수익률)</span><b>${c.profit<0?'-':''}${W(Math.abs(c.profit))} (${fmtPct(c.pct)})</b></div>
     </div></div></div>`;
   let root=document.getElementById('print-root');if(!root){root=document.createElement('div');root.id='print-root';document.body.appendChild(root)}
-  root.innerHTML=html;
-  /* A4 한 장에 맞추기: 인쇄 영역(190×277mm)보다 길면 비율을 줄입니다 */
-  const page=root.firstElementChild,inn=page.firstElementChild;
-  root.classList.add('measure');inn.style.zoom='';
-  const H=inn.scrollHeight,MAXH=1030,z=H>MAXH?Math.max(0.5,MAXH/H):1;
-  inn.style.zoom=z<1?String(z):'';
-  root.classList.remove('measure');
-  document.title=t.id+' 투어 정산서';
-  window.print();
+  /* 인쇄 미리보기: 화면에서 글자를 직접 눌러 고친 뒤 인쇄합니다 (고친 내용은 인쇄에만 반영되고 저장되지 않습니다) */
+  root.innerHTML=`<div class="pr-bar"><b>인쇄 미리보기</b><span>글자를 눌러 바로 수정할 수 있습니다. 수정 내용은 인쇄에만 반영되고 저장되지 않습니다.</span><span class="sp"></span><button type="button" id="pr-go">인쇄</button><button type="button" id="pr-close">닫기</button></div><div class="pr-sheet">${html}</div>`;
+  root.classList.add('preview');
+  const inn=root.querySelector('.pr-in');inn.contentEditable='true';inn.spellcheck=false;
+  const onKey=e=>{if(e.key==='Escape')close()};
+  const close=()=>{root.classList.remove('preview');root.innerHTML='';document.removeEventListener('keydown',onKey)};
+  document.addEventListener('keydown',onKey);
+  document.getElementById('pr-close').onclick=close;
+  document.getElementById('pr-go').onclick=()=>{
+    /* A4 한 장에 맞추기: 인쇄 영역(190×277mm)보다 길면 비율을 줄입니다 (고친 내용 포함) */
+    inn.style.zoom='';const H=inn.scrollHeight,z=H>1030?Math.max(0.5,1030/H):1;inn.style.zoom=z<1?String(z):'';
+    const old=document.title;document.title=t.id+' 투어 정산서';
+    const done=()=>{inn.style.zoom='';document.title=old;window.removeEventListener('afterprint',done)};
+    window.addEventListener('afterprint',done);window.print();
+  };
 }
 function renderDetail(){
   const t=cur();
