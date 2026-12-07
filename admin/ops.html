@@ -480,12 +480,13 @@ function fromRow(r){
   {/* 서버가 settle의 알 수 없는 항목을 버려도 cats._meta(정산 카테고리 안)에 함께 저장해 둔 값으로 복원 */
    const S0=ocS,M=(S0&&S0.cats&&S0.cats._meta)||{};
    if(S0&&Array.isArray(S0.vk))(t.vehicle||[]).forEach((v,i)=>{if(!v.kind&&S0.vk[i])v.kind=S0.vk[i]});
+  if(S0&&Array.isArray(S0.gk))(t.guides||[]).forEach((g,i)=>{if(S0.gk[i]){g.auto=true;g.key=S0.gk[i]}});
    t.invoice.extra=S0&&Array.isArray(S0.invoices)?S0.invoices:(Array.isArray(M.invoices)?M.invoices:[]);
    if(S0){if(!S0.vehSkip&&Array.isArray(M.vehSkip))S0.vehSkip=M.vehSkip;if(!S0.dgSkip&&Array.isArray(M.dgSkip))S0.dgSkip=M.dgSkip}}
   return t;
 }
 function settleOut(t){
-  const S=Object.assign({},t.settle,{drivingGuide:!!t.drivingGuide,invoices:t.invoice.extra||[],vk:(t.vehicle||[]).map(v=>vkind(v))});
+  const S=Object.assign({},t.settle,{drivingGuide:!!t.drivingGuide,invoices:t.invoice.extra||[],vk:(t.vehicle||[]).map(v=>vkind(v)),gk:(t.guides||[]).map(g=>g.auto?(g.key||''):'')});
   if(S.cats)S.cats=Object.assign({},S.cats,{_meta:{dg:!!t.drivingGuide,vehSkip:S.vehSkip||[],dgSkip:S.dgSkip||[],invoices:t.invoice.extra||[]}});
   return S;
 }
@@ -595,7 +596,7 @@ function syncAuto(old,runs,skip,fill0,defs){
   use.forEach(r=>{const m=free().find(x=>x.key===r.key);if(m)asg.set(r,m)});
   use.forEach(r=>{if(!asg.has(r)){const m=free().find(x=>x.region===r.region&&x.vendor===r.vendor);if(m)asg.set(r,m)}});
   use.forEach(r=>{if(!asg.has(r)){const m=free().find(x=>x.region===r.region);if(m)asg.set(r,m)}});
-  const fill=(row,r)=>Object.assign(row,fill0(r),{auto:true});
+  const fill=(row,r)=>Object.assign(row,fill0(r,row),{auto:true});
   const out=old.filter(r=>!r.auto||[...asg.values()].includes(r));
   asg.forEach((row,r)=>fill(row,r));
   let prev=null;
@@ -615,6 +616,10 @@ function syncVehCost(t){
   const runs=vehRuns(t);
   S.cats.vehicle=syncAuto(S.cats.vehicle,runs.filter(r=>r.kind==='운송업체'),S.vehSkip,r=>({start:r.start,end:r.end,region:r.region,vendor:r.vendor,key:r.key}),{amt:'',pay:'회사카드'});
   S.cats.guide=syncAuto(S.cats.guide,runs.filter(r=>r.kind==='드라이빙'),S.dgSkip,r=>({start:r.start,end:r.end,region:r.region,vendor:r.vendor,desc:r.vendor||'',gtype:'드라이빙',key:r.key}),{amt:'',daily:'',ot:'',gtype:'일반',pay:'현금'});
+  /* 유형이 드라이빙인 차량 구간 → 투어 가이드 표에도 자동 추가 (같은 도시·기간의 가이드가 이미 입력돼 있으면 추가하지 않음) */
+  S.gSkip=S.gSkip||[];t.guides=t.guides||[];
+  const cover=r=>t.guides.some(g=>!g.auto&&g.city&&r.region&&(String(g.city).includes(r.region)||r.region.includes(String(g.city)))&&(g.from||'0000')<=(r.end||'9999')&&(g.to||'9999')>=(r.start||'0000'));
+  t.guides=syncAuto(t.guides,runs.filter(r=>r.kind==='드라이빙'&&!cover(r)),S.gSkip,(r,row)=>Object.assign({from:r.start,to:r.end,city:r.region,key:r.key},row&&row.name?{}:{name:r.vendor||''}),{name:'',city:'',from:'',to:'',status:'예약 필요',fee:'',feeDate:'',cash:'',memo:''});
 }
 /* 운송회사 드롭다운: 지역별 목록 + 전 지역 공통(전국레츠고화물) + 직접입력 */
 const VENDORS={'서울':['CFC','타시오','광버스','가현투어'],'부산':['스타엘','신라투어'],'제주':['제주VIP밴','금오고속']},VENDOR_ALL=['전국레츠고화물'],V_CUSTOM='직접입력';
@@ -880,7 +885,7 @@ function renderDetail(){
   if(!t){el.innerHTML='';return}
   let vg='';const vehicle=vordered(t.vehicle).map(({r,i,g})=>`${g!==vg?(vg=g,`<tr class="rgnrow"><td colspan="7">${g}</td></tr>`):''}<tr><td>${inp(`vehicle.${i}.type`,r.type,{ph:'구분 (선택 또는 입력)',list:'vtypes'})}</td><td>${inp(`vehicle.${i}.date`,r.date,{type:'date',cls:'date',label:'날짜'})}</td><td>${sel(`vehicle.${i}.kind`,vkind(r),VKINDS,'유형 (드라이빙 / 운송업체 / 기타)')}</td><td>${vkind(r)==='운송업체'?vendorCell(`vehicle.${i}`,{...r,region:g}):inp(`vehicle.${i}.vendor`,r.vendor,{ph:'업체 / 기사'})}</td><td>${inp(`vehicle.${i}.note`,r.note,{ph:'메모'})}</td><td>${stSel(`vehicle.${i}.status`,r.status,(r.type||'차량')+' 상태')}</td><td>${delBtn('vehicle',i)}</td></tr>`).join('');
   const hotels=t.hotels.map((r,i)=>`<tr><td>${inp(`hotels.${i}.city`,r.city,{ph:'도시',cls:'w-sm'})}</td><td>${inp(`hotels.${i}.hotel`,r.hotel,{ph:'호텔명'})}</td><td>${inp(`hotels.${i}.checkin`,r.checkin,{type:'date',cls:'date',label:'체크인'})}</td><td>${inp(`hotels.${i}.checkout`,r.checkout,{type:'date',cls:'date',label:'체크아웃'})}</td><td id="hn-${i}"></td><td>${inp(`hotels.${i}.conf`,r.conf,{ph:'예약번호'})}</td><td><div style="display:flex;gap:6px;align-items:center">${inp(`hotels.${i}.fc`,r.fc,{type:'number',num:1,cls:'w-sm num',ph:'일',label:'무료 취소 며칠 전'})}<span class="note" id="hc-${i}"></span></div></td><td>${stSel(`hotels.${i}.status`,r.status,'숙소 상태')}</td><td>${delBtn('hotels',i)}</td></tr>`).join('');
-  const guides=t.guides.map((r,i)=>`<tr><td>${inp(`guides.${i}.name`,r.name,{ph:'가이드명'})}</td><td>${inp(`guides.${i}.city`,r.city,{ph:'도시 / 구분'})}</td><td>${inp(`guides.${i}.from`,r.from,{type:'date',cls:'date',label:'시작'})}</td><td>${inp(`guides.${i}.to`,r.to,{type:'date',cls:'date',label:'종료'})}</td><td id="gd-${i}"></td><td>${stSel(`guides.${i}.status`,r.status,'가이드 상태')}</td><td>${delBtn('guides',i)}</td></tr>`).join('');
+  const guides=t.guides.map((r,i)=>`<tr><td>${inp(`guides.${i}.name`,r.name,{ph:'가이드명'})}</td><td>${inp(`guides.${i}.city`,r.city,{ph:'도시 / 구분'})}</td><td>${inp(`guides.${i}.from`,r.from,{type:'date',cls:'date',label:'시작'})}</td><td>${inp(`guides.${i}.to`,r.to,{type:'date',cls:'date',label:'종료'})}</td><td id="gd-${i}"></td><td>${stSel(`guides.${i}.status`,r.status,'가이드 상태')}</td><td>${r.auto?'<span class="note" title="차량의 드라이빙 구간에서 자동 생성 (도시·날짜를 고치면 수동 줄로 바뀝니다)">자동</span> ':''}${delBtn('guides',i)}</td></tr>`).join('');
   const ktx=t.ktx.map((r,i)=>`<tr><td>${inp(`ktx.${i}.date`,r.date,{type:'date',cls:'date',label:'날짜'})}</td><td>${inp(`ktx.${i}.route`,r.route,{ph:'구간'})}</td><td>${inp(`ktx.${i}.time`,r.time,{ph:'열차 / 시간'})}</td><td>${inp(`ktx.${i}.seats`,r.seats,{ph:'좌석',cls:'w-sm'})}</td><td>${inp(`ktx.${i}.conf`,r.conf,{ph:'예약번호'})}</td><td>${stSel(`ktx.${i}.status`,r.status,'KTX 상태')}</td><td>${delBtn('ktx',i)}</td></tr>`).join('');
   const flights=t.flights.map((r,i)=>`<tr><td>${inp(`flights.${i}.date`,r.date,{type:'date',cls:'date',label:'날짜'})}</td><td>${inp(`flights.${i}.route`,r.route,{ph:'구간'})}</td><td>${inp(`flights.${i}.flight`,r.flight,{ph:'항공편 / 시간'})}</td><td>${inp(`flights.${i}.conf`,r.conf,{ph:'예약번호(PNR)'})}</td><td>${stSel(`flights.${i}.status`,r.status,'국내 항공 상태')}</td><td>${delBtn('flights',i)}</td></tr>`).join('');
   t.invoice.extra=t.invoice.extra||[];
@@ -1015,6 +1020,7 @@ function onEdit(e){
   if(el.dataset.num)v=num(v);
   if(el.dataset.bool)v=el.checked;
   if(el.dataset.st)el.className='st s-'+STCLS[v];
+  {const gm=path.match(/^guides\.(\d+)\.(city|from|to)$/);if(gm){const r=(t.guides||[])[+gm[1]];if(r&&r.auto){r.auto=false;const sk=ensureSettle(t).gSkip=ensureSettle(t).gSkip||[];if(r.key&&!sk.includes(r.key))sk.push(r.key)}}}
   {const vm=path.match(/^settle\.cats\.vehicle\.(\d+)\.vsel$/);
    if(vm){const r=ensureSettle(t).cats.vehicle[+vm[1]];if(r){if(r.auto){r.auto=false;const sk=t.settle.vehSkip=t.settle.vehSkip||[];if(r.key&&!sk.includes(r.key))sk.push(r.key)}
      if(v===V_CUSTOM){r.vcustom=true;if(vendorOpts(r.region).includes(r.vendor))r.vendor=''}else{r.vcustom=false;r.vendor=v}
@@ -1062,6 +1068,7 @@ detail.addEventListener('click',e=>{
   const del=e.target.closest('[data-del]');
   if(del){
     const t=cur();const [k,i]=[del.dataset.del.replace(/\.\d+$/,''),+del.dataset.del.match(/\d+$/)[0]];
+    if(k==='guides'){const r=getP(t,k)[i];if(r&&r.auto&&r.key){const S9=ensureSettle(t),sk=S9.gSkip=S9.gSkip||[];if(!sk.includes(r.key))sk.push(r.key)}}
     if(k==='settle.cats.vehicle'||k==='settle.cats.guide'){const r=getP(t,k)[i];if(r&&r.auto&&r.key){const sn=k.endsWith('vehicle')?'vehSkip':'dgSkip';const sk=t.settle[sn]=t.settle[sn]||[];if(!sk.includes(r.key))sk.push(r.key)}}
     getP(t,k).splice(i,1);persist();renderDetail();refresh();return;
   }
