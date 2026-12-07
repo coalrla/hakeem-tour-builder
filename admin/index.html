@@ -3026,6 +3026,7 @@ function bOptions(days) {
 }
 // hotels per city stay (right column, under the quote)
 function bHotelsCard(days) {
+  return ''; // hotels are entered on the Hotel tab only (the builder's own hotel card is not shown)
   if (wkFromReq) return '';
   const stays = bStays(days);
   return `<div class="card bhotels" id="b-hotels"><div class="bsh"><span class="label">Hotels</span><span class="sp"></span><label class="hint">Hotel markup %<input type="number" min="0" max="200" step="1" data-bhmk="1" value="${bMarkup}" style="width:64px;margin-left:6px"></label><span class="hint">FX ₩${CONFIG.fx.toLocaleString('ko-KR')}/US$</span></div>
