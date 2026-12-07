@@ -504,6 +504,8 @@ tbody tr:hover { background: #faf8fd; }
 #builder .day.bday .n::before { content: "DAY"; display: block; font-family: inherit; font-size: .62rem; letter-spacing: .12em; color: var(--muted); font-weight: 700; margin-bottom: 4px; font-family: var(--font-body); }
 #builder .day.bday.folded { padding-top: 12px; padding-bottom: 12px; } #builder .day.bday.folded .n { font-size: 1.4rem; }
 #builder .bday h4 { font-size: 1.1rem; font-weight: 700; margin: 0; }
+#builder .bdh .tag, #builder .bdh .linkbtn, #builder .bdh label, #builder .bdh select, #builder .bdh button, #builder .bmvp, #builder .bmv-on { white-space: nowrap; flex: none; } #builder .bdh .tag { display: inline-block; writing-mode: horizontal-tb; }
+#builder .day.bday.move { background: #f5f4f8; } #builder .day.bday.move ul.bst li.ln::before { background: #5b6876; }
 #builder .bday .rt { font-size: .8rem; color: var(--muted); margin-top: 2px; }
 #builder .bst { margin: 10px 0 0 4px !important; padding: 2px 0 !important; border-left: 2px solid var(--line); list-style: none; }
 #builder .bst li { position: relative; padding: 5px 0 5px 18px !important; border-bottom: 0 !important; }
@@ -1168,12 +1170,14 @@ function moveTourTaken(from, to, value, sel) {
 }
 function moveTourPick(from, to, sel) {
   const v = moveTourRaw(sel, `${from}>${to}`);
+  // '<city>:own' = a travel-day tour with no set course: staff add the places themselves (admin tour builder)
+  if (v && /:own$/.test(v)) { const city = v.split(':')[0]; return [from, to].includes(city) ? { city, id: 'own', title: 'Travel-day tour', when: city === from ? 'before' : 'after', value: v } : null; }
   const o = v && moveTourOptions(from, to, sel).find(x => x.value === v);
   return o && !moveTourTaken(from, to, v, sel) ? o : null;
 }
 function movePicks(from, to, sel) {
   const p = moveTourPick(from, to, sel);
-  if (!p) return [];
+  if (!p || p.id === 'own') return [];
   if (p.id === 'course') {
     const os = moveOptions(from, to, sel).filter(o => o.city === p.city);
     return p.when === 'before' ? os.reverse() : os;
@@ -1201,7 +1205,7 @@ function buildItinerary(sel) {
   const withTour = (t, a, b) => {
     t.moveKey = `${a}>${b}`; t.moveFrom = a; t.moveTo = b;
     t.adds = (movePlan[`${a}>${b}`] || []).map(o => ({ key: o.key, id: o.id, city: o.city, when: o.when, seasonal: o.seasonal, note: o.note, price: o.price }));
-    const p = moveTourPick(a, b, sel); if (p && t.adds.length) { t.moveTour = p.value; t.moveTitle = p.title; }
+    const p = moveTourPick(a, b, sel); if (p && (t.adds.length || p.id === 'own')) { t.moveTour = p.value; t.moveTitle = p.title; if (p.id === 'own') { t.moveOwn = true; t.moveCity = p.city; } }
     return t;
   };
   withTour(arrDay, 'arr', reg[0]);
@@ -1312,7 +1316,10 @@ const regionOf = a => a.startsWith('seoul') ? 'seoul' : a;
 const pointRegion = { ICN: 'seoul', GMP: 'seoul', SEL_STN: 'seoul', PUS: 'busan', BUS_STN: 'busan', CJU: 'jeju' };
 
 // On a travel day with a tour, the touring vehicle also does the airport / station run in the city where the tour is: that transfer is not charged again.
-const paidTransfers = d => d.adds && d.adds.length ? d.transfers.filter(t => pointRegion[t] !== d.adds[0].city) : d.transfers;
+// the city of a tour on a transfer day (its places, or the city picked for a travel-day tour); '' = no tour
+const moveTourCity = d => d.adds && d.adds.length ? d.adds[0].city : d.moveOwn ? d.moveCity : '';
+// a tour on a transfer day uses the touring vehicle for the whole day in that city: its airport / station run there is not charged again; the other city's run is a pickup / sending
+const paidTransfers = d => moveTourCity(d) ? d.transfers.filter(t => pointRegion[t] !== moveTourCity(d)) : d.transfers;
 const bracketFor = pax => CONFIG.brackets.find(([a, b]) => pax >= a && pax <= b);
 const bracketLabel = ([a, b]) => a === b ? `${a} pax` : `${a}–${b} pax`;
 
@@ -1325,9 +1332,9 @@ function priceFor(days, pax, sel) {
     common += paidTransfers(d).length * V[p.pickup].transfer;
     for (const [, x] of d.tickets || []) personal += x;
     for (const m of d.meals || []) personal += CONFIG.meals[m] || 0;
-    if (d.adds && d.adds.length) { // vehicle + guide for travel-day sightseeing
+    if (moveTourCity(d)) { // travel-day tour: full-day touring vehicle + guide in that city
       halfDays++;
-      common += (V[p.tour].day + guide) * CONFIG.halfDay;
+      common += V[p.tour].day + guide;
       for (const a of d.adds) { personal += a.price || 0; if (a.key === HANBOK_KEY) hanbok++; }
     }
     if (d.kind === 'tour') {
@@ -1335,7 +1342,7 @@ function priceFor(days, pax, sel) {
       common += V[p.tour].day + guide;
       for (const s of d.stops) { personal += s.price || 0; if (s.key === HANBOK_KEY) hanbok++; }
     }
-    if (d.kind === 'tour' || (d.adds && d.adds.length)) common += (CONFIG.guides || 1) * (CONFIG.guideMeal || 0); // guide's meal: one per guided day (touring day or travel-day sightseeing)
+    if (d.kind === 'tour' || moveTourCity(d)) common += (CONFIG.guides || 1) * (CONFIG.guideMeal || 0); // guide's meal: one per guided day (touring day or travel-day sightseeing)
   }
   common += (guidedDays + halfDays) * (pax + 1) * (CONFIG.water + CONFIG.tissue);
   for (const a of sel.addons || []) if (a in CONFIG.addonPaid) personal += CONFIG.addons[a] || 0; // add-ons we book and pay
@@ -1347,7 +1354,7 @@ function priceFor(days, pax, sel) {
     for (const d of days) {
       for (const t of paidTransfers(d)) supplementUSD += up.t[t] - base.t[t];
       if (d.kind === 'tour') { const r = regionOf(d.area || d.region); supplementUSD += up.day[r] - base.day[r]; }
-      if (d.adds && d.adds.length) { const r = d.adds[0].city; supplementUSD += (up.day[r] - base.day[r]) * CONFIG.halfDay; }
+      if (moveTourCity(d)) { const r = moveTourCity(d); supplementUSD += up.day[r] - base.day[r]; }
     }
   }
   const pp = mround(common / CONFIG.fx / pax + personal / CONFIG.fx + margin + supplementUSD / pax, CONFIG.roundTo);
@@ -1379,14 +1386,14 @@ function costBreakdown(days, sel) {
   if (transfers.length) common.push({ item: `픽업·샌딩 ${transfers.length}회 (${VEH_KO[p.pickup]})`, detail: transfers.map(x => `D${x.day} ${T_KO[x.t] || x.t}`).join(', ') + (freeT.length ? ` · 이동일 관광 차량이 진행해 제외: ${freeT.join(', ')}` : ''), unit: V[p.pickup].transfer, qty: transfers.length });
   if (tours.length) common.push({ item: `투어 차량 ${tours.length}일 (${VEH_KO[p.tour]}${isDriving(p) ? ' + 드라이빙가이드' : ''})`, detail: tours.map(x => 'D' + (x.i + 1)).join(', '), unit: V[p.tour].day, qty: tours.length });
   if (tours.length && guide) common.push({ item: `가이드 ${tours.length}일`, detail: '영어 가이드', unit: guide, qty: tours.length });
-  const halfs = days.map((d, i) => ({ d, i })).filter(x => x.d.adds && x.d.adds.length);
+  const halfs = days.map((d, i) => ({ d, i })).filter(x => moveTourCity(x.d));
   if (halfs.length) {
-    common.push({ item: `이동일 관광 차량 ${halfs.length}일 (${VEH_KO[p.tour]})`, detail: halfs.map(x => 'D' + (x.i + 1)).join(', ') + ` · 종일의 ${Math.round(CONFIG.halfDay * 100)}%`, unit: V[p.tour].day * CONFIG.halfDay, qty: halfs.length });
-    if (guide) common.push({ item: `이동일 관광 가이드 ${halfs.length}일`, detail: '', unit: guide * CONFIG.halfDay, qty: halfs.length });
+    common.push({ item: `이동일 관광 차량 ${halfs.length}일 (${VEH_KO[p.tour]})`, detail: halfs.map(x => 'D' + (x.i + 1)).join(', ') + ' · 종일 차량', unit: V[p.tour].day, qty: halfs.length });
+    if (guide) common.push({ item: `이동일 관광 가이드 ${halfs.length}일`, detail: '', unit: guide, qty: halfs.length });
   }
   if (p.luggage) common.push({ item: `짐차 (도착·출국)${p.extraLuggage ? ' · 고객 요청' : ''}`, detail: '', unit: CONFIG.luggage, qty: CONFIG.luggageTrips });
   if (tours.length + halfs.length) common.push({ item: '생수·티슈', detail: `(${base}명 + 가이드 1) × ${tours.length + halfs.length}일`, unit: CONFIG.water + CONFIG.tissue, qty: (base + 1) * (tours.length + halfs.length) });
-  { const g = CONFIG.guides || 1, gd = days.map((d, i) => ({ d, i })).filter(x => x.d.kind === 'tour' || (x.d.adds && x.d.adds.length));
+  { const g = CONFIG.guides || 1, gd = days.map((d, i) => ({ d, i })).filter(x => x.d.kind === 'tour' || moveTourCity(x.d));
     if (gd.length && CONFIG.guideMeal) common.push({ item: `가이드 식대 ${gd.length * g}회`, detail: `가이드 ${g}명 × 가이드 투어 ${gd.length}일 (${gd.map(x => 'D' + (x.i + 1)).join(', ')})`, unit: CONFIG.guideMeal, qty: gd.length * g }); }
   days.forEach((d, i) => {
     for (const [name, x] of d.tickets || []) personal.push({ day: i + 1, item: name, unit: x });
@@ -1400,7 +1407,7 @@ function costBreakdown(days, sel) {
     days.forEach((d, i) => {
       for (const t of paidTransfers(d)) supp.push({ day: i + 1, item: `${T_KO[t] || t} 이동`, usd: up.t[t] - b.t[t] });
       if (d.kind === 'tour') { const r = regionOf(d.area || d.region); supp.push({ day: i + 1, item: '투어 차량 1일', usd: up.day[r] - b.day[r] }); }
-      if (d.adds && d.adds.length) { const r = d.adds[0].city; supp.push({ day: i + 1, item: '이동일 관광 차량', usd: (up.day[r] - b.day[r]) * CONFIG.halfDay }); }
+      if (moveTourCity(d)) { const r = moveTourCity(d); supp.push({ day: i + 1, item: '이동일 관광 차량', usd: up.day[r] - b.day[r] }); }
     });
   }
   const commonKRW = common.reduce((a, x) => a + x.unit * x.qty, 0), personalKRW = personal.reduce((a, x) => a + x.unit, 0), suppUSD = supp.reduce((a, x) => a + x.usd, 0);
@@ -1463,7 +1470,7 @@ function applyEdits(days, sel, edits, order) {
       Object.assign(d, { kind: 'tour', stops: byOrd(added, e.ord), title: `Custom day in ${REGION_NAME[d.region]}`, area: d.region === 'seoul' ? 'seoul_city' : d.region, route: REGION_NAME[d.region], edited: true });
       d.mealSlots = (sel.meals || []).slice(); d.meals = d.mealSlots.filter(m => !(sel.mealOff || {})[mealKey(d, m)]);
     } else if (d.kind === 'transfer' && d.moveFrom) {
-      const city = (d.adds && d.adds[0] && d.adds[0].city) || (d.moveFrom === 'arr' ? d.moveTo : d.moveFrom); // arrival day: the city reached
+      const city = (d.adds && d.adds[0] && d.adds[0].city) || d.moveCity || (d.moveFrom === 'arr' ? d.moveTo : d.moveFrom); // the travel-day tour's city (arrival day: the city reached)
       d.adds = byOrd([...(d.adds || []).filter(a => !rm.includes(a.key)), ...added.map(a => ({ ...a, city, when: city === d.moveFrom ? 'before' : 'after' }))], e.ord);
       if (rm.length || added.length || (e.ord || []).length) d.edited = true;
     }
@@ -2624,7 +2631,7 @@ function drawRates() {
   const nChg = Object.keys(rDraft.sights || {}).length;
   $('rates').innerHTML = `
   <div class="card"><h3>기본</h3><div class="sub">환율과 생수·티슈 (1인·1투어일 기준, 가이드 포함 인원)</div>
-    <div class="rgrid"><label>환율 (₩/US$)${rIn(['fx'], '')}</label><label>생수 1병${rIn(['water'])}</label><label>티슈${rIn(['tissue'])}</label><label>가이드 식대 (가이드 1명 · 가이드 투어 1일)${rIn(['guideMeal'])}</label><label>이동일 관광 (종일 대비 비율, 1 = 종일과 동일)${rIn(['halfDay'], '')}</label></div></div>
+    <div class="rgrid"><label>환율 (₩/US$)${rIn(['fx'], '')}</label><label>생수 1병${rIn(['water'])}</label><label>티슈${rIn(['tissue'])}</label><label>가이드 식대 (가이드 1명 · 가이드 투어 1일)${rIn(['guideMeal'])}</label></div></div>
   <div class="card"><h3>차량 · 가이드 · 짐차</h3><div class="sub">원화. 픽업·샌딩은 편도 1회, 투어는 1일. 스타리아 투어일은 드라이빙가이드라 가이드비 없음. 짐차는 1회 (도착·출국 2회)</div>
     <table><tr><th>차량</th><th>픽업·샌딩 1회</th><th>투어 1일</th></tr>
     ${Object.keys(D.vehicles).map(v => `<tr><td>${VEH_KO[v] || v}</td><td><label>${rIn(['vehicles', v, 'transfer'])}</label></td><td><label>${rIn(['vehicles', v, 'day'])}</label></td></tr>`).join('')}</table>
@@ -3037,8 +3044,8 @@ function bHotelsCard(days) {
 function bMovePanel(d) {
   if (!d.moveKey) return '';
   const s = bSel, opts = moveTourOptions(d.moveFrom, d.moveTo, s), pick = moveTourPick(d.moveFrom, d.moveTo, s);
-  if (!opts.length) return '';
-  const group = (city, when) => `<optgroup label="${CITY[city]} ${when === 'before' ? '출발 전' : '도착 후'}">${opts.filter(o => o.city === city).map(o => { const taken = moveTourTaken(d.moveFrom, d.moveTo, o.value, s); return `<option value="${o.value}"${pick && pick.value === o.value ? ' selected' : ''}${taken ? ' disabled' : ''}>${esc(o.title)}${taken ? ' (다른 이동일에 있음)' : ''}</option>`; }).join('')}</optgroup>`;
+  if (!opts.length && !CITY[d.moveFrom] && !CITY[d.moveTo]) return '';
+  const group = (city, when) => `<optgroup label="${CITY[city]} ${when === 'before' ? '출발 전' : '도착 후'}"><option value="${city}:own"${pick && pick.value === city + ':own' ? ' selected' : ''}>이동일 투어 (관광지 직접 추가)</option>${opts.filter(o => o.city === city).map(o => { const taken = moveTourTaken(d.moveFrom, d.moveTo, o.value, s); return `<option value="${o.value}"${pick && pick.value === o.value ? ' selected' : ''}${taken ? ' disabled' : ''}>${esc(o.title)}${taken ? ' (다른 이동일에 있음)' : ''}</option>`; }).join('')}</optgroup>`;
   return `<span class="bmvp"><label class="bmv-on"><input type="checkbox" data-bmvon="${d.moveKey}"${pick ? ' checked' : ''}>이동일 투어</label>${pick ? `<select data-bmvt="${d.moveKey}" aria-label="이동일 투어">${CITY[d.moveFrom] ? group(d.moveFrom, 'before') : ''}${CITY[d.moveTo] ? group(d.moveTo, 'after') : ''}</select>` : ''}</span>`;
 }
 function bDay(d, i, days) {
@@ -3057,9 +3064,9 @@ function bDay(d, i, days) {
     + (d.lotteOpt ? `<label><input type="checkbox" data-bb="lotte"${(typeof bSel.lotte === 'boolean' ? bSel.lotte : bSel.concept === 'romantic') ? ' checked' : ''}> 롯데월드 어드벤처</label>` : '');
   const stopsAll = d.kind === 'tour' ? d.stops : (d.adds || []), fee = stopsAll.reduce((a, s) => a + (s.price || 0), 0);
   const head = `<div class="bdh"><button class="bfold" data-bfold="${esc(fk)}" title="${folded ? '펼치기' : '접기'}">${folded ? '▸' : '▾'}</button><h4 class="bth"><input class="btitle${d.titleEdited ? ' on' : ''}" data-btitle="${esc(fk)}" value="${esc(d.title)}" placeholder="${esc(d.autoTitle || d.title)}" aria-label="Day ${i + 1} 제목" title="제목 직접 수정 (Enter) · 지우면 자동 제목${d.titleEdited ? `: ${esc(d.autoTitle)}` : ''}"> <span class="tag">${d.kind === 'tour' ? '투어' : d.kind === 'free' ? '자유' : '이동'}</span>${d.titleEdited ? `<button class="linkbtn" data-btreset="${esc(fk)}" title="${esc(d.autoTitle)}">자동 제목</button>` : ''}</h4>${swap}${move}${bMovePanel(d)}</div>`;
-  if (folded) return `<div class="day bday folded" id="bd-${i}"><div class="n">${i + 1}</div><div>${head}
+  if (folded) return `<div class="day bday folded${d.kind === 'transfer' ? ' move' : ''}" id="bd-${i}"><div class="n">${i + 1}</div><div>${head}
     <div class="bsum">${stopsAll.length ? `<b>${stopsAll.length}곳</b> · ${esc(stopsAll.slice(0, 4).map(s => sightLabel(s.key)).join(', '))}${stopsAll.length > 4 ? ' 외' : ''}${fee ? ` · 입장 ${krw(fee)}/인` : ''}` : esc(d.route || '')}${d.meals && d.meals.length ? ` · ${d.meals.map(m => m === 'lunch' ? '점심' : '저녁').join('·')}` : ''}${e.rm.length + e.add.length ? ` · <b>편집 ${e.rm.length + e.add.length}</b>` : ''}${(bSel.addons || []).filter(k => (bSel.addonDay || {})[k] === fk).map(k => ` · ${esc(CONFIG.addonPaid[k])}`).join('')}</div></div></div>`;
-  return `<div class="day bday" id="bd-${i}"><div class="n">${i + 1}${bArrival ? (dt => `<span class="bdt">${+dt.slice(5, 7)}/${+dt.slice(8, 10)} (${'일월화수목금토'[new Date(dt + 'T00:00:00Z').getUTCDay()]})</span>`)(addDays(bArrival, i)) : ''}</div><div>
+  return `<div class="day bday${d.kind === 'transfer' ? ' move' : ''}" id="bd-${i}"><div class="n">${i + 1}${bArrival ? (dt => `<span class="bdt">${+dt.slice(5, 7)}/${+dt.slice(8, 10)} (${'일월화수목금토'[new Date(dt + 'T00:00:00Z').getUTCDay()]})</span>`)(addDays(bArrival, i)) : ''}</div><div>
     ${head}
     <div class="rt">${esc(d.route || '')}</div>${(() => { const q = bFromReq && bFromReq.dayRequests && bFromReq.dayRequests[dk(d)]; return q && q.length ? `<div class="breq">고객 요청 · ${q.map(esc).join(' · ')}</div>` : ''; })()}
     <ul class="bst">${list}</ul>${removed}
@@ -3282,7 +3289,7 @@ const bOn = (type, fn, cap) => { $('builder').addEventListener(type, fn, cap); $
 bOn('change', e => {
   const el = e.target, d = el.dataset;
   if (d.sv) { bSvcSet(d.sv, el); drawBuilder(); return; }
-  if (d.bmvon) { const k = d.bmvon; bSel.moveTour ||= {}; if (el.checked) { const [f, to] = k.split('>'); const o = moveTourOptions(f, to, bSel).find(x => !moveTourTaken(f, to, x.value, bSel)); if (o) bSel.moveTour[k] = o.value; } else delete bSel.moveTour[k]; drawBuilder(); return; }
+  if (d.bmvon) { const k = d.bmvon; bSel.moveTour ||= {}; if (el.checked) { const [f, to] = k.split('>'); bSel.moveTour[k] = `${to === 'dep' ? f : to}:own`; } else delete bSel.moveTour[k]; drawBuilder(); return; }
   if (d.bmvt) { bSel.moveTour ||= {}; bSel.moveTour[d.bmvt] = el.value; drawBuilder(); return; }
   if (d.btitle !== undefined) { const k = d.btitle, v = el.value.trim(), e2 = (bEdits[k] ||= { rm: [], add: [] }); if (v && v !== el.placeholder) e2.title = v; else delete e2.title; drawBuilder(); return; }
   if (d.b) { if (d.b === 'order') bSel.order = el.value.split(','); else { bSel[d.b] = el.value; if (d.b === 'market' && marketOf(bSel.country) !== el.value) bSel.country = ''; } if (bSel.tier !== 'L') bSel.vehicle = 'std'; }

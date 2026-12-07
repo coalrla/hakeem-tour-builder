@@ -1289,12 +1289,14 @@ function moveTourTaken(from, to, value, sel) {
 }
 function moveTourPick(from, to, sel) {
   const v = moveTourRaw(sel, `${from}>${to}`);
+  // '<city>:own' = a travel-day tour with no set course: staff add the places themselves (admin tour builder)
+  if (v && /:own$/.test(v)) { const city = v.split(':')[0]; return [from, to].includes(city) ? { city, id: 'own', title: 'Travel-day tour', when: city === from ? 'before' : 'after', value: v } : null; }
   const o = v && moveTourOptions(from, to, sel).find(x => x.value === v);
   return o && !moveTourTaken(from, to, v, sel) ? o : null;
 }
 function movePicks(from, to, sel) {
   const p = moveTourPick(from, to, sel);
-  if (!p) return [];
+  if (!p || p.id === 'own') return [];
   if (p.id === 'course') {
     const os = moveOptions(from, to, sel).filter(o => o.city === p.city);
     return p.when === 'before' ? os.reverse() : os;
@@ -1322,7 +1324,7 @@ function buildItinerary(sel) {
   const withTour = (t, a, b) => {
     t.moveKey = `${a}>${b}`; t.moveFrom = a; t.moveTo = b;
     t.adds = (movePlan[`${a}>${b}`] || []).map(o => ({ key: o.key, id: o.id, city: o.city, when: o.when, seasonal: o.seasonal, note: o.note, price: o.price }));
-    const p = moveTourPick(a, b, sel); if (p && t.adds.length) { t.moveTour = p.value; t.moveTitle = p.title; }
+    const p = moveTourPick(a, b, sel); if (p && (t.adds.length || p.id === 'own')) { t.moveTour = p.value; t.moveTitle = p.title; if (p.id === 'own') { t.moveOwn = true; t.moveCity = p.city; } }
     return t;
   };
   withTour(arrDay, 'arr', reg[0]);
@@ -1433,7 +1435,10 @@ const regionOf = a => a.startsWith('seoul') ? 'seoul' : a;
 const pointRegion = { ICN: 'seoul', GMP: 'seoul', SEL_STN: 'seoul', PUS: 'busan', BUS_STN: 'busan', CJU: 'jeju' };
 
 // On a travel day with a tour, the touring vehicle also does the airport / station run in the city where the tour is: that transfer is not charged again.
-const paidTransfers = d => d.adds && d.adds.length ? d.transfers.filter(t => pointRegion[t] !== d.adds[0].city) : d.transfers;
+// the city of a tour on a transfer day (its places, or the city picked for a travel-day tour); '' = no tour
+const moveTourCity = d => d.adds && d.adds.length ? d.adds[0].city : d.moveOwn ? d.moveCity : '';
+// a tour on a transfer day uses the touring vehicle for the whole day in that city: its airport / station run there is not charged again; the other city's run is a pickup / sending
+const paidTransfers = d => moveTourCity(d) ? d.transfers.filter(t => pointRegion[t] !== moveTourCity(d)) : d.transfers;
 const bracketFor = pax => CONFIG.brackets.find(([a, b]) => pax >= a && pax <= b);
 const bracketLabel = ([a, b]) => a === b ? `${a} pax` : `${a}–${b} pax`;
 
