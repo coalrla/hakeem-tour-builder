@@ -1626,7 +1626,7 @@ async function open(id) {
     <h3 style="margin:24px 0 4px">일정표</h3>
     ${r.itinerary.map(d => `<div class="day"><div class="n">${d.day}</div><div><h4>${esc(d.title)}${d.swapped ? '<span class="tag">고객 변경</span>' : ''}${d.edited ? '<span class="tag">직원 수정</span>' : ''}</h4><div class="rt">${esc(d.route)}</div>
       <ul>${d.stops.map(s => `<li>${esc(s)}</li>`).join('')}${d.tour ? `<li class="rq"><b>이동일 투어: ${esc(d.tour)}</b></li>` : ''}${(d.adds || []).map(s => `<li class="rq">이동일 관광: ${esc(s)}</li>`).join('')}${d.requests.map(s => `<li class="rq">고객 요청: ${esc(s)}</li>`).join('')}</ul></div></div>`).join('')}`;
-  renderWorkflow();
+  try { renderWorkflow(); } catch (e) { console.error(e); if ($('wf')) $('wf').innerHTML = `<div class="card">Hotel·수배 화면을 그리지 못했습니다: ${esc(e.message)}</div>`; } // one broken part must not hide the work tabs
   $('list').hidden = true; $('detail').style.display = 'block'; window.scrollTo(0, 0);
   await wkEnter(r);
 }
@@ -1780,22 +1780,24 @@ function wkTab(k) {
   document.querySelectorAll('#wk-tabs button').forEach(b => b.classList.toggle('on', b.dataset.wk === k));
   $('builder').hidden = k !== 'trip';
   const lq = document.querySelector('#wf .step[data-wk=quote]'); if (lq) lq.classList.toggle('land-here', k === 'hotel' && document.querySelector('#wk-tabs [data-wk=trip]').hidden);
-  if (k === 'trip' && (bHotelDirty || bLandDirty) && typeof drawBuilder === 'function') { bLandDirty = false; drawBuilder(); }
-  if (k === 'hotel' && current && typeof wf !== 'undefined' && wf) { const sv = $('w-saved') ? $('w-saved').textContent : ''; drawWorkflow(); if ($('w-saved')) $('w-saved').textContent = sv; }
+  if (k === 'trip' && (bHotelDirty || bLandDirty) && typeof drawBuilder === 'function') { bLandDirty = false; try { drawBuilder(); } catch (e) { console.error(e); $('builder').innerHTML = `<div class="card">일정 화면을 그리지 못했습니다: ${esc(e.message)}</div>`; } }
+  if (k === 'hotel' && current && typeof wf !== 'undefined' && wf) { const sv = $('w-saved') ? $('w-saved').textContent : ''; try { drawWorkflow(); } catch (e) { console.error(e); } if ($('w-saved')) $('w-saved').textContent = sv; }
 }
 async function wkEnter(r) {
   wkMeta(r);
 
   document.querySelector('#wk-tabs [data-wk=trip]').hidden = !r.builderSel;
+  try {
   if (r.builderSel) {
     if (!settings || !settings.defaults || !settings.defaults.vehicles) { try { settings = await api('/api/admin/settings'); } catch {} }
     bSel = bLoad(JSON.parse(JSON.stringify(r.builderSel))); bSel.order = orderOf(bSel); bEdits = JSON.parse(JSON.stringify(r.builderEdits || {})); for (const [k, o] of Object.entries(bSel.stopOrd || {})) { const e = (bEdits[k] ||= { rm: [], add: [] }); if (Array.isArray(o) && !(e.ord || []).length) e.ord = o.slice(); } /* buyer's own order of places (buyer page drag) */ bOrder = JSON.parse(JSON.stringify(r.builderOrder || {}));
     const bh = r.builderHotels || {}; bHotels = JSON.parse(JSON.stringify(bh.nights || [])); bArrival = bh.arrival || (r.trip && r.trip.arrival) || ''; bMarkup = bh.markup ?? 10; bSvc = r.builderSvc ? JSON.parse(JSON.stringify(r.builderSvc)) : SVC_DEF();
-    bFold = {}; bAddOpen = {}; bTitle = r.source === 'staff' && (r.titleCustom || (r.titleCustom === undefined && r.title && !/^Hakeem Travel Korea_/.test(r.title))) ? r.title : ''; bNote = ''; bFrom = r.id; bFromReq = r; wkFromReq = true; bRatesOK = false;
+    bFold = {}; bAddOpen = {}; bTitle = r.source === 'staff' && (r.titleCustom || (r.titleCustom === undefined && r.title && !/^Hakeem Travel Korea_/.test(r.title) && !/^[^_]+_\d{6}$/.test(r.title))) ? r.title : ''; bNote = ''; bFrom = r.id; bFromReq = r; wkFromReq = true; bRatesOK = false;
     if (r.source === 'staff') bBuyer = bBuyerOf(r);
-    $('wk-trip').appendChild($('builder')); drawBuilder();
+    $('wk-trip').appendChild($('builder')); try { drawBuilder(); } catch (e) { console.error(e); $('builder').innerHTML = `<div class="card">일정 화면을 그리지 못했습니다: ${esc(e.message)}</div>`; }
     if (wf && !wf.land.manual) { const sp = sitePrice(); if (sp && sp !== wf.land.perPerson) { wf.land.perPerson = sp; drawWorkflow(); } } // site price with today's rates
   }
+  } catch (e) { console.error(e); $('builder').innerHTML = `<div class="card">일정 화면을 불러오지 못했습니다: ${esc(e.message)}</div>`; } // the work tabs show even then
   wkCur = r.builderSel ? 'trip' : 'hotel'; wkTab(wkCur); wkSetMode('view');
 }
 // leaving the request: the builder goes back to its own tab (a blank tour when opened from the menu)
@@ -3071,7 +3073,7 @@ function bPrice(days) {
   const veh = s.vehicle !== 'std' && q.upgrade !== 'std' ? CONFIG.upgrades[q.upgrade].label : vehicleKo(q.plan);
   const routeEn = [bSvc.on.itin ? '' : bSvcNames(' + '), bNoCity() ? '' : `${n}N${n + 1}D · ${route.map(c => `${CITY_EN[c]} ${s[STAY_NIGHTS[c]]}N`).join(' → ')}`].filter(Boolean).join(' · ');
   const title = bFrom ? `<h2 class="bq-t bq-name" title="${esc(routeEn)}">${esc(bTitle || bAutoTitle())}</h2>`
-    : `<input id="b-title" class="bq-in" placeholder="투어 이름" title="기본 정보로 자동 지정 · 직접 고치면 그 이름으로 저장 (지우면 자동 이름으로 돌아감)" value="${esc(bTitle || bAutoTitle())}"><div class="bq-route">${n}박 ${n + 1}일 · ${route.map(c => `${CITY[c]} ${s['n' + CITY_EN[c]]}박`).join(' → ')}</div>`;
+    : `<input id="b-title" class="bq-in" placeholder="투어 이름" title="기본 정보로 자동 지정 · 직접 고치면 그 이름으로 저장 (지우면 자동 이름으로 돌아감)" value="${esc(bTitle || bAutoTitle())}"><div class="bq-route">${n}박 ${n + 1}일 · ${route.map(c => `${CITY[c]} ${s[STAY_NIGHTS[c]]}박`).join(' → ')}</div>`;
   const chips = `<div class="chips">${bSvc.on.itin ? '' : `${SVC_LBL.filter(([k]) => bSvc.on[k]).map(([, l]) => `<span class="chip">${l}</span>`).join('')}<span class="chip">${s.pax}명</span>`}${!bSvc.on.itin ? '' : `<span class="chip">${SE[s.season] || s.season}</span><span class="chip">${TI[s.tier] || s.tier}</span><span class="chip">${TH[s.concept] || s.concept}</span><span class="chip">${s.pax}명${focOf(s) ? ` + FOC ${focOf(s)}` : ''}</span><span class="chip">${esc(veh)}${q.plan.extraLuggage ? ' + 짐차' : ''}</span>
         <label class="chip chk"><input type="checkbox" data-bb="luggage"${s.luggage ? ' checked' : ''}> 짐 추가</label>`}</div>`;
   const left = `${title}
@@ -3221,7 +3223,7 @@ function bSvcCard(days) {
   const vline = i => q.lines.find(l => l.type === 'veh' && l.i === i), fline = i => q.lines.find(l => l.type === 'flight' && l.i === i);
   const veh = !bSvc.on.veh ? '' : `<div class="sv-sec"><div class="sv-h"><b>Vehicle</b>${sel('veh.cls', L.classes.map(([k, l, n]) => [k, `${l} · ${n}인`]), bSvc.veh.cls)}${sel('veh.lang', [['en', '영어 기사'], ['ko', '한국어 기사']], bSvc.veh.lang)}<label class="hint">대수 <input type="number" min="1" max="20" data-sv="veh.qty" value="${bSvc.veh.qty}" style="width:56px"></label></div>
     <div class="hint">${bSvc.veh.cls === 'bus' ? '버스는 요금표에 없어(On request) 우리 견적 단가(단가 관리 버스 픽업·샌딩 / 종일)를 환율로 바꾼 금액이 기본값. 추가 시간은 직접 입력' : '영어 기사 요금은 서울 인천공항·10시간만 다름 (김포·부산·제주는 같은 요금). 하루 150km, 시내 기준 · 시외는 따로 견적'}</div>
-    ${(bNoCity() ? CITY_ORDER : route).map(c => { const items = bSvc.veh.items.map((x, i) => ({ x, i })).filter(o => o.x.city === c);
+    ${[...new Set(bNoCity() ? ['seoul', 'jeju', 'busan'] : route.map(stayRegion))].map(c => { const items = bSvc.veh.items.map((x, i) => ({ x, i })).filter(o => o.x.city === c);
       return `<div class="sv-city"><div class="sv-ch">${CITY[c]}</div>${items.map(({ x, i }) => { const l = vline(i); return `<div class="sv-row">${sel(`veh.items.${i}.day`, days.map((d, k) => [k, `D${k + 1}${bNightDate(k) ? ' · ' + bNightDate(k).slice(5).replace('-', '/') : ''}`]), x.day)}
         ${sel(`veh.items.${i}.kind`, L.kinds[c].map(k => [k, KIND_KO[k]]), x.kind)}
         ${x.kind === 'xh' ? `<label class="hint"><input type="number" min="1" max="24" data-sv="veh.items.${i}.n" value="${x.n || 1}" style="width:52px"> 시간</label>` : '<span></span>'}
