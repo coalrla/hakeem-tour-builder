@@ -247,6 +247,17 @@ td input.f.w-sm{min-width:70px;width:84px}
 #print-root .ps-t th:nth-child(2),#print-root .ps-t td:nth-child(3){border-left:2px solid #111}
 #print-root .ps-t tr.sum td{font-weight:700;font-size:13px;background:#e2efda;border-bottom:1px solid #111}
 #print-root .ps-t small{font-size:9px;color:#555;margin-left:6px}
+#print-root .pc-grid{padding-right:2px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px;align-items:start;margin-top:8px}
+#print-root .pc{margin-bottom:8px;break-inside:avoid}
+#print-root .pc-h{text-align:center;font-weight:800;font-size:11px;padding:3px 4px;background:#fce4d6;border:1px solid #333;border-bottom:0}
+#print-root .pc table{table-layout:fixed;border:1px solid #333}
+#print-root .pc th,#print-root .pc td{border:1px solid #777;padding:2px 4px;font-size:9.5px;line-height:1.3;height:17px;vertical-align:middle;overflow-wrap:anywhere}
+#print-root .pc th{background:#f2f2f2;color:#111;text-align:center;font-weight:700}
+#print-root .pc td.r{text-align:right}
+#print-root .pc td.nw{white-space:nowrap;overflow-wrap:normal}
+#print-root .pc td small{font-size:8.5px;color:#555}
+#print-root .pc tr.ft td{background:#e2efda;font-weight:700;text-align:center;border-top:1.5px solid #333}
+#print-root .pc tr.ft td.r{text-align:right}
 #print-root .pr-none{color:#666;margin:10px 0}
 #print-root .pr-bar{position:sticky;top:0;z-index:2;display:flex;gap:10px;align-items:center;padding:10px 16px;background:#1b2530;font-size:12.5px}
 #print-root .pr-bar,#print-root .pr-bar *{color:#fff}
@@ -938,22 +949,29 @@ function printSettle(){
   const S=ensureSettle(t),c=settleCalc(t),W=n=>fmtW(n),Z=n=>n?fmtW(n):'-',D=x=>x?md(x):'';
   const rng=r=>r.start||r.end?(D(r.start)+(r.end&&r.end!==r.start?'~'+D(r.end):'')):'';
   const has=r=>[r.desc,r.vendor,r.region,r.start,r.date].some(v=>String(v==null?'':v).trim())||num(r.amt)||num(r.daily)||num(r.ot);
-  const tb=(head,rows,al)=>`<table><thead><tr>${head.map((h,i)=>`<th${al[i]?` class="${al[i]}"`:''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((v,i)=>`<td${al[i]?` class="${al[i]}"`:''}>${v}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-  const sec=(title,sub,body)=>`<section><h3><span>${title}</span><span class="sub">${sub}</span></h3>${body}</section>`;
-  const parts=[];
+  const N=v=>{const n=num(v)||0;return n?Math.round(n).toLocaleString('ko-KR'):''};
+  const gt=(title,head,rows,al,wd,nn,foot)=>`<div class="pc"><div class="pc-h">${title}</div><table><colgroup>${wd.map(x=>`<col style="width:${x}">`).join('')}</colgroup><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((v,i)=>`<td${al[i]?` class="${al[i]}"`:''}>${v}</td>`).join('')}</tr>`).join('')}<tr class="ft"><td colspan="${head.length-nn}">합계</td>${foot.map(v=>`<td class="r">${N(v)||'-'}</td>`).join('')}</tr></tbody></table></div>`;
+  const items=[];
   SCATS.forEach(([k,lab])=>{
     const list=(S.cats[k]||[]).filter(has);if(!list.length)return;
-    const p=c.per[k],sub=`합계 ${W(p.total)} · 회사카드 ${W(p.card)} · 현금 ${W(p.cash)}`;
-    let body;
-    if(k==='guide')body=tb(['기간','지역','유형','가이드','일비','OT','총액'],list.map(r=>[rng(r),esc(r.region||''),esc(gtype(r)),esc(r.desc||''),r.daily===''||r.daily==null?'':W(num(r.daily)||0),r.ot===''||r.ot==null?'':W(num(r.ot)||0),W(num(r.amt)||0)]),['','','','','r','r','r']);
-    else if(k==='vehicle')body=tb(['기간','지역','운송회사','금액','결제'],list.map(r=>[rng(r),esc(r.region||''),esc(r.vendor||''),W(num(r.amt)||0),esc(r.pay||'')]),['','','','r','']);
-    else body=tb(['일시','내역','금액','결제'],list.map(r=>[D(r.date),esc(r.desc||''),W(num(r.amt)||0),esc(r.pay||'')]),['','','r','']);
-    parts.push(sec(lab,sub,body));
+    const p=c.per[k],isC=r=>r.pay==='회사카드';
+    let h;
+    if(k==='guide'){
+      const sm=f=>list.reduce((a,r)=>a+(num(r[f])||0),0);
+      h=gt(lab,['기간','지역','가이드','일비','OT','총액(현금)'],list.map(r=>{const g=gtype(r);return[rng(r),esc(r.region||''),esc(r.desc||'')+(g&&g!=='일반'?` <small>(${esc(g)})</small>`:''),N(r.daily),N(r.ot),N(r.amt)]}),['nw','','','r nw','r nw','r nw'],['17%','11%','','14%','12%','16%'],3,[sm('daily'),sm('ot'),p.total]);
+    }else if(k==='vehicle')h=gt(lab,['기간','지역','운송회사','카드','현금'],list.map(r=>[rng(r),esc(r.region||''),esc(r.vendor||''),isC(r)?N(r.amt):'',isC(r)?'':N(r.amt)]),['nw','','','r nw','r nw'],['22%','12%','','18%','18%'],2,[p.card,p.cash]);
+    else h=gt(lab,['일시','내역','카드','현금'],list.map(r=>[D(r.date),esc(r.desc||''),isC(r)?N(r.amt):'',isC(r)?'':N(r.amt)]),['nw','','r nw','r nw'],['13%','','21%','21%'],2,[p.card,p.cash]);
+    items.push({n:list.length+3,h});
   });
-  [['shop','7. 쇼핑 및 옵션 매출',c.shop],['orev','기타 매출 (팁 등)',c.orev]].forEach(([k,lab,tot])=>{
+  [['shop','7. 쇼핑 및 옵션 매출 (회사 수수료)',c.shop],['orev','8. 기타 매출 (팁 등)',c.orev]].forEach(([k,lab,tot])=>{
     const list=(S[k]||[]).filter(has);if(!list.length)return;
-    parts.push(sec(lab,`합계 ${W(tot)}`,tb(['일시','내역 (업체)','금액'],list.map(r=>[D(r.date),esc(r.desc||''),W(num(r.amt)||0)]),['','','r'])));
+    items.push({n:list.length+3,h:gt(lab,['일시','내역 (업체)','금액'],list.map(r=>[D(r.date),esc(r.desc||''),N(r.amt)]),['nw','','r nw'],['15%','','28%'],1,[tot])});
   });
+  /* 순서대로: 왼쪽 위→아래, 이어서 오른쪽 위→아래 (두 줄 높이가 가장 비슷해지는 지점에서 나눔) */
+  const tot=items.reduce((a,x)=>a+x.n,0);let cut=0,best=1e9,acc=0;
+  for(let k=0;k<=items.length;k++){const d=Math.abs(acc-(tot-acc));if(d<best){best=d;cut=k}if(k<items.length)acc+=items[k].n}
+  const colA=items.slice(0,cut).map(x=>x.h),colB=items.slice(cut).map(x=>x.h);
+  const grid=items.length?`<div class="pc-grid"><div>${colA.join('')}</div><div>${colB.join('')}</div></div>`:'<p class="pr-none">정산 내역이 없습니다.</p>';
   const info=[['업체',t.agent],['담당자',t.contact],['국가',t.country],['시장 / 국적',t.nationality],['인원',t.pax?t.pax+'명':''],['도착 ~ 출국',(t.start||'')+(t.end?' ~ '+t.end:'')]].filter(x=>String(x[1]||'').trim());
   const longs=[['투어 프로그램',t.program],['식사·특별 요청 사항',t.special]].filter(x=>String(x[1]||'').trim());
   const r0=num(t.invoice.rate),nx=(t.invoice.extra||[]).length;
@@ -962,7 +980,7 @@ function printSettle(){
     <div class="pr-title"><h1>${esc(t.id)}</h1><div class="pr-st">투어 정산서 · ${S.done?'정산 완료':'정산 미완료'}<br>출력 ${new Date().toLocaleDateString('ko-KR')}</div></div>
     <div class="pr-info">${info.map(([a,b])=>`<div><span>${a}</span><b>${esc(b)}</b></div>`).join('')}</div>
     ${longs.map(([a,b])=>`<div class="pr-long"><span>${a}</span>${esc(b)}</div>`).join('')}
-    ${parts.join('')||'<p class="pr-none">정산 내역이 없습니다.</p>'}
+    ${grid}
     <div class="pr-sum">
       <div class="ps-h">총 결산내역</div>
       <table class="ps-t"><thead><tr><th colspan="2">매출</th><th colspan="2">매입</th></tr></thead><tbody>
