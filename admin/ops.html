@@ -205,6 +205,39 @@ td input.f.w-sm{min-width:70px;width:84px}
 .x:hover{color:var(--bad);background:var(--bad-bg)}
 @media (max-width:600px){.two-col{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+#print-root{display:none}
+#print-root.measure{display:block;position:absolute;left:-9999px;top:0;width:718px;visibility:hidden}
+@media print{
+  @page{size:A4;margin:10mm}
+  html,body{background:#fff!important}
+  body>*:not(#print-root){display:none!important}
+  #print-root{display:block!important;position:static;width:auto;visibility:visible}
+}
+#print-root,#print-root *{color:#111;font-family:var(--font)}
+#print-root .pr-in{width:100%;font-size:10.5px;line-height:1.35}
+#print-root .pr-title{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #111;padding-bottom:6px;margin-bottom:8px}
+#print-root h1{font-size:24px;margin:0;font-weight:800;letter-spacing:.2px}
+#print-root .pr-st{font-size:10px;text-align:right;color:#444}
+#print-root .pr-info{display:grid;grid-template-columns:repeat(3,1fr);gap:3px 14px;margin-bottom:6px}
+#print-root .pr-info div{display:flex;gap:6px;border-bottom:1px solid #ddd;padding:2px 0}
+#print-root .pr-info span{color:#555;min-width:56px}
+#print-root .pr-long{border:1px solid #ccc;border-radius:3px;padding:3px 6px;margin-bottom:4px;white-space:pre-wrap;font-size:10px}
+#print-root .pr-long span{font-weight:700;margin-right:8px}
+#print-root section{margin-top:7px;break-inside:avoid}
+#print-root h3{display:flex;justify-content:space-between;align-items:baseline;font-size:11.5px;margin:0 0 2px;padding:2px 6px;background:#eceff2;border-left:4px solid #111}
+#print-root h3 .sub{font-weight:500;font-size:10px;color:#333}
+#print-root table{width:100%;border-collapse:collapse;font-size:10px}
+#print-root th,#print-root td{border-bottom:1px solid #ddd;padding:2px 5px;text-align:left;vertical-align:top}
+#print-root th{font-weight:700;font-size:10px;color:#444;background:#fafbfc}
+#print-root .r{text-align:right}
+#print-root .pr-sum{margin-top:10px;border:2.5px solid #111;border-radius:4px;break-inside:avoid}
+#print-root .pr-sum .r{display:flex;justify-content:space-between;align-items:baseline;padding:4px 10px;border-bottom:1px solid #bbb;font-size:12px;text-align:left}
+#print-root .pr-sum .r small{font-size:9.5px;color:#555;margin-left:8px}
+#print-root .pr-sum .tot{font-weight:700;font-size:13.5px;background:#f3f5f7}
+#print-root .pr-sum .fin{border-bottom:0;background:#111;padding:8px 10px;font-size:17px;font-weight:800}
+#print-root .pr-sum .fin,#print-root .pr-sum .fin *{color:#fff}
+#print-root .pr-sum .fin.neg b{color:#ffb4ab}
+#print-root .pr-none{color:#666;margin:10px 0}
 </style>
 </head>
 <body>
@@ -695,6 +728,7 @@ function settleHTML(t){
       <span class="k"><span class="lab">총 매입</span><b id="sc-cost"></b></span>
       <span class="k"><span class="lab">회사 총 수익 (수익률)</span><b id="sc-profit"></b></span>
       <span class="sp"></span>
+      <button class="btn small" type="button" id="btn-print" title="이 투어의 정산 내용을 A4 한 장으로 인쇄합니다">인쇄하기</button>
       <button class="btn small" type="button" data-stoggle="1" aria-expanded="${open}">${open?'정산 닫기 ▲':'정산 열기 ▼'}</button>
     </div>
     <div class="sbody" id="settle-body" ${open?'':'hidden'}>
@@ -879,6 +913,55 @@ const secHead=(k,lab,add)=>`<header><div style="display:flex;gap:10px;align-item
 const delBtn=(k,i)=>`<button class="x" type="button" data-del="${k}.${i}" aria-label="행 삭제">×</button>`;
 const vdlHTML=`<datalist id="vtypes">${VTYPES.map(v=>`<option value="${v}"></option>`).join('')}</datalist>`;
 
+/* ===== 정산 인쇄 (A4 한 장): 제목=투어 번호 → 기본 정보 → 내역이 있는 정산 항목 → 맨 아래 금액 계산 ===== */
+function printSettle(){
+  const t=cur();if(!t)return;
+  const S=ensureSettle(t),c=settleCalc(t),W=n=>fmtW(n),D=x=>x?md(x):'';
+  const rng=r=>r.start||r.end?(D(r.start)+(r.end&&r.end!==r.start?'~'+D(r.end):'')):'';
+  const has=r=>[r.desc,r.vendor,r.region,r.start,r.date].some(v=>String(v==null?'':v).trim())||num(r.amt)||num(r.daily)||num(r.ot);
+  const tb=(head,rows,al)=>`<table><thead><tr>${head.map((h,i)=>`<th${al[i]?` class="${al[i]}"`:''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((v,i)=>`<td${al[i]?` class="${al[i]}"`:''}>${v}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  const sec=(title,sub,body)=>`<section><h3><span>${title}</span><span class="sub">${sub}</span></h3>${body}</section>`;
+  const parts=[];
+  SCATS.forEach(([k,lab])=>{
+    const list=(S.cats[k]||[]).filter(has);if(!list.length)return;
+    const p=c.per[k],sub=`합계 ${W(p.total)} · 회사카드 ${W(p.card)} · 현금 ${W(p.cash)}`;
+    let body;
+    if(k==='guide')body=tb(['기간','지역','유형','가이드','일비','OT','총액'],list.map(r=>[rng(r),esc(r.region||''),esc(gtype(r)),esc(r.desc||''),r.daily===''||r.daily==null?'':W(num(r.daily)||0),r.ot===''||r.ot==null?'':W(num(r.ot)||0),W(num(r.amt)||0)]),['','','','','r','r','r']);
+    else if(k==='vehicle')body=tb(['기간','지역','운송회사','금액','결제'],list.map(r=>[rng(r),esc(r.region||''),esc(r.vendor||''),W(num(r.amt)||0),esc(r.pay||'')]),['','','','r','']);
+    else body=tb(['일시','내역','금액','결제'],list.map(r=>[D(r.date),esc(r.desc||''),W(num(r.amt)||0),esc(r.pay||'')]),['','','r','']);
+    parts.push(sec(lab,sub,body));
+  });
+  [['shop','7. 쇼핑 및 옵션 매출',c.shop],['orev','기타 매출 (팁 등)',c.orev]].forEach(([k,lab,tot])=>{
+    const list=(S[k]||[]).filter(has);if(!list.length)return;
+    parts.push(sec(lab,`합계 ${W(tot)}`,tb(['일시','내역 (업체)','금액'],list.map(r=>[D(r.date),esc(r.desc||''),W(num(r.amt)||0)]),['','','r'])));
+  });
+  const info=[['업체',t.agent],['담당자',t.contact],['국가',t.country],['시장 / 국적',t.nationality],['인원',t.pax?t.pax+'명':''],['도착 ~ 출국',(t.start||'')+(t.end?' ~ '+t.end:'')]].filter(x=>String(x[1]||'').trim());
+  const longs=[['투어 프로그램',t.program],['식사·특별 요청 사항',t.special]].filter(x=>String(x[1]||'').trim());
+  const r0=num(t.invoice.rate),nx=(t.invoice.extra||[]).length;
+  const inv=`${r0?`USD ${fmtUSD(invTotal(t))} × ${r0}`:'환율 미입력'}${nx?` · ${nx+1}건 합산`:''}`;
+  const html=`<div class="pr-page"><div class="pr-in">
+    <div class="pr-title"><h1>${esc(t.id)}</h1><div class="pr-st">투어 정산서 · ${S.done?'정산 완료':'정산 미완료'}<br>출력 ${new Date().toLocaleDateString('ko-KR')}</div></div>
+    <div class="pr-info">${info.map(([a,b])=>`<div><span>${a}</span><b>${esc(b)}</b></div>`).join('')}</div>
+    ${longs.map(([a,b])=>`<div class="pr-long"><span>${a}</span>${esc(b)}</div>`).join('')}
+    ${parts.join('')||'<p class="pr-none">정산 내역이 없습니다.</p>'}
+    <div class="pr-sum">
+      <div class="r"><span>인보이스 (원화 환산) <small>${inv}</small></span><b>${W(c.inv)}</b></div>
+      <div class="r"><span>쇼핑·옵션 + 기타 매출</span><b>${W(c.shop+c.orev)}</b></div>
+      <div class="r tot"><span>총 매출</span><b>${W(c.rev)}</b></div>
+      <div class="r tot"><span>총 매입 <small>회사카드 ${W(c.card)} · 현금 ${W(c.cash)}</small></span><b>${W(c.cost)}</b></div>
+      <div class="r fin ${c.profit<0?'neg':''}"><span>회사 총 수익 (수익률)</span><b>${c.profit<0?'-':''}${W(Math.abs(c.profit))} (${fmtPct(c.pct)})</b></div>
+    </div></div></div>`;
+  let root=document.getElementById('print-root');if(!root){root=document.createElement('div');root.id='print-root';document.body.appendChild(root)}
+  root.innerHTML=html;
+  /* A4 한 장에 맞추기: 인쇄 영역(190×277mm)보다 길면 비율을 줄입니다 */
+  const page=root.firstElementChild,inn=page.firstElementChild;
+  root.classList.add('measure');inn.style.zoom='';
+  const H=inn.scrollHeight,MAXH=1030,z=H>MAXH?Math.max(0.5,MAXH/H):1;
+  inn.style.zoom=z<1?String(z):'';
+  root.classList.remove('measure');
+  document.title=t.id+' 투어 정산서';
+  window.print();
+}
 function renderDetail(){
   const t=cur();
   const el=document.getElementById('detail');
@@ -1072,6 +1155,7 @@ detail.addEventListener('click',e=>{
     if(k==='settle.cats.vehicle'||k==='settle.cats.guide'){const r=getP(t,k)[i];if(r&&r.auto&&r.key){const sn=k.endsWith('vehicle')?'vehSkip':'dgSkip';const sk=t.settle[sn]=t.settle[sn]||[];if(!sk.includes(r.key))sk.push(r.key)}}
     getP(t,k).splice(i,1);persist();renderDetail();refresh();return;
   }
+  if(e.target.closest&&e.target.closest('#btn-print')){printSettle();return}
   if(e.target.closest&&e.target.closest('#btn-dg-all')){const t=cur();const l=t.vehicle||[];const all=l.length&&l.every(v=>vkind(v)==='드라이빙');l.forEach(v=>{v.kind=all?'운송업체':'드라이빙'});persist();renderDetail();refresh();return}
   if(e.target.closest&&e.target.closest('#btn-settle-done')){const t=cur();const S=ensureSettle(t);S.done=!S.done;persist();renderDetail();refresh();return}
   if(e.target.id==='btn-gc-reset'){const t=cur();const S=ensureSettle(t);S.dgSkip=[];S.cats.guide=S.cats.guide.filter(r=>!r.auto);persist();renderDetail();refresh();return}
