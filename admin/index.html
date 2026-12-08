@@ -334,6 +334,33 @@ ul.bst .bso button:disabled { opacity: .3; cursor: default; }
 .iv-sg { position: absolute; right: 0; top: 14px; height: 46px; }
 .iv-thx { text-align: center; padding: 6px 0 8px; border-bottom: 2px solid #111; line-height: 1.7; }
 .iv-foot { text-align: center; padding-top: 8px; line-height: 1.8; font-size: 10.5px; }
+.vc { font-family: "Malgun Gothic", "Segoe UI", "Pretendard Variable", sans-serif; color: #111; font-size: 11px; line-height: 1.4; width: 760px; margin: 0 auto; }
+.vc-page { background: #fff; padding: 30px 40px 24px; box-shadow: 0 2px 12px rgba(0,0,0,.08); margin: 0 0 18px; }
+.vc table { width: 100%; border-collapse: collapse; font-size: 11px; margin: 0 0 14px; table-layout: fixed; }
+.vc th, .vc td { border: 1px solid #9aa3b5; padding: 6px 8px; text-align: left; vertical-align: top; color: #111; text-transform: none; letter-spacing: 0; font-size: 11px; background: #fff; }
+.vc tbody tr { cursor: default; } .vc tbody tr:hover { background: none; }
+.vc-head { display: grid; grid-template-columns: 150px 1fr 150px; align-items: center; margin: 0 0 16px; }
+.vc-head img { width: 130px; } .vc-head h1 { text-align: center; font-size: 22px; font-weight: 800; letter-spacing: .04em; margin: 0; font-family: inherit; } .vc-date { text-align: right; font-weight: 700; }
+.vc-bk th { font-weight: 700; } .vc-bk th.vc-side { text-align: center; vertical-align: middle; font-size: 14px; }
+.vc-sv thead th, .vc-it thead th { background: #637cbe; color: #fff; text-align: center; font-weight: 700; }
+.vc-sv tbody th { background: #f8f8f8; font-weight: 700; } .vc-sv tbody td { background: #f8f8f8; }
+.vc td.vc-c { text-align: center; vertical-align: middle; }
+.vc-pol th { text-align: center; vertical-align: middle; font-weight: 700; }
+.vc-sign { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin: 10px 0 8px; text-align: right; min-height: 60px; }
+.vc-seal { height: 70px; } .vc-sg { height: 46px; }
+.vc-foot { text-align: center; font-size: 10px; color: #555; border-top: 1px solid #ddd; padding-top: 6px; }
+.vc-it-t { font-weight: 700; font-size: 12px; margin: 0 0 8px; }
+.vc-it td:nth-child(2) { width: auto; } .vc-rt { font-weight: 700; margin: 0 0 3px; }
+.vc-edit .vc-ed { outline: 1px dashed transparent; border-radius: 3px; min-width: 20px; white-space: pre-wrap; cursor: text; } .vc-edit span.vc-ed { display: inline-block; }
+.vc-edit .vc-ed:hover { outline-color: #b8902f; background: #fffbea; } .vc-edit .vc-ed:focus { outline: 2px solid #637cbe; background: #fff; }
+.vc-edh { width: 760px; margin: 6px auto 8px; font-weight: 800; color: #3b3155; } .vc-opt .seg { display: inline-grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 160px; }
+#vsheet { display: none; }
+@media print {
+  body.printing-vou header, body.printing-vou main, body.printing-vou #qsheet, body.printing-vou #isheet, body.printing-vou .pv { display: none !important; }
+  body.printing-vou #vsheet { display: block !important; }
+  body.printing-vou #vsheet .vc { width: auto; } body.printing-vou #vsheet .vc-page { box-shadow: none; padding: 0; margin: 0; page-break-after: always; }
+  .vc * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
 #isheet { display: none; }
 @media print {
   body.printing-inv header, body.printing-inv main, body.printing-inv #qsheet, body.printing-inv .pv { display: none !important; }
@@ -380,14 +407,14 @@ tbody tr:hover { background: #faf8fd; }
 .wk-tabs button.on { color: var(--brand); border-bottom-color: var(--brand); }
 .wk-tabs button:hover:not(.on) { color: var(--ink); }
 #detail .wf { margin-top: 0; }
-#detail[data-wk] #wf, #detail[data-wk] #wfinv, #detail[data-wk] #sheet, #detail[data-wk] .wk-print { display: none; }
+#detail[data-wk] #wf, #detail[data-wk] #wfinv, #detail[data-wk] #wfvou, #detail[data-wk] #sheet, #detail[data-wk] .wk-print { display: none; }
 #detail[data-wk=hotel] #wf, #detail[data-wk=quote] #wf, #detail[data-wk=ops] #wf, #detail[data-wk=trip] #wf { display: block; }
 #detail[data-wk=trip] #wf .step:not([data-wk=quote]) { display: none; } #detail[data-wk=trip] #wf { margin-top: 16px; }
 #detail[data-wk=hotel] #wf .step:not([data-wk=hotel]):not(.land-here), #detail[data-wk=quote] #wf .step:not([data-wk=quote]), #detail[data-wk=ops] #wf .step:not([data-wk=ops]) { display: none; }
-#detail[data-wk=inv] #wfinv { display: block; }
+#detail[data-wk=inv] #wfinv { display: block; } #detail[data-wk=vou] #wfvou { display: block; }
 #wk-bhot { display: none; } #detail[data-wk=hotel] #wk-bhot { display: block; margin-bottom: 16px; } #detail[data-mode=view] #wk-bhot { display: none !important; }
 #wk-bhot .card { --accent: #5b3d91; --gold: #a87a24; --gold-soft: #f7efdf; font-size: 15px; border-radius: 14px; padding: 20px 22px; }
-#detail[data-mode=view] .wk-tabs, #detail[data-mode=view] #wf, #detail[data-mode=view] #wfinv, #detail[data-mode=view] #wk-trip, #detail[data-mode=view] #sheet { display: none !important; }
+#detail[data-mode=view] .wk-tabs, #detail[data-mode=view] #wf, #detail[data-mode=view] #wfinv, #detail[data-mode=view] #wfvou, #detail[data-mode=view] #wk-trip, #detail[data-mode=view] #sheet { display: none !important; }
 #detail[data-mode=view] .wk-print { display: flex; justify-content: flex-end; margin-top: 10px; }
 #detail[data-mode=edit] #wk-sent { display: none; }
 .wk-tabs { top: 58px; }
@@ -706,16 +733,18 @@ label.chip.bpick { border-color: #b42318 !important; color: #b42318 !important; 
     </div>
     <div id="wk-sent"></div>
     <div id="wk-todo"></div>
-    <nav class="wk-tabs" id="wk-tabs"><button data-wk="trip">Itinerary</button><button data-wk="hotel">Hotel</button><button data-wk="ops">수배</button><button data-wk="inv">Invoice</button><div class="wk-sum" id="wk-sum"></div></nav>
+    <nav class="wk-tabs" id="wk-tabs"><button data-wk="trip">Itinerary</button><button data-wk="hotel">Hotel</button><button data-wk="ops">수배</button><button data-wk="inv">Invoice</button><button data-wk="vou">Conf.Voucher</button><div class="wk-sum" id="wk-sum"></div></nav>
     <div id="wk-trip"></div>
     <div id="wk-bhot"></div>
     <div class="wf" id="wf"></div>
     <div class="wf" id="wfinv"></div>
+    <div class="wf" id="wfvou"></div>
     <div class="sheet" id="sheet"></div>
     <div class="wk-print"><button class="btn ghost" onclick="document.body.classList.add('printing-sent'); window.print(); document.body.classList.remove('printing-sent')">요청서 인쇄 / PDF</button></div>
   </section>
 </main>
 <div id="isheet"></div>
+<div id="vsheet"></div>
 <div id="qsheet"></div>
 <script>
 /* ===== Hakeem Travel Korea — tour builder itinerary engine =====
@@ -1820,7 +1849,8 @@ const CITY = { seoul: '서울', jeju: '제주', busan: '부산', seoul2: '서울
 const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 // English hotel names for buyer quotations (the company directory keeps Korean names)
 const HOTEL_EN = {"롯데호텔 서울": "Lotte Hotel Seoul", "더플라자 서울": "The Plaza Seoul, Autograph Collection", "노보텔 앰버서더 동대문": "Novotel Ambassador Seoul Dongdaemun", "노보텔 앰버서더 용산": "Novotel Ambassador Seoul Yongsan", "노보텔 앰버서더 강남": "Novotel Ambassador Seoul Gangnam", "포시즌스 호텔 서울": "Four Seasons Hotel Seoul", "더 신라호텔 서울": "The Shilla Seoul", "그랜드 하얏트 서울": "Grand Hyatt Seoul", "오크우드 프리미어 코엑스 센터": "Oakwood Premier Coex Center", "몬드리안 이태원": "Mondrian Seoul Itaewon", "웨스틴 조선 서울": "The Westin Josun Seoul", "더블트리 바이 힐튼 서울 판교": "DoubleTree by Hilton Seoul Pangyo", "시그니엘 서울": "Signiel Seoul", "그랜드 머큐어 앰버서더 호텔 앤 레지던스 서울 용산": "Grand Mercure Ambassador Hotel and Residences Seoul Yongsan", "페어몬트 앰배서더 서울 호텔": "Fairmont Ambassador Seoul", "JW 매리어트 호텔 서울": "JW Marriott Hotel Seoul", "앰배서더 풀만": "Pullman Ambassador Seoul Eastpole", "소피텔 앰버서더 서울": "Sofitel Ambassador Seoul Hotel & Serviced Residences", "그랜드 워커힐": "Grand Walkerhill Seoul", "파크 하얏트 서울": "Park Hyatt Seoul", "매리어트 이그제큐티브 아파트먼트": "Marriott Executive Apartments Seoul", "그랜드 인터컨티넨탈 서울 파르나스": "Grand InterContinental Seoul Parnas", "호텔 나루 서울 엠갤러리": "Hotel Naru Seoul - MGallery", "JW 메리어트 동대문 스퀘어": "JW Marriott Dongdaemun Square Seoul", "조선 팰리스 서울 강남": "Josun Palace, a Luxury Collection Hotel, Seoul Gangnam", "르메르디앙 서울 명동": "Le Méridien Seoul Myeongdong", "롯데호텔 월드": "Lotte Hotel World", "포포인츠 바이 쉐라톤 서울 구로": "Four Points by Sheraton Seoul, Guro", "나인트리 바이 파르나스 서울 명동 II": "Nine Tree by Parnas Seoul Myeongdong II", "코트야드 바이 메리어트 서울 타임스퀘어": "Courtyard by Marriott Seoul Times Square", "이비스 스타일 앰배서더 서울 용산": "ibis Styles Ambassador Seoul Yongsan", "롯데시티명동": "Lotte City Hotel Myeongdong", "롯데시티마포": "Lotte City Hotel Mapo", "롯데시티김포": "Lotte City Hotel Gimpo Airport", "L7 명동 바이 롯데": "L7 Myeongdong by Lotte", "L7 홍대 바이 롯데": "L7 Hongdae by Lotte", "L7 강남 바이 롯데": "L7 Gangnam by Lotte", "보코 서울 명동": "voco Seoul Myeongdong", "프레이저 플레이스 센트럴, 남대문": "Fraser Place Central Seoul", "소테츠 호텔즈 더 스프라지르 서울 명동": "Sotetsu Hotels The Splaisir Seoul Myeongdong", "글래드 마포/여의도": "GLAD Mapo / GLAD Yeouido", "삼정호텔": "Samjung Hotel", "머큐어 앰배서더 서울 마곡": "Mercure Ambassador Seoul Magok", "알로프트 명동": "Aloft Seoul Myeongdong", "포포인츠 바이 쉐라톤 서울 명동": "Four Points by Sheraton Josun, Seoul Myeongdong", "포포인츠 바이 쉐라톤 서울역": "Four Points by Sheraton Josun, Seoul Station", "포포인츠 바이 쉐라톤 서울 강남": "Four Points by Sheraton Seoul, Gangnam", "코트야드 메리어트 메리어트 서울 남대문": "Courtyard by Marriott Seoul Namdaemun", "서울가든 호텔": "Seoul Garden Hotel", "켄싱턴 호텔 여의도": "Kensington Hotel Yeouido", "나인트리 프리미어 로카우스 호텔 서울 용산": "Nine Tree Premier ROKAUS Hotel Seoul Yongsan", "L'escape Hotel 레스케이프, 럭셔리 컬렉션 호텔": "L'Escape Hotel", "신라스테이 전 지점": "Shilla Stay", "오라카이 인사동 스위츠": "Orakai Insadong Suites", "오라카이 송도 파크 호텔": "Orakai Songdo Park Hotel", "홀리데이 인 인천 송도 호텔": "Holiday Inn Incheon Songdo", "브릿지호텔인천송도": "Bridge Hotel Incheon Songdo", "롯데시티대전": "Lotte City Hotel Daejeon", "롯데시티구로": "Lotte City Hotel Guro", "롯데시티울산": "Lotte City Hotel Ulsan", "프레지던트 서울 호텔": "Hotel President Seoul", "오라카이 대학로 호텔": "Orakai Daehakro Hotel", "트래블로지 호텔": "Travelodge Seoul", "크라운 파크 호텔": "Crown Park Hotel Seoul", "스카이파크": "Hotel Skypark", "메이플레이스": "Mayplace Seoul", "베르누이 호텔": "Bernoulli Hotel", "호텔 카푸치노": "Hotel Cappuccino", "이비스 스타일 앰배서더 서울 강남": "ibis Styles Ambassador Seoul Gangnam", "알로프트 서울 강남": "Aloft Seoul Gangnam", "글래드 강남 삼성 코엑스 지점": "GLAD Gangnam COEX Center", "라마다 호텔 앤 스위트 서울 남대문": "Ramada Hotel & Suites by Wyndham Seoul Namdaemun", "호텔 아트리움": "Hotel Atrium Jongno", "WECO STAY (위코스테이)": "WECO STAY", "호텔 더 보타닉 세운 명동": "Hotel The Botanik Sewoon Myeongdong", "그랜드 머큐어 임피리얼 팰리스 서울 강남": "Grand Mercure Imperial Palace Seoul Gangnam", "세종호텔": "Sejong Hotel Seoul Myeongdong", "경원재 바이 워커힐": "Gyeongwonjae by Walkerhill", "스탠포드호텔 서울": "Stanford Hotel Seoul", "롯데호텔 부산": "Lotte Hotel Busan", "윈덤그랜드부산": "Wyndham Grand Busan", "파라다이스 부산": "Paradise Hotel Busan", "그랜드조선 부산": "Grand Josun Busan", "시그니엘 부산": "Signiel Busan", "파크 하얏트 부산": "Park Hyatt Busan", "웨스틴 조선 부산": "The Westin Josun Busan", "아스티 부산": "Asti Hotel Busan Station", "아바니 부산": "Avani Central Busan", "코오롱 씨클라우드": "Kolon Seacloud Hotel", "L7 해운대": "L7 Haeundae by Lotte", "신라스테이 해운대": "Shilla Stay Haeundae", "영무 파라드 호텔 해운대 비치": "Youngmoo Parade Hotel Haeundae Beach", "스탠포드 부산": "Stanford Hotel Busan", "부산 코모도 호텔": "Commodore Hotel Busan", "켄싱턴 호텔 부산": "Kensington Hotel Busan", "라마다 앙코르 부산역": "Ramada Encore by Wyndham Busan Station", "라발스 호텔 (La Valse)": "Lavalse Hotel", "솔라리아 니시테츠 부산 호텔": "Solaria Nishitetsu Hotel Busan", "라마다앙코르 바이 윈덤 부산 해운대": "Ramada Encore by Wyndham Busan Haeundae", "하얏트 플레이스 부산 연산": "Hyatt Place Busan Yeonsan", "롯데제주리조트": "Lotte Resort Jeju", "롯데리조트 아트 빌라스": "Lotte Resort Jeju Art Villas", "메종글래드 제주": "Maison Glad Jeju", "신라스테이": "Shilla Stay", "제주라마다플라자": "Ramada Plaza by Wyndham Jeju Ocean Front", "제주그랜드하얏트": "Grand Hyatt Jeju", "파르나스 호텔 제주": "Parnas Hotel Jeju", "롯데시티호텔 제주": "Lotte City Hotel Jeju", "라마다함덕": "Ramada Jeju Hamdeok", "아스타 제주": "Asta Hotel Jeju", "스카이파크 제주": "Hotel Skypark Jeju", "오션스위츠 제주 호텔": "Ocean Suites Jeju Hotel", "엠버퓨어힐 호텔&리조트": "Amber Pure Hill Hotel & Resort", "시리우스": "Sirius Hotel Jeju", "JW 마리어트": "JW Marriott Jeju Resort & Spa", "글로스터 제주": "Gloucester Hotel Jeju", "베스트 웨스턴 제주": "Best Western Jeju Hotel", "씨에스 호텔 앤 리조트": "The Seaes Hotel & Resort", "제주신화월드": "Jeju Shinhwa World", "제주 골드원 호텔 앤 스위트": "Jeju Gold One Hotel & Suites", "베이힐풀앤빌라": "Bay Hill Pool & Villa", "세인트존스 호텔": "St. John's Hotel Gangneung", "카시아 속초": "Cassia Sokcho", "라마다 속초": "Ramada by Wyndham Sokcho", "홀리데이인/인터콘티넨탈 알펜시아 리조트": "Holiday Inn / InterContinental Alpensia Pyeongchang Resort"};
-const hotelEn = n => HOTEL_EN[String(n || '').trim()] || n;
+// English hotel name: exact match, else the longest listed name contained in it (e.g. '신라스테이 광화문' -> Shilla Stay), else as typed
+const hotelEn = n => { const k = String(n || '').trim(), c = k.replace(/\s+/g, ''); if (HOTEL_EN[k]) return HOTEL_EN[k]; let best = ''; for (const x of Object.keys(HOTEL_EN)) { const y = x.replace(/\s+/g, ''); if (y.length > best.replace(/\s+/g, '').length && (c.includes(y) || y === c)) best = x; } return best ? HOTEL_EN[best] : n; };
 const COUNTRY_DEFAULT = { India: 'IND' };
 // nationality code shown to suppliers: the short codes the trade uses (UAE, KSA, UK), ISO3 for the rest
 const CC_COMMON = { ARE: 'UAE', SAU: 'KSA', GBR: 'UK' }, ccShow = c => { const x = String(c || '').trim().toUpperCase(); return CC_COMMON[x] || x; };
@@ -1870,7 +1900,7 @@ function hotelGroups(hrow) {
   const sec = k => {
     const list = all.filter(x => (x.h.opt || '') === k), o = t.options && t.options.find(y => y.key === k);
     const st = [...new Set(list.map(x => +x.h.star).filter(Boolean))];
-    const head = k ? `<b>${esc(o ? o.label : `Option ${k}${st.length === 1 ? ` · ${st[0]}★` : ''}`)}</b>${o ? `<span>Hotel ${money(o.pp)} / pax · Tour Fee ${money(L.perPerson + o.pp)} / pax · Total ${money(t.landTotal + o.total)}</span>${o.key === t.pick ? '<em>확정</em>' : ''}` : ''}`
+    const head = k ? `<b>${esc(o ? o.label : (st.length ? st.map(x => x + '★').join(' / ') : '호텔 옵션'))}</b> <span class="hint">(옵션 ${k})</span>${o ? `<span>Hotel ${money(o.pp)} / pax · Tour Fee ${money(L.perPerson + o.pp)} / pax · Total ${money(t.landTotal + o.total)}</span>${o.key === t.pick ? '<em>확정</em>' : ''}` : ''}`
       : '<b>공통 호텔</b><span>모든 옵션에 들어가는 호텔 (옵션: 공통)</span>';
     return `<div class="hopt-sec${k ? '' : ' common'}"><div class="hopt-h">${head}</div>${cityBlocks(list, k, true)}</div>`;
   };
@@ -1976,7 +2006,7 @@ function hotelTotals() {
   const landTotal = wf.land.perPerson * pax, keys = [...new Set(all.map(h => h.opt).filter(Boolean))].sort();
   if (keys.length < 2) return { ...priced(all), landTotal, options: null };
   // hotel options (e.g. A = 4★, B = 5★): each option = its own hotels + the hotels shared by all (no option); the confirmed option (wf.hotelPick, else the first) is the price used everywhere else
-  const options = keys.map(k => { const st = [...new Set(all.filter(h => h.opt === k).map(h => +h.star).filter(Boolean))]; return { key: k, label: `Option ${k}${st.length === 1 ? ` · ${st[0]}★` : ''}`, ...priced(all.filter(h => !h.opt || h.opt === k)) }; });
+  const options = keys.map(k => { const st = [...new Set(all.filter(h => h.opt === k).map(h => +h.star).filter(Boolean))]; return { key: k, label: st.length ? st.map(x => x + '★').join(' / ') : `Hotel set ${keys.indexOf(k) + 1}`, ...priced(all.filter(h => !h.opt || h.opt === k)) }; });
   const pick = options.find(o => o.key === wf.hotelPick) || options[0];
   return { ...pick, landTotal, options, pick: pick.key };
 }
@@ -2074,6 +2104,7 @@ function drawWorkflow() {
   </div>
   ${opsSection()}`;
   $('wfinv').innerHTML = invoiceSection();
+  $('wfvou').innerHTML = voucherSection();
   $('w-qmail').href = buyerMail(false);
   $('w-hmail').href = buyerMail(true);
 }
@@ -2102,7 +2133,7 @@ function buyerMail(withHotel) {
     lines.push('', 'Hotels:');
     (t.options || [t]).forEach(o => {
       if (t.options) lines.push('', `${o.label}:`);
-      o.offered.forEach(h => lines.push(`- ${CITY_EN[h.city]}: ${h.name}, ${roomsEn(h)}, ${nightsBetween(h.checkIn, h.checkOut)} nights${h.breakfast ? ', breakfast included' : ''}`));
+      o.offered.forEach(h => lines.push(`- ${CITY_EN[h.city]}: ${hotelEn(h.name)}, ${roomsEn(h)}, ${nightsBetween(h.checkIn, h.checkOut)} nights${h.breakfast ? ', breakfast included' : ''}`));
       lines.push(`Hotel cost: ${money(o.pp)} per person (total ${money(o.total)})`, `Total package${t.options ? ' (' + o.label + ')' : ''}: ${money(L.perPerson + o.pp)} per person (total ${money(t.landTotal + o.total)})`);
     });
     if (wf.hotelNote) lines.push('', wf.hotelNote);
@@ -2133,7 +2164,7 @@ function quotationPDF(withHotel) {
       <tr class="tot"><td>Total${t.options ? ' · ' + esc(o.label) : ''}</td><td style="text-align:right">${money(L.perPerson + o.pp)}</td><td style="text-align:right">${money(t.landTotal + o.total)}</td></tr>`).join('') : ''}
     </table>
     ${withHotel ? `<b>Hotels</b><table><tr><th>City</th><th>Hotel</th><th>Check-in</th><th>Check-out</th><th>Rooms</th></tr>
-      ${t.offered.map(h => `<tr><td>${CITY_EN[h.city]}</td><td>${esc(h.name)}${h.breakfast ? ' (breakfast incl.)' : ''}</td><td>${enDate(h.checkIn)}</td><td>${enDate(h.checkOut)}</td><td>${esc(roomsEn(h))}</td></tr>`).join('')}</table>
+      ${t.offered.map(h => `<tr><td>${CITY_EN[h.city]}</td><td>${esc(hotelEn(h.name))}${h.breakfast ? ' (breakfast incl.)' : ''}</td><td>${enDate(h.checkIn)}</td><td>${enDate(h.checkOut)}</td><td>${esc(roomsEn(h))}</td></tr>`).join('')}</table>
       ${wf.hotelNote ? `<p>${esc(wf.hotelNote)}</p>` : ''}` : ''}
     ${L.note ? `<p>${esc(L.note)}</p>` : ''}
     <b>Itinerary</b>
@@ -2746,7 +2777,7 @@ const QD_CSS = `.hq-doc{--plum:#2A1240;--plum2:#4A2A73;--gold:#A87A24;--gold2:#C
 .hq-doc .qd-day h3{font-size:15.5px;font-weight:800;color:var(--plum)}.hq-doc .qd-day .qd-rt{font-size:11.5px;color:var(--mut);margin-top:1px}
 .hq-doc .qd-day ul{margin:8px 0 0;padding:0 0 0 2px;list-style:none;border-left:2px solid var(--line)}.hq-doc .qd-day li{position:relative;padding:2px 0 2px 16px}.hq-doc .qd-day li:before{content:"";position:absolute;left:-5px;top:.62em;width:8px;height:8px;border-radius:50%;background:var(--gold2)}
 .hq-doc .qd-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.hq-doc .qd-tag{font-size:11px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--gsoft);color:#7A5714}.hq-doc .qd-tag.exp{background:#F1ECF9;color:var(--plum2)}
-.hq-doc li.qd-tc-red{color:#c62828;font-style:italic}.hq-doc li.qd-tc-yel{background:#fff59d;-webkit-print-color-adjust:exact;print-color-adjust:exact}.hq-doc .qd-body ul.qd-rm{margin:0;padding-left:20px;list-style:disc}.hq-doc .qd-body ul.qd-rm li{padding:2px 0}.hq-doc .qd-body .qd-cols ul{margin:0;padding-left:20px;list-style:disc}.hq-doc .qd-body .qd-cols li{padding:2px 0;color:inherit}.hq-doc .qd-body .qd-cols li:before{content:none}.hq-doc .qd-body .qd-day ul{padding:0;border-left:0}.hq-doc .qd-body .qd-day li{padding:2px 0 2px 14px}.hq-doc .qd-body .qd-day li:before{content:"-";left:2px;top:2px;width:auto;height:auto;border-radius:0;background:none;color:inherit}.hq-doc .qd-body .qd-day li.hl-t,.hq-doc .qd-body .qd-day li.hl-s{margin:1px 0;padding:2px 8px 2px 16px}.hq-doc .qd-body .qd-day li.hl-t:before,.hq-doc .qd-body .qd-day li.hl-s:before{left:5px;background:none!important}.hq-doc .qd-cols{display:grid;grid-template-columns:1fr 1fr;gap:28px}.hq-doc .qd-cols ul{margin:0;padding:0;list-style:none}.hq-doc .qd-cols li{position:relative;padding:3px 0 3px 22px}
+.hq-doc li.qd-tc-red{color:#c62828;font-style:italic}.hq-doc .qd-tot{display:inline-block;margin-top:3px;font-size:13px;font-style:normal;font-weight:800;color:var(--plum);letter-spacing:0;text-transform:none}.hq-doc li.qd-tc-yel{background:#fff59d;-webkit-print-color-adjust:exact;print-color-adjust:exact}.hq-doc .qd-body ul.qd-rm{margin:0;padding-left:20px;list-style:disc}.hq-doc .qd-body ul.qd-rm li{padding:2px 0}.hq-doc .qd-body .qd-cols ul{margin:0;padding-left:20px;list-style:disc}.hq-doc .qd-body .qd-cols li{padding:2px 0;color:inherit}.hq-doc .qd-body .qd-cols li:before{content:none}.hq-doc .qd-body .qd-day ul{padding:0;border-left:0}.hq-doc .qd-body .qd-day li{padding:2px 0 2px 14px}.hq-doc .qd-body .qd-day li:before{content:"-";left:2px;top:2px;width:auto;height:auto;border-radius:0;background:none;color:inherit}.hq-doc .qd-body .qd-day li.hl-t,.hq-doc .qd-body .qd-day li.hl-s{margin:1px 0;padding:2px 8px 2px 16px}.hq-doc .qd-body .qd-day li.hl-t:before,.hq-doc .qd-body .qd-day li.hl-s:before{left:5px;background:none!important}.hq-doc .qd-cols{display:grid;grid-template-columns:1fr 1fr;gap:28px}.hq-doc .qd-cols ul{margin:0;padding:0;list-style:none}.hq-doc .qd-cols li{position:relative;padding:3px 0 3px 22px}
 .hq-doc .qd-in li:before{content:"✓";position:absolute;left:0;color:var(--gold);font-weight:800}.hq-doc .qd-out li:before{content:"–";position:absolute;left:2px;color:#9C90AA;font-weight:800}.hq-doc .qd-out li{color:var(--mut)}
 .hq-doc .qd-star{color:var(--gold2);font-size:12px;letter-spacing:1px;margin-top:2px}.hq-doc .qd-star span{color:var(--mut);font-size:11px;letter-spacing:0;margin-left:4px}
 .hq-doc .qd-note{background:var(--gsoft);border-left:3px solid var(--gold2);border-radius:0 10px 10px 0;padding:12px 16px;white-space:pre-line}
@@ -2760,7 +2791,8 @@ function quoteDoc(s) {
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const dt = iso => { if (!iso) return ''; const [y, m, d] = iso.slice(0, 10).split('-'); return `${+d} ${MON[+m - 1]} ${y}`; };
   const p = s.price || {}, g = s.group || {}, tr = s.trip || {}, st = s.style || {};
-  const HO = (p.hotelOptions || []).length > 1 ? p.hotelOptions : null; // two hotel options (e.g. 4★ / 5★) in one quotation
+  const OL = x => String(x || '').replace(/^Option [A-C]\s*·\s*/, ''); // option names show the hotel class only (4★), not 'Option A'
+  const HO = (p.hotelOptions || []).length > 1 ? p.hotelOptions.map(o => ({ ...o, label: OL(o.label) })) : null; // two hotel options (e.g. 4★ / 5★) in one quotation
   // theme / seasonal highlights (same as the buyer page): s.highlight = { theme, season, seasonKey }, day.hl = { theme: [stop], season: [stop] }
   const H = s.highlight || {}, SZ = ({ spring: ['#b2456b', '#fbe9ef'], summer: ['#9a6f1c', '#f7efdf'], autumn: ['#b35a1f', '#fbeadd'], winter: ['#3c639b', '#e6eef8'] })[H.seasonKey] || null, hasT = (s.itinerary || []).some(d => ((d.hl || {}).theme || []).length), hasS = (s.itinerary || []).some(d => ((d.hl || {}).season || []).length);
   const per = g.foc ? 'paying guest' : 'guest', cap = x => String(x || '').replace(/^\w/, c => c.toUpperCase());
@@ -2777,11 +2809,11 @@ function quoteDoc(s) {
 ${HO ? HO.map(o => `<div class="qd-row"><span>Hotel Fee · ${e(o.label)} <small>per ${per}</small></span><span>${usd(o.hotelPerPerson)}</span></div>`).join('') : p.hotelPerPerson && (p.landPerPerson || p.servicesTotal) ? `<div class="qd-row"><span>Hotel Fee <small>per ${per}</small></span><span>${usd(p.hotelPerPerson)}</span></div>` : p.landPerPerson ? `<div class="qd-row"><span>Hotel Fee</span><span class="qd-sep">Quoted separately</span></div>` : ''}
 ${svcCats.length > 1 || (svcCats.length && p.hotelPerPerson) ? svcCats.map(([k, l]) => `<div class="qd-row"><span>${l} <small>per ${per}</small></span><span>${usd(Math.ceil(svcSum(k) / Math.max(1, p.pax || 1)))}</span></div>`).join('') : ''}
 <div class="qd-big"><span>${bigLbl}${p.landPerPerson && !p.hotelPerPerson ? ' <small>excl. hotels</small>' : ''}</span>
-<div class="qd-bg2">${HO ? HO.map(o => `<div><i>${e(o.label)} · per ${per}<br><small>Total · ${p.pax} PAX${p.foc ? ` + ${p.foc} FOC` : ''}: ${usd(o.total)}</small></i><b>${usd(o.totalPerPerson)}</b></div>`).join('') : `<div><i>Per ${per}</i><b>${usd(p.totalPerPerson)}</b></div><div><i>Total · ${p.pax} PAX${p.foc ? ` + ${p.foc} FOC` : ''}</i><b>${usd(p.total)}</b></div>`}</div></div></div></div>
+<div class="qd-bg2">${HO ? HO.map(o => `<div><i>${e(o.label)} · per ${per}<br><span class="qd-tot">Total · ${p.pax} PAX${p.foc ? ` + ${p.foc} FOC` : ''}: ${usd(o.total)}</span></i><b>${usd(o.totalPerPerson)}</b></div>`).join('') : `<div><i>Per ${per}</i><b>${usd(p.totalPerPerson)}</b></div><div><i>Total · ${p.pax} PAX${p.foc ? ` + ${p.foc} FOC` : ''}</i><b>${usd(p.total)}</b></div>`}</div></div></div></div>
 <div class="qd-body">
 <h2>Trip details</h2><div class="qd-facts">${facts.filter(r => r[1]).map(([k, v]) => `<div class="qd-fact"><span>${k}</span><b>${e(v)}</b></div>`).join('')}</div>
 ${s.vehicle ? `<div class="qd-tags" style="margin-top:10px"><span class="qd-tag exp">Transport: ${e(s.vehicle)}</span></div>` : ''}
-${((s.hotelOptions || []).length > 1 ? s.hotelOptions.map(o => ({ t: 'Hotels · ' + o.label, l: o.hotels || [] })) : [{ t: 'Hotels', l: s.hotels || [] }]).map(G => G.l.length ? `<h2>${e(G.t)}</h2><table><tr><th>City</th><th>Hotel</th><th>Check-in – Check-out</th><th>Stay</th><th>Rooms</th></tr>${G.l.map(h => `<tr><td><b>${e(h.city)}</b></td><td><b>${e(h.name)}</b>${+h.star ? `<div class="qd-star">${'★'.repeat(+h.star)} <span>${+h.star}-star</span></div>` : ''}</td><td>${h.checkIn ? `${e(dt(h.checkIn))} – ${e(dt(h.checkOut))}` : 'To be confirmed'}</td><td style="white-space:nowrap">${h.nights} night${h.nights > 1 ? 's' : ''}</td><td>${e(h.rooms)}</td></tr>`).join('')}</table>` : '').join('')}
+${((s.hotelOptions || []).length > 1 ? s.hotelOptions.map(o => ({ t: 'Hotels · ' + OL(o.label), l: o.hotels || [] })) : [{ t: 'Hotels', l: s.hotels || [] }]).map(G => G.l.length ? `<h2>${e(G.t)}</h2><table><tr><th>City</th><th>Hotel</th><th>Check-in – Check-out</th><th>Stay</th><th>Rooms</th></tr>${G.l.map(h => `<tr><td><b>${e(h.city)}</b></td><td><b>${e(h.name)}</b>${+h.star ? `<div class="qd-star">${'★'.repeat(+h.star)} <span>${+h.star}-star</span></div>` : ''}</td><td>${h.checkIn ? `${e(dt(h.checkIn))} – ${e(dt(h.checkOut))}` : 'To be confirmed'}</td><td style="white-space:nowrap">${h.nights} night${h.nights > 1 ? 's' : ''}</td><td>${e(h.rooms)}</td></tr>`).join('')}</table>` : '').join('')}
 ${sv.length ? `<h2>Services</h2><table><tr><th>Date</th><th>Service</th><th>City</th><th style="text-align:right">Rate</th><th style="text-align:right">Qty</th><th style="text-align:right">Amount</th></tr>${sv.map(x => `<tr><td>${x.date ? e(dt(x.date)) : x.day ? 'Day ' + x.day : '–'}</td><td><b>${e(x.label)}</b></td><td>${e(x.city || '')}</td><td style="text-align:right">${usd(x.unit)}</td><td style="text-align:right">${x.qty}${x.per === 'pax' ? ' pax' : x.per === 'day' ? (/extra/i.test(x.label) ? ' hrs' : ' days') : ' veh.'}</td><td style="text-align:right"><b>${usd(x.amount)}</b></td></tr>`).join('')}<tr><td colspan="5" style="text-align:right"><b>Services total</b></td><td style="text-align:right"><b>${usd(p.servicesTotal || sv.reduce((a, x) => a + x.amount, 0))}</b></td></tr></table>` : ''}
 ${(s.itinerary || []).length ? '<h2>Day-by-day itinerary</h2>' : ''}${hasT || hasS ? `<div class="qd-hlk">${[hasT && H.theme ? `<span class="qd-hl t">${e(H.theme)}</span> stops are chosen for your theme` : '', hasS && H.season ? `<span class="qd-hl s"${SZ ? ` style="--qz:${SZ[0]};--qzb:${SZ[1]}"` : ''}>${e(H.season)}</span> stops are seasonal highlights` : ''].filter(Boolean).join(' · ')}</div>` : ''}${(s.itinerary || []).map(d => `<div class="qd-day"><div class="qd-n">DAY<b>${d.day}</b>${d.date ? `<em>${e(dt(d.date).replace(/ \d{4}$/, ''))}</em>` : ''}</div><div><h3>${e(d.title)}</h3>${d.route ? `<div class="qd-rt">${e(d.route)}</div>` : ''}
 ${(d.stops || []).length || (d.adds || []).length ? `<ul>${((d.seq || []).length ? d.seq : [...(d.stops || []), ...(d.adds || [])]).map(x => { const t = ((d.hl || {}).theme || []).includes(x), z = ((d.hl || {}).season || []).includes(x); return `<li${t || z ? ` class="${[t && 'hl-t', z && 'hl-s'].filter(Boolean).join(' ')}"${z && SZ ? ` style="--qz:${SZ[0]};--qzb:${SZ[1]}"` : ''}` : ''}>${e(x)}${t && H.theme ? `<span class="qd-hl t">${e(H.theme)}</span>` : ''}${z && H.season ? `<span class="qd-hl s">${e(H.season)}</span>` : ''}</li>`; }).join('')}</ul>` : ''}
@@ -3453,7 +3485,7 @@ function invoiceLines(r) {
   head(`TOUR PACKAGE (${pax} PAX${r.trip.arrival ? `, ${dm(r.trip.arrival)} - ${dm(r.trip.departure)}, ${r.trip.departure.slice(0, 4)}` : ''})`);
   if (t.offered.length) {
     sec(`HOTEL${t.offered.some(h => h.breakfast) ? ' (INCL. BREAKFAST)' : ''}`);
-    t.offered.forEach(h => item(`${nightsBetween(h.checkIn, h.checkOut)} Nights @ ${h.name || CITY_EN[h.city] + ' hotel'} (${roomsEn(h)})`));
+    t.offered.forEach(h => item(`${nightsBetween(h.checkIn, h.checkOut)} Nights @ ${h.name ? hotelEn(h.name) : CITY_EN[h.city] + ' hotel'} (${roomsEn(h)})`)); // hotel names in English on the invoice
   }
   // transport, from the itinerary's transfer days
   const other = [], ktx = [], air = [], kt = r.options.tier === 'Luxury' ? 'First class' : 'Economy class';
@@ -3686,6 +3718,167 @@ $('wfinv').addEventListener('click', e => {
   if (b.dataset.idel !== undefined) { v.lines.splice(+b.dataset.idel, 1); drawWorkflow(); invRefresh(); return; }
   if (b.dataset.imv !== undefined) { const [i, d] = b.dataset.imv.split(':').map(Number), j = i + d; if (j >= 0 && j < v.lines.length) { [v.lines[i], v.lines[j]] = [v.lines[j], v.lines[i]]; drawWorkflow(); invRefresh(); } return; }
   if (b.dataset.ipol) { v.policy = INV_POLICY[b.dataset.ipol].join('\n'); drawWorkflow(); invRefresh(); return; }
+});
+
+// ---- ⑤ confirmation voucher (Conf.Voucher tab): the buyer's booking confirmation in English, written from the request like the invoice; kept as wf.voucher.
+// Page 1 = booking details + services + cancellation policy, signed; page 2 = the day-by-day itinerary.
+const VOU_EMERGENCY = '+82-10-9591-3102 (Mr. Kyung Min Ro)\n+82-10-9062-2197 (Mr. Hakeem Yoo)';
+const VOU_POLICY = ['A Full Refund – More than 15 days before the date of hire', '50% Refund – 7 days ~ 14 days before the date of hire', '50% Refund – 3 days ~ 6 days before the date of hire', 'No Refund – From 2 days before the date of hire', 'Any unused service is non-refundable'];
+const VOU_DOW = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+const VOU_ROOM = { SGL: 'Single', TWN: 'Twin', TWIN: 'Twin', DBL: 'Double', TRP: 'Triple', FAM: 'Family', QUAD: 'Quad', SUITE: 'Suite' };
+const vouD = (iso, up) => { const d = new Date(iso + 'T00:00:00Z'), m = INV_MON[d.getUTCMonth()]; return `${String(d.getUTCDate()).padStart(2, '0')} ${up ? m.toUpperCase() : m}`; };
+let vouOpen = false, vouArmed = {};
+function voucherDefaults(r) {
+  const U = s => String(s || '').toUpperCase(), pax = +wf.land.pax || r.options.pax, foc = +(r.options.foc || 0), t = hotelTotals();
+  const arr = r.trip.arrival, dep = r.trip.departure, it = r.itinerary || [], last = it.length - 1;
+  const range = arr ? `${vouD(arr, true)} - ${vouD(dep, true)} ${dep.slice(0, 4)}` : 'TO BE CONFIRMED';
+  // accommodation: rooms, breakfast, then each hotel with its confirmation number (수배 tab) and nights
+  const opsH = (wf.ops || []).filter(o => o.cat === 'hotel'), h0 = t.offered[0];
+  const roomLine = h0 ? h0.rooms.filter(x => +x.qty > 0).map(x => `${x.qty} Unit${+x.qty > 1 ? 's' : ''} of ${VOU_ROOM[String(x.type).toUpperCase()] || x.type} room`).join(', ') : '';
+  const hotels = t.offered.map(h => { const o = opsH.find(x => x.hk === `${h.city}|${h.checkIn}`), n = nightsBetween(h.checkIn, h.checkOut);
+    return `[${U(CITY_EN[h.city] || h.city)}] ${U(hotelEn(h.name) || 'TBA')}${+h.star ? ` (${+h.star}*)` : ''}\n Confirmation Number : ${(o && o.ref) || 'TBA'}\n ${n} Night${n > 1 ? 's' : ''}${h.checkIn ? ` (${vouD(h.checkIn)} - ${vouD(h.checkOut)} ${h.checkOut.slice(0, 4)})` : ''}`; });
+  const guides = (wf.ops || []).filter(o => o.cat === 'guide' && o.vendor).map(o => `[${U(CITY_EN[opCity(o)] || '')}] ${o.vendor}`);
+  const driving = r.options.vehicle === 'Standard' && planOf(r).tour === 'staria';
+  const country = (COUNTRIES.find(c => c[1] === wf.country) || [])[0] || r.options.market || '';
+  // itinerary page: one block per day, in capitals like the voucher sample
+  const cityName = d => U(CITY_EN[cityOf(d)] || 'SEOUL');
+  const days = it.map((d, i) => {
+    const date = arr ? addDays(arr, i) : '', dd = date ? new Date(date + 'T00:00:00Z') : null;
+    const label = `DAY-${i + 1}` + (dd ? `\n(${VOU_DOW[dd.getUTCDay()]})\n${ordinal(dd.getUTCDate())} ${INV_MON[dd.getUTCMonth()].toUpperCase()}` : '');
+    const route = U(String(d.route || '').replace(/\s*→\s*/g, ' → ')) || cityName(d);
+    const body = [...(d.seq && d.seq.length ? d.seq : [...(d.stops || []), ...(d.adds || [])])].map(U);
+    let lines;
+    if (d.kind === 'tour' || d.kind === 'free') lines = [...(d.kind === 'free' ? ['FREE TIME AT LEISURE'] : body), `OVERNIGHT IN ${cityName(d)}`];
+    else lines = [...body, ...(i < last && !body.some(x => /OVERNIGHT/.test(x)) ? [`OVERNIGHT IN ${cityName(d)}`] : [])];
+    return { label, flight: i === 0 || i === last ? 'TBA' : '', route, lines: lines.join('\n') };
+  });
+  return {
+    no: r.id, date: todayISO(), issuedAt: new Date().toISOString(), total: Math.round(wf.land.perPerson * pax + t.total),
+    pax: `${pax} PAX${foc ? ` + ${foc} FOC` : ''}`, nationality: U(country), dates: `${range} (${r.trip.nights}N${r.trip.days}D)`,
+    accommodation: [roomLine, h0 && h0.breakfast ? ' * Breakfast included' : '', ...hotels].filter(Boolean).join('\n') || 'Not included',
+    pkg: `Full Package\n(${r.trip.nights} nights ${r.trip.days} days)`, period: range, hotel: t.offered.length ? 'As per above details' : 'Not included', room: t.offered.length ? 'As per above details' : 'Not included',
+    transport: 'Private Transport (Incl. Airport Transfer)', meal: ['Daily breakfast at hotel', ...(r.meals.length ? [`${r.meals.join(' & ')} as per itinerary`] : [])].join('\n'),
+    guide: guides.join('\n') || 'TBA', emergency: VOU_EMERGENCY, vehicle: vehicleEn(r),
+    services: [driving ? 'Driving Tour Guide (English)' : 'English speaking tour guide', 'Admission Fees', ...(r.addons || [])].join('\n'),
+    policy: VOU_POLICY.join('\n'), stamp: true, withIt: true, days, itTitle: `${range} (${pax} PAX)`,
+  };
+}
+const vouBr = s => esc(s || '').replace(/\n/g, '<br>');
+// ed = the preview on the Conf.Voucher tab: every text is edited in place (contenteditable, bound to wf.voucher by data-vk / data-vdk); the PDF uses ed = false
+function voucherHTML(v, ed) {
+  const E = (k, s, block) => ed ? `<${block ? 'div' : 'span'} class="vc-ed" contenteditable="plaintext-only" spellcheck="false" data-vk="${k}">${vouBr(s)}</${block ? 'div' : 'span'}>` : vouBr(s);
+  const ED = (i, k, s, block) => ed ? `<${block ? 'div' : 'span'} class="vc-ed" contenteditable="plaintext-only" spellcheck="false" data-vdk="${i}:${k}">${vouBr(s)}</${block ? 'div' : 'span'}>` : vouBr(s);
+  const det = [['Hotel', 'hotel'], ['Room', 'room'], ['Transportation', 'transport'], ['Meal', 'meal'], ['Tour guide', 'guide', 1], ['Emergency Contact', 'emergency'], ['Vehicle', 'vehicle'], ['Included Services', 'services']];
+  const pol = String(v.policy || '').split('\n').map(s => s.trim()).filter(Boolean);
+  const withIt = v.withIt !== false;
+  const sign = `<div class="vc-sign">${v.stamp ? `<img class="vc-seal" src="${INV_IMG.seal}" alt=""><img class="vc-sg" src="${INV_IMG.sign}" alt="">` : ''}</div>`;
+  const noBf = s => String(s || '').split('\n').filter(l => !/^\s*BREAKFAST AT HOTEL\s*$/i.test(l)).join('\n'); // no "BREAKFAST AT HOTEL" lines in the itinerary
+  const page1 = `<div class="vc-page">
+    <div class="vc-head"><img src="${INV_IMG.logo}" alt="Hakeem Travel Korea"><h1>CONFIRMATION VOUCHER</h1><div class="vc-date">${E('dateText', v.dateText || invDate(v.date))}</div></div>
+    <table class="vc-bk"><colgroup><col style="width:120px"><col style="width:120px"><col></colgroup><tr><th rowspan="6" class="vc-side">Booking<br>Details</th><th>Confirmation No.</th><td># ${E('no', v.no)}</td></tr>
+      <tr><th>Total Tour Fee</th><td>US$ ${E('total', (+v.total || 0).toLocaleString('en-US'))}</td></tr><tr><th>PAX</th><td>${E('pax', v.pax)}</td></tr><tr><th>Nationality</th><td>${E('nationality', v.nationality)}</td></tr>
+      <tr><th>Dates</th><td>${E('dates', v.dates)}</td></tr><tr><th>Accommodation</th><td>${E('accommodation', v.accommodation, 1)}</td></tr></table>
+    <table class="vc-sv"><colgroup><col style="width:120px"><col style="width:120px"><col style="width:130px"><col></colgroup><thead><tr><th>Date</th><th>Tour Item</th><th colspan="2">Detail</th></tr></thead><tbody>
+      ${det.map(([l, k, b], j) => `<tr>${j === 0 ? `<td rowspan="${det.length}" class="vc-c"><b>${E('period', v.period, 1)}</b></td><td rowspan="${det.length}" class="vc-c"><b>${E('pkg', v.pkg, 1)}</b></td>` : ''}<th>${l}</th><td>${b ? `<b>${E(k, v[k], 1)}</b>` : E(k, v[k], 1)}</td></tr>`).join('')}
+    </tbody></table>
+    ${ed ? `<table class="vc-pol"><colgroup><col style="width:120px"><col></colgroup><tr><th>Cancellation Policy</th><td>${E('policy', pol.join('\n'), 1)}</td></tr></table>`
+      : pol.length ? `<table class="vc-pol"><colgroup><col style="width:120px"><col></colgroup><tr><th rowspan="${pol.length}">Cancellation Policy</th><td>${esc(pol[0])}</td></tr>${pol.slice(1).map(s => `<tr><td>${esc(s)}</td></tr>`).join('')}</table>` : ''}
+    ${sign}
+    <div class="vc-foot">#707, SK V1 Center, Seonyu-ro 9 gil 10, Yeongdeungpo-gu, Seoul, 07281, Korea · Tel: +82-2-6166-7112 · contact@hakeemtravel.com · www.hakeemtravel.com</div>
+  </div>`;
+  const page2 = !withIt ? '' : `${ed ? '<div class="vc-edh">Itinerary 내용 편집 (영어) · 아래 일정표의 글자를 눌러 바로 고치세요</div>' : ''}<div class="vc-page">
+    <div class="vc-head"><img src="${INV_IMG.logo}" alt="Hakeem Travel Korea"><h1>ITINERARY</h1><div class="vc-date">${esc(v.no)}</div></div>
+    <div class="vc-it-t">${E('itTitle', v.itTitle)}</div>
+    <table class="vc-it"><colgroup><col style="width:120px"><col style="width:80px"><col></colgroup><thead><tr><th>Date</th><th>Flight</th><th>Details</th></tr></thead><tbody>
+      ${(v.days || []).map((d, i) => { const ls = noBf(d.lines); return `<tr><td class="vc-c"><b>${ED(i, 'label', d.label, 1)}</b></td><td class="vc-c"><b>${ED(i, 'flight', d.flight, 1)}</b></td><td><div class="vc-rt">${ED(i, 'route', d.route)}</div>${ed ? ED(i, 'lines', ls, 1) : ls.split('\n').filter(Boolean).map(l => `<div>${esc(l)}</div>`).join('')}</td></tr>`; }).join('')}
+    </tbody></table>
+    <div class="vc-foot">Hakeem Travel Korea · Emergency : ${esc(String(v.emergency || '').split('\n')[0])}</div>
+  </div>`;
+  return `<div class="vc${ed ? ' vc-edit' : ''}">${page1}${page2}</div>`;
+}
+function voucherSection() {
+  const v = wf.voucher;
+  if (!v) return `<div class="step" id="w-vou"><h3>Confirmation Voucher</h3>
+    <p class="hint">일정·호텔(Hotel 탭)·호텔 확정번호와 가이드(수배 탭)·지상비를 바탕으로 영문 바우처를 자동 작성합니다. 작성 후 미리보기에서 글자를 눌러 바로 고칠 수 있습니다.</p>
+    <div class="acts"><button class="btn" id="v-make">바우처 만들기</button><span class="saved" id="v-msg"></span></div></div>`;
+  const withIt = v.withIt !== false;
+  return `<div class="step" id="w-vou"><h3>Confirmation Voucher <span class="done">작성 ${fmtT(v.issuedAt)}</span>${v.sentAt ? ` <span class="done">발송 ${fmtT(v.sentAt)}</span>` : ''}</h3>
+    <div class="acts vc-opt"><span class="hint">Itinerary 페이지</span><div class="seg c2"><button type="button" class="opt" data-vit="1" aria-pressed="${withIt}">포함</button><button type="button" class="opt" data-vit="0" aria-pressed="${!withIt}">미포함</button></div>
+      <label class="chk"><input type="checkbox" data-vc="stamp"${v.stamp ? ' checked' : ''}> 직인·서명</label><span class="hint">미리보기의 글자를 눌러 바로 고치고 저장하세요 (줄바꿈은 Enter)</span></div>
+    <div class="acts">
+      <button class="btn" id="v-pdf">바우처 PDF</button>
+      <a class="btn ghost" id="v-mail" href="#">바우처 메일 작성</a>
+      <button class="btn ghost" id="v-sent">${v.sentAt ? '발송 완료 취소' : '발송 완료로 표시'}</button>
+      <button class="btn ghost" id="v-rebuild">다시 만들기</button>
+      <button class="btn ghost" id="v-save">저장</button>
+      <button class="btn ghost" id="v-del">바우처 삭제</button>
+      <span class="saved" id="v-msg"></span>
+    </div>
+    <div class="inv-wrap"><div id="vou-prev">${voucherHTML(v, true)}</div></div>
+  </div>`;
+}
+function vouFileName(v) {
+  const r = current;
+  return `CONFIRMATION VOUCHER_Hakeem Travel Korea_${String(r.contact.company || r.contact.name || '').replace(/[\\/:*?"<>|]/g, '')}_${+wf.land.pax || r.options.pax}PAX_${yymmdd(r.trip.arrival)}_${r.trip.nights}N ${r.trip.days}D`;
+}
+async function voucherPDF() {
+  const v = wf.voucher;
+  if (invDl === undefined) invDl = window.claude && window.claude.use ? await Promise.race([window.claude.use('downloads'), new Promise(r => setTimeout(() => r(null), 3000))]).catch(() => null) : null;
+  if (!invDl) return voucherPrint();
+  const msg = t => { if ($('v-msg')) $('v-msg').textContent = t; };
+  msg('PDF 만드는 중…');
+  try {
+    await loadJs('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+    await loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+    const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-10000px;top:0;background:#fff';
+    box.innerHTML = voucherHTML(v); document.body.appendChild(box);
+    const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' }), W = 210, H = 297, m = 6, pages = [...box.querySelectorAll('.vc-page')];
+    for (let k = 0; k < pages.length; k++) {
+      const canvas = await html2canvas(pages[k], { scale: 2, backgroundColor: '#fff' });
+      let w = W - 2 * m, h = canvas.height * w / canvas.width; if (h > H - 2 * m) { h = H - 2 * m; w = canvas.width * h / canvas.height; }
+      if (k) pdf.addPage(); pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', (W - w) / 2, m, w, h);
+    }
+    box.remove();
+    await invDl.save({ filename: vouFileName(v) + '.pdf', data: pdf.output('blob') });
+    msg('PDF 저장 완료');
+  } catch (e) { msg(e && e.code === 'declined' ? 'PDF 저장 취소됨' : 'PDF 만들기 실패 · ' + (e && (e.message || e.code) || '')); }
+}
+function voucherPrint() {
+  const v = wf.voucher, title = document.title;
+  $('vsheet').innerHTML = voucherHTML(v);
+  document.title = vouFileName(v); document.body.classList.add('printing-vou');
+  setTimeout(() => { window.print(); document.body.classList.remove('printing-vou'); document.title = title; }, 60);
+}
+function voucherMail(v) {
+  const r = current;
+  const subject = `Confirmation Voucher – ${v.no} – Korea ${r.trip.nights}N${r.trip.days}D – ${v.pax} – Hakeem Travel Korea`;
+  const body = [`Dear ${r.contact.name},`, '', 'Thank you for booking with Hakeem Travel Korea.', 'Please find the confirmation voucher and itinerary attached as a PDF.', '',
+    `Confirmation No. : ${v.no}`, `Dates : ${v.dates}`, `PAX : ${v.pax}`, '', 'Emergency contact in Korea:', ...String(v.emergency || '').split('\n'), '', 'We look forward to welcoming your guests in Korea.', '', 'Best regards,', ...(mailName() ? [mailName()] : []), 'Hakeem Travel Korea'].join('\n');
+  return `mailto:${encodeURIComponent(r.contact.email)}?cc=contact@hakeemtravel.com&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+const vouRefresh = () => { if ($('vou-prev')) $('vou-prev').innerHTML = voucherHTML(wf.voucher, true); if ($('v-mail')) $('v-mail').href = voucherMail(wf.voucher); if ($('v-msg')) $('v-msg').textContent = '저장 안 됨'; };
+const vouArm = (b, key, label) => { if (Date.now() - (vouArmed[key] || 0) < 4000) return true; vouArmed[key] = Date.now(); b.textContent = label; return false; };
+$('wfvou').addEventListener('input', e => {
+  const el = e.target, v = wf && wf.voucher; if (!v) return;
+  const txt = () => el.innerText.replace(/\u00a0/g, ' ').replace(/\n+$/, '');
+  if (el.dataset.vk) { const k = el.dataset.vk; v[k] = k === 'total' ? +txt().replace(/[^\d.]/g, '') || 0 : txt(); }
+  else if (el.dataset.vdk) { const [i, k] = el.dataset.vdk.split(':'); v.days[+i][k] = txt(); }
+  else if (el.dataset.vc) { v[el.dataset.vc] = el.checked; vouRefresh(); return; }
+  else return;
+  if ($('v-mail')) $('v-mail').href = voucherMail(v); if ($('v-msg')) $('v-msg').textContent = '저장 안 됨';
+});
+$('wfvou').addEventListener('click', e => {
+  const b = e.target.closest('button, a'); if (!b) return;
+  const err = x => { if ($('v-msg')) $('v-msg').textContent = KERR(x); };
+  if (b.id === 'v-make') { wf.voucher = voucherDefaults(current); vouOpen = true; return saveWorkflow(null, '바우처 작성 완료').then(() => { if ($('v-msg')) $('v-msg').textContent = '바우처 작성 완료'; }).catch(err); }
+  const v = wf.voucher; if (!v) return;
+  if (b.dataset.vit) { v.withIt = b.dataset.vit === '1'; b.parentNode.querySelectorAll('[data-vit]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); vouRefresh(); return; }
+  if (b.id === 'v-pdf') return voucherPDF();
+  if (b.id === 'v-mail') { e.preventDefault(); openMail(voucherMail(v), 'voucher'); return; }
+  if (b.id === 'v-save') return saveWorkflow(null, '바우처 저장 완료').then(() => { $('v-msg').textContent = '저장 완료'; }).catch(err);
+  if (b.id === 'v-sent') { if (v.sentAt && !vouArm(b, 'sent', '한 번 더 누르면 취소')) return; v.sentAt = v.sentAt ? '' : new Date().toISOString(); return saveWorkflow(null).then(() => { $('v-msg').textContent = v.sentAt ? '바우처 발송 기록 완료' : '발송 완료 취소됨'; }).catch(err); }
+  if (b.id === 'v-rebuild') { if (!vouArm(b, 'rb', '한 번 더 누르면 새로 작성 (고친 내용 삭제)')) return; const keep = { no: v.no, sentAt: v.sentAt }; wf.voucher = { ...voucherDefaults(current), ...keep }; drawWorkflow(); vouRefresh(); return; }
+  if (b.id === 'v-del') { if (!vouArm(b, 'del', '한 번 더 누르면 바우처 삭제')) return; delete wf.voucher; return saveWorkflow(null, '바우처 삭제됨').catch(err); }
 });
 
 // ---- company directory (hotels, guides, restaurants, transport, places, buyers) from the server: contacts stay on Wix, never in this file
