@@ -178,11 +178,18 @@ body.vou-mode .wrap{max-width:860px}
 .vc-edit .vc-ed:hover { outline-color: #b8902f; background: #fffbea; } .vc-edit .vc-ed:focus { outline: 2px solid #637cbe; background: #fff; }
 .vc-edh { width: 760px; margin: 6px auto 8px; font-weight: 800; color: #3b3155; } .vc-opt .seg { display: inline-grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 160px; }
 .vc-edit div.vc-ed{min-height:15px}
+.vc table{border:1px solid #9aa3b5}
+.vc tr:last-child td,.vc tr:last-child th,.vc td,.vc th{border:1px solid #9aa3b5}
+.vc-bk th,.vc-bk td{vertical-align:middle;padding:4px 8px}
+.vc-bk th{font-weight:700;white-space:nowrap}
+.vc-bk th.vc-side{text-align:center;font-size:15px;font-weight:400;white-space:normal}
+.vc-bk td.vc-hl{background:#ffff00!important;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.vc-bk td{white-space:pre-wrap}
 #vsheet{display:none}
 @media print{
   body.printing-vou .wrap,body.printing-vou .savebar,body.printing-vou #print-root{display:none!important}
   body.printing-vou #vsheet{display:block!important}
-  body.printing-vou #vsheet .vc{width:auto} body.printing-vou #vsheet .vc-page{box-shadow:none;padding:0;margin:0;page-break-after:always}
+  body.printing-vou #vsheet .vc{width:auto} body.printing-vou #vsheet .vc-page{box-shadow:none;padding:0;margin:0}
   .vc *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 .pk{font:inherit;color:inherit;background:none;border:0;padding:0 1px;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
@@ -1316,8 +1323,11 @@ const ordinal=n=>n+(n%100>=11&&n%100<=13?'th':({1:'st',2:'nd',3:'rd'})[n%10]||'t
 const invDateEn=s=>{if(!s)return '';const [y,m,d]=s.split('-');return `${d}-${INV_MON[+m-1]}-${y.slice(2)}`};
 const vouD=(s,up)=>{const d=pd(s);if(!d)return '';const m=INV_MON[d.getMonth()];return `${String(d.getDate()).padStart(2,'0')} ${up?m.toUpperCase():m}`};
 /* 한글 지명 → 영문 (모르는 말은 그대로 두니 미리보기에서 고쳐 주세요) */
-const VKO=[['인천','Incheon'],['김포','Gimpo'],['김해','Gimhae'],['서울','Seoul'],['부산','Busan'],['제주','Jeju'],['용산','Yongsan'],['대전','Daejeon'],['대구','Daegu'],['광주','Gwangju'],['목포','Mokpo'],['여수','Yeosu'],['강릉','Gangneung'],['경주','Gyeongju'],['전주','Jeonju'],['속초','Sokcho'],['춘천','Chuncheon'],['수원','Suwon'],['울산','Ulsan'],['포항','Pohang'],['공항','Airport'],['터미널','Terminal'],['역',' Station']];
+const VKO=[['인천','Incheon'],['김포','Gimpo'],['김해','Gimhae'],['서울','Seoul'],['부산','Busan'],['제주','Jeju'],['용산','Yongsan'],['대전','Daejeon'],['대구','Daegu'],['광주','Gwangju'],['목포','Mokpo'],['여수','Yeosu'],['강릉','Gangneung'],['경주','Gyeongju'],['전주','Jeonju'],['속초','Sokcho'],['춘천','Chuncheon'],['수원','Suwon'],['울산','Ulsan'],['포항','Pohang'],['수서','Suseo'],['동탄','Dongtan'],['천안아산','Cheonan-Asan'],['오송','Osong'],['광명','Gwangmyeong'],['행신','Haengsin'],['마산','Masan'],['창원','Changwon'],['진주','Jinju'],['익산','Iksan'],['남원','Namwon'],['순천','Suncheon'],['공항','Airport'],['터미널','Terminal'],['역',' Station']];
 const vEn=s=>{let x=String(s||'');VKO.forEach(([k,v])=>{x=x.split(k).join(v)});return x.replace(/\s+/g,' ').replace(/\s*→\s*/g,' → ').trim()};
+/* 열차 이름: 한글로 적어도 영문으로 (KTX-산천324 → KTX-SANCHEON324), 영문이면 그대로 */
+const TRAIN_KO=[['산천','SANCHEON'],['이음','EUM'],['청룡','CHEONGRYONG'],['새마을','SAEMAEUL'],['무궁화','MUGUNGHWA'],['누리로','NURIRO'],['청춘','CHEONGCHUN'],['마음','MAEUM']];
+const trEn=x=>{let y=String(x||'');TRAIN_KO.forEach(([k,v])=>{y=y.split(k).join(v)});return y.toUpperCase()};
 const VTYPE_EN={'공항 픽업':'AIRPORT PICK-UP','공항 드롭':'AIRPORT DROP-OFF','서울역 픽업':'SEOUL STATION PICK-UP','서울역 드롭':'SEOUL STATION DROP-OFF','부산역 픽업':'BUSAN STATION PICK-UP','부산역 드롭':'BUSAN STATION DROP-OFF','서울 전일투어':'SEOUL FULL-DAY TOUR','부산 전일투어':'BUSAN FULL-DAY TOUR','제주도 전일투어':'JEJU FULL-DAY TOUR','도시 간 이동':'INTERCITY TRANSFER'};
 let VT=null,V=null,VSAVED=false,VDIRTY=false;
 function voucherDefaults(t){
@@ -1327,29 +1337,16 @@ function voucherDefaults(t){
   const byDate=(a,b)=>String(a.date||'9').localeCompare(String(b.date||'9'));
   const range=arr&&dep?`${vouD(arr,true)} - ${vouD(dep,true)} ${dep.slice(0,4)}`:'TO BE CONFIRMED';
   const hs=(t.hotels||[]).filter(h=>h.hotel&&live(h)).slice().sort((a,b)=>String(a.checkin||'9').localeCompare(String(b.checkin||'9')));
-  const hotels=hs.map(h=>{const n=h.checkin&&h.checkout?(diff(h.checkin,h.checkout)||0):0;
-    return [`[${U(vEn(h.city))}] ${U(hotelEn(h.hotel))}`.replace('[] ',''),` Confirmation Number : ${h.conf||'TBA'}`,n?` ${n} Night${n>1?'s':''} (${vouD(h.checkin)} - ${vouD(h.checkout)} ${h.checkout.slice(0,4)})`:''].filter(Boolean).join('\n')});
-  const seat=s=>String(s||'').replace(/석\s*$/,'').trim();
-  const ktxL=(t.ktx||[]).filter(live).slice().sort(byDate).map(k=>[`${k.date?vouD(k.date):'TBA'}  ${U(vEn(k.route))}${k.time?` (${U(k.time)})`:''}`,` ${seat(k.seats)?`Seats : ${seat(k.seats)} · `:''}Confirmation Number : ${k.conf||'TBA'}`].join('\n'));
-  const flL=(t.flights||[]).filter(live).slice().sort(byDate).map(f=>[`${f.date?vouD(f.date):'TBA'}  ${U(vEn(f.route))}${f.flight?` (${U(f.flight)})`:''}`,` Confirmation Number : ${f.conf||'TBA'}`].join('\n'));
+  /* [CITY] HOTEL / 3 Nights (09 Jan - 12 Jan 2027) 줄 + Confirmation Number : … 줄 */
+  const hotels=hs.map(h=>{const n=h.checkin&&h.checkout?(diff(h.checkin,h.checkout)||0):0,c=U(vEn(h.city));
+    return [`${c?`[${c}] `:''}${U(hotelEn(h.hotel))}${n?` / ${n} Night${n>1?'s':''} (${vouD(h.checkin)} - ${vouD(h.checkout)} ${h.checkout.slice(0,4)})`:''}`,`Confirmation Number : ${String(h.conf||'').trim()||'TBA'}`].join('\n')});
+  const seat=x=>String(x||'').replace(/석\s*$/,'').trim();
+  const parts=x=>vEn(x).split(/\s*(?:→|->|>|~|-)+\s*/).map(U).filter(Boolean);
+  const ktxL=(t.ktx||[]).filter(live).slice().sort(byDate).map(k=>[`${k.date?vouD(k.date):'TBA'}  ${parts(k.route).join(' - ')}${String(k.time||'').trim()?` (${trEn(String(k.time).trim())})`:''}${seat(k.seats)?` Seats : ${seat(k.seats)}`:''}`,`Confirmation Number : ${String(k.conf||'').trim()||'TBA'}`].join('\n'));
+  const flL=(t.flights||[]).filter(live).slice().sort(byDate).map(f=>`${f.date?vouD(f.date):'TBA'}  ${parts(f.route).join(' - ')}${String(f.flight||'').trim()?` (${U(String(f.flight).trim())})`:''}  Confirmation Number : ${String(f.conf||'').trim()||'TBA'}`);
   const guides=[...new Set((t.guides||[]).filter(g=>g.name&&live(g)).map(g=>{const c=U(vEn(String(g.city||'').split('/')[0].trim()));return `${c?`[${c}] `:''}${g.name}`}))];
   const veh=(t.vehicle||[]).filter(live);
   const driving=!!t.drivingGuide||(t.guides||[]).some(g=>g.auto);
-  const nd=Math.max(D,1),days=[];
-  for(let i=0;i<nd;i++){
-    const date=arr?addDays(arr,i):'',dd=date?pd(date):null;
-    const label=`DAY-${i+1}`+(dd?`\n(${VOU_DOW[dd.getDay()]})\n${ordinal(dd.getDate())} ${INV_MON[dd.getMonth()].toUpperCase()}`:'');
-    const lines=[];let route='';
-    veh.filter(x=>date&&x.date===date).forEach(x=>lines.push(VTYPE_EN[x.type]||U(vEn(x.type||'TRANSFER'))));
-    (t.ktx||[]).filter(x=>live(x)&&date&&x.date===date).forEach(x=>{lines.push(`KTX : ${U(vEn(x.route))}${x.time?` (${U(x.time)})`:''}`);route=route||U(vEn(x.route))});
-    (t.flights||[]).filter(x=>live(x)&&date&&x.date===date).forEach(x=>{lines.push(`FLIGHT : ${U(vEn(x.route))}${x.flight?` (${U(x.flight)})`:''}`);route=route||U(vEn(x.route))});
-    hs.filter(h=>date&&h.checkin===date).forEach(h=>lines.push(`CHECK-IN : ${U(hotelEn(h.hotel))}`));
-    hs.filter(h=>date&&h.checkout===date).forEach(h=>lines.push(`CHECK-OUT : ${U(hotelEn(h.hotel))}`));
-    const stay=hs.find(h=>date&&h.checkin&&h.checkout&&h.checkin<=date&&date<h.checkout);
-    if(stay&&i<nd-1)lines.push(`OVERNIGHT IN ${U(vEn(stay.city))||U(hotelEn(stay.hotel))}`);
-    if(!route){const h=stay||hs.find(h=>date&&h.checkout===date);route=h?U(vEn(h.city)):''}
-    days.push({label,flight:i===0||i===nd-1?'TBA':'',route,lines:lines.join('\n')});
-  }
   const rt=range;
   return {
     no:t.id,date:today(),issuedAt:new Date().toISOString(),total:Math.round(invTotal(t)||0),
@@ -1359,7 +1356,7 @@ function voucherDefaults(t){
     transport:veh.length?`Private Transport${veh.some(x=>/공항/.test(x.type||''))?' (Incl. Airport Transfer)':''}`:'Not included',
     meal:hs.length?'Daily breakfast at hotel':'Not included',guide:guides.join('\n')||'TBA',emergency:VOU_EMERGENCY,vehicle:veh.length?'Private vehicle with driver':'Not included',
     services:[driving?'Driving Tour Guide (English)':'English speaking tour guide','Admission Fees'].join('\n'),
-    policy:VOU_POLICY.join('\n'),stamp:true,withIt:false,days,itTitle:`${rt} (${pax} PAX)`,
+    policy:VOU_POLICY.join('\n'),stamp:true,withIt:false,days:[],itTitle:'',
   };
 }
 const vouBr=s=>esc(s||'').replace(/\n/g,'<br>');
@@ -1368,18 +1365,21 @@ let VSET=null;
 function voucherHTML(v,ed){
   const I=VIMG();
   const E=(k,s,block)=>ed?`<${block?'div':'span'} class="vc-ed" contenteditable="plaintext-only" spellcheck="false" data-vk="${k}">${vouBr(s)}</${block?'div':'span'}>`:vouBr(s);
-  const ED=(i,k,s,block)=>ed?`<${block?'div':'span'} class="vc-ed" contenteditable="plaintext-only" spellcheck="false" data-vdk="${i}:${k}">${vouBr(s)}</${block?'div':'span'}>`:vouBr(s);
   const det=[['Hotel','hotel'],['Room','room'],['Transportation','transport'],['Meal','meal'],['Tour guide','guide',1],['Emergency Contact','emergency'],['Vehicle','vehicle'],['Included Services','services']];
   const pol=String(v.policy||'').split('\n').map(x=>x.trim()).filter(Boolean);
-  const withIt=v.withIt===true;
-  const sign=`<div class="vc-sign">${v.stamp?`${I.seal?`<img class="vc-seal" src="${I.seal}" alt="">`:''}${I.sign?`<img class="vc-sg" src="${I.sign}" alt="">`:''}`:''}</div>`;
-  const noBf=s=>String(s||'').split('\n').filter(l=>!/^\s*BREAKFAST AT HOTEL\s*$/i.test(l)).join('\n');
-  const bk=[['Confirmation No.',`# ${E('no',v.no)}`],['Total Tour Fee',`US$ ${E('total',(+v.total||0).toLocaleString('en-US'))}`],['PAX',E('pax',v.pax)],['Nationality',E('nationality',v.nationality)],['Dates',E('dates',v.dates)],['Accommodation',E('accommodation',v.accommodation,1)]];
-  if(ed||String(v.ktx||'').trim())bk.push(['KTX',E('ktx',v.ktx,1)]);
-  if(ed||String(v.flight||'').trim())bk.push(['Flight',E('flight',v.flight,1)]);
+  const sign=`<div class="vc-sign">${I.seal?`<img class="vc-seal" src="${I.seal}" alt="">`:''}${I.sign?`<img class="vc-sg" src="${I.sign}" alt="">`:''}</div>`;
+  const long=[['Accommodation','accommodation',v.accommodation]];
+  if(ed||String(v.ktx||'').trim())long.push(['KTX','ktx',v.ktx]);
+  if(ed||String(v.flight||'').trim())long.push(['Flight','flight',v.flight]);
+  const n=3+long.length;
+  const bk=`<table class="vc-bk"><colgroup><col style="width:14%"><col style="width:19%"><col style="width:33%"><col style="width:14%"><col style="width:20%"></colgroup>
+    <tr><th rowspan="${n}" class="vc-side">Booking<br>Details</th><th>Confirmation No.</th><td>#${E('no',v.no)}</td><th>Total Tour Fee</th><td class="vc-hl">US$ ${E('total',(+v.total||0).toLocaleString('en-US'))}</td></tr>
+    <tr><th>PAX</th><td>${E('pax',v.pax)}</td><th>Nationality</th><td>${E('nationality',v.nationality)}</td></tr>
+    <tr><th>Tour Dates</th><td colspan="3">${E('dates',v.dates)}</td></tr>
+    ${long.map(([l,k,c])=>`<tr><th>${l}</th><td colspan="3">${E(k,c,1)}</td></tr>`).join('')}</table>`;
   const page1=`<div class="vc-page">
     <div class="vc-head"><img src="${I.logo}" alt="Hakeem Travel Korea"><h1>CONFIRMATION VOUCHER</h1><div class="vc-date">${E('dateText',v.dateText||invDateEn(v.date))}</div></div>
-    <table class="vc-bk"><colgroup><col style="width:120px"><col style="width:120px"><col></colgroup>${bk.map(([l,c],j)=>`<tr>${j===0?`<th rowspan="${bk.length}" class="vc-side">Booking<br>Details</th>`:''}<th>${l}</th><td>${c}</td></tr>`).join('')}</table>
+    ${bk}
     <table class="vc-sv"><colgroup><col style="width:120px"><col style="width:120px"><col style="width:130px"><col></colgroup><thead><tr><th>Date</th><th>Tour Item</th><th colspan="2">Detail</th></tr></thead><tbody>
       ${det.map(([l,k,b],j)=>`<tr>${j===0?`<td rowspan="${det.length}" class="vc-c"><b>${E('period',v.period,1)}</b></td><td rowspan="${det.length}" class="vc-c"><b>${E('pkg',v.pkg,1)}</b></td>`:''}<th>${l}</th><td>${b?`<b>${E(k,v[k],1)}</b>`:E(k,v[k],1)}</td></tr>`).join('')}
     </tbody></table>
@@ -1388,15 +1388,7 @@ function voucherHTML(v,ed){
     ${sign}
     <div class="vc-foot">#707, SK V1 Center, Seonyu-ro 9 gil 10, Yeongdeungpo-gu, Seoul, 07281, Korea · Tel: +82-2-6166-7112 · contact@hakeemtravel.com · www.hakeemtravel.com</div>
   </div>`;
-  const page2=!withIt?'':`${ed?'<div class="vc-edh">Itinerary 내용 편집 (영어) · 아래 일정표의 글자를 눌러 바로 고치세요</div>':''}<div class="vc-page">
-    <div class="vc-head"><img src="${I.logo}" alt="Hakeem Travel Korea"><h1>ITINERARY</h1><div class="vc-date">${esc(v.no)}</div></div>
-    <div class="vc-it-t">${E('itTitle',v.itTitle)}</div>
-    <table class="vc-it"><colgroup><col style="width:120px"><col style="width:80px"><col></colgroup><thead><tr><th>Date</th><th>Flight</th><th>Details</th></tr></thead><tbody>
-      ${(v.days||[]).map((d,i)=>{const ls=noBf(d.lines);return `<tr><td class="vc-c"><b>${ED(i,'label',d.label,1)}</b></td><td class="vc-c"><b>${ED(i,'flight',d.flight,1)}</b></td><td><div class="vc-rt">${ED(i,'route',d.route)}</div>${ed?ED(i,'lines',ls,1):ls.split('\n').filter(Boolean).map(l=>`<div>${esc(l)}</div>`).join('')}</td></tr>`}).join('')}
-    </tbody></table>
-    <div class="vc-foot">Hakeem Travel Korea · Emergency : ${esc(String(v.emergency||'').split('\n')[0])}</div>
-  </div>`;
-  return `<div class="vc${ed?' vc-edit':''}">${page1}${page2}</div>`;
+  return `<div class="vc${ed?' vc-edit':''}">${page1}</div>`;
 }
 const vouFileName=()=>{const t=VT,r=t._row||{},N=+r.nights||Math.max(0,diff(t.start,t.end)||0),D=+r.days||N+1;
   return `CONFIRMATION VOUCHER_Hakeem Travel Korea_${String(t.agent||'').replace(/[\\/:*?"<>|]/g,'')}_${+t.pax||0}PAX_${(t.start||'').slice(2).replace(/-/g,'')}_${N}N ${D}D`};
@@ -1408,14 +1400,10 @@ function voucherMail(){
 }
 const vsay=(txt,cls)=>{const m=document.getElementById('v-msg');if(m){m.textContent=txt||'';m.className='vp-msg '+(cls||'')}};
 function voucherDraw(){
-  const P=document.getElementById('vou-page'),withIt=V.withIt===true,fmt=iso=>iso?new Date(iso).toLocaleString('ko-KR',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+  const P=document.getElementById('vou-page'),fmt=iso=>iso?new Date(iso).toLocaleString('ko-KR',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
   P.innerHTML=`<div class="vp-bar">
       <b>Confirmation Voucher</b><span class="vp-id">${esc(VT.id)} · ${esc(VT.agent)}</span>
       <span class="vp-id">${VSAVED?`저장됨 ${fmt(V.issuedAt)}`:'아직 저장하지 않은 초안'}${V.sentAt?` · 발송 ${fmt(V.sentAt)}`:''}</span><span class="sp"></span>
-      <span class="vp-id">Itinerary 페이지</span><span class="seg"><button type="button" data-vit="1" aria-pressed="${withIt}">포함</button><button type="button" data-vit="0" aria-pressed="${!withIt}">미포함</button></span>
-      <label><input type="checkbox" data-vc="stamp"${V.stamp?' checked':''}> 직인·서명</label>
-    </div>
-    <div class="vp-bar" style="position:static">
       <button class="btn primary" type="button" id="v-save">저장</button>
       <button class="btn" type="button" id="v-pdf">바우처 PDF</button>
       <a class="btn" id="v-mail" href="${voucherMail()}">바우처 메일 작성</a>
@@ -1424,7 +1412,7 @@ function voucherDraw(){
       ${VSAVED?'<button class="btn" type="button" id="v-del">저장된 바우처 삭제</button>':''}
       <span class="vp-msg" id="v-msg"></span>
     </div>
-    <p class="vp-hint">내용은 투어 운영 현황(숙소 예약번호, KTX, 국내 항공, 차량, 가이드)에서 가져왔습니다. 글자를 눌러 바로 고친 뒤 [저장]을 누르세요 (줄바꿈은 Enter). Itinerary 페이지는 기본이 미포함입니다.</p>
+    <p class="vp-hint">내용은 투어 운영 현황(숙소 예약번호, KTX, 국내 항공, 차량, 가이드)에서 가져왔습니다. 글자를 눌러 바로 고친 뒤 [저장]을 누르세요 (줄바꿈은 Enter).</p>
     <div class="vp-wrap"><div id="vou-prev">${voucherHTML(V,true)}</div></div>`;
 }
 const vouRefresh=()=>{const p=document.getElementById('vou-prev');if(p)p.innerHTML=voucherHTML(V,true);const m=document.getElementById('v-mail');if(m)m.href=voucherMail();vsay('저장 안 됨');VDIRTY=true};
@@ -1440,9 +1428,19 @@ async function voucherSave(msg,del){
   else vsay(msg||'저장 완료','ok');
 }
 function voucherPrint(){
-  const title=document.title;document.getElementById('vsheet').innerHTML=voucherHTML(V);
+  const title=document.title,sh=document.getElementById('vsheet');
+  sh.innerHTML=voucherHTML(V);
+  const st=document.createElement('style');st.id='vou-pg';st.textContent='@page{size:A4;margin:10mm}';document.head.appendChild(st);
+  /* 인쇄 폭(190mm≈718px)에서 높이를 재서, A4 한 장(277mm≈1047px)보다 길면 비율을 줄여 한 장에 맞춥니다 */
+  const vc=sh.querySelector('.vc'),pg=sh.querySelector('.vc-page');
+  vc.style.width='auto';pg.style.cssText='padding:0 2px 0 0;margin:0;box-shadow:none';
+  sh.style.cssText='display:block;position:absolute;left:-9999px;top:0;width:718px';
+  const H=pg.scrollHeight,z=H>1030?Math.max(0.5,1030/H):1;
+  sh.style.cssText='';if(z<1)pg.style.zoom=String(z);
   document.title=vouFileName();document.body.classList.add('printing-vou');
-  setTimeout(()=>{window.print();document.body.classList.remove('printing-vou');document.title=title},60);
+  const done=()=>{document.body.classList.remove('printing-vou');document.title=title;st.remove();sh.innerHTML='';window.removeEventListener('afterprint',done)};
+  window.addEventListener('afterprint',done);
+  setTimeout(()=>window.print(),60);
 }
 const vouArmed={};
 const vouArm=(b,key,label)=>{if(Date.now()-(vouArmed[key]||0)<4000)return true;vouArmed[key]=Date.now();b.textContent=label;return false};
@@ -1457,10 +1455,9 @@ async function voucherOpen(id){
   }catch(e){P.innerHTML=`<div class="body">불러오기 실패: ${esc(e.message)}</div>`;return}
   const def=voucherDefaults(t);
   /* 투어 빌더 기반으로 만든 예전 바우처(KTX·Flight 항목이 없는 저장본)는 쓰지 않고 운영 현황으로 새로 만듭니다 */
-  if(saved&&saved.ktx!==undefined){V=saved;if(!Array.isArray(V.days)||!V.days.length)V.days=def.days;VSAVED=true}
+  if(saved&&saved.ktx!==undefined){V=saved;V.withIt=false;V.stamp=true;VSAVED=true}
   else{V=def;if(saved){V.sentAt=saved.sentAt||'';VSAVED=false}else VSAVED=false}
   voucherDraw();
-  if(saved&&saved.ktx===undefined)vsay('이전(투어 빌더 기반) 바우처는 쓰지 않고 투어 운영 현황 내용으로 새로 만들었습니다. 저장하면 덮어씁니다.');
 }
 (function(){
   const P=document.getElementById('vou-page');if(!P)return;
@@ -1468,15 +1465,12 @@ async function voucherOpen(id){
     const el=e.target;if(!V)return;
     const txt=()=>el.innerText.replace(/ /g,' ').replace(/\n+$/,'');
     if(el.dataset.vk){const k=el.dataset.vk;V[k]=k==='total'?(+txt().replace(/[^\d.]/g,'')||0):txt()}
-    else if(el.dataset.vdk){const [i,k]=el.dataset.vdk.split(':');V.days[+i][k]=txt()}
-    else if(el.dataset.vc){V[el.dataset.vc]=el.checked;vouRefresh();return}
     else return;
     const m=document.getElementById('v-mail');if(m)m.href=voucherMail();vsay('저장 안 됨');VDIRTY=true;
   });
   P.addEventListener('click',async e=>{
     const b=e.target.closest('button');if(!b||!V)return;
     const fail=x=>vsay('실패: '+(x&&x.message||x),'bad');
-    if(b.dataset.vit){V.withIt=b.dataset.vit==='1';P.querySelectorAll('[data-vit]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));vouRefresh();return}
     if(b.id==='v-pdf'){voucherPrint();return}
     if(b.id==='v-save'){try{await voucherSave('저장 완료')}catch(x){fail(x)}return}
     if(b.id==='v-sent'){if(V.sentAt&&!vouArm(b,'sent','한 번 더 누르면 취소'))return;V.sentAt=V.sentAt?'':new Date().toISOString();try{await voucherSave(V.sentAt?'발송 기록 완료':'발송 완료 취소됨');voucherDraw();vsay(V.sentAt?'발송 기록 완료':'발송 완료 취소됨','ok')}catch(x){fail(x)}return}
