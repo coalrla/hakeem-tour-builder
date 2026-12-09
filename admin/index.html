@@ -751,15 +751,15 @@ label.chip.bpick { border-color: #b42318 !important; color: #b42318 !important; 
    Rates are kept on the server (the admin page loads them after login); this copy has the itinerary rules only. */
 const CONFIG = {
   fx: 1250, roundTo: 5,
-  vehicles: { staria: {}, solati: {}, bus: {} }, guide: 0, luggage: 0, luggageTrips: 2, margins: [[2, 0], [4, 0], [6, 0], [8, 0], [10, 0], [40, 0]], hanbokUSD: 0, addons: { perfume: 0, cooking: 0 },
+  vehicles: { staria: {}, solati: {}, bus: {} }, guide: 0, luggage: 0, luggageTrips: 2, luggageWing: 180000, // 2.5 t wing-body luggage truck, KRW one way (groups of 51+) margins: [[2, 0], [4, 0], [6, 0], [8, 0], [10, 0], [40, 0]], hanbokUSD: 0, addons: { perfume: 0, cooking: 0 },
   // Vehicle plan by group size: [up to N pax, transfers, touring days, luggage van]. Other markets use the India plan;
   // the buyer can ask for extra luggage (sel.luggage) and gets the luggage van on arrival and departure.
   plans: {
-    mideast: [[3, 'staria', 'staria', 0], [5, 'solati', 'staria', 0], [6, 'solati', 'solati', 0], [10, 'solati', 'solati', 1], [20, 'bus', 'bus', 0], [40, 'bus', 'bus', 1]],
-    india: [[4, 'staria', 'staria', 0], [5, 'solati', 'staria', 0], [8, 'solati', 'solati', 0], [10, 'solati', 'solati', 1], [12, 'bus', 'bus', 1], [40, 'bus', 'bus', 0]],
+    mideast: [[3, 'staria', 'staria', 0], [5, 'solati', 'staria', 0], [6, 'solati', 'solati', 0], [10, 'solati', 'solati', 1], [20, 'bus', 'bus', 0], [40, 'bus', 'bus', 1], [42, 'bus', 'bus', 0], [50, 'bus', 'bus', 0, 2], [84, 'bus', 'bus', 2, 2]],
+    india: [[4, 'staria', 'staria', 0], [5, 'solati', 'staria', 0], [8, 'solati', 'solati', 0], [10, 'solati', 'solati', 1], [12, 'bus', 'bus', 1], [40, 'bus', 'bus', 0], [42, 'bus', 'bus', 0], [50, 'bus', 'bus', 0, 2], [84, 'bus', 'bus', 2, 2]],
   },
   // Price brackets: each is priced at its smallest group size. Cut where the vehicle plan or the margin changes.
-  brackets: [[1, 1], [2, 2], [3, 3], [4, 4], [5, 5], [6, 6], [7, 8], [9, 10], [11, 12], [13, 20], [21, 40]],
+  brackets: [[1, 1], [2, 2], [3, 3], [4, 4], [5, 5], [6, 6], [7, 8], [9, 10], [11, 12], [13, 20], [21, 40], [41, 42], [43, 50], [51, 60], [61, 70], [71, 84]],
   // add-ons Hakeem books and pays (priced in the land fee); beauty and medical add-ons are booked by us and paid by the guests
   addonPaid: { perfume: 'Perfume Workshop', cooking: 'Korean Cooking Class' },
   budgetMaxAdmission: 20000,      // Budget: skip stops whose admission is above this (KRW)
@@ -775,21 +775,22 @@ const CONFIG = {
 const planMarket = m => m === 'mideast' ? 'mideast' : 'india';
 function planFor(pax, market, luggage) {
   const row = CONFIG.plans[planMarket(market)].find(r => pax <= r[0]) || CONFIG.plans.india[CONFIG.plans.india.length - 1];
-  return { pickup: row[1], tour: row[2], luggage: !!row[3] || !!luggage, extraLuggage: !row[3] && !!luggage };
+  return { pickup: row[1], tour: row[2], luggage: !!row[3] || !!luggage, extraLuggage: !row[3] && !!luggage, n: row[4] || 1, wing: row[3] === 2 }; // n = buses (one guide each); wing = 2.5 t wing-body luggage truck
 }
 const isDriving = p => p.tour === 'staria';
 // FOC (free of charge, e.g. tour leaders): travel with the group but do not pay. Vehicles and rooms count them; the price is per paying guest.
 const FOC_MAX = 5;
-const focOf = s => Math.max(0, Math.min(FOC_MAX, s.foc | 0, s.pax | 0));
+const focOf = s => Math.max(0, Math.min(FOC_MAX, s.foc | 0, s.pax | 0, 84 - (s.pax | 0))); // at most 84 travelling (two buses)
 const headsOf = s => (s.pax | 0) + focOf(s);
 const marginFor = pax => (CONFIG.margins.find(([n]) => pax <= n) || CONFIG.margins[CONFIG.margins.length - 1])[1];
 const VEH_EN = { staria: 'van (Staria)', solati: 'minibus (Solati)', bus: 'bus (28 or 45-seater)' };
 const VEH_KO = { staria: '스타리아', solati: '솔라티', bus: '대형버스' };
 function vehicleLabel(p) {
+  if (p.n > 1) return `${p.n} private coach buses with driver + ${p.n} English-speaking guides (one per bus)` + (p.luggage ? ', plus luggage truck on arrival and departure' : '');
   const tour = p.tour === 'staria' ? 'Private van (Staria) with English-speaking driving guide' : `Private ${VEH_EN[p.tour]} with driver + English-speaking guide`;
   return tour + (p.pickup !== p.tour ? `, ${VEH_EN[p.pickup]} for airport and station transfers` : '') + (p.luggage ? ', plus luggage van on arrival and departure' : '');
 }
-const vehicleKo = p => p.pickup === p.tour ? `${VEH_KO[p.tour]}${p.tour === 'staria' ? ' + 드라이빙가이드' : ''}${p.luggage ? ' + 짐차' : ''}`
+const vehicleKo = p => p.n > 1 ? `${VEH_KO[p.tour]} ${p.n}대 + 가이드 ${p.n}명${p.luggage ? ' + 짐차(2.5톤 윙바디)' : ''}` : p.pickup === p.tour ? `${VEH_KO[p.tour]}${p.tour === 'staria' ? ' + 드라이빙가이드' : ''}${p.luggage ? ' + 짐차' : ''}`
   : `픽업·샌딩 ${VEH_KO[p.pickup]}${p.luggage ? ' + 짐차' : ''} / 투어 ${VEH_KO[p.tour]}${p.tour === 'staria' ? ' + 드라이빙가이드' : ''}`;
 const vehicleShort = p => p.pickup === p.tour ? ({ staria: 'Staria van', solati: 'Solati minibus', bus: 'Bus' })[p.tour] : `${({ staria: 'Staria', solati: 'Solati', bus: 'Bus' })[p.tour]} + ${({ staria: 'Staria', solati: 'Solati', bus: 'Bus' })[p.pickup]} transfers`;
 
@@ -1356,24 +1357,24 @@ const bracketLabel = ([a, b]) => a === b ? `${a} pax` : `${a}–${b} pax`;
 // pax = the group size the price is worked out for (a bracket's smallest group). sel gives market, extra luggage, vehicle upgrade.
 function priceFor(days, pax, sel) {
   const p = planFor(pax, sel.market, sel.luggage), V = CONFIG.vehicles, guide = isDriving(p) ? 0 : CONFIG.guide;
-  let common = p.luggage ? CONFIG.luggage * CONFIG.luggageTrips : 0, personal = 0, guidedDays = 0, halfDays = 0, hanbok = 0;
+  let common = p.luggage ? (p.wing ? CONFIG.luggageWing : CONFIG.luggage) * CONFIG.luggageTrips : 0, personal = 0, guidedDays = 0, halfDays = 0, hanbok = 0; const n = p.n || 1; // n buses, one guide each
   for (const d of days) {
-    common += paidTransfers(d).length * V[p.pickup].transfer;
+    common += paidTransfers(d).length * V[p.pickup].transfer * n;
     for (const [, x] of d.tickets || []) personal += x;
     for (const m of d.meals || []) personal += CONFIG.meals[m] || 0;
     if (moveTourCity(d)) { // travel-day tour: full-day touring vehicle + guide in that city
       halfDays++;
-      common += V[p.tour].day + guide;
+      common += (V[p.tour].day + guide) * n;
       for (const a of d.adds) { personal += a.price || 0; if (a.key === HANBOK_KEY) hanbok++; }
     }
     if (d.kind === 'tour') {
       guidedDays++;
-      common += V[p.tour].day + guide;
+      common += (V[p.tour].day + guide) * n;
       for (const s of d.stops) { personal += s.price || 0; if (s.key === HANBOK_KEY) hanbok++; }
     }
-    if (d.kind === 'tour' || moveTourCity(d)) common += (CONFIG.guides || 1) * (CONFIG.guideMeal || 0); // guide's meal: one per guided day (touring day or travel-day sightseeing)
+    if (d.kind === 'tour' || moveTourCity(d)) common += (CONFIG.guides || 1) * n * (CONFIG.guideMeal || 0); // guide's meal: one per guided day (touring day or travel-day sightseeing)
   }
-  common += (guidedDays + halfDays) * (pax + 1) * (CONFIG.water + CONFIG.tissue);
+  common += (guidedDays + halfDays) * (pax + n) * (CONFIG.water + CONFIG.tissue);
   for (const a of sel.addons || []) if (a in CONFIG.addonPaid) personal += CONFIG.addons[a] || 0; // add-ons we book and pay
   const margin = marginFor(pax);
   let supplementUSD = hanbok * CONFIG.hanbokUSD * pax; // hanbok rental: exactly hanbokUSD per person (a multiple of roundTo, so rounding keeps it whole)
@@ -1400,7 +1401,7 @@ function quoteFor(days, sel) {
   const foc = focOf(sel), f = focPrice(days, sel.pax, foc, sel);
   return { ...f.r, pax: sel.pax, foc, heads: f.heads, perHead: f.r.perPerson, perPerson: f.perPerson, bracket: f.br, total: f.perPerson * sel.pax, plan: planFor(f.heads, sel.market, sel.luggage) };
 }
-const bracketTable = (days, sel) => CONFIG.brackets.filter(([a]) => !sel.vehicle || sel.vehicle === 'std' || upgradeOK(sel.vehicle, a + focOf(sel)))
+const bracketTable = (days, sel) => CONFIG.brackets.filter(([a]) => (a < 43 || headsOf(sel) >= 43) && (!sel.vehicle || sel.vehicle === 'std' || upgradeOK(sel.vehicle, a + focOf(sel)))) // two-bus brackets (43+) only for groups of 43 or more
   .map(br => { const foc = Math.min(focOf(sel), br[0]), f = focPrice(days, br[0], foc, sel); return { bracket: br, perPerson: f.perPerson, plan: planFor(f.heads, sel.market, sel.luggage) }; });
 
 // ---- cost sheet (admin only): the same sums as priceFor, item by item, at the bracket's smallest group
@@ -1412,17 +1413,18 @@ function costBreakdown(days, sel) {
   const tours = days.map((d, i) => ({ d, i })).filter(x => x.d.kind === 'tour');
   const transfers = days.flatMap((d, i) => paidTransfers(d).map(t => ({ t, day: i + 1 })));
   const freeT = days.flatMap((d, i) => (d.transfers || []).filter(t => !paidTransfers(d).includes(t)).map(t => `D${i + 1} ${T_KO[t] || t}`));
-  if (transfers.length) common.push({ item: `픽업·샌딩 ${transfers.length}회 (${VEH_KO[p.pickup]})`, detail: transfers.map(x => `D${x.day} ${T_KO[x.t] || x.t}`).join(', ') + (freeT.length ? ` · 이동일 관광 차량이 진행해 제외: ${freeT.join(', ')}` : ''), unit: V[p.pickup].transfer, qty: transfers.length });
-  if (tours.length) common.push({ item: `투어 차량 ${tours.length}일 (${VEH_KO[p.tour]}${isDriving(p) ? ' + 드라이빙가이드' : ''})`, detail: tours.map(x => 'D' + (x.i + 1)).join(', '), unit: V[p.tour].day, qty: tours.length });
-  if (tours.length && guide) common.push({ item: `가이드 ${tours.length}일`, detail: '영어 가이드', unit: guide, qty: tours.length });
+  if (transfers.length) common.push({ item: `픽업·샌딩 ${transfers.length}회 (${VEH_KO[p.pickup]})`, detail: transfers.map(x => `D${x.day} ${T_KO[x.t] || x.t}`).join(', ') + (freeT.length ? ` · 이동일 관광 차량이 진행해 제외: ${freeT.join(', ')}` : ''), unit: V[p.pickup].transfer, qty: transfers.length * (p.n || 1) });
+  const nb = p.n || 1, nbT = nb > 1 ? ` × ${nb}대` : '', ngT = nb > 1 ? ` × ${nb}명` : '';
+  if (tours.length) common.push({ item: `투어 차량 ${tours.length}일${nbT} (${VEH_KO[p.tour]}${isDriving(p) ? ' + 드라이빙가이드' : ''})`, detail: tours.map(x => 'D' + (x.i + 1)).join(', '), unit: V[p.tour].day, qty: tours.length * nb });
+  if (tours.length && guide) common.push({ item: `가이드 ${tours.length}일${ngT}`, detail: '영어 가이드', unit: guide, qty: tours.length * nb });
   const halfs = days.map((d, i) => ({ d, i })).filter(x => moveTourCity(x.d));
   if (halfs.length) {
-    common.push({ item: `이동일 관광 차량 ${halfs.length}일 (${VEH_KO[p.tour]})`, detail: halfs.map(x => 'D' + (x.i + 1)).join(', ') + ' · 종일 차량', unit: V[p.tour].day, qty: halfs.length });
-    if (guide) common.push({ item: `이동일 관광 가이드 ${halfs.length}일`, detail: '', unit: guide, qty: halfs.length });
+    common.push({ item: `이동일 관광 차량 ${halfs.length}일${nbT} (${VEH_KO[p.tour]})`, detail: halfs.map(x => 'D' + (x.i + 1)).join(', ') + ' · 종일 차량', unit: V[p.tour].day, qty: halfs.length * nb });
+    if (guide) common.push({ item: `이동일 관광 가이드 ${halfs.length}일${ngT}`, detail: '', unit: guide, qty: halfs.length * nb });
   }
-  if (p.luggage) common.push({ item: `짐차 (도착·출국)${p.extraLuggage ? ' · 고객 요청' : ''}`, detail: '', unit: CONFIG.luggage, qty: CONFIG.luggageTrips });
-  if (tours.length + halfs.length) common.push({ item: '생수·티슈', detail: `(${base}명 + 가이드 1) × ${tours.length + halfs.length}일`, unit: CONFIG.water + CONFIG.tissue, qty: (base + 1) * (tours.length + halfs.length) });
-  { const g = CONFIG.guides || 1, gd = days.map((d, i) => ({ d, i })).filter(x => x.d.kind === 'tour' || moveTourCity(x.d));
+  if (p.luggage) common.push({ item: `짐차${p.wing ? ' 2.5톤 윙바디' : ''} (도착·출국)${p.extraLuggage ? ' · 고객 요청' : ''}`, detail: '', unit: p.wing ? CONFIG.luggageWing : CONFIG.luggage, qty: CONFIG.luggageTrips });
+  if (tours.length + halfs.length) common.push({ item: '생수·티슈', detail: `(${base}명 + 가이드 ${nb}) × ${tours.length + halfs.length}일`, unit: CONFIG.water + CONFIG.tissue, qty: (base + nb) * (tours.length + halfs.length) });
+  { const g = (CONFIG.guides || 1) * nb, gd = days.map((d, i) => ({ d, i })).filter(x => x.d.kind === 'tour' || moveTourCity(x.d));
     if (gd.length && CONFIG.guideMeal) common.push({ item: `가이드 식대 ${gd.length * g}회`, detail: `가이드 ${g}명 × 가이드 투어 ${gd.length}일 (${gd.map(x => 'D' + (x.i + 1)).join(', ')})`, unit: CONFIG.guideMeal, qty: gd.length * g }); }
   days.forEach((d, i) => {
     for (const [name, x] of d.tickets || []) personal.push({ day: i + 1, item: name, unit: x });
@@ -3052,7 +3054,7 @@ function bOptions(days) {
     <div class="field"><span class="label">Buyer</span>${buyer}</div>
     ${bFrom && staffTour ? `<div class="field"><span class="label">Tour name</span><input id="b-title" value="${esc(bTitle || bAutoTitle())}" placeholder="투어 이름" title="도시·날짜·바이어가 바뀌면 자동으로 바뀜 · 직접 고치면 그 이름으로 고정 (지우면 자동 이름으로 돌아감)" style="width:100%"><span class="hint">${bTitle ? '직접 정한 이름 · 지우면 자동 이름' : '자동 이름 · 도시·날짜·바이어를 바꾸면 따라 바뀌고 Save 때 저장'}</span></div>` : ''}
     <div class="field bf-itin"><span class="label">Market (차량 기준)</span>${bSeg('market', [['mideast', '중동'], ['india', '인도'], ['other', '기타']], s.market, 'c3')}</div>
-    <div class="field two"><div><span class="label">PAX</span>${bStep('data-bnum="pax"', s.pax, 1, 40)}</div>${B_HAS_FOC ? `<div><span class="label">FOC</span>${bStep('data-bnum="foc"', s.foc || 0, 0, 5)}</div>` : ''}</div>
+    <div class="field two"><div><span class="label">PAX</span>${bStep('data-bnum="pax"', s.pax, 1, 84)}</div>${B_HAS_FOC ? `<div><span class="label">FOC</span>${bStep('data-bnum="foc"', s.foc || 0, 0, 5)}</div>` : ''}</div>
     <div class="field bdp-wrap"><span class="label">Arrival</span><button type="button" class="bdp-in" data-bdp="open">${bArrival ? bDpLabel(bArrival) : '<span class="hint">날짜 선택</span>'}<i aria-hidden="true">▾</i></button><div class="bdp" id="bdp" hidden></div></div>
     <div class="field"><span class="label">Cities · Nights</span>
       <div class="bcities">${s.order.map(cityRow).join('')}</div><span class="hint">⠿ 끌어서 도시 순서 변경 · ${route.map(c => CITY[c]).join(' → ')}</span></div>
@@ -3328,7 +3330,7 @@ bOn('change', e => {
   if (d.btitle !== undefined) { const k = d.btitle, v = el.value.trim(), e2 = (bEdits[k] ||= { rm: [], add: [] }); if (v && v !== el.placeholder) e2.title = v; else delete e2.title; drawBuilder(); return; }
   if (d.b) { if (d.b === 'order') bSel.order = el.value.split(','); else { bSel[d.b] = el.value; if (d.b === 'market' && marketOf(bSel.country) !== el.value) bSel.country = ''; } if (bSel.tier !== 'L') bSel.vehicle = 'std'; }
   else if (d.bnum === 'foc') bSel.foc = Math.min(5, Math.max(0, +el.value || 0));
-  else if (d.bnum) bSel.pax = Math.min(40, Math.max(1, +el.value || 1));
+  else if (d.bnum) bSel.pax = Math.min(84, Math.max(1, +el.value || 1));
   else if (d.bk) { bSel[d.bk] = el.checked; if (bSel.seoul === false && !bSel.jeju && !bSel.busan && !bSel.seoul2) { if (bSvc.on.itin) bSel.seoul = true; else bSel.noCity = true; } else bSel.noCity = false; }
   else if (d.bn) bSel[d.bn] = Math.max(1, Math.min(+el.max, +el.value || 1));
   else if (d.bmeal) bSel.meals = ['lunch', 'dinner'].filter(m => m === d.bmeal ? el.checked : bSel.meals.includes(m));

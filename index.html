@@ -608,7 +608,7 @@ footer { max-width: 1240px; margin: 0 auto; padding: 8px 20px 36px; font-size: .
           <div class="pax-col"><label class="label" for="pax">Travelers</label>
             <div class="stepper">
               <button type="button" id="pax-dn" aria-label="Fewer travelers">−</button>
-              <input id="pax" type="number" min="1" max="40" value="10" inputmode="numeric" aria-label="Number of travelers">
+              <input id="pax" type="number" min="1" max="84" value="10" inputmode="numeric" aria-label="Number of travelers">
               <button type="button" id="pax-up" aria-label="More travelers">+</button>
             </div></div>
           <div class="pax-col"><label class="label" for="foc">FOC</label>
@@ -846,11 +846,11 @@ const CONFIG = {
   // Vehicle plan by group size: [up to N pax, transfers, touring days, luggage van]. Other markets use the India plan;
   // the buyer can ask for extra luggage (sel.luggage) and gets the luggage van on arrival and departure.
   plans: {
-    mideast: [[3, 'staria', 'staria', 0], [5, 'solati', 'staria', 0], [6, 'solati', 'solati', 0], [10, 'solati', 'solati', 1], [20, 'bus', 'bus', 0], [40, 'bus', 'bus', 1]],
-    india: [[4, 'staria', 'staria', 0], [5, 'solati', 'staria', 0], [8, 'solati', 'solati', 0], [10, 'solati', 'solati', 1], [12, 'bus', 'bus', 1], [40, 'bus', 'bus', 0]],
+    mideast: [[3, 'staria', 'staria', 0], [5, 'solati', 'staria', 0], [6, 'solati', 'solati', 0], [10, 'solati', 'solati', 1], [20, 'bus', 'bus', 0], [40, 'bus', 'bus', 1], [42, 'bus', 'bus', 0], [50, 'bus', 'bus', 0, 2], [84, 'bus', 'bus', 2, 2]],
+    india: [[4, 'staria', 'staria', 0], [5, 'solati', 'staria', 0], [8, 'solati', 'solati', 0], [10, 'solati', 'solati', 1], [12, 'bus', 'bus', 1], [40, 'bus', 'bus', 0], [42, 'bus', 'bus', 0], [50, 'bus', 'bus', 0, 2], [84, 'bus', 'bus', 2, 2]],
   },
   // Price brackets: each is priced at its smallest group size. Cut where the vehicle plan or the margin changes.
-  brackets: [[1, 1], [2, 2], [3, 3], [4, 4], [5, 5], [6, 6], [7, 8], [9, 10], [11, 12], [13, 20], [21, 40]],
+  brackets: [[1, 1], [2, 2], [3, 3], [4, 4], [5, 5], [6, 6], [7, 8], [9, 10], [11, 12], [13, 20], [21, 40], [41, 42], [43, 50], [51, 60], [61, 70], [71, 84]],
   // add-ons Hakeem books and pays (priced in the land fee); beauty and medical add-ons are booked by us and paid by the guests
   addonPaid: { perfume: 'Perfume Workshop', cooking: 'Korean Cooking Class' },
   budgetMaxAdmission: 20000,      // Budget: skip stops whose admission is above this (KRW)
@@ -865,21 +865,22 @@ const CONFIG = {
 const planMarket = m => m === 'mideast' ? 'mideast' : 'india';
 function planFor(pax, market, luggage) {
   const row = CONFIG.plans[planMarket(market)].find(r => pax <= r[0]) || CONFIG.plans.india[CONFIG.plans.india.length - 1];
-  return { pickup: row[1], tour: row[2], luggage: !!row[3] || !!luggage, extraLuggage: !row[3] && !!luggage };
+  return { pickup: row[1], tour: row[2], luggage: !!row[3] || !!luggage, extraLuggage: !row[3] && !!luggage, n: row[4] || 1, wing: row[3] === 2 }; // n = buses (one guide each); wing = 2.5 t wing-body luggage truck
 }
 const isDriving = p => p.tour === 'staria';
 // FOC (free of charge, e.g. tour leaders): travel with the group but do not pay. Vehicles and rooms count them; the price is per paying guest.
 const FOC_MAX = 5;
-const focOf = s => Math.max(0, Math.min(FOC_MAX, s.foc | 0, s.pax | 0));
+const focOf = s => Math.max(0, Math.min(FOC_MAX, s.foc | 0, s.pax | 0, 84 - (s.pax | 0))); // at most 84 travelling (two buses)
 const headsOf = s => (s.pax | 0) + focOf(s);
 const marginFor = pax => (CONFIG.margins.find(([n]) => pax <= n) || CONFIG.margins[CONFIG.margins.length - 1])[1];
 const VEH_EN = { staria: 'van (Staria)', solati: 'minibus (Solati)', bus: 'bus (28 or 45-seater)' };
 const VEH_KO = { staria: '스타리아', solati: '솔라티', bus: '대형버스' };
 function vehicleLabel(p) {
+  if (p.n > 1) return `${p.n} private coach buses with driver + ${p.n} English-speaking guides (one per bus)` + (p.luggage ? ', plus luggage truck on arrival and departure' : '');
   const tour = p.tour === 'staria' ? 'Private van (Staria) with English-speaking driving guide' : `Private ${VEH_EN[p.tour]} with driver + English-speaking guide`;
   return tour + (p.pickup !== p.tour ? `, ${VEH_EN[p.pickup]} for airport and station transfers` : '') + (p.luggage ? ', plus luggage van on arrival and departure' : '');
 }
-const vehicleKo = p => p.pickup === p.tour ? `${VEH_KO[p.tour]}${p.tour === 'staria' ? ' + 드라이빙가이드' : ''}${p.luggage ? ' + 짐차' : ''}`
+const vehicleKo = p => p.n > 1 ? `${VEH_KO[p.tour]} ${p.n}대 + 가이드 ${p.n}명${p.luggage ? ' + 짐차(2.5톤 윙바디)' : ''}` : p.pickup === p.tour ? `${VEH_KO[p.tour]}${p.tour === 'staria' ? ' + 드라이빙가이드' : ''}${p.luggage ? ' + 짐차' : ''}`
   : `픽업·샌딩 ${VEH_KO[p.pickup]}${p.luggage ? ' + 짐차' : ''} / 투어 ${VEH_KO[p.tour]}${p.tour === 'staria' ? ' + 드라이빙가이드' : ''}`;
 const vehicleShort = p => p.pickup === p.tour ? ({ staria: 'Staria van', solati: 'Solati minibus', bus: 'Bus' })[p.tour] : `${({ staria: 'Staria', solati: 'Solati', bus: 'Bus' })[p.tour]} + ${({ staria: 'Staria', solati: 'Solati', bus: 'Bus' })[p.pickup]} transfers`;
 
@@ -1804,10 +1805,10 @@ function syncButtons() {
   if (document.activeElement !== cIn) cIn.value = cName(sel.country);
   document.getElementById('pax').value = sel.pax;
   sel.foc = focOf(sel); document.getElementById('foc').value = sel.foc;
-  document.getElementById('foc-dn').disabled = sel.foc <= 0; document.getElementById('foc-up').disabled = sel.foc >= Math.min(FOC_MAX, sel.pax);
+  document.getElementById('foc-dn').disabled = sel.foc <= 0; document.getElementById('foc-up').disabled = sel.foc >= Math.min(FOC_MAX, sel.pax, 84 - sel.pax);
   const fh = document.getElementById('foc-hint'); fh.hidden = !sel.foc; fh.textContent = sel.foc ? `${sel.pax} paying + ${sel.foc} FOC = ${headsOf(sel)} travelling. Prices are per paying guest and cover the FOC.` : '';
   document.getElementById('pax-dn').disabled = sel.pax <= 1;
-  document.getElementById('pax-up').disabled = sel.pax >= 40;
+  document.getElementById('pax-up').disabled = sel.pax >= 84;
   for (const k of ['nSeoul', 'nJeju', 'nBusan', 'nSeoul2']) document.getElementById(k).value = sel[k];
   const dest = document.querySelector('.dest');
   sel.order = orderOf(sel);
@@ -1826,12 +1827,12 @@ document.querySelectorAll('.seg').forEach(g => g.addEventListener('click', e => 
 }));
 const clampInput = (id, v) => { const el = document.getElementById(id); return Math.min(+el.max, Math.max(+el.min, Math.round(+v || +el.min))); };
 document.getElementById('foc-dn').onclick = () => { sel.foc = Math.max(0, focOf(sel) - 1); syncButtons(); render(); };
-document.getElementById('foc-up').onclick = () => { sel.foc = Math.min(FOC_MAX, sel.pax, focOf(sel) + 1); syncButtons(); render(); };
-document.getElementById('foc').addEventListener('change', e => { sel.foc = Math.max(0, Math.min(FOC_MAX, sel.pax, parseInt(e.target.value, 10) || 0)); syncButtons(); render(); });
+document.getElementById('foc-up').onclick = () => { sel.foc = Math.min(FOC_MAX, sel.pax, 84 - sel.pax, focOf(sel) + 1); syncButtons(); render(); };
+document.getElementById('foc').addEventListener('change', e => { sel.foc = Math.max(0, Math.min(FOC_MAX, sel.pax, 84 - sel.pax, parseInt(e.target.value, 10) || 0)); syncButtons(); render(); });
 document.getElementById('pax-dn').onclick = () => { sel.pax = clampInput('pax', sel.pax - 1); syncButtons(); render(); };
 document.getElementById('pax-up').onclick = () => { sel.pax = clampInput('pax', sel.pax + 1); syncButtons(); render(); };
 const paxEl = document.getElementById('pax');
-paxEl.addEventListener('input', e => { const v = parseInt(e.target.value, 10); if (v >= 1 && v <= 40) { sel.pax = v; render(); } });
+paxEl.addEventListener('input', e => { const v = parseInt(e.target.value, 10); if (v >= 1 && v <= 84) { sel.pax = v; render(); } });
 paxEl.addEventListener('change', e => { sel.pax = clampInput('pax', e.target.value); syncButtons(); render(); });
 document.querySelectorAll('[data-step]').forEach(b => b.onclick = () => { const k = b.dataset.step; sel[k] = clampInput(k, sel[k] + +b.dataset.d); syncButtons(); render(); });
 ['nSeoul', 'nJeju', 'nBusan', 'nSeoul2'].forEach(k => document.getElementById(k).addEventListener('change', e => { sel[k] = clampInput(k, e.target.value); syncButtons(); render(); }));
