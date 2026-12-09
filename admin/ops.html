@@ -182,7 +182,7 @@ body.vou-mode .wrap{max-width:860px}
 .vc tr:last-child td,.vc tr:last-child th,.vc td,.vc th{border:1px solid #9aa3b5}
 .vc-bk th,.vc-bk td{vertical-align:middle;padding:4px 8px}
 .vc-bk th{font-weight:700;white-space:nowrap}
-.vc-bk th.vc-side{text-align:center;font-size:15px;font-weight:400;white-space:normal}
+.vc-bk th.vc-side{text-align:center;font-family:"Segoe UI","Malgun Gothic",sans-serif;font-size:8pt;font-weight:700;white-space:normal}
 .vc-bk td.vc-hl{background:#ffff00!important;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .vc-bk td{white-space:pre-wrap}
 #vsheet{display:none}
@@ -1372,7 +1372,7 @@ function voucherHTML(v,ed){
   if(ed||String(v.ktx||'').trim())long.push(['KTX','ktx',v.ktx]);
   if(ed||String(v.flight||'').trim())long.push(['Flight','flight',v.flight]);
   const n=3+long.length;
-  const bk=`<table class="vc-bk"><colgroup><col style="width:14%"><col style="width:19%"><col style="width:33%"><col style="width:14%"><col style="width:20%"></colgroup>
+  const bk=`<table class="vc-bk"><colgroup><col style="width:120px"><col style="width:120px"><col style="width:200px"><col style="width:120px"><col></colgroup>
     <tr><th rowspan="${n}" class="vc-side">Booking<br>Details</th><th>Confirmation No.</th><td>#${E('no',v.no)}</td><th>Total Tour Fee</th><td class="vc-hl">US$ ${E('total',(+v.total||0).toLocaleString('en-US'))}</td></tr>
     <tr><th>PAX</th><td>${E('pax',v.pax)}</td><th>Nationality</th><td>${E('nationality',v.nationality)}</td></tr>
     <tr><th>Tour Dates</th><td colspan="3">${E('dates',v.dates)}</td></tr>
