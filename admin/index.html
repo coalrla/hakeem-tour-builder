@@ -2869,7 +2869,8 @@ function bImport(o) {
   const em = String((o.buyer && o.buyer.email) || '').trim().toLowerCase(), at = em.indexOf('@');
   bBuyer = { id: at > 0 ? em.slice(0, at) : '', dom: at > 0 ? em.slice(at + 1) : '', country: String((o.buyer && o.buyer.country) || o.sel.country || '') };
   bSel = bLoad(JSON.parse(JSON.stringify(o.sel))); bSel.order = orderOf(bSel);
-  bSvc = SVC_DEF(); bEdits = {}; bOrder = {}; bHotels = []; bMarkup = 10; bFold = {}; bAddOpen = {}; bFrom = ''; bFromReq = null;
+  bSvc = SVC_DEF(); if (o.svc && o.svc.on && typeof o.svc.on === 'object') for (const k of Object.keys(bSvc.on)) if (typeof o.svc.on[k] === 'boolean') bSvc.on[k] = o.svc.on[k]; // e.g. { on: { hotel: false } } = land only
+  bEdits = {}; bOrder = {}; bHotels = []; bMarkup = 10; bFold = {}; bAddOpen = {}; bFrom = ''; bFromReq = null;
   bArrival = /^\d{4}-\d{2}-\d{2}$/.test(o.arrival || '') ? o.arrival : '';
   bTitle = typeof o.title === 'string' ? o.title.slice(0, 160) : ''; bNote = typeof o.note === 'string' ? o.note.slice(0, 2000) : '';
   try { drawBuilder(); } catch (e) { console.error(e); }
