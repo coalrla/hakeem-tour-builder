@@ -2310,11 +2310,13 @@ function vehicleSchedule(r) {
     if (d.kind === 'tour') return v(i, `${CITY[cityOf(d)]} 투어 종일${tripKo(d)}${tourBus}`, 'tour', false, cityOf(d));
     if (d.kind !== 'transfer') return;
     if (!Array.isArray(d.transfers)) return oldTransfers(r, d, i, v, lugOn);
-    const paid = Array.isArray(d.paid) ? d.paid : d.transfers, adds = d.adds || [];
-    const half = () => { if (adds.length) v(i, `이동일 관광${d.tourCity ? ` (${CITY[d.tourCity]})` : ''}${tourBus}`, 'half', false, d.tourCity || cityOf(d)); };
-    if (adds.length && d.tourCity && d.tourCity === d.from) half(); // touring before leaving the city
+    const paid = Array.isArray(d.paid) ? d.paid : d.transfers, adds = d.adds || [], tc = d.tourCity || (adds.length ? cityOf(d) : '');
+    // a tour on a transfer day = a full-day tour in that city: its vehicle also does the airport / station run there (that run is not listed)
+    const half = () => { if (tc) v(i, `${CITY[tc] || ''} 투어 종일 (이동일 투어)${tourBus}`, 'tour', false, tc); };
+    if (tc && tc === d.from) half(); // touring before leaving the city
     d.transfers.forEach((t, k) => {
       const c = CITY[T_CITY[t]] || '', free = !paid.includes(t);
+      if (free && tc) return;
       let text, city = T_CITY[t];
       if (i === 0) text = `${T_KO[t]} 도착 픽업 → ${c} 호텔`;
       else if (i === last) text = t === 'ICN' && k > 0 ? `${T_KO[{ CJU: 'GMP', BUS_STN: 'SEL_STN', PUS: 'GMP' }[d.transfers[k - 1]]] || '김포공항'} 픽업 → 인천공항 샌딩` : `${c} 호텔 → ${T_KO[t]} 샌딩`;
@@ -2322,7 +2324,7 @@ function vehicleSchedule(r) {
       const lug = lugOn && ((i === 0 && k === 0) || (i === last && k === d.transfers.length - 1)) ? ' + 짐차' : '';
       v(i, text + (free ? ' (이동일 관광 차량이 진행 · 별도 요금 없음)' : trVeh + lug), 'transfer', free, city);
     });
-    if (adds.length && !(d.tourCity && d.tourCity === d.from)) half();
+    if (tc && tc !== d.from) half();
   });
   return out;
 }
@@ -2374,7 +2376,7 @@ function buildOps(r) {
   }
   // guides: one line per city block of touring days
   const byCity = {};
-  r.itinerary.forEach((d, i) => { const c = d.kind === 'tour' ? cityOf(d) : (d.adds || []).length ? d.tourCity || cityOf(d) : ''; if (c) (byCity[c] = byCity[c] || []).push(i); });
+  r.itinerary.forEach((d, i) => { const c = d.kind === 'tour' ? cityOf(d) : d.tourCity || ((d.adds || []).length ? cityOf(d) : ''); if (c) (byCity[c] = byCity[c] || []).push(i); });
   for (const [c, idx] of Object.entries(byCity)) add('guide', date(idx[0]), `${CITY[c]} ${driving ? '드라이빙 가이드' : '영어 가이드'}`, `${idx.length}일 (Day ${idx.map(i => i + 1).join(', ')})`);
   // flights and KTX
   const kt = r.options.tier === 'Luxury' ? '특실' : '일반실';
@@ -3505,7 +3507,7 @@ function invoiceLines(r) {
         });
         return;
       }
-      if (T.length >= 2) { other.push(`Hotel - ${T_EN[T[0]]}`, `${T_EN[T[1]]} - Hotel`); hop(T[0], T[1], d.from, d.to); }
+      if (T.length >= 2) { const pd = Array.isArray(d.paid) ? d.paid : T; if (pd.includes(T[0])) other.push(`Hotel - ${T_EN[T[0]]}`); if (pd.includes(T[1])) other.push(`${T_EN[T[1]]} - Hotel`); hop(T[0], T[1], d.from, d.to); }
       return;
     }
     if (/Arrival/.test(t)) arrival = true;
@@ -3516,8 +3518,8 @@ function invoiceLines(r) {
     if (/Departure/.test(t) && /Jeju/.test(d.route)) { other.push('Hotel - Jeju airport', 'Gimpo airport - Incheon airport'); air.push('CJU-GMP'); }
     if (/Departure/.test(t) && /Busan/.test(d.route)) { other.push('Hotel - Busan station', 'Seoul station - Incheon airport'); ktx.push('Busan to Seoul'); }
   });
-  const tourDays = it.map((d, i) => ({ d, i })).filter(x => x.d.kind === 'tour'), byCity = {};
-  tourDays.forEach(x => { const c = CITY_EN[cityOf(x.d)]; byCity[c] = (byCity[c] || 0) + 1; });
+  const tourDays = it.map((d, i) => ({ d, i })).filter(x => x.d.kind === 'tour' || (x.d.kind === 'transfer' && x.d.tourCity)), byCity = {};
+  tourDays.forEach(x => { const c = CITY_EN[x.d.kind === 'tour' ? cityOf(x.d) : x.d.tourCity]; byCity[c] = (byCity[c] || 0) + 1; }); // travel-day tours count as full tour days
   sec('TRANSPORTATION');
   if (arrival && depSeoul) item('Airport Transfer : Incheon International airport - Hotel (Round trip)');
   else if (arrival) item('Airport Transfer : Incheon International airport - Hotel');
