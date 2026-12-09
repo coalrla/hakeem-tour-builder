@@ -751,7 +751,7 @@ label.chip.bpick { border-color: #b42318 !important; color: #b42318 !important; 
    Rates are kept on the server (the admin page loads them after login); this copy has the itinerary rules only. */
 const CONFIG = {
   fx: 1250, roundTo: 5,
-  vehicles: { staria: {}, solati: {}, bus: {} }, guide: 0, luggage: 0, luggageTrips: 2, luggageWing: 180000, // 2.5 t wing-body luggage truck, KRW one way (groups of 51+) margins: [[2, 0], [4, 0], [6, 0], [8, 0], [10, 0], [40, 0]], hanbokUSD: 0, addons: { perfume: 0, cooking: 0 },
+  vehicles: { staria: {}, solati: {}, bus: {} }, guide: 0, luggage: 0, luggageTrips: 2, luggageWing: 180000 /* 2.5 t wing-body luggage truck, KRW one way (groups of 51+) */, margins: [[2, 0], [4, 0], [6, 0], [8, 0], [10, 0], [40, 0]], hanbokUSD: 0, addons: { perfume: 0, cooking: 0 },
   // Vehicle plan by group size: [up to N pax, transfers, touring days, luggage van]. Other markets use the India plan;
   // the buyer can ask for extra luggage (sel.luggage) and gets the luggage van on arrival and departure.
   plans: {
