@@ -355,8 +355,6 @@ ul.bst .bso button:disabled { opacity: .3; cursor: default; }
 .vc-edit .vc-ed:hover { outline-color: #b8902f; background: #fffbea; } .vc-edit .vc-ed:focus { outline: 2px solid #637cbe; background: #fff; }
 .vc-edh { width: 760px; margin: 6px auto 8px; font-weight: 800; color: #3b3155; } .vc-opt .seg { display: inline-grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 160px; }
 #vsheet { display: none; }
-body.embed-vou > header, body.embed-vou main > *, body.embed-vou #detail > * { display: none !important; }
-body.embed-vou main > #detail, body.embed-vou #detail > #wfvou { display: block !important; }
 @media print {
   body.printing-vou header, body.printing-vou main, body.printing-vou #qsheet, body.printing-vou #isheet, body.printing-vou .pv { display: none !important; }
   body.printing-vou #vsheet { display: block !important; }
@@ -1556,11 +1554,7 @@ async function load() {
     sessSet(key);
     fillStaff(); draw();
     if (!BUY) api('/api/admin/buyers').then(x => { BUY = x; draw(); }).catch(() => {});
-    const qs = new URLSearchParams(location.search), op = qs.get('open'), vq = qs.get('vou');
-    if (op || vq) history.replaceState(null, '', location.pathname);
-    if (op) open(op).catch(() => {});
-    // embed mode for the 투어 운영 page: only the Conf.Voucher screen of one request is shown
-    if (vq) { document.body.classList.add('embed-vou'); open(vq).then(() => { $('wfvou').innerHTML = voucherSection(); wkTab('vou'); }).catch(e => { document.body.classList.remove('embed-vou'); alert(KERR(e)); }); }
+    const op = new URLSearchParams(location.search).get('open'); if (op) { history.replaceState(null, '', location.pathname); open(op).catch(() => {}); }
   } catch (e) {
     $('login').hidden = false; $('list').hidden = true; $('err').textContent = key ? KERR(e) : '';
     if (!e.status || e.status === 401) sessDel();
@@ -2110,7 +2104,7 @@ function drawWorkflow() {
   </div>
   ${opsSection()}`;
   $('wfinv').innerHTML = invoiceSection();
-  $('wfvou').innerHTML = voucherSection(); // Conf.Voucher is opened from the 투어 운영 page (each tour's header) as ?vou=<id>
+  // Conf.Voucher moved to the 투어 운영 page (each tour's header)
   $('w-qmail').href = buyerMail(false);
   $('w-hmail').href = buyerMail(true);
 }

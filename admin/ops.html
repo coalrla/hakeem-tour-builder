@@ -144,11 +144,47 @@ table.mt tr.prev td{color:var(--muted)}
 @media (max-width:820px){.pair{grid-template-columns:minmax(0,1fr)}}
 .ct td:first-child{color:var(--text)}
 .ct td.open b{color:var(--warn)}
-#vou-ov{position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;background:#fff}
-#vou-ov .vo-bar{display:flex;gap:12px;align-items:center;padding:8px 16px;background:#1b2530;color:#fff;font-size:13px}
-#vou-ov .vo-bar b{font-size:14px}#vou-ov .sp{flex:1}
-#vou-ov .vo-b{font:inherit;font-weight:700;color:#fff;background:transparent;border:1px solid #fff;border-radius:6px;padding:5px 14px;cursor:pointer;text-decoration:none}
-#vou-ov iframe{flex:1;width:100%;border:0;background:#fff}
+/* ----- Conf.Voucher 페이지 (ops.html?vou=…) ----- */
+body.vou-mode .top,body.vou-mode #dash,body.vou-mode #detail,body.vou-mode .bottomsave,body.vou-mode .savebar{display:none!important}
+body.vou-mode .wrap{max-width:860px}
+#vou-page{background:transparent;border:0;box-shadow:none}
+.vp-bar{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;margin-bottom:12px}
+.vp-bar b{font-size:16px}.vp-bar .sp{flex:1}.vp-bar .vp-id{color:var(--muted);font-size:12px}
+.vp-bar .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.vp-bar .seg button{border:0;background:var(--surface);color:var(--text);padding:5px 12px;font-weight:600}
+.vp-bar .seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.vp-bar label{display:inline-flex;gap:5px;align-items:center;font-size:13px}
+.vp-msg{font-size:12.5px;color:var(--muted)}.vp-msg.bad{color:var(--bad)}.vp-msg.ok{color:var(--ok)}
+.vp-hint{color:var(--muted);font-size:12.5px;margin:0 0 10px}
+.vp-wrap{overflow:auto;padding-bottom:20px}
+.vc { font-family: "Malgun Gothic", "Segoe UI", "Pretendard Variable", sans-serif; color: #111; font-size: 11px; line-height: 1.4; width: 760px; margin: 0 auto; }
+.vc-page { background: #fff; padding: 30px 40px 24px; box-shadow: 0 2px 12px rgba(0,0,0,.08); margin: 0 0 18px; }
+.vc table { width: 100%; border-collapse: collapse; font-size: 11px; margin: 0 0 14px; table-layout: fixed; }
+.vc th, .vc td { border: 1px solid #9aa3b5; padding: 6px 8px; text-align: left; vertical-align: top; color: #111; text-transform: none; letter-spacing: 0; font-size: 11px; background: #fff; }
+.vc tbody tr { cursor: default; } .vc tbody tr:hover { background: none; }
+.vc-head { display: grid; grid-template-columns: 150px 1fr 150px; align-items: center; margin: 0 0 16px; }
+.vc-head img { width: 130px; } .vc-head h1 { text-align: center; font-size: 22px; font-weight: 800; letter-spacing: .04em; margin: 0; font-family: inherit; } .vc-date { text-align: right; font-weight: 700; }
+.vc-bk th { font-weight: 700; } .vc-bk th.vc-side { text-align: center; vertical-align: middle; font-size: 14px; }
+.vc-sv thead th, .vc-it thead th { background: #637cbe; color: #fff; text-align: center; font-weight: 700; }
+.vc-sv tbody th { background: #f8f8f8; font-weight: 700; } .vc-sv tbody td { background: #f8f8f8; }
+.vc td.vc-c { text-align: center; vertical-align: middle; }
+.vc-pol th { text-align: center; vertical-align: middle; font-weight: 700; }
+.vc-sign { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin: 10px 0 8px; text-align: right; min-height: 60px; }
+.vc-seal { height: 70px; } .vc-sg { height: 46px; }
+.vc-foot { text-align: center; font-size: 10px; color: #555; border-top: 1px solid #ddd; padding-top: 6px; }
+.vc-it-t { font-weight: 700; font-size: 12px; margin: 0 0 8px; }
+.vc-it td:nth-child(2) { width: auto; } .vc-rt { font-weight: 700; margin: 0 0 3px; }
+.vc-edit .vc-ed { outline: 1px dashed transparent; border-radius: 3px; min-width: 20px; white-space: pre-wrap; cursor: text; } .vc-edit span.vc-ed { display: inline-block; }
+.vc-edit .vc-ed:hover { outline-color: #b8902f; background: #fffbea; } .vc-edit .vc-ed:focus { outline: 2px solid #637cbe; background: #fff; }
+.vc-edh { width: 760px; margin: 6px auto 8px; font-weight: 800; color: #3b3155; } .vc-opt .seg { display: inline-grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 160px; }
+.vc-edit div.vc-ed{min-height:15px}
+#vsheet{display:none}
+@media print{
+  body.printing-vou .wrap,body.printing-vou .savebar,body.printing-vou #print-root{display:none!important}
+  body.printing-vou #vsheet{display:block!important}
+  body.printing-vou #vsheet .vc{width:auto} body.printing-vou #vsheet .vc-page{box-shadow:none;padding:0;margin:0;page-break-after:always}
+  .vc *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 .pk{font:inherit;color:inherit;background:none;border:0;padding:0 1px;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 .pk:hover,.pk:focus-visible{color:var(--accent);text-decoration:underline}
 .scroll{overflow-x:auto}
@@ -302,11 +338,13 @@ td input.f.w-sm{min-width:70px;width:84px}
     </div>
   </section>
 
+  <section class="card" id="vou-page" hidden></section>
   <section class="dash" id="dash" aria-label="대시보드"></section>
 
   <div id="detail" class="sections"></div>
   <div class="bottomsave"><span class="savestat" role="status"></span><button class="btn primary savebtn" type="button">저장</button></div>
 </div>
+<div id="vsheet"></div>
 <div class="savebar" aria-label="저장"><span class="savestat" role="status"></span><button class="btn primary savebtn" type="button" title="지금 저장 (Ctrl+S)">저장</button></div>
 
 <script>
@@ -971,16 +1009,6 @@ const delBtn=(k,i)=>`<button class="x" type="button" data-del="${k}.${i}" aria-l
 const vdlHTML=`<datalist id="vtypes">${VTYPES.map(v=>`<option value="${v}"></option>`).join('')}</datalist>`;
 
 /* ===== 정산 인쇄 (A4 한 장): 제목=투어 번호 → 기본 정보 → 내역이 있는 정산 항목 → 맨 아래 금액 계산 ===== */
-/* ===== Conf.Voucher: 견적 요청 화면의 바우처 작성·발급 화면(견적 요청 데이터와 같은 저장소)을 이 페이지 위에 띄웁니다 ===== */
-function openVoucher(id){
-  const old=document.getElementById('vou-ov');if(old)old.remove();
-  const u='./index.html?vou='+encodeURIComponent(id),o=document.createElement('div');o.id='vou-ov';
-  o.innerHTML=`<div class="vo-bar"><b>Conf.Voucher</b><span>${esc(id)}</span><span class="sp"></span><a class="vo-b" href="${u}" target="_blank" rel="noopener">새 탭으로 열기</a><button type="button" class="vo-b" id="vo-x">닫기</button></div><iframe title="Conf.Voucher" src="${u}"></iframe>`;
-  document.body.appendChild(o);document.body.style.overflow='hidden';
-  const k=e=>{if(e.key==='Escape')close()};
-  const close=()=>{o.remove();document.body.style.overflow='';document.removeEventListener('keydown',k)};
-  document.addEventListener('keydown',k);o.querySelector('#vo-x').onclick=close;
-}
 function printSettle(){
   const t=cur();if(!t)return;
   const S=ensureSettle(t),c=settleCalc(t),W=n=>fmtW(n),Z=n=>n?fmtW(n):'-',D=x=>x?md(x):'';
@@ -1074,7 +1102,7 @@ function renderDetail(){
       <div><div class="id" id="d-id"></div><div class="name" id="d-name"></div></div>
       <div class="meta"><span id="d-period"></span><div class="bar" title="예약 진행률"><i id="d-bar"></i></div><span class="note" id="d-pct"></span>
         <a class="btn small" href="./index.html?open=${encodeURIComponent(t.id)}">견적 요청 열기</a>
-        <button class="btn small" type="button" id="btn-vou" title="이 투어의 Confirmation Voucher(영문 확정서)를 작성·발급합니다">Conf.Voucher</button>
+        <a class="btn small" id="btn-vou" href="./ops.html?vou=${encodeURIComponent(t.id)}" target="_blank" rel="noopener" title="이 투어의 Confirmation Voucher(영문 확정서)를 새 탭에서 엽니다">Conf.Voucher</a>
         <button class="btn small danger" type="button" id="btn-resync" title="수배 탭·Hotel 탭에 적힌 내용으로 아래 예약 목록을 다시 채웁니다">수배 탭에서 다시 가져오기</button></div>
     </div>
   </section>
@@ -1240,7 +1268,6 @@ detail.addEventListener('click',e=>{
     getP(t,k).splice(i,1);persist();renderDetail();refresh();return;
   }
   if(e.target.closest&&e.target.closest('#btn-print')){printSettle();return}
-  if(e.target.closest&&e.target.closest('#btn-vou')){const tv=cur();if(tv)openVoucher(tv.id);return}
   if(e.target.closest&&e.target.closest('#btn-dg-all')){const t=cur();const l=t.vehicle||[];const all=l.length&&l.every(v=>vkind(v)==='드라이빙');l.forEach(v=>{v.kind=all?'운송업체':'드라이빙'});persist();renderDetail();refresh();return}
   if(e.target.closest&&e.target.closest('#btn-settle-done')){const t=cur();const S=ensureSettle(t);S.done=!S.done;persist();renderDetail();refresh();return}
   if(e.target.id==='btn-gc-reset'){const t=cur();const S=ensureSettle(t);S.dgSkip=[];S.cats.guide=S.cats.guide.filter(r=>!r.auto);persist();renderDetail();refresh();return}
@@ -1273,6 +1300,192 @@ document.getElementById('btn-reload').addEventListener('click',()=>{
   load();
 });
 
+
+/* ===== Conf.Voucher (ops.html?vou=<투어번호>) =====
+   새 탭에서 열리고, 내용은 모두 이 페이지의 투어 운영 현황(예약 현황: 숙소·KTX·국내 항공·차량·가이드)에서 만듭니다. 투어 빌더 내용은 쓰지 않습니다.
+   작성한 바우처는 견적 요청의 workflow.voucher에 저장됩니다(기존 저장 위치 그대로). */
+const VOU_ID=new URLSearchParams(location.search).get('vou')||'';
+if(VOU_ID){document.body.classList.add('vou-mode');document.title='Conf.Voucher · '+VOU_ID}
+const VOU_EMERGENCY='+82-10-9591-3102 (Mr. Kyung Min Ro)\n+82-10-9062-2197 (Mr. Hakeem Yoo)';
+const VOU_POLICY=['A Full Refund – More than 15 days before the date of hire','50% Refund – 7 days ~ 14 days before the date of hire','50% Refund – 3 days ~ 6 days before the date of hire','No Refund – From 2 days before the date of hire','Any unused service is non-refundable'];
+const VOU_DOW=['SUN','MON','TUE','WED','THU','FRI','SAT'];
+const INV_MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const HOTEL_EN = {"롯데호텔 서울": "Lotte Hotel Seoul", "더플라자 서울": "The Plaza Seoul, Autograph Collection", "노보텔 앰버서더 동대문": "Novotel Ambassador Seoul Dongdaemun", "노보텔 앰버서더 용산": "Novotel Ambassador Seoul Yongsan", "노보텔 앰버서더 강남": "Novotel Ambassador Seoul Gangnam", "포시즌스 호텔 서울": "Four Seasons Hotel Seoul", "더 신라호텔 서울": "The Shilla Seoul", "그랜드 하얏트 서울": "Grand Hyatt Seoul", "오크우드 프리미어 코엑스 센터": "Oakwood Premier Coex Center", "몬드리안 이태원": "Mondrian Seoul Itaewon", "웨스틴 조선 서울": "The Westin Josun Seoul", "더블트리 바이 힐튼 서울 판교": "DoubleTree by Hilton Seoul Pangyo", "시그니엘 서울": "Signiel Seoul", "그랜드 머큐어 앰버서더 호텔 앤 레지던스 서울 용산": "Grand Mercure Ambassador Hotel and Residences Seoul Yongsan", "페어몬트 앰배서더 서울 호텔": "Fairmont Ambassador Seoul", "JW 매리어트 호텔 서울": "JW Marriott Hotel Seoul", "앰배서더 풀만": "Pullman Ambassador Seoul Eastpole", "소피텔 앰버서더 서울": "Sofitel Ambassador Seoul Hotel & Serviced Residences", "그랜드 워커힐": "Grand Walkerhill Seoul", "파크 하얏트 서울": "Park Hyatt Seoul", "매리어트 이그제큐티브 아파트먼트": "Marriott Executive Apartments Seoul", "그랜드 인터컨티넨탈 서울 파르나스": "Grand InterContinental Seoul Parnas", "호텔 나루 서울 엠갤러리": "Hotel Naru Seoul - MGallery", "JW 메리어트 동대문 스퀘어": "JW Marriott Dongdaemun Square Seoul", "조선 팰리스 서울 강남": "Josun Palace, a Luxury Collection Hotel, Seoul Gangnam", "르메르디앙 서울 명동": "Le Méridien Seoul Myeongdong", "롯데호텔 월드": "Lotte Hotel World", "포포인츠 바이 쉐라톤 서울 구로": "Four Points by Sheraton Seoul, Guro", "나인트리 바이 파르나스 서울 명동 II": "Nine Tree by Parnas Seoul Myeongdong II", "코트야드 바이 메리어트 서울 타임스퀘어": "Courtyard by Marriott Seoul Times Square", "이비스 스타일 앰배서더 서울 용산": "ibis Styles Ambassador Seoul Yongsan", "롯데시티명동": "Lotte City Hotel Myeongdong", "롯데시티마포": "Lotte City Hotel Mapo", "롯데시티김포": "Lotte City Hotel Gimpo Airport", "L7 명동 바이 롯데": "L7 Myeongdong by Lotte", "L7 홍대 바이 롯데": "L7 Hongdae by Lotte", "L7 강남 바이 롯데": "L7 Gangnam by Lotte", "보코 서울 명동": "voco Seoul Myeongdong", "프레이저 플레이스 센트럴, 남대문": "Fraser Place Central Seoul", "소테츠 호텔즈 더 스프라지르 서울 명동": "Sotetsu Hotels The Splaisir Seoul Myeongdong", "글래드 마포/여의도": "GLAD Mapo / GLAD Yeouido", "삼정호텔": "Samjung Hotel", "머큐어 앰배서더 서울 마곡": "Mercure Ambassador Seoul Magok", "알로프트 명동": "Aloft Seoul Myeongdong", "포포인츠 바이 쉐라톤 서울 명동": "Four Points by Sheraton Josun, Seoul Myeongdong", "포포인츠 바이 쉐라톤 서울역": "Four Points by Sheraton Josun, Seoul Station", "포포인츠 바이 쉐라톤 서울 강남": "Four Points by Sheraton Seoul, Gangnam", "코트야드 메리어트 메리어트 서울 남대문": "Courtyard by Marriott Seoul Namdaemun", "서울가든 호텔": "Seoul Garden Hotel", "켄싱턴 호텔 여의도": "Kensington Hotel Yeouido", "나인트리 프리미어 로카우스 호텔 서울 용산": "Nine Tree Premier ROKAUS Hotel Seoul Yongsan", "L'escape Hotel 레스케이프, 럭셔리 컬렉션 호텔": "L'Escape Hotel", "신라스테이 전 지점": "Shilla Stay", "오라카이 인사동 스위츠": "Orakai Insadong Suites", "오라카이 송도 파크 호텔": "Orakai Songdo Park Hotel", "홀리데이 인 인천 송도 호텔": "Holiday Inn Incheon Songdo", "브릿지호텔인천송도": "Bridge Hotel Incheon Songdo", "롯데시티대전": "Lotte City Hotel Daejeon", "롯데시티구로": "Lotte City Hotel Guro", "롯데시티울산": "Lotte City Hotel Ulsan", "프레지던트 서울 호텔": "Hotel President Seoul", "오라카이 대학로 호텔": "Orakai Daehakro Hotel", "트래블로지 호텔": "Travelodge Seoul", "크라운 파크 호텔": "Crown Park Hotel Seoul", "스카이파크": "Hotel Skypark", "메이플레이스": "Mayplace Seoul", "베르누이 호텔": "Bernoulli Hotel", "호텔 카푸치노": "Hotel Cappuccino", "이비스 스타일 앰배서더 서울 강남": "ibis Styles Ambassador Seoul Gangnam", "알로프트 서울 강남": "Aloft Seoul Gangnam", "글래드 강남 삼성 코엑스 지점": "GLAD Gangnam COEX Center", "라마다 호텔 앤 스위트 서울 남대문": "Ramada Hotel & Suites by Wyndham Seoul Namdaemun", "호텔 아트리움": "Hotel Atrium Jongno", "WECO STAY (위코스테이)": "WECO STAY", "호텔 더 보타닉 세운 명동": "Hotel The Botanik Sewoon Myeongdong", "그랜드 머큐어 임피리얼 팰리스 서울 강남": "Grand Mercure Imperial Palace Seoul Gangnam", "세종호텔": "Sejong Hotel Seoul Myeongdong", "경원재 바이 워커힐": "Gyeongwonjae by Walkerhill", "스탠포드호텔 서울": "Stanford Hotel Seoul", "롯데호텔 부산": "Lotte Hotel Busan", "윈덤그랜드부산": "Wyndham Grand Busan", "파라다이스 부산": "Paradise Hotel Busan", "그랜드조선 부산": "Grand Josun Busan", "시그니엘 부산": "Signiel Busan", "파크 하얏트 부산": "Park Hyatt Busan", "웨스틴 조선 부산": "The Westin Josun Busan", "아스티 부산": "Asti Hotel Busan Station", "아바니 부산": "Avani Central Busan", "코오롱 씨클라우드": "Kolon Seacloud Hotel", "L7 해운대": "L7 Haeundae by Lotte", "신라스테이 해운대": "Shilla Stay Haeundae", "영무 파라드 호텔 해운대 비치": "Youngmoo Parade Hotel Haeundae Beach", "스탠포드 부산": "Stanford Hotel Busan", "부산 코모도 호텔": "Commodore Hotel Busan", "켄싱턴 호텔 부산": "Kensington Hotel Busan", "라마다 앙코르 부산역": "Ramada Encore by Wyndham Busan Station", "라발스 호텔 (La Valse)": "Lavalse Hotel", "솔라리아 니시테츠 부산 호텔": "Solaria Nishitetsu Hotel Busan", "라마다앙코르 바이 윈덤 부산 해운대": "Ramada Encore by Wyndham Busan Haeundae", "하얏트 플레이스 부산 연산": "Hyatt Place Busan Yeonsan", "롯데제주리조트": "Lotte Resort Jeju", "롯데리조트 아트 빌라스": "Lotte Resort Jeju Art Villas", "메종글래드 제주": "Maison Glad Jeju", "신라스테이": "Shilla Stay", "제주라마다플라자": "Ramada Plaza by Wyndham Jeju Ocean Front", "제주그랜드하얏트": "Grand Hyatt Jeju", "파르나스 호텔 제주": "Parnas Hotel Jeju", "롯데시티호텔 제주": "Lotte City Hotel Jeju", "라마다함덕": "Ramada Jeju Hamdeok", "아스타 제주": "Asta Hotel Jeju", "스카이파크 제주": "Hotel Skypark Jeju", "오션스위츠 제주 호텔": "Ocean Suites Jeju Hotel", "엠버퓨어힐 호텔&리조트": "Amber Pure Hill Hotel & Resort", "시리우스": "Sirius Hotel Jeju", "JW 마리어트": "JW Marriott Jeju Resort & Spa", "글로스터 제주": "Gloucester Hotel Jeju", "베스트 웨스턴 제주": "Best Western Jeju Hotel", "씨에스 호텔 앤 리조트": "The Seaes Hotel & Resort", "제주신화월드": "Jeju Shinhwa World", "제주 골드원 호텔 앤 스위트": "Jeju Gold One Hotel & Suites", "베이힐풀앤빌라": "Bay Hill Pool & Villa", "세인트존스 호텔": "St. John's Hotel Gangneung", "카시아 속초": "Cassia Sokcho", "라마다 속초": "Ramada by Wyndham Sokcho", "홀리데이인/인터콘티넨탈 알펜시아 리조트": "Holiday Inn / InterContinental Alpensia Pyeongchang Resort"};
+const hotelEn = n => { const k = String(n || '').trim(), c = k.replace(/\s+/g, ''); if (HOTEL_EN[k]) return HOTEL_EN[k]; let best = ''; for (const x of Object.keys(HOTEL_EN)) { const y = x.replace(/\s+/g, ''); if (y.length > best.replace(/\s+/g, '').length && (c.includes(y) || y === c)) best = x; } return best ? HOTEL_EN[best] : n; };
+const ordinal=n=>n+(n%100>=11&&n%100<=13?'th':({1:'st',2:'nd',3:'rd'})[n%10]||'th');
+const invDateEn=s=>{if(!s)return '';const [y,m,d]=s.split('-');return `${d}-${INV_MON[+m-1]}-${y.slice(2)}`};
+const vouD=(s,up)=>{const d=pd(s);if(!d)return '';const m=INV_MON[d.getMonth()];return `${String(d.getDate()).padStart(2,'0')} ${up?m.toUpperCase():m}`};
+/* 한글 지명 → 영문 (모르는 말은 그대로 두니 미리보기에서 고쳐 주세요) */
+const VKO=[['인천','Incheon'],['김포','Gimpo'],['김해','Gimhae'],['서울','Seoul'],['부산','Busan'],['제주','Jeju'],['용산','Yongsan'],['대전','Daejeon'],['대구','Daegu'],['광주','Gwangju'],['목포','Mokpo'],['여수','Yeosu'],['강릉','Gangneung'],['경주','Gyeongju'],['전주','Jeonju'],['속초','Sokcho'],['춘천','Chuncheon'],['수원','Suwon'],['울산','Ulsan'],['포항','Pohang'],['공항','Airport'],['터미널','Terminal'],['역',' Station']];
+const vEn=s=>{let x=String(s||'');VKO.forEach(([k,v])=>{x=x.split(k).join(v)});return x.replace(/\s+/g,' ').replace(/\s*→\s*/g,' → ').trim()};
+const VTYPE_EN={'공항 픽업':'AIRPORT PICK-UP','공항 드롭':'AIRPORT DROP-OFF','서울역 픽업':'SEOUL STATION PICK-UP','서울역 드롭':'SEOUL STATION DROP-OFF','부산역 픽업':'BUSAN STATION PICK-UP','부산역 드롭':'BUSAN STATION DROP-OFF','서울 전일투어':'SEOUL FULL-DAY TOUR','부산 전일투어':'BUSAN FULL-DAY TOUR','제주도 전일투어':'JEJU FULL-DAY TOUR','도시 간 이동':'INTERCITY TRANSFER'};
+let VT=null,V=null,VSAVED=false,VDIRTY=false;
+function voucherDefaults(t){
+  const U=s=>String(s||'').toUpperCase(),r=t._row||{},pax=+t.pax||0,foc=+r.foc||0;
+  const N=+r.nights||Math.max(0,diff(t.start,t.end)||0),D=+r.days||N+1,arr=t.start,dep=t.end;
+  const live=x=>x.status!=='예약 취소'&&x.status!=='해당 없음';
+  const byDate=(a,b)=>String(a.date||'9').localeCompare(String(b.date||'9'));
+  const range=arr&&dep?`${vouD(arr,true)} - ${vouD(dep,true)} ${dep.slice(0,4)}`:'TO BE CONFIRMED';
+  const hs=(t.hotels||[]).filter(h=>h.hotel&&live(h)).slice().sort((a,b)=>String(a.checkin||'9').localeCompare(String(b.checkin||'9')));
+  const hotels=hs.map(h=>{const n=h.checkin&&h.checkout?(diff(h.checkin,h.checkout)||0):0;
+    return [`[${U(vEn(h.city))}] ${U(hotelEn(h.hotel))}`.replace('[] ',''),` Confirmation Number : ${h.conf||'TBA'}`,n?` ${n} Night${n>1?'s':''} (${vouD(h.checkin)} - ${vouD(h.checkout)} ${h.checkout.slice(0,4)})`:''].filter(Boolean).join('\n')});
+  const seat=s=>String(s||'').replace(/석\s*$/,'').trim();
+  const ktxL=(t.ktx||[]).filter(live).slice().sort(byDate).map(k=>[`${k.date?vouD(k.date):'TBA'}  ${U(vEn(k.route))}${k.time?` (${U(k.time)})`:''}`,` ${seat(k.seats)?`Seats : ${seat(k.seats)} · `:''}Confirmation Number : ${k.conf||'TBA'}`].join('\n'));
+  const flL=(t.flights||[]).filter(live).slice().sort(byDate).map(f=>[`${f.date?vouD(f.date):'TBA'}  ${U(vEn(f.route))}${f.flight?` (${U(f.flight)})`:''}`,` Confirmation Number : ${f.conf||'TBA'}`].join('\n'));
+  const guides=[...new Set((t.guides||[]).filter(g=>g.name&&live(g)).map(g=>{const c=U(vEn(String(g.city||'').split('/')[0].trim()));return `${c?`[${c}] `:''}${g.name}`}))];
+  const veh=(t.vehicle||[]).filter(live);
+  const driving=!!t.drivingGuide||(t.guides||[]).some(g=>g.auto);
+  const nd=Math.max(D,1),days=[];
+  for(let i=0;i<nd;i++){
+    const date=arr?addDays(arr,i):'',dd=date?pd(date):null;
+    const label=`DAY-${i+1}`+(dd?`\n(${VOU_DOW[dd.getDay()]})\n${ordinal(dd.getDate())} ${INV_MON[dd.getMonth()].toUpperCase()}`:'');
+    const lines=[];let route='';
+    veh.filter(x=>date&&x.date===date).forEach(x=>lines.push(VTYPE_EN[x.type]||U(vEn(x.type||'TRANSFER'))));
+    (t.ktx||[]).filter(x=>live(x)&&date&&x.date===date).forEach(x=>{lines.push(`KTX : ${U(vEn(x.route))}${x.time?` (${U(x.time)})`:''}`);route=route||U(vEn(x.route))});
+    (t.flights||[]).filter(x=>live(x)&&date&&x.date===date).forEach(x=>{lines.push(`FLIGHT : ${U(vEn(x.route))}${x.flight?` (${U(x.flight)})`:''}`);route=route||U(vEn(x.route))});
+    hs.filter(h=>date&&h.checkin===date).forEach(h=>lines.push(`CHECK-IN : ${U(hotelEn(h.hotel))}`));
+    hs.filter(h=>date&&h.checkout===date).forEach(h=>lines.push(`CHECK-OUT : ${U(hotelEn(h.hotel))}`));
+    const stay=hs.find(h=>date&&h.checkin&&h.checkout&&h.checkin<=date&&date<h.checkout);
+    if(stay&&i<nd-1)lines.push(`OVERNIGHT IN ${U(vEn(stay.city))||U(hotelEn(stay.hotel))}`);
+    if(!route){const h=stay||hs.find(h=>date&&h.checkout===date);route=h?U(vEn(h.city)):''}
+    days.push({label,flight:i===0||i===nd-1?'TBA':'',route,lines:lines.join('\n')});
+  }
+  const rt=range;
+  return {
+    no:t.id,date:today(),issuedAt:new Date().toISOString(),total:Math.round(invTotal(t)||0),
+    pax:`${pax} PAX${foc?` + ${foc} FOC`:''}`,nationality:U(t.nationality||t.country),dates:`${rt} (${N}N${D}D)`,
+    accommodation:hotels.join('\n')||'Not included',ktx:ktxL.join('\n'),flight:flL.join('\n'),
+    pkg:`Full Package\n(${N} nights ${D} days)`,period:rt,hotel:hs.length?'As per above details':'Not included',room:hs.length?'As per above details':'Not included',
+    transport:veh.length?`Private Transport${veh.some(x=>/공항/.test(x.type||''))?' (Incl. Airport Transfer)':''}`:'Not included',
+    meal:hs.length?'Daily breakfast at hotel':'Not included',guide:guides.join('\n')||'TBA',emergency:VOU_EMERGENCY,vehicle:veh.length?'Private vehicle with driver':'Not included',
+    services:[driving?'Driving Tour Guide (English)':'English speaking tour guide','Admission Fees'].join('\n'),
+    policy:VOU_POLICY.join('\n'),stamp:true,withIt:false,days,itTitle:`${rt} (${pax} PAX)`,
+  };
+}
+const vouBr=s=>esc(s||'').replace(/\n/g,'<br>');
+const VIMG=()=>{const i=(VSET&&VSET.invoice)||{};return{logo:'../logo.png',seal:i.seal||'',sign:i.sign||''}};
+let VSET=null;
+function voucherHTML(v,ed){
+  const I=VIMG();
+  const E=(k,s,block)=>ed?`<${block?'div':'span'} class="vc-ed" contenteditable="plaintext-only" spellcheck="false" data-vk="${k}">${vouBr(s)}</${block?'div':'span'}>`:vouBr(s);
+  const ED=(i,k,s,block)=>ed?`<${block?'div':'span'} class="vc-ed" contenteditable="plaintext-only" spellcheck="false" data-vdk="${i}:${k}">${vouBr(s)}</${block?'div':'span'}>`:vouBr(s);
+  const det=[['Hotel','hotel'],['Room','room'],['Transportation','transport'],['Meal','meal'],['Tour guide','guide',1],['Emergency Contact','emergency'],['Vehicle','vehicle'],['Included Services','services']];
+  const pol=String(v.policy||'').split('\n').map(x=>x.trim()).filter(Boolean);
+  const withIt=v.withIt===true;
+  const sign=`<div class="vc-sign">${v.stamp?`${I.seal?`<img class="vc-seal" src="${I.seal}" alt="">`:''}${I.sign?`<img class="vc-sg" src="${I.sign}" alt="">`:''}`:''}</div>`;
+  const noBf=s=>String(s||'').split('\n').filter(l=>!/^\s*BREAKFAST AT HOTEL\s*$/i.test(l)).join('\n');
+  const bk=[['Confirmation No.',`# ${E('no',v.no)}`],['Total Tour Fee',`US$ ${E('total',(+v.total||0).toLocaleString('en-US'))}`],['PAX',E('pax',v.pax)],['Nationality',E('nationality',v.nationality)],['Dates',E('dates',v.dates)],['Accommodation',E('accommodation',v.accommodation,1)]];
+  if(ed||String(v.ktx||'').trim())bk.push(['KTX',E('ktx',v.ktx,1)]);
+  if(ed||String(v.flight||'').trim())bk.push(['Flight',E('flight',v.flight,1)]);
+  const page1=`<div class="vc-page">
+    <div class="vc-head"><img src="${I.logo}" alt="Hakeem Travel Korea"><h1>CONFIRMATION VOUCHER</h1><div class="vc-date">${E('dateText',v.dateText||invDateEn(v.date))}</div></div>
+    <table class="vc-bk"><colgroup><col style="width:120px"><col style="width:120px"><col></colgroup>${bk.map(([l,c],j)=>`<tr>${j===0?`<th rowspan="${bk.length}" class="vc-side">Booking<br>Details</th>`:''}<th>${l}</th><td>${c}</td></tr>`).join('')}</table>
+    <table class="vc-sv"><colgroup><col style="width:120px"><col style="width:120px"><col style="width:130px"><col></colgroup><thead><tr><th>Date</th><th>Tour Item</th><th colspan="2">Detail</th></tr></thead><tbody>
+      ${det.map(([l,k,b],j)=>`<tr>${j===0?`<td rowspan="${det.length}" class="vc-c"><b>${E('period',v.period,1)}</b></td><td rowspan="${det.length}" class="vc-c"><b>${E('pkg',v.pkg,1)}</b></td>`:''}<th>${l}</th><td>${b?`<b>${E(k,v[k],1)}</b>`:E(k,v[k],1)}</td></tr>`).join('')}
+    </tbody></table>
+    ${ed?`<table class="vc-pol"><colgroup><col style="width:120px"><col></colgroup><tr><th>Cancellation Policy</th><td>${E('policy',pol.join('\n'),1)}</td></tr></table>`
+      :pol.length?`<table class="vc-pol"><colgroup><col style="width:120px"><col></colgroup><tr><th rowspan="${pol.length}">Cancellation Policy</th><td>${esc(pol[0])}</td></tr>${pol.slice(1).map(x=>`<tr><td>${esc(x)}</td></tr>`).join('')}</table>`:''}
+    ${sign}
+    <div class="vc-foot">#707, SK V1 Center, Seonyu-ro 9 gil 10, Yeongdeungpo-gu, Seoul, 07281, Korea · Tel: +82-2-6166-7112 · contact@hakeemtravel.com · www.hakeemtravel.com</div>
+  </div>`;
+  const page2=!withIt?'':`${ed?'<div class="vc-edh">Itinerary 내용 편집 (영어) · 아래 일정표의 글자를 눌러 바로 고치세요</div>':''}<div class="vc-page">
+    <div class="vc-head"><img src="${I.logo}" alt="Hakeem Travel Korea"><h1>ITINERARY</h1><div class="vc-date">${esc(v.no)}</div></div>
+    <div class="vc-it-t">${E('itTitle',v.itTitle)}</div>
+    <table class="vc-it"><colgroup><col style="width:120px"><col style="width:80px"><col></colgroup><thead><tr><th>Date</th><th>Flight</th><th>Details</th></tr></thead><tbody>
+      ${(v.days||[]).map((d,i)=>{const ls=noBf(d.lines);return `<tr><td class="vc-c"><b>${ED(i,'label',d.label,1)}</b></td><td class="vc-c"><b>${ED(i,'flight',d.flight,1)}</b></td><td><div class="vc-rt">${ED(i,'route',d.route)}</div>${ed?ED(i,'lines',ls,1):ls.split('\n').filter(Boolean).map(l=>`<div>${esc(l)}</div>`).join('')}</td></tr>`}).join('')}
+    </tbody></table>
+    <div class="vc-foot">Hakeem Travel Korea · Emergency : ${esc(String(v.emergency||'').split('\n')[0])}</div>
+  </div>`;
+  return `<div class="vc${ed?' vc-edit':''}">${page1}${page2}</div>`;
+}
+const vouFileName=()=>{const t=VT,r=t._row||{},N=+r.nights||Math.max(0,diff(t.start,t.end)||0),D=+r.days||N+1;
+  return `CONFIRMATION VOUCHER_Hakeem Travel Korea_${String(t.agent||'').replace(/[\\/:*?"<>|]/g,'')}_${+t.pax||0}PAX_${(t.start||'').slice(2).replace(/-/g,'')}_${N}N ${D}D`};
+function voucherMail(){
+  const t=VT,r=t._row||{};
+  const subject=`Confirmation Voucher – ${V.no} – ${V.dates} – ${V.pax} – Hakeem Travel Korea`;
+  const body=[`Dear ${t.contact||t.agent||''},`,'','Thank you for booking with Hakeem Travel Korea.','Please find the confirmation voucher and itinerary attached as a PDF.','',`Confirmation No. : ${V.no}`,`Dates : ${V.dates}`,`PAX : ${V.pax}`,'','Emergency contact in Korea:',...String(V.emergency||'').split('\n'),'','We look forward to welcoming your guests in Korea.','','Best regards,','Hakeem Travel Korea'].join('\n');
+  return `mailto:${encodeURIComponent(r.email||'')}?cc=contact@hakeemtravel.com&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+const vsay=(txt,cls)=>{const m=document.getElementById('v-msg');if(m){m.textContent=txt||'';m.className='vp-msg '+(cls||'')}};
+function voucherDraw(){
+  const P=document.getElementById('vou-page'),withIt=V.withIt===true,fmt=iso=>iso?new Date(iso).toLocaleString('ko-KR',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+  P.innerHTML=`<div class="vp-bar">
+      <b>Confirmation Voucher</b><span class="vp-id">${esc(VT.id)} · ${esc(VT.agent)}</span>
+      <span class="vp-id">${VSAVED?`저장됨 ${fmt(V.issuedAt)}`:'아직 저장하지 않은 초안'}${V.sentAt?` · 발송 ${fmt(V.sentAt)}`:''}</span><span class="sp"></span>
+      <span class="vp-id">Itinerary 페이지</span><span class="seg"><button type="button" data-vit="1" aria-pressed="${withIt}">포함</button><button type="button" data-vit="0" aria-pressed="${!withIt}">미포함</button></span>
+      <label><input type="checkbox" data-vc="stamp"${V.stamp?' checked':''}> 직인·서명</label>
+    </div>
+    <div class="vp-bar" style="position:static">
+      <button class="btn primary" type="button" id="v-save">저장</button>
+      <button class="btn" type="button" id="v-pdf">바우처 PDF</button>
+      <a class="btn" id="v-mail" href="${voucherMail()}">바우처 메일 작성</a>
+      <button class="btn" type="button" id="v-sent">${V.sentAt?'발송 완료 취소':'발송 완료로 표시'}</button>
+      <button class="btn" type="button" id="v-rebuild">운영 현황으로 다시 만들기</button>
+      ${VSAVED?'<button class="btn" type="button" id="v-del">저장된 바우처 삭제</button>':''}
+      <span class="vp-msg" id="v-msg"></span>
+    </div>
+    <p class="vp-hint">내용은 투어 운영 현황(숙소 예약번호, KTX, 국내 항공, 차량, 가이드)에서 가져왔습니다. 글자를 눌러 바로 고친 뒤 [저장]을 누르세요 (줄바꿈은 Enter). Itinerary 페이지는 기본이 미포함입니다.</p>
+    <div class="vp-wrap"><div id="vou-prev">${voucherHTML(V,true)}</div></div>`;
+}
+const vouRefresh=()=>{const p=document.getElementById('vou-prev');if(p)p.innerHTML=voucherHTML(V,true);const m=document.getElementById('v-mail');if(m)m.href=voucherMail();vsay('저장 안 됨');VDIRTY=true};
+async function voucherSave(msg,del){
+  vsay('저장 중…');
+  const rq=await api('/api/admin/get?id='+encodeURIComponent(VT.id));
+  const wf=rq.workflow||{};
+  if(del)delete wf.voucher;else wf.voucher=V;
+  const d=await api('/api/admin/save?id='+encodeURIComponent(VT.id),{method:'POST',body:JSON.stringify({workflow:wf})});
+  VSAVED=!del;VDIRTY=false;
+  const sv=d.workflow&&d.workflow.voucher;
+  if(!del&&sv&&sv.ktx===undefined&&(V.ktx||V.flight))vsay('저장했지만 서버가 KTX·Flight 항목을 아직 저장하지 못합니다 (Wix에 최신 hakeem-core.js 반영 필요)','bad');
+  else vsay(msg||'저장 완료','ok');
+}
+function voucherPrint(){
+  const title=document.title;document.getElementById('vsheet').innerHTML=voucherHTML(V);
+  document.title=vouFileName();document.body.classList.add('printing-vou');
+  setTimeout(()=>{window.print();document.body.classList.remove('printing-vou');document.title=title},60);
+}
+const vouArmed={};
+const vouArm=(b,key,label)=>{if(Date.now()-(vouArmed[key]||0)<4000)return true;vouArmed[key]=Date.now();b.textContent=label;return false};
+async function voucherOpen(id){
+  const P=document.getElementById('vou-page');P.hidden=false;P.innerHTML='<div class="body">Confirmation Voucher를 불러오는 중…</div>';
+  const t=state.tours.find(x=>x.id===id);
+  if(!t){P.innerHTML=`<div class="body">투어 ${esc(id)} 을(를) 투어 운영 현황에서 찾지 못했습니다. (Confirmed 투어만 열 수 있습니다)</div>`;return}
+  VT=t;let saved=null;
+  try{
+    const [rq,st]=await Promise.all([api('/api/admin/get?id='+encodeURIComponent(id)),api('/api/admin/settings').catch(()=>null)]);
+    VSET=st;saved=rq&&rq.workflow&&rq.workflow.voucher||null;
+  }catch(e){P.innerHTML=`<div class="body">불러오기 실패: ${esc(e.message)}</div>`;return}
+  const def=voucherDefaults(t);
+  /* 투어 빌더 기반으로 만든 예전 바우처(KTX·Flight 항목이 없는 저장본)는 쓰지 않고 운영 현황으로 새로 만듭니다 */
+  if(saved&&saved.ktx!==undefined){V=saved;if(!Array.isArray(V.days)||!V.days.length)V.days=def.days;VSAVED=true}
+  else{V=def;if(saved){V.sentAt=saved.sentAt||'';VSAVED=false}else VSAVED=false}
+  voucherDraw();
+  if(saved&&saved.ktx===undefined)vsay('이전(투어 빌더 기반) 바우처는 쓰지 않고 투어 운영 현황 내용으로 새로 만들었습니다. 저장하면 덮어씁니다.');
+}
+(function(){
+  const P=document.getElementById('vou-page');if(!P)return;
+  P.addEventListener('input',e=>{
+    const el=e.target;if(!V)return;
+    const txt=()=>el.innerText.replace(/ /g,' ').replace(/\n+$/,'');
+    if(el.dataset.vk){const k=el.dataset.vk;V[k]=k==='total'?(+txt().replace(/[^\d.]/g,'')||0):txt()}
+    else if(el.dataset.vdk){const [i,k]=el.dataset.vdk.split(':');V.days[+i][k]=txt()}
+    else if(el.dataset.vc){V[el.dataset.vc]=el.checked;vouRefresh();return}
+    else return;
+    const m=document.getElementById('v-mail');if(m)m.href=voucherMail();vsay('저장 안 됨');VDIRTY=true;
+  });
+  P.addEventListener('click',async e=>{
+    const b=e.target.closest('button');if(!b||!V)return;
+    const fail=x=>vsay('실패: '+(x&&x.message||x),'bad');
+    if(b.dataset.vit){V.withIt=b.dataset.vit==='1';P.querySelectorAll('[data-vit]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));vouRefresh();return}
+    if(b.id==='v-pdf'){voucherPrint();return}
+    if(b.id==='v-save'){try{await voucherSave('저장 완료')}catch(x){fail(x)}return}
+    if(b.id==='v-sent'){if(V.sentAt&&!vouArm(b,'sent','한 번 더 누르면 취소'))return;V.sentAt=V.sentAt?'':new Date().toISOString();try{await voucherSave(V.sentAt?'발송 기록 완료':'발송 완료 취소됨');voucherDraw();vsay(V.sentAt?'발송 기록 완료':'발송 완료 취소됨','ok')}catch(x){fail(x)}return}
+    if(b.id==='v-rebuild'){if(!vouArm(b,'rb','한 번 더 누르면 새로 작성 (고친 내용 삭제)'))return;const keep={no:V.no,sentAt:V.sentAt};V=Object.assign(voucherDefaults(VT),keep);voucherDraw();vsay('운영 현황 내용으로 새로 만들었습니다. 저장하면 반영됩니다.');VDIRTY=true;return}
+    if(b.id==='v-del'){if(!vouArm(b,'del','한 번 더 누르면 저장된 바우처 삭제'))return;try{await voucherSave('삭제됨',true);V=voucherDefaults(VT);voucherDraw();vsay('저장된 바우처를 삭제했습니다.','ok')}catch(x){fail(x)}return}
+  });
+  window.addEventListener('beforeunload',e=>{if(VOU_ID&&VDIRTY){e.preventDefault();e.returnValue=''}});
+})();
+
 /* ---------- 불러오기 ---------- */
 function showGate(msg){
   document.getElementById('gate').style.display='block';
@@ -1296,6 +1509,7 @@ async function load(){
     state.tours.forEach(t=>{if(t._rateDate&&t.invoice.rate!=null)state.rates[t._rateDate]=t.invoice.rate});
     state.tours.forEach(t=>{if(t.invoice.date&&t.invoice.rate==null){const rf=rateFor(t.invoice.date);if(rf)t.invoice.rate=rf.rate}});
     state.sel=state.tours.find(t=>t.id===keep)?keep:(visible()[0]||{}).id||'';
+    if(VOU_ID){document.getElementById('gate').style.display='none';smsg('');voucherOpen(VOU_ID);return}
     hideGate();renderDetail();refresh();smsg('');
     loadDetails();
   }catch(e){
