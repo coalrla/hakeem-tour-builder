@@ -1303,8 +1303,10 @@ function buildItinerary(sel) {
   const last = reg[reg.length - 1];
   const dep = { kind: 'transfer', region: last, title: 'Departure', transfers: [], tickets: [] };
   if (last === 'seoul') { dep.route = 'Seoul → Incheon'; dep.lines = ['Hotel check-out', 'Transfer to Incheon International Airport']; dep.transfers = ['ICN']; }
-  if (last === 'jeju') { dep.route = 'Jeju → Seoul → Incheon'; dep.lines = ['Hotel check-out, transfer to Jeju Airport', 'Flight to Seoul Gimpo (economy class)', 'Transfer to Incheon International Airport']; dep.transfers = ['CJU', 'ICN']; dep.tickets = [['Domestic flight Jeju–Gimpo', CONFIG.tickets.flight]]; }
-  if (last === 'busan') { dep.route = 'Busan → Seoul → Incheon'; dep.lines = ['Hotel check-out, transfer to Busan Station', `KTX bullet train to Seoul (${lux ? 'first' : 'standard'} class)`, 'Transfer to Incheon International Airport'];
+  if (last === 'jeju' && sel.depLocal) { dep.route = 'Jeju → Jeju Airport'; dep.lines = ['Hotel check-out, transfer to Jeju International Airport']; dep.transfers = ['CJU']; }
+  else if (last === 'jeju') { dep.route = 'Jeju → Seoul → Incheon'; dep.lines = ['Hotel check-out, transfer to Jeju Airport', 'Flight to Seoul Gimpo (economy class)', 'Transfer to Incheon International Airport']; dep.transfers = ['CJU', 'ICN']; dep.tickets = [['Domestic flight Jeju–Gimpo', CONFIG.tickets.flight]]; }
+  if (last === 'busan' && sel.depLocal) { dep.route = 'Busan → Gimhae'; dep.lines = ['Hotel check-out, transfer to Gimhae International Airport (extra security checks, so allow time)']; dep.transfers = ['PUS']; }
+  else if (last === 'busan') { dep.route = 'Busan → Seoul → Incheon'; dep.lines = ['Hotel check-out, transfer to Busan Station', `KTX bullet train to Seoul (${lux ? 'first' : 'standard'} class)`, 'Transfer to Incheon International Airport'];
     dep.transfers = ['BUS_STN', 'ICN']; dep.tickets = [[`KTX Busan–Seoul (${lux ? '1st' : 'standard'} class)`, lux ? CONFIG.tickets.ktx1st : CONFIG.tickets.ktx]]; }
   days.push(withTour(dep, last, 'dep'));
   const meals = (Array.isArray(sel.meals) ? sel.meals : []).filter(m => m === 'lunch' || m === 'dinner');
@@ -3141,7 +3143,7 @@ function bPrice(days) {
   const title = bFrom ? `<h2 class="bq-t bq-name" title="${esc(routeEn)}">${esc(bTitle || bAutoTitle())}</h2>`
     : `<input id="b-title" class="bq-in" placeholder="투어 이름" title="기본 정보로 자동 지정 · 직접 고치면 그 이름으로 저장 (지우면 자동 이름으로 돌아감)" value="${esc(bTitle || bAutoTitle())}"><div class="bq-route">${n}박 ${n + 1}일 · ${route.map(c => `${CITY[c]} ${s[STAY_NIGHTS[c]]}박`).join(' → ')}</div>`;
   const chips = `<div class="chips">${bSvc.on.itin ? '' : `${SVC_LBL.filter(([k]) => bSvc.on[k]).map(([, l]) => `<span class="chip">${l}</span>`).join('')}<span class="chip">${s.pax}명</span>`}${!bSvc.on.itin ? '' : `<span class="chip">${SE[s.season] || s.season}</span><span class="chip">${TI[s.tier] || s.tier}</span><span class="chip">${TH[s.concept] || s.concept}</span><span class="chip">${s.pax}명${focOf(s) ? ` + FOC ${focOf(s)}` : ''}</span><span class="chip">${esc(veh)}${q.plan.extraLuggage ? ' + 짐차' : ''}</span>
-        <label class="chip chk"><input type="checkbox" data-bb="luggage"${s.luggage ? ' checked' : ''}> 짐 추가</label>`}</div>`;
+        <label class="chip chk"><input type="checkbox" data-bb="luggage"${s.luggage ? ' checked' : ''}> 짐 추가</label>${(() => { const lc = stayRegion(route[route.length - 1]); return lc === 'busan' || lc === 'jeju' ? `<label class="chip chk"><input type="checkbox" data-bb="depLocal"${s.depLocal ? ' checked' : ''}> ${lc === 'busan' ? '김해(PUS)' : '제주(CJU)'} 아웃</label>` : ''; })()}`}</div>`;
   const left = `${title}
       ${chips}`, routeTxt = routeEn;
   bSumHTML = wkFromReq ? left : '';
