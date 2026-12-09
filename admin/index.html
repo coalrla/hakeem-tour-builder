@@ -78,6 +78,8 @@ tbody tr:hover { background: var(--brand-soft); }
 .dc[data-dst=""] { --dc: #2a1240; } .dc[data-dst=new] { --dc: var(--brand); } .dc[data-dst=land] { --dc: #c9a24b; } .dc[data-dst=hotel] { --dc: #3c639b; } .dc[data-dst=booked] { --dc: var(--ok); } .dc[data-dst=closed] { --dc: #9aa3ab; } .dc[data-dst=deleted] { --dc: #b3261e; background: #fdf7f7; }
 .rdel { border: 1px solid var(--line); background: #fff; color: var(--muted); border-radius: 8px; font: inherit; font-size: .75rem; padding: 3px 8px; cursor: pointer; white-space: nowrap; }
 .rdel:hover, .rdel.armed { border-color: #b3261e; color: #b3261e; } .rdel.armed { background: #fdecea; font-weight: 700; }
+.rdel.rcopy { display: block; margin-top: 4px; } .rdel.rcopy:hover, .rdel.rcopy.armed { border-color: #5b3d91; color: #5b3d91; background: #f3eefb; }
+#rows tr.yrow td { background: #f3eefb; color: #5b3d91; font-weight: 800; font-size: .86rem; padding: 6px 12px; cursor: default; } td.rdt { white-space: nowrap; line-height: 1.35; } .tag.tcopy { background: #fff4d6; color: #8a6514; }
 tr.gone td { color: var(--muted); }
 .dstars { display: inline-flex; gap: 4px; flex-wrap: wrap; } .dstar { border: 1px solid var(--line); background: #fff; color: var(--muted); border-radius: 99px; padding: 5px 12px; font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; } .dstar:hover { border-color: #cfc4e3; color: var(--ink); } .dstar.on { background: var(--brand); border-color: var(--brand); color: #fff; } .dstar small { opacity: .6; font-weight: 500; } .dchips { flex-basis: 100%; } .dchl { min-width: 34px; font-size: .75rem; color: var(--muted); align-self: center; margin-right: 2px; }
 #mailbox { position: fixed; inset: 0; z-index: 300; background: rgba(28, 16, 48, .42); display: flex; align-items: flex-start; justify-content: center; padding: 6vh 16px; overflow: auto; } #mailbox[hidden] { display: none; }
@@ -704,6 +706,8 @@ label.chip.bpick { border-color: #b42318 !important; color: #b42318 !important; 
     <div class="bar">
       <input id="q" placeholder="회사·이름·이메일 검색">
       <select id="fst" hidden><option value="">전체 상태</option><option value="new">New</option><option value="land">Land quoted</option><option value="hotel">Hotel quoted</option><option value="booked">Confirmed</option><option value="closed">Closed</option><option value="deleted">삭제됨</option></select>
+      <select id="fyr" title="접수 연도"><option value="">전체 연도</option></select>
+      <select id="fmo" title="접수 월"><option value="">전체 월</option><option value="01">1월</option><option value="02">2월</option><option value="03">3월</option><option value="04">4월</option><option value="05">5월</option><option value="06">6월</option><option value="07">7월</option><option value="08">8월</option><option value="09">9월</option><option value="10">10월</option><option value="11">11월</option><option value="12">12월</option></select>
       <select id="fas"><option value="">전체 담당</option></select>
       <button class="btn ghost" id="reload">새로고침</button>
       <button class="btn ghost" id="csv">CSV 내보내기</button>
@@ -1581,10 +1585,12 @@ function coName(r) {
   const w = p[Math.max(0, i)] || k; return w.charAt(0).toUpperCase() + w.slice(1);
 }
 function baseRows() {
-  const q = $('q').value.trim().toLowerCase(), a = $('fas').value;
+  const q = $('q').value.trim().toLowerCase(), a = $('fas').value, fy = $('fyr').value, fm = $('fmo').value;
   const mine = r => !!ME && ((ME.email && (r.firstByEmail || r.builtByEmail) === ME.email) || (!!ME.name && r.assignee === ME.name));
-  return rows.filter(r => (!mineOnly || mine(r)) && (!a || (a === '-' ? !r.assignee : r.assignee === a)) && (!q || [r.id, coName(r), r.name, r.email, r.buyerCode].join(' ').toLowerCase().includes(q)));
+  return rows.filter(r => (!fy || String(r.createdAt || '').slice(0, 4) === fy) && (!fm || String(r.createdAt || '').slice(5, 7) === fm) && (!mineOnly || mine(r)) && (!a || (a === '-' ? !r.assignee : r.assignee === a)) && (!q || [r.id, coName(r), r.name, r.email, r.buyerCode].join(' ').toLowerCase().includes(q)));
 }
+// list date: MM/DD and 24-hour time on two lines
+const fmtRow = iso => { if (!iso) return ''; const d = new Date(iso), p = n => String(n).padStart(2, '0'); return `${p(d.getMonth() + 1)}/${p(d.getDate())}<br><span class="sub">${p(d.getHours())}:${p(d.getMinutes())}</span>`; };
 function filtered() {
   const f = $('fst').value;
   return baseRows().filter(r => f ? stOf(r) === f : !r.deletedAt && stOf(r) !== 'closed'); // default = in progress (everything but Closed)
@@ -1633,7 +1639,9 @@ function draw() {
   const list = filtered(), f = $('fst').value, live = rows.filter(r => !r.deletedAt);
   drawDash();
   $('count').textContent = mineOnly ? `내 투어 ${list.length}건 (내가 빌드했거나 담당인 것)` : `전체 ${live.length}건 중 ${list.length}건 · 신규 ${live.filter(r => r.status === 'new').length}건`;
-  $('rows').innerHTML = list.length ? list.map(r => `<tr data-id="${r.id}"><td>${fmtT(r.createdAt)}</td><td><b>${esc(coName(r) || '–')}</b>${r.source === 'staff' ? ' <span class="tag">직원 작성</span>' : r.edited ? ' <span class="tag">수정</span>' : ''}${r.revisionOf ? ` <span class="tag" title="이전 요청 ${esc(r.revisionOf)}">재요청</span>` : ''}${r.builtBy ? `<br><span class="hint">빌드: ${esc(r.builtBy)}</span>` : ''}${r.buyerCode ? `<br><span class="hint">${esc(r.buyerCode)}</span>` : r.email ? `<br><span class="hint">${esc(r.email)}</span>` : ''}<br><span class="sub">${esc(r.name)}</span></td><td>${(([h, ...rt]) => `<span style="white-space:nowrap">${esc(h)}</span>${rt.length ? `<br><span class="sub">${rt.join(' · ').split(' → ').map(x => `<span style="white-space:nowrap">${esc(x)}</span>`).join(' → ')}</span>` : ''}`)(nd(r.trip).split(' · '))}</td><td>${fmt(r.arrival)}</td><td class="num">${r.pax}</td><td>${esc(r.tier)} · ${THEME[r.theme] || r.theme}</td><td class="num">${usd(r.perPerson)}</td><td class="num">${usd(r.total)}</td><td>${r.deletedAt ? `<span class="st ${r.status}">${STATUS[r.status] || r.status}</span>` : `<span class="st-wrap"><span class="st ${stOf(r)}">${({ new: 'New', land: 'Land', hotel: 'Hotel', booked: 'Confirmed', closed: 'Closed' })[stOf(r)] || esc(r.status)}&nbsp;▾</span><select class="st-sel" data-rst="${esc(r.id)}" title="상태 바꾸기">${[['new', 'New'], ['land', 'Land quoted'], ['hotel', 'Hotel quoted'], ['booked', 'Confirmed'], ['closed', 'Closed']].map(([k, l]) => `<option value="${k}"${stOf(r) === k ? ' selected' : ''}>${l}</option>`).join('')}</select></span>`}</td><td style="white-space:nowrap">${esc(r.assignee) || '<span class="sub">미지정</span>'}</td><td>${r.deletedAt ? `<span class="hint">${fmtT(r.deletedAt)} · ${esc(r.deletedBy || '')}</span>${ME && ME.master ? ` <button class="rdel" data-rrestore="${esc(r.id)}">복구</button>` : ''}` : canDel(r) ? `<button class="rdel" data-rdel="${esc(r.id)}" title="${r.source === 'staff' ? '내가 만든 투어 삭제 (목록에서 숨김, 관리자가 복구 가능)' : '관리자 삭제 (목록에서 숨김, 복구 가능)'}">삭제</button>` : ''}</td></tr>`).join('')
+  { const yrs = [...new Set(rows.map(r => String(r.createdAt || '').slice(0, 4)).filter(Boolean))].sort().reverse(), cy = $('fyr').value; $('fyr').innerHTML = '<option value="">전체 연도</option>' + yrs.map(y => `<option value="${y}"${y === cy ? ' selected' : ''}>${y}년</option>`).join(''); }
+  let lastYr = '';
+  $('rows').innerHTML = list.length ? list.map(r => { const yr = String(r.createdAt || '').slice(0, 4), yh = yr !== lastYr ? `<tr class="yrow"><td colspan="11">${yr ? yr + '년' : '날짜 없음'}</td></tr>` : ''; lastYr = yr; return yh + `<tr data-id="${r.id}"><td class="rdt">${fmtRow(r.createdAt)}</td><td><b>${esc(coName(r) || '–')}</b>${r.source === 'staff' ? ' <span class="tag">직원 작성</span>' : r.edited ? ' <span class="tag">수정</span>' : ''}${r.copyOf ? ` <span class="tag tcopy" title="${esc(r.copyOf)}의 복사본">복사본</span>` : ''}${r.revisionOf ? ` <span class="tag" title="이전 요청 ${esc(r.revisionOf)}">재요청</span>` : ''}${r.builtBy ? `<br><span class="hint">빌드: ${esc(r.builtBy)}</span>` : ''}${r.buyerCode ? `<br><span class="hint">${esc(r.buyerCode)}</span>` : r.email ? `<br><span class="hint">${esc(r.email)}</span>` : ''}<br><span class="sub">${esc(r.name)}</span></td><td>${(([h, ...rt]) => `<span style="white-space:nowrap">${esc(h)}</span>${rt.length ? `<br><span class="sub">${rt.join(' · ').split(' → ').map(x => `<span style="white-space:nowrap">${esc(x)}</span>`).join(' → ')}</span>` : ''}`)(nd(r.trip).split(' · '))}</td><td>${fmt(r.arrival)}</td><td class="num">${r.pax}</td><td>${esc(r.tier)} · ${THEME[r.theme] || r.theme}</td><td class="num">${usd(r.perPerson)}</td><td class="num">${usd(r.total)}</td><td>${r.deletedAt ? `<span class="st ${r.status}">${STATUS[r.status] || r.status}</span>` : `<span class="st-wrap"><span class="st ${stOf(r)}">${({ new: 'New', land: 'Land', hotel: 'Hotel', booked: 'Confirmed', closed: 'Closed' })[stOf(r)] || esc(r.status)}&nbsp;▾</span><select class="st-sel" data-rst="${esc(r.id)}" title="상태 바꾸기">${[['new', 'New'], ['land', 'Land quoted'], ['hotel', 'Hotel quoted'], ['booked', 'Confirmed'], ['closed', 'Closed']].map(([k, l]) => `<option value="${k}"${stOf(r) === k ? ' selected' : ''}>${l}</option>`).join('')}</select></span>`}</td><td style="white-space:nowrap">${esc(r.assignee) || '<span class="sub">미지정</span>'}</td><td>${r.deletedAt ? `<span class="hint">${fmtT(r.deletedAt)} · ${esc(r.deletedBy || '')}</span>${ME && ME.master ? ` <button class="rdel" data-rrestore="${esc(r.id)}">복구</button>` : ''}` : canDel(r) ? `<button class="rdel" data-rdel="${esc(r.id)}" title="${r.source === 'staff' ? '내가 만든 투어 삭제 (목록에서 숨김, 관리자가 복구 가능)' : '관리자 삭제 (목록에서 숨김, 복구 가능)'}">삭제</button>` : ''}${r.deletedAt ? '' : `<button class="rdel rcopy" data-rcopy="${esc(r.id)}" title="이 투어와 같은 투어를 하나 더 만듭니다 (복사본으로 표시)">복사</button>`}</td></tr>`; }).join('')
     : `<tr><td colspan="11" class="empty">${f === 'deleted' ? '삭제된 요청 없음.' : '견적 요청 없음.'}</td></tr>`;
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-openreq]'); if (b) open(b.dataset.openreq).catch(err => alert(KERR(err))); });
@@ -1646,7 +1654,7 @@ async function open(id) {
   const line = (k, v) => v ? `<div><b>${k}</b>${v}</div>` : '';
   $('sheet').innerHTML = `
     <h2>${esc(r.contact.company || r.contact.name)}</h2>
-    <div class="sub">요청번호 ${r.id} · ${fmtT(r.createdAt)} 접수${r.revisionOf ? ` · <b style="color:var(--gold)">바이어 재요청 (이전 요청 <button class="linkbtn" data-openreq="${esc(r.revisionOf)}">${esc(r.revisionOf)}</button>)</b>` : ''}${r.builder ? ` · <b style="color:var(--brand)">투어 빌더로 수정됨 ${fmtT(r.builder.savedAt)}${r.builder.by ? ' (' + esc(r.builder.by) + ')' : ''}</b>${r.original ? ` · 원래 ${r.original.trip.nights}박 ${r.original.options.pax}명 1인 ${usd(r.original.price.perPerson)}` : ''}` : ''}</div>
+    <div class="sub">요청번호 ${r.id} · ${fmtT(r.createdAt)} 접수${r.copyOf ? ` · <b style="color:#8a6514">${esc(r.copyOf)}의 복사본</b>` : ''}${r.revisionOf ? ` · <b style="color:var(--gold)">바이어 재요청 (이전 요청 <button class="linkbtn" data-openreq="${esc(r.revisionOf)}">${esc(r.revisionOf)}</button>)</b>` : ''}${r.builder ? ` · <b style="color:var(--brand)">투어 빌더로 수정됨 ${fmtT(r.builder.savedAt)}${r.builder.by ? ' (' + esc(r.builder.by) + ')' : ''}</b>${r.original ? ` · 원래 ${r.original.trip.nights}박 ${r.original.options.pax}명 1인 ${usd(r.original.price.perPerson)}` : ''}` : ''}</div>
     ${(r.quotes || []).length ? `<div class="sub" style="margin-top:6px">보낸 견적: ${r.quotes.map((q, i) => `<button class="btn ghost sm" data-qpdf="${i}">${esc(q.no)} · ${fmtT(q.sentAt)}${q.by ? ' · ' + esc(q.by) : ''}</button>`).join(' ')}</div>` : ''}
     <div class="grid">
       ${line('바이어 담당자', `${esc(r.contact.name)}<br><a href="mailto:${esc(r.contact.email)}">${esc(r.contact.email)}</a>`)}
@@ -4139,7 +4147,7 @@ $('staffs').addEventListener('change', async e => {
 });
 $('logout').onclick = () => { key = ''; sessDel(); location.reload(); };
 $('reload').onclick = load;
-$('q').oninput = draw; $('fst').onchange = draw; $('fas').onchange = draw; $('csv').onclick = exportCSV;
+$('q').oninput = draw; $('fst').onchange = draw; $('fas').onchange = draw; $('fyr').onchange = draw; $('fmo').onchange = draw; $('csv').onclick = exportCSV;
 $('das').onchange = async () => { const v = $('das').value; try { await api('/api/admin/status?id=' + encodeURIComponent(current.id), { method: 'POST', body: JSON.stringify({ assignee: v }) }); current.assignee = v; const row = rows.find(x => x.id === current.id); if (row) row.assignee = v; } catch (e) { $('das').value = current.assignee || ''; } };
 $('rows').addEventListener('change', async e => {
   const sl = e.target.closest('[data-rst]'); if (!sl) return;
@@ -4149,8 +4157,22 @@ $('rows').addEventListener('change', async e => {
   draw();
   if (v === 'booked' && row && !row.invoiceNo) $('count').textContent = `${id} Confirmed · 인보이스는 요청을 열어 Invoice 탭에서 발급하세요.`;
 });
+const copyArmed = {};
+async function copyReq(id, btn) {
+  if (Date.now() - (copyArmed[id] || 0) > 4000) { copyArmed[id] = Date.now(); btn.classList.add('armed'); btn.textContent = '확인'; btn.title = '4초 안에 한 번 더 누르면 복사'; setTimeout(() => { if (btn.isConnected) { btn.classList.remove('armed'); btn.textContent = '복사'; } }, 4000); return false; }
+  btn.disabled = true; btn.textContent = '복사 중…';
+  try {
+    const r = await api('/api/admin/get?id=' + encodeURIComponent(id)), sel = r.builderSel || r.sel;
+    if (!sel) throw Object.assign(new Error('일정 정보가 없어 복사할 수 없습니다.'), { status: 400 });
+    const d = await api('/api/admin/draft', { method: 'POST', body: JSON.stringify({ sel, edits: r.builderEdits || {}, order: r.builderOrder || {}, hotels: r.builderHotels || {}, svc: r.builderSvc || undefined,
+      buyer: { email: (r.buyer && r.buyer.email) || (r.contact && r.contact.email) || '', country: (r.options && r.options.country) || sel.country || '' }, title: `${r.title || coName(r) || r.id} (복사)`, titleCustom: true, copyOf: r.id }) });
+    if (r.workflow) { const w = JSON.parse(JSON.stringify(r.workflow)); delete w.invoice; delete w.voucher; w.hotelSentAt = ''; if (w.land) w.land.sentAt = ''; await api('/api/admin/save?id=' + encodeURIComponent(d.id), { method: 'POST', body: JSON.stringify({ workflow: w }) }); }
+    rows = (await api('/api/admin/list')).rows; draw(); $('count').textContent = `${id} → ${d.id} 복사본 생성`; return true;
+  } catch (err) { btn.disabled = false; btn.textContent = '복사'; $('count').textContent = '복사 실패 · ' + (err.message || KERR(err)); return false; }
+}
 $('rows').onclick = async e => {
   if (e.target.closest('[data-rst]')) return;
+  const cp = e.target.closest('[data-rcopy]'); if (cp) { e.stopPropagation(); await copyReq(cp.dataset.rcopy, cp); return; }
   const d = e.target.closest('[data-rdel],[data-rrestore]');
   if (d) { e.stopPropagation(); if (await delReq(d.dataset.rdel || d.dataset.rrestore, d, !!d.dataset.rrestore)) draw(); return; }
   const tr = e.target.closest('tr[data-id]'); if (tr) open(tr.dataset.id).catch(err => { $('count').textContent = KERR(err); }); };
