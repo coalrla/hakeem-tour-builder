@@ -2064,7 +2064,7 @@ async function wkEnter(r) {
   try {
   if (r.builderSel) {
     if (!settings || !settings.defaults || !settings.defaults.vehicles) { try { settings = await api('/api/admin/settings'); } catch {} }
-    bSel = bLoad(JSON.parse(JSON.stringify(r.builderSel))); bSel.order = orderOf(bSel); bEdits = JSON.parse(JSON.stringify(r.builderEdits || {})); for (const [k, o] of Object.entries(bSel.stopOrd || {})) { const e = (bEdits[k] ||= { rm: [], add: [] }); if (Array.isArray(o) && !(e.ord || []).length) e.ord = o.slice(); } /* buyer's own order of places (buyer page drag) */ bOrder = JSON.parse(JSON.stringify(r.builderOrder || {}));
+    bSel = bLoad(JSON.parse(JSON.stringify(r.builderSel))); bSel.order = orderOf(bSel); bEdits = JSON.parse(JSON.stringify(r.builderEdits || {})); for (const [k, o] of Object.entries(bSel.stopOrd || {})) { const e = (bEdits[k] ||= { rm: [], add: [] }); if (Array.isArray(o) && !(e.ord || []).length) e.ord = o.slice(); } /* buyer's own order of places (buyer page drag) */ bOrder = JSON.parse(JSON.stringify(r.builderOrder || {})); bSigPending = true;
     const bh = r.builderHotels || {}; bHotels = JSON.parse(JSON.stringify(bh.nights || [])); bArrival = bh.arrival || (r.trip && r.trip.arrival) || ''; bMarkup = bh.markup ?? 10; bSvc = r.builderSvc ? JSON.parse(JSON.stringify(r.builderSvc)) : SVC_DEF();
     bFold = {}; bAddOpen = {}; bTitle = r.source === 'staff' && (r.titleCustom || (r.titleCustom === undefined && r.title && !/^Hakeem Travel Korea_/.test(r.title) && !/^[^_]+_\d{6}$/.test(r.title))) ? r.title : ''; bNote = ''; bFrom = r.id; bFromReq = r; wkFromReq = true; bRatesOK = false;
     if (r.source === 'staff') bBuyer = bBuyerOf(r);
@@ -2433,7 +2433,7 @@ async function saveWorkflow(status, msg) {
   const d = await api('/api/admin/save?id=' + encodeURIComponent(current.id), { method: 'POST', body: JSON.stringify(body) });
   current.workflow = d.workflow; current.status = d.status; wf = JSON.parse(JSON.stringify(d.workflow)); $('dst').value = d.status; costDirty = false;
   drawWorkflow(); $('w-saved').textContent = msg || '저장 완료';
-  if (typeof bFrom !== 'undefined' && bFrom && bFrom === current.id && bHotelDirty) { bHotelDirty = false; await bSaveToRequest(); }
+  if (typeof bFrom !== 'undefined' && bFrom && bFrom === current.id && (bHotelDirty || bUnsaved())) { bHotelDirty = false; await bSaveToRequest(); } // hotels or itinerary (day order, places …) changed: the builder is saved too
 }
 function updateSums() {
   const L = wf.land, t = hotelTotals(); wfSyncBuilder();
@@ -3618,7 +3618,14 @@ function drawBuilder() {
   if (!BUY && !bBuyAsked) { bBuyAsked = true; api('/api/admin/buyers').then(x => { BUY = x; drawBuilder(); }).catch(() => {}); }
   if (!DIR && !bDirAsked) { bDirAsked = true; loadDirectory().then(x => { if (x) drawBuilder(); }); }
   wfFollowBuilder();
+  if (bSigPending) { bSigPending = false; bSavedSig = bSig(); } // the state just loaded from the request = saved
+  bUnsavedMark();
 }
+// builder changes not saved yet (day order, places, PAX, …): saved with the work screen's [저장] too, and the list asks before leaving
+let bSavedSig = '', bSigPending = false;
+const bSig = () => { try { return JSON.stringify([bSel, bEdits, bOrder, bSvc, bTitle, bArrival, bNote]); } catch (_) { return ''; } };
+const bUnsaved = () => typeof bFrom !== 'undefined' && !!bFrom && !!bSavedSig && bSig() !== bSavedSig;
+function bUnsavedMark() { const m = $('b-msg'); if (m && bUnsaved() && !/저장 안 됨/.test(m.textContent)) m.textContent = '일정 변경 · 저장 안 됨 (Save를 눌러 주세요)'; }
 // the Land Fee / cost sheet under the builder follow every change made in the builder (PAX, FOC, days, sights, vehicles)
 let wfFollowSig = '';
 function wfFollowBuilder() {
@@ -3673,7 +3680,7 @@ function bText(days) {
 function openInBuilder(r) {
   if (r && r.id) { showTab('list'); open(r.id); return; }
   if (!r.builderSel) { alert('이 요청은 저장된 선택값이 없어 투어 빌더로 열 수 없습니다.'); return; }
-  bSel = bLoad(JSON.parse(JSON.stringify(r.builderSel))); bSel.order = orderOf(bSel); bEdits = JSON.parse(JSON.stringify(r.builderEdits || {})); for (const [k, o] of Object.entries(bSel.stopOrd || {})) { const e = (bEdits[k] ||= { rm: [], add: [] }); if (Array.isArray(o) && !(e.ord || []).length) e.ord = o.slice(); } /* buyer's own order of places (buyer page drag) */ bOrder = JSON.parse(JSON.stringify(r.builderOrder || {}));
+  bSel = bLoad(JSON.parse(JSON.stringify(r.builderSel))); bSel.order = orderOf(bSel); bEdits = JSON.parse(JSON.stringify(r.builderEdits || {})); for (const [k, o] of Object.entries(bSel.stopOrd || {})) { const e = (bEdits[k] ||= { rm: [], add: [] }); if (Array.isArray(o) && !(e.ord || []).length) e.ord = o.slice(); } /* buyer's own order of places (buyer page drag) */ bOrder = JSON.parse(JSON.stringify(r.builderOrder || {})); bSigPending = true;
   const bh = r.builderHotels || {}; bHotels = JSON.parse(JSON.stringify(bh.nights || [])); bArrival = bh.arrival || (r.trip && r.trip.arrival) || ''; bMarkup = bh.markup ?? 10; bSvc = r.builderSvc ? JSON.parse(JSON.stringify(r.builderSvc)) : SVC_DEF();
   bFold = {}; bAddOpen = {}; bFrom = r.id; bFromReq = r; showTab('builder');
 }
@@ -3771,7 +3778,7 @@ async function bSaveToRequest() {
   const msg = $('b-msg');
   try {
     const d = await api('/api/admin/build?id=' + encodeURIComponent(bFrom), { method: 'POST', body: JSON.stringify({ sel: bSel, edits: bEdits, order: bOrder, hotels: bHotelPayload(), svc: bSvc, by: $('das') ? $('das').value : '', ...(bFromReq && bFromReq.source === 'staff' ? { buyer: { email: bBuyerEmail(), country: bBuyerHit() ? '' : (bBuyer.country || bSel.country || '') }, title: (bTitle.trim() || bAutoTitle()), titleCustom: !!bTitle.trim() } : {}) }) });
-    bFromReq = await api('/api/admin/get?id=' + encodeURIComponent(bFrom)); current = bFromReq;
+    bFromReq = await api('/api/admin/get?id=' + encodeURIComponent(bFrom)); current = bFromReq; bSavedSig = bSig();
     const row = rows.find(x => x.id === bFrom); if (row) { row.perPerson = d.price.perPerson; row.total = d.price.total; row.pax = bSel.pax; row.edited = true; if (current.contact) { row.company = current.contact.company; row.name = current.contact.name; row.email = current.contact.email; } }
     if (wkFromReq && typeof wkMeta === 'function') wkMeta(current); // header shows the new tour name
     drawBuilder(); $('b-msg').textContent = `요청 ${bFrom}에 저장 · ${d.svcQuote ? `서비스 ${money(d.svcQuote.total)}` : `지상비 1인 ${money(d.price.perPerson)}`}${d.hotelQuote ? ` + 호텔 ${money(d.hotelQuote.perPerson)}` : ''}`;
@@ -4616,7 +4623,7 @@ $('rows').onclick = async e => {
   const tr = e.target.closest('tr[data-id]'); if (tr) open(tr.dataset.id).catch(err => { $('count').textContent = KERR(err); }); };
 // delete from the work screen header: same rule as the list button, then back to the list
 $('wk-del').onclick = async () => { const b = $('wk-del'); if (!current) return; if (await delReq(current.id, b)) $('back').click(); };
-$('back').onclick = () => { if (costDirty && !confirm('원가 세부내용(Land Fee) 수정이 아직 저장되지 않았습니다.\n저장하지 않고 목록으로 갈까요?')) return; $('detail').style.display = 'none'; showTab('list'); load(); };
+$('back').onclick = () => { if (bUnsaved() && !confirm('투어 빌더(일정) 변경이 아직 저장되지 않았습니다. (일정 순서 등)\n저장하지 않고 목록으로 갈까요?')) return; if (costDirty && !confirm('원가 세부내용(Land Fee) 수정이 아직 저장되지 않았습니다.\n저장하지 않고 목록으로 갈까요?')) return; $('detail').style.display = 'none'; showTab('list'); load(); };
 $('dst').onchange = async () => { const v = $('dst').value; try { await api('/api/admin/status?id=' + encodeURIComponent(current.id), { method: 'POST', body: JSON.stringify({ status: v }) }); current.status = v; const row = rows.find(x => x.id === current.id); if (row) row.status = v; } catch (e) { $('dst').value = current.status; return; } if (v === 'booked' && wf && !wf.invoice) issueInvoice(true).catch(e => { if ($('i-msg')) $('i-msg').textContent = '인보이스 자동 발급 실패: ' + KERR(e); }); };
 if (key) load();
 // 메일 답장: mailto 대신 페이지 안 메일 초안 창으로 열기 (내 네이버웍스 주소로 발송)
