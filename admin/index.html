@@ -2255,7 +2255,7 @@ function hotelTotals() {
   return { ...pick, landTotal, options, pick: pick.key };
 }
 function renderWorkflow() {
-  wf = current.workflow ? JSON.parse(JSON.stringify(current.workflow)) : defaultWorkflow(current); costDirty = false;
+  wf = current.workflow ? JSON.parse(JSON.stringify(current.workflow)) : defaultWorkflow(current); costDirty = false; wfFollowSig = '';
   // land fee set by staff (sent to the buyer as is) or the site price; workflows saved before the flag existed count as staff-set when they differ
   if (typeof wf.land.manual !== 'boolean') wf.land.manual = !!current.price && +wf.land.perPerson > 0 && +wf.land.perPerson !== +current.price.perPerson;
   if (!wf.land.manual && current.price) wf.land.perPerson = sitePrice();
@@ -2782,7 +2782,10 @@ function costMark(dirty) {
 const krw = n => '₩' + Math.round(n).toLocaleString('ko-KR');
 const usd1 = n => (n < 0 ? '-$' : '$') + (Math.round(Math.abs(n) * 10) / 10).toLocaleString('en-US');
 function siteCost() {
-  const c = current.cost; if (!c) return null;
+  // while the request is open in the tour builder: the sheet worked out from the builder as it is now (PAX, FOC, days, sights, vehicles), else the one saved on the server
+  let c = current.cost;
+  try { if (typeof bFrom !== 'undefined' && bFrom && current && bFrom === current.id && bRatesOK) c = costBreakdown(builtDays(), bSel); } catch (_) { c = current.cost; }
+  if (!c) return null;
   const common = c.common.map(x => ({ ...x }));
   // guide meals: added here when the request was priced before the rule existed
   // the rate may not be applied to CONFIG yet when the request first opens: fall back to the saved rate, then the server default
@@ -3614,6 +3617,19 @@ function drawBuilder() {
   bPlaceHotels();
   if (!BUY && !bBuyAsked) { bBuyAsked = true; api('/api/admin/buyers').then(x => { BUY = x; drawBuilder(); }).catch(() => {}); }
   if (!DIR && !bDirAsked) { bDirAsked = true; loadDirectory().then(x => { if (x) drawBuilder(); }); }
+  wfFollowBuilder();
+}
+// the Land Fee / cost sheet under the builder follow every change made in the builder (PAX, FOC, days, sights, vehicles)
+let wfFollowSig = '';
+function wfFollowBuilder() {
+  if (typeof wf === 'undefined' || !wf || !current || typeof bFrom === 'undefined' || bFrom !== current.id || !$('wf')) return;
+  let sig; try { sig = [costSig(siteCost()), sitePrice(), bSel.pax, focOf(bSel)].join('|'); } catch (_) { return; }
+  if (sig === wfFollowSig) return; const first = !wfFollowSig; wfFollowSig = sig; if (first) return;
+  let ch = false;
+  if (+wf.land.pax !== +bSel.pax) { wf.land.pax = bSel.pax; ch = true; }
+  if (!wf.land.manual && +wf.land.perPerson !== +sitePrice()) { wf.land.perPerson = sitePrice(); ch = true; }
+  const sv = $('w-saved') ? $('w-saved').textContent : ''; try { drawWorkflow(); } catch (e) { console.error(e); }
+  if ($('w-saved')) $('w-saved').textContent = ch ? '일정 변경 반영 · 저장 안 됨' : sv;
 }
 let bLast = null, bSumHTML = '', bHeadHTML = '';
 const bEdit = k => (bEdits[k] ||= { rm: [], add: [] });
