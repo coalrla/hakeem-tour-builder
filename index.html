@@ -905,7 +905,7 @@ const SIGHTS = {
   "GANGCHON RAIL PARK": 0, "NAMI ISLAND": 0, "GARDEN OF MORNING CALM": 0, "PETITE FRANCE & ITALIAN VILLAGE": 0,
   "EVERLAND THEME PARK (INCLUDING: ONE DAY PASS)": 99999, "CARRIBBEAN BAY WATER PARK": 99999,
   "KOREAN FOLK VILLAGE": 0, "SUWON HWASEONG FORTRESS": 0, "STARFIELD SUWON": 0, "HAENGGUNG-DONG CAFÉ STREET": 0,
-  "K BEAUTY STORE": 0, "HYBE INSIGHT": 0, "HONGDAE FASHION STREET": 0, "TRICK EYE MUSEUM (HONGDAE)": 0,
+  "K BEAUTY STORE": 0, "HONGDAE FASHION STREET": 0, "TRICK EYE MUSEUM (HONGDAE)": 0,
   "K-POP DANCE ACADEMY (ONE DAY SESSION)": 99999, "IMAGE HO COLOR ANALYSE (PERSONAL COLOR TREATMENT)": 99999,
   "ITAEWON STREET": 0, "THE WAR MEMORIAL MUSEUM OF KOREA": 0,
   "NATIONAL MUSEUM OF KOREA": 0, "GWANGJANG MARKET": 0, "HANSIK KOREAN COOKING CLASS": 99999,
@@ -924,7 +924,7 @@ const SIGHTS = {
   "JEJU FOLK VILLAGE": 0, "DONGMUN MARKET": 0, "IHO-TEWOO BEACH": 0, "AEWOL CAFÉ STREET": 0, "THE CLIFF CAFÉ": 0,
   "HAMDEOK BEACH": 0, "SAEBYEOL OREUM": 0, "1100 ALTITUDE WETLAND": 0, "HUEREE NATURE LIFE PARK": 0,
   // Busan
-  "HAEDONG YONGGUNGSA TEMPLE": 0, "HAEUNDAE BLUE LINE PARK (COASTAL TRAIN)": 99999, "HAEUNDAE BEACH TRAIN": 0, "HAEUNDAE BLUE LINE PARK (SKY CAPSULE)": 0,
+  "HAEDONG YONGGUNGSA TEMPLE": 0, "HAEUNDAE BLUE LINE PARK (COASTAL TRAIN)": 99999, "HAEUNDAE BLUE LINE PARK (SKY CAPSULE)": 0,
   "DONGBAEKSEOM ISLAND": 0, "HAEUNDAE BEACH & NURIMARU APEC HOUSE": 0, "BUSAN X THE SKY": 99999, "GWANGALLI BEACH FOR NIGHT VIEW": 0,
   "THE BAY 101 YACHT": 99999, "GAMCHEON CULTURAL VILLAGE": 0, "SONGDO CABLE CAR & SUSPENSION BRIDGE": 0,
   "SONGDO AIR-CRUISE(CABLE CAR)": 99999, "BIFF SQUARE & GUKJE MARKET": 0, "BULGUKSA TEMPLE": 0, "SEOKGURAM GROTTO": 0, "CHEONMACHONG TOMB (DAEREUNGWON ANCIENT TOMBS)": 0, "CHEOMSEONGDAE OBSERVATORY": 0, "HWANGNIDAN-GIL": 0, "DONGGUNG PALACE & WOLJI POND": 0, "BOMUN LAKE FOR CHERRY BLOSSOM": 0, "GYEONGJU GYOCHON TRADITIONAL VILLAGE": 0, "BUSAN CHRISTMAS TREE FESTIVAL (GWANGBOK-RO)": 0, "JAGALCHI FISH MARKET": 0, "HUINNYEOUL CULTURE VILLAGE": 0,
@@ -932,6 +932,193 @@ const SIGHTS = {
   "SHINSEGAE SPALAND CENTUM CITY": 99999, "SHINSEGAE CENTUM CITY DEPARTMENT STORE": 0, "MUSEUM 1 BUSAN": 0, "JEONPO CAFÉ STREET": 0,
   "ARTE MUSEUM BUSAN (IMMERSIVE MEDIA ART EXHIBITION HALL)": 99999,
 };
+const SIGHT_META = {
+  "GYEONGBOKGUNG PALACE": ["경복궁", "seoul", 0, "화"],
+  "GYEONGBOKGUNG PALACE (INCLUDING: HANBOK RENTAL)": ["경복궁 (한복 대여 포함)", "seoul", 1, "화"],
+  "NATIONAL FOLK MUSEUM OF KOREA": ["국립민속박물관", "seoul", 0, "연중무휴 (1/1·설·추석 당일 휴관)"],
+  "BUKCHON HANOK VILLAGE": ["북촌 한옥마을", "seoul", 0, ""],
+  "INSADONG ANTIQUE ALLEY": ["인사동 거리", "seoul", 0, ""],
+  "N SEOUL TOWER (INCLUDING: CABLE CAR, EXCLUDING: OBSERVATORY)": ["N서울타워 (케이블카 포함, 전망대 제외)", "seoul", 0, ""],
+  "N SEOUL TOWER (INCLUDING: CABLE CAR, OBSERVATORY)": ["N서울타워 (케이블카·전망대 포함)", "seoul", 0, ""],
+  "COEX (GANGNAM STYLE STATUE & STARFIELD LIBRARY)": ["코엑스 (강남스타일 동상·별마당 도서관)", "seoul", 0, ""],
+  "BONGEUNSA (TEMPLE)": ["봉은사", "seoul", 0, ""],
+  "SEOKCHON LAKE": ["석촌호수", "seoul", 0, ""],
+  "SEONGSU-DONG CAFÉ STREET": ["성수동 카페거리", "seoul", 0, ""],
+  "HAN RIVER CRUISE": ["한강 유람선", "seoul", 1, ""],
+  "LOTTE WORLD MALL (INCLUDING: SEOUL SKY OBSERVATORY)": ["롯데월드몰 (서울스카이 전망대 포함)", "seoul", 0, ""],
+  "THE HYUNDAI SEOUL": ["더현대 서울", "seoul", 0, ""],
+  "SAMSUNG INNOVATION MUSEUM": ["삼성 이노베이션 뮤지엄", "seoul", 1, ""],
+  "AHNLAB, PANGYO TECHNO VALLEY": ["안랩 · 판교 테크노밸리", "seoul", 1, ""],
+  "SEOUL ROBOT & AI MUSEUM": ["서울로봇인공지능과학관", "seoul", 1, "월 (공휴일이면 다음날)"],
+  "BANPO HAN RIVER PARK": ["반포 한강공원", "seoul", 0, ""],
+  "JEONNONG-RO CHERRY BLOSSOM STREET": ["전농로 벚꽃거리", "jeju", 0, ""],
+  "SEOGWIPO OLLE MARKET": ["서귀포 매일올레시장", "jeju", 0, ""],
+  "GASIRI NOKSAN-RO (CHERRY BLOSSOM & CANOLA FLOWER ROAD)": ["가시리 녹산로 (벚꽃·유채꽃길)", "jeju", 0, ""],
+  "DALMAJI ROAD": ["달맞이길", "busan", 0, ""],
+  "IKSEON-DONG HANOK STREET": ["익선동 한옥거리", "seoul", 0, ""],
+  "LOTTE WORLD MALL": ["롯데월드몰", "seoul", 0, ""],
+  "DMZ PEACE TOUR": ["DMZ 평화관광", "seoul", 1, "월 · 주중 공휴일"],
+  "IMJINGAK PEACE NURI PARK": ["임진각 평화누리공원", "seoul", 0, ""],
+  "THE 3RD INFILTRATION TUNNEL": ["제3땅굴", "seoul", 1, "월 · 주중 공휴일"],
+  "DORASAN OBSERVATORY": ["도라전망대", "seoul", 1, "월 · 주중 공휴일"],
+  "DMZ GONDOLA": ["DMZ 곤돌라", "seoul", 0, ""],
+  "MYEONGDONG SHOPPING STREET": ["명동 쇼핑거리", "seoul", 0, ""],
+  "NAMDAEMUN MARKET": ["남대문시장", "seoul", 0, "일"],
+  "HYUNDAI MOTOR STUDIO GOYANG": ["현대모터스튜디오 고양", "seoul", 1, "월 (체험 전시) · 1/1·설·추석"],
+  "GANGCHON RAIL PARK": ["강촌레일파크", "seoul", 1, ""],
+  "NAMI ISLAND": ["남이섬", "seoul", 0, ""],
+  "GARDEN OF MORNING CALM": ["아침고요수목원", "seoul", 0, ""],
+  "PETITE FRANCE & ITALIAN VILLAGE": ["쁘띠프랑스 · 이탈리아마을", "seoul", 0, ""],
+  "EVERLAND THEME PARK (INCLUDING: ONE DAY PASS)": ["에버랜드 (1일 이용권)", "seoul", 1, ""],
+  "CARRIBBEAN BAY WATER PARK": ["캐리비안 베이", "seoul", 1, ""],
+  "KOREAN FOLK VILLAGE": ["한국민속촌", "seoul", 0, ""],
+  "SUWON HWASEONG FORTRESS": ["수원 화성", "seoul", 0, ""],
+  "STARFIELD SUWON": ["스타필드 수원", "seoul", 0, ""],
+  "HAENGGUNG-DONG CAFÉ STREET": ["행궁동 카페거리", "seoul", 0, ""],
+  "K BEAUTY STORE": ["K뷰티 스토어", "seoul", 0, ""],
+  "HONGDAE FASHION STREET": ["홍대 패션거리", "seoul", 0, ""],
+  "TRICK EYE MUSEUM (HONGDAE)": ["트릭아이 뮤지엄 (홍대)", "seoul", 0, ""],
+  "K-POP DANCE ACADEMY (ONE DAY SESSION)": ["K-POP 댄스 아카데미 (원데이 클래스)", "seoul", 1, ""],
+  "IMAGE HO COLOR ANALYSE (PERSONAL COLOR TREATMENT)": ["이미지호 퍼스널컬러 진단", "seoul", 1, ""],
+  "ITAEWON STREET": ["이태원 거리", "seoul", 0, ""],
+  "THE WAR MEMORIAL MUSEUM OF KOREA": ["전쟁기념관", "seoul", 0, "월"],
+  "NATIONAL MUSEUM OF KOREA": ["국립중앙박물관", "seoul", 0, "1월 1일, 설날, 추석"],
+  "GWANGJANG MARKET": ["광장시장", "seoul", 0, "일 (일부 점포)"],
+  "HANSIK KOREAN COOKING CLASS": ["한식 쿠킹클래스", "seoul", 1, ""],
+  "LOTTE WORLD THEME PARK": ["롯데월드 어드벤처", "seoul", 1, ""],
+  "LOTTE WORLD MALL (INCLUDING: LOTTE AQUARIUM)": ["롯데월드몰 (롯데월드 아쿠아리움 포함)", "seoul", 0, ""],
+  "YEOUIDO HAN RIVER PARK": ["여의도 한강공원", "seoul", 0, ""],
+  "BANPO BRIDGE RAINBOW FOUNTAIN SHOW": ["반포대교 달빛무지개분수", "seoul", 0, ""],
+  "CHANGDEOKGUNG PALACE (INCLUDING: SECRET GARDEN)": ["창덕궁 (후원 포함)", "seoul", 1, "월"],
+  "HANEUL PARK (PINK MUHLY)": ["하늘공원 (핑크뮬리)", "seoul", 0, ""],
+  "NAMSANGOL HANOK VILLAGE": ["남산골 한옥마을", "seoul", 0, "월"],
+  "SEOUL FOREST": ["서울숲", "seoul", 0, ""],
+  "HYUNDAI PREMIUM OUTLET - GIMPO BRANCH": ["현대프리미엄아울렛 김포점", "seoul", 0, ""],
+  "RICE FLOWER'S FARMER (GOCHUJANG+STONE MILL COFFEE+BIBIMBAB)": ["벼꽃농부 (고추장·맷돌커피·비빔밥 체험)", "seoul", 1, ""],
+  "AEGIBONG PEACE ECOPARK": ["애기봉 평화생태공원", "seoul", 1, ""],
+  "HWACHEON SANCHEONEO ICE FESTIVAL (ICE FISHING)": ["화천 산천어축제 (얼음낚시)", "seoul", 1, ""],
+  "SOYANGGANG SKYWALK": ["소양강 스카이워크", "seoul", 0, ""],
+  "GRILLED TROUT TASTING": ["송어구이 시식", "seoul", 0, ""],
+  "ICE SLEDDING & ICE SCULPTURE PLAZA": ["얼음썰매 · 얼음조각광장", "seoul", 0, ""],
+  "DONGDAEMUN DESIGN PLAZA (DDP)": ["동대문디자인플라자 (DDP)", "seoul", 0, ""],
+  "KOREA TRADITIONAL TEA EXPERIENCE": ["전통 다도 체험", "seoul", 1, ""],
+  "KOREAN TEMPLE FOOD": ["사찰음식 체험", "seoul", 1, ""],
+  "SARYEONI FOREST": ["사려니숲길", "jeju", 0, ""],
+  "CHUIDASEON TEA MEDITATION (SEONGSAN)": ["취다선 다도 명상 (성산)", "jeju", 1, ""],
+  "SEONGSAN SUNRISE PEAK": ["성산일출봉", "jeju", 0, "매월 첫째 월"],
+  "SEOPJIKOJI (BEACH LINE)": ["섭지코지", "jeju", 0, ""],
+  "MANJANGGUL CAVE": ["만장굴", "jeju", 0, "매월 첫째 주 수"],
+  "JEJU HAENYEO MUSEUM": ["해녀박물관", "jeju", 0, "매주 월요일 (단, 월요일이 공휴일인 경우 그 다음 첫 번째 비공휴일), 1월 1일, 설·추석 연휴"],
+  "WOLJEONGRI BEACH": ["월정리 해변", "jeju", 0, ""],
+  "BIJARIM FOREST": ["비자림", "jeju", 0, ""],
+  "CHEONJIYEON WATERFALLS": ["천지연폭포", "jeju", 0, ""],
+  "JEONGBANG WATERFALL": ["정방폭포", "jeju", 0, ""],
+  "JUSANGJEOLLI LAVA CLIFF": ["주상절리대", "jeju", 0, ""],
+  "TRADITIONAL KOREAN ROWBOAT EXPERIENCE": ["전통 테우 체험", "jeju", 0, ""],
+  "O'SULLOC GREEN TEA PLANTATION": ["오설록 티뮤지엄", "jeju", 0, ""],
+  "ARTE MUSEUM JEJU (IMMERSIVE MEDIA ART EXHIBITION HALL)": ["아르떼뮤지엄 제주", "jeju", 0, ""],
+  "SNOOPY GARDEN": ["스누피가든", "jeju", 0, ""],
+  "CAMELLIA HILL": ["카멜리아힐", "jeju", 0, ""],
+  "HALLIM PARK": ["한림공원", "jeju", 0, ""],
+  "DRAGON HEAD COAST": ["용두암", "jeju", 0, ""],
+  "TANGERIN PICKING EXPERIENCE": ["감귤따기 체험", "jeju", 1, ""],
+  "DOCHIDOL ALPACA RANCH": ["도치돌 알파카목장", "jeju", 0, ""],
+  "DYNAMIC MAZE JEJU": ["다이나믹 메이즈 제주", "jeju", 0, ""],
+  "9.81 PARK": ["9.81파크", "jeju", 1, ""],
+  "JEJU FOLK VILLAGE": ["제주민속촌", "jeju", 0, ""],
+  "DONGMUN MARKET": ["동문시장", "jeju", 0, ""],
+  "IHO-TEWOO BEACH": ["이호테우 해변", "jeju", 0, ""],
+  "AEWOL CAFÉ STREET": ["애월 카페거리", "jeju", 0, ""],
+  "THE CLIFF CAFÉ": ["더클리프 카페", "jeju", 0, ""],
+  "HAMDEOK BEACH": ["함덕 해변", "jeju", 0, ""],
+  "SAEBYEOL OREUM": ["새별오름", "jeju", 0, ""],
+  "1100 ALTITUDE WETLAND": ["1100고지 습지", "jeju", 0, ""],
+  "HUEREE NATURE LIFE PARK": ["휴애리 자연생활공원", "jeju", 0, ""],
+  "HAEDONG YONGGUNGSA TEMPLE": ["해동용궁사", "busan", 0, ""],
+  "HAEUNDAE BLUE LINE PARK (COASTAL TRAIN)": ["해운대 블루라인파크 (해변열차)", "busan", 1, ""],
+  "HAEUNDAE BLUE LINE PARK (SKY CAPSULE)": ["해운대 블루라인파크 (스카이캡슐)", "busan", 1, ""],
+  "DONGBAEKSEOM ISLAND": ["동백섬", "busan", 0, ""],
+  "HAEUNDAE BEACH & NURIMARU APEC HOUSE": ["해운대 해수욕장 · 누리마루 APEC하우스", "busan", 0, "매월 첫째 월"],
+  "BUSAN X THE SKY": ["부산 엑스더스카이", "busan", 0, ""],
+  "GWANGALLI BEACH FOR NIGHT VIEW": ["광안리 해변 야경", "busan", 0, ""],
+  "THE BAY 101 YACHT": ["더베이101 요트", "busan", 1, ""],
+  "GAMCHEON CULTURAL VILLAGE": ["감천문화마을", "busan", 0, ""],
+  "SONGDO CABLE CAR & SUSPENSION BRIDGE": ["송도 케이블카 · 구름산책로", "busan", 0, ""],
+  "SONGDO AIR-CRUISE(CABLE CAR)": ["송도해상케이블카 (에어크루즈)", "busan", 0, ""],
+  "BIFF SQUARE & GUKJE MARKET": ["BIFF 광장 · 국제시장", "busan", 0, ""],
+  "BULGUKSA TEMPLE": ["불국사", "gyeongju", 0, ""],
+  "SEOKGURAM GROTTO": ["석굴암", "gyeongju", 0, ""],
+  "CHEONMACHONG TOMB (DAEREUNGWON ANCIENT TOMBS)": ["천마총 (대릉원)", "gyeongju", 0, ""],
+  "CHEOMSEONGDAE OBSERVATORY": ["첨성대", "gyeongju", 0, ""],
+  "HWANGNIDAN-GIL": ["황리단길", "gyeongju", 0, ""],
+  "DONGGUNG PALACE & WOLJI POND": ["동궁과 월지", "gyeongju", 0, ""],
+  "BOMUN LAKE FOR CHERRY BLOSSOM": ["보문호 벚꽃길", "gyeongju", 0, ""],
+  "GYEONGJU GYOCHON TRADITIONAL VILLAGE": ["경주 교촌마을", "gyeongju", 0, ""],
+  "BUSAN CHRISTMAS TREE FESTIVAL (GWANGBOK-RO)": ["부산 크리스마스트리 축제 (광복로)", "busan", 0, ""],
+  "JAGALCHI FISH MARKET": ["자갈치시장", "busan", 0, "매월 첫째·셋째 화"],
+  "HUINNYEOUL CULTURE VILLAGE": ["흰여울문화마을", "busan", 0, ""],
+  "BUSAN TOWER (OBSERVATORY)": ["부산타워 (전망대)", "busan", 0, ""],
+  "SEALIFE BUSAN AQUARIUM": ["씨라이프 부산아쿠아리움", "busan", 0, ""],
+  "SKYLINE LUGE (2 TIMES)": ["스카이라인 루지 (2회)", "busan", 0, ""],
+  "SKYLINE LUGE (3 TIMES)": ["스카이라인 루지 (3회)", "busan", 0, ""],
+  "SHINSEGAE SPALAND CENTUM CITY": ["신세계 스파랜드 센텀시티", "busan", 0, ""],
+  "SHINSEGAE CENTUM CITY DEPARTMENT STORE": ["신세계 센텀시티 백화점", "busan", 0, ""],
+  "MUSEUM 1 BUSAN": ["뮤지엄원 부산", "busan", 0, ""],
+  "JEONPO CAFÉ STREET": ["전포 카페거리", "busan", 0, ""],
+  "ARTE MUSEUM BUSAN (IMMERSIVE MEDIA ART EXHIBITION HALL)": ["아르떼뮤지엄 부산", "busan", 0, ""],
+};
+// ---- per sight (staff sheet 2026-12-10): [Korean name, region ('gyeongju' = part of the Busan stay), reservation needed, closing days as written].
+// Staff change these on the rates page (settings.sightInfo, kept in SIGHT_INFO_OVR); sights staff added have only that.
+let SIGHT_INFO_OVR = {};
+const SIGHT_STAY = r => r === 'gyeongju' ? 'busan' : r;
+const sightInfo = k => { const m = SIGHT_META[k] || [], o = SIGHT_INFO_OVR[k] || {}; return { ko: o.ko || m[0] || '', region: o.region || m[1] || '', rsv: o.rsv !== undefined ? !!o.rsv : !!m[2], closed: o.closed !== undefined ? o.closed : (m[3] || '') }; };
+// closing days as typed: '화', '월 · 주중 공휴일', '매월 첫째 월', '매월 첫째·셋째 화', '1월 1일, 설날, 추석' -> weekdays, nth weekday of the month, fixed dates.
+// Public holidays, 설날 and 추석 move every year and are not worked out; '(일부 …)' = only some shops close, so nothing is blocked.
+function closedRule(t) {
+  t = String(t || ''); const r = { wd: [], nth: [], md: [] }, W = '일월화수목금토', DT = /(\d{1,2})\s*월\s*(\d{1,2})\s*일|(\d{1,2})\/(\d{1,2})/g;
+  t.replace(DT, (_, a, b, c, d) => { r.md.push(String(a || c).padStart(2, '0') + '-' + String(b || d).padStart(2, '0')); return ''; });
+  let s = t.replace(DT, ' ');
+  if (/\([^)]*일부[^)]*\)/.test(s)) return r;
+  s = s.replace(/\([^)]*\)/g, ' ').replace(/공휴일|주중|연휴|설날|추석|연중무휴|휴관|휴무|휴점|당일|매주|요일/g, ' ');
+  if (/매월/.test(s)) {
+    const ord = { 첫째: 1, 둘째: 2, 셋째: 3, 넷째: 4, 다섯째: 5 }, ns = Object.keys(ord).filter(k => s.includes(k)).map(k => ord[k]);
+    const ws = s.replace(/매월|첫째|둘째|셋째|넷째|다섯째|주/g, ' ').split(/[^가-힣]+/).filter(x => x.length === 1 && W.includes(x)).map(c => W.indexOf(c));
+    ns.forEach(n => ws.forEach(w => r.nth.push([n, w]))); return r;
+  }
+  if (/부정기/.test(s)) return r;
+  s.split(/[^가-힣]+/).filter(x => x.length === 1 && W.includes(x)).forEach(c => r.wd.push(W.indexOf(c)));
+  return r;
+}
+const CLOSED_RULES = {};
+function sightClosedOn(k, iso) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return false;
+  const t = sightInfo(k).closed; if (!t) return false;
+  const r = CLOSED_RULES[t] || (CLOSED_RULES[t] = closedRule(t)), d = new Date(iso + 'T00:00:00Z'), w = d.getUTCDay(), n = Math.ceil(d.getUTCDate() / 7);
+  return r.wd.includes(w) || r.nth.some(([a, b]) => a === n && b === w) || r.md.includes(iso.slice(5));
+}
+const isoPlus = (a, n) => { const t = new Date(a + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+// on a closing day the sight is taken out of that day (sel.arrival gives the dates); Gyeongbokgung is replaced with Changdeokgung (Tour condition)
+const CLOSED_ALT = { 'GYEONGBOKGUNG PALACE': 'CHANGDEOKGUNG PALACE (INCLUDING: SECRET GARDEN)', 'GYEONGBOKGUNG PALACE (INCLUDING: HANBOK RENTAL)': 'CHANGDEOKGUNG PALACE (INCLUDING: SECRET GARDEN)' };
+function dropClosed(days, sel) {
+  const a = sel && sel.arrival; if (!/^\d{4}-\d{2}-\d{2}$/.test(a || '')) return days;
+  const used = new Set(days.flatMap(d => [...(d.kind === 'tour' ? d.stops || [] : []), ...(d.adds || [])].map(s => s.key)));
+  days.forEach((d, i) => {
+    const iso = isoPlus(a, i);
+    const fix = list => (list || []).flatMap(s => {
+      if (!sightClosedOn(s.key, iso)) return [s];
+      const alt = CLOSED_ALT[s.key], ok = alt && alt in SIGHTS && !used.has(alt) && !sightClosedOn(alt, iso);
+      (d.closedOut = d.closedOut || []).push(ok ? s.key + '>' + alt : s.key);
+      if (ok) { used.add(alt); return [{ ...s, key: alt, price: SIGHTS[alt] ?? 0, note: '', closedAlt: s.key }]; }
+      return [];
+    });
+    if (d.kind === 'tour') {
+      d.stops = fix(d.stops);
+      if (!d.stops.length) Object.assign(d, { kind: 'free', moduleId: 'free', title: `Free day in ${REGION_NAME[d.region]}`, lines: ['The sights planned for this day are closed on this date', FREE_TIPS[d.region] || '', 'A guided day can be added on request'].filter(Boolean), transfers: [], tickets: [], meals: [], mealSlots: [] });
+    }
+    if ((d.adds || []).length) d.adds = fix(d.adds);
+  });
+  return days;
+}
 const SIGHTS_BASE = { ...SIGHTS }; // list prices: the Budget filter uses these, so rate edits on the server change prices but not itineraries
 
 /* Day modules.
@@ -1002,8 +1189,8 @@ const MODULES = {
       s: [['CHANGDEOKGUNG PALACE (INCLUDING: SECRET GARDEN)', 'B'], ['NAMSANGOL HANOK VILLAGE', 'B'], ['HANEUL PARK (PINK MUHLY)', 'B']] },
     { id: 'kculture', area: 'city', w: { beauty: 2, education: 2 },
       title: 'N Seoul Tower & K-Pop',
-      blurb: 'The cable car up to N Seoul Tower, HYBE Insight for K-pop fans and an evening in Myeongdong.',
-      s: [['N SEOUL TOWER', 'B', { v: { B: 'N SEOUL TOWER (INCLUDING: CABLE CAR, EXCLUDING: OBSERVATORY)', L: 'N SEOUL TOWER (INCLUDING: CABLE CAR, OBSERVATORY)' } }], ['HYBE INSIGHT', 'B'], ['MYEONGDONG SHOPPING STREET', 'B']] },
+      blurb: 'The cable car up to N Seoul Tower and an evening in Myeongdong.',
+      s: [['N SEOUL TOWER', 'B', { v: { B: 'N SEOUL TOWER (INCLUDING: CABLE CAR, EXCLUDING: OBSERVATORY)', L: 'N SEOUL TOWER (INCLUDING: CABLE CAR, OBSERVATORY)' } }], ['MYEONGDONG SHOPPING STREET', 'B']] },
     { id: 'lotte', area: 'city', w: { family: 3, education: 1 },
       title: 'Lotte World Theme Park',
       blurb: 'A full day of indoor and outdoor rides at Lotte World. Works in any weather.',
@@ -1404,7 +1591,7 @@ function buildItinerary(sel) {
   // meals are on by default on touring days and travel days between cities (untick: sel.mealOff);
   // arrival and departure days are off by default and can be ticked (sel.mealOn)
   days.forEach(d => { d.mealSlots = d.kind === 'tour' || d.kind === 'transfer' ? meals : []; d.meals = d.mealSlots.filter(m => mealEdge(d) ? !!(sel.mealOn || {})[mealKey(d, m)] : !(sel.mealOff || {})[mealKey(d, m)]); });
-  return days;
+  return dropClosed(days, sel); // sights closed on the day's date
 }
 
 function moveDay(from, to, lux) {
@@ -1618,6 +1805,7 @@ function localQuote(days) {
 let lastDays = null, lastQ = null, renderSeq = 0;
 function render() {
   renderRooms();
+  sel.arrival = document.getElementById('f-dates').value || ''; // closing days of the sights follow the dates
   const days = buildItinerary(sel);
   lastDays = days;
   const nights = days.length - 1;

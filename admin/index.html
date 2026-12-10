@@ -815,7 +815,7 @@ const SIGHTS = {
   "GANGCHON RAIL PARK": 0, "NAMI ISLAND": 0, "GARDEN OF MORNING CALM": 0, "PETITE FRANCE & ITALIAN VILLAGE": 0,
   "EVERLAND THEME PARK (INCLUDING: ONE DAY PASS)": 99999, "CARRIBBEAN BAY WATER PARK": 99999,
   "KOREAN FOLK VILLAGE": 0, "SUWON HWASEONG FORTRESS": 0, "STARFIELD SUWON": 0, "HAENGGUNG-DONG CAFÉ STREET": 0,
-  "K BEAUTY STORE": 0, "HYBE INSIGHT": 0, "HONGDAE FASHION STREET": 0, "TRICK EYE MUSEUM (HONGDAE)": 0,
+  "K BEAUTY STORE": 0, "HONGDAE FASHION STREET": 0, "TRICK EYE MUSEUM (HONGDAE)": 0,
   "K-POP DANCE ACADEMY (ONE DAY SESSION)": 99999, "IMAGE HO COLOR ANALYSE (PERSONAL COLOR TREATMENT)": 99999,
   "ITAEWON STREET": 0, "THE WAR MEMORIAL MUSEUM OF KOREA": 0,
   "NATIONAL MUSEUM OF KOREA": 0, "GWANGJANG MARKET": 0, "HANSIK KOREAN COOKING CLASS": 99999,
@@ -834,7 +834,7 @@ const SIGHTS = {
   "JEJU FOLK VILLAGE": 0, "DONGMUN MARKET": 0, "IHO-TEWOO BEACH": 0, "AEWOL CAFÉ STREET": 0, "THE CLIFF CAFÉ": 0,
   "HAMDEOK BEACH": 0, "SAEBYEOL OREUM": 0, "1100 ALTITUDE WETLAND": 0, "HUEREE NATURE LIFE PARK": 0,
   // Busan
-  "HAEDONG YONGGUNGSA TEMPLE": 0, "HAEUNDAE BLUE LINE PARK (COASTAL TRAIN)": 99999, "HAEUNDAE BEACH TRAIN": 0, "HAEUNDAE BLUE LINE PARK (SKY CAPSULE)": 0,
+  "HAEDONG YONGGUNGSA TEMPLE": 0, "HAEUNDAE BLUE LINE PARK (COASTAL TRAIN)": 99999, "HAEUNDAE BLUE LINE PARK (SKY CAPSULE)": 0,
   "DONGBAEKSEOM ISLAND": 0, "HAEUNDAE BEACH & NURIMARU APEC HOUSE": 0, "BUSAN X THE SKY": 99999, "GWANGALLI BEACH FOR NIGHT VIEW": 0,
   "THE BAY 101 YACHT": 99999, "GAMCHEON CULTURAL VILLAGE": 0, "SONGDO CABLE CAR & SUSPENSION BRIDGE": 0,
   "SONGDO AIR-CRUISE(CABLE CAR)": 99999, "BIFF SQUARE & GUKJE MARKET": 0, "BULGUKSA TEMPLE": 0, "SEOKGURAM GROTTO": 0, "CHEONMACHONG TOMB (DAEREUNGWON ANCIENT TOMBS)": 0, "CHEOMSEONGDAE OBSERVATORY": 0, "HWANGNIDAN-GIL": 0, "DONGGUNG PALACE & WOLJI POND": 0, "BOMUN LAKE FOR CHERRY BLOSSOM": 0, "GYEONGJU GYOCHON TRADITIONAL VILLAGE": 0, "BUSAN CHRISTMAS TREE FESTIVAL (GWANGBOK-RO)": 0, "JAGALCHI FISH MARKET": 0, "HUINNYEOUL CULTURE VILLAGE": 0,
@@ -842,6 +842,193 @@ const SIGHTS = {
   "SHINSEGAE SPALAND CENTUM CITY": 99999, "SHINSEGAE CENTUM CITY DEPARTMENT STORE": 0, "MUSEUM 1 BUSAN": 0, "JEONPO CAFÉ STREET": 0,
   "ARTE MUSEUM BUSAN (IMMERSIVE MEDIA ART EXHIBITION HALL)": 99999,
 };
+const SIGHT_META = {
+  "GYEONGBOKGUNG PALACE": ["경복궁", "seoul", 0, "화"],
+  "GYEONGBOKGUNG PALACE (INCLUDING: HANBOK RENTAL)": ["경복궁 (한복 대여 포함)", "seoul", 1, "화"],
+  "NATIONAL FOLK MUSEUM OF KOREA": ["국립민속박물관", "seoul", 0, "연중무휴 (1/1·설·추석 당일 휴관)"],
+  "BUKCHON HANOK VILLAGE": ["북촌 한옥마을", "seoul", 0, ""],
+  "INSADONG ANTIQUE ALLEY": ["인사동 거리", "seoul", 0, ""],
+  "N SEOUL TOWER (INCLUDING: CABLE CAR, EXCLUDING: OBSERVATORY)": ["N서울타워 (케이블카 포함, 전망대 제외)", "seoul", 0, ""],
+  "N SEOUL TOWER (INCLUDING: CABLE CAR, OBSERVATORY)": ["N서울타워 (케이블카·전망대 포함)", "seoul", 0, ""],
+  "COEX (GANGNAM STYLE STATUE & STARFIELD LIBRARY)": ["코엑스 (강남스타일 동상·별마당 도서관)", "seoul", 0, ""],
+  "BONGEUNSA (TEMPLE)": ["봉은사", "seoul", 0, ""],
+  "SEOKCHON LAKE": ["석촌호수", "seoul", 0, ""],
+  "SEONGSU-DONG CAFÉ STREET": ["성수동 카페거리", "seoul", 0, ""],
+  "HAN RIVER CRUISE": ["한강 유람선", "seoul", 1, ""],
+  "LOTTE WORLD MALL (INCLUDING: SEOUL SKY OBSERVATORY)": ["롯데월드몰 (서울스카이 전망대 포함)", "seoul", 0, ""],
+  "THE HYUNDAI SEOUL": ["더현대 서울", "seoul", 0, ""],
+  "SAMSUNG INNOVATION MUSEUM": ["삼성 이노베이션 뮤지엄", "seoul", 1, ""],
+  "AHNLAB, PANGYO TECHNO VALLEY": ["안랩 · 판교 테크노밸리", "seoul", 1, ""],
+  "SEOUL ROBOT & AI MUSEUM": ["서울로봇인공지능과학관", "seoul", 1, "월 (공휴일이면 다음날)"],
+  "BANPO HAN RIVER PARK": ["반포 한강공원", "seoul", 0, ""],
+  "JEONNONG-RO CHERRY BLOSSOM STREET": ["전농로 벚꽃거리", "jeju", 0, ""],
+  "SEOGWIPO OLLE MARKET": ["서귀포 매일올레시장", "jeju", 0, ""],
+  "GASIRI NOKSAN-RO (CHERRY BLOSSOM & CANOLA FLOWER ROAD)": ["가시리 녹산로 (벚꽃·유채꽃길)", "jeju", 0, ""],
+  "DALMAJI ROAD": ["달맞이길", "busan", 0, ""],
+  "IKSEON-DONG HANOK STREET": ["익선동 한옥거리", "seoul", 0, ""],
+  "LOTTE WORLD MALL": ["롯데월드몰", "seoul", 0, ""],
+  "DMZ PEACE TOUR": ["DMZ 평화관광", "seoul", 1, "월 · 주중 공휴일"],
+  "IMJINGAK PEACE NURI PARK": ["임진각 평화누리공원", "seoul", 0, ""],
+  "THE 3RD INFILTRATION TUNNEL": ["제3땅굴", "seoul", 1, "월 · 주중 공휴일"],
+  "DORASAN OBSERVATORY": ["도라전망대", "seoul", 1, "월 · 주중 공휴일"],
+  "DMZ GONDOLA": ["DMZ 곤돌라", "seoul", 0, ""],
+  "MYEONGDONG SHOPPING STREET": ["명동 쇼핑거리", "seoul", 0, ""],
+  "NAMDAEMUN MARKET": ["남대문시장", "seoul", 0, "일"],
+  "HYUNDAI MOTOR STUDIO GOYANG": ["현대모터스튜디오 고양", "seoul", 1, "월 (체험 전시) · 1/1·설·추석"],
+  "GANGCHON RAIL PARK": ["강촌레일파크", "seoul", 1, ""],
+  "NAMI ISLAND": ["남이섬", "seoul", 0, ""],
+  "GARDEN OF MORNING CALM": ["아침고요수목원", "seoul", 0, ""],
+  "PETITE FRANCE & ITALIAN VILLAGE": ["쁘띠프랑스 · 이탈리아마을", "seoul", 0, ""],
+  "EVERLAND THEME PARK (INCLUDING: ONE DAY PASS)": ["에버랜드 (1일 이용권)", "seoul", 1, ""],
+  "CARRIBBEAN BAY WATER PARK": ["캐리비안 베이", "seoul", 1, ""],
+  "KOREAN FOLK VILLAGE": ["한국민속촌", "seoul", 0, ""],
+  "SUWON HWASEONG FORTRESS": ["수원 화성", "seoul", 0, ""],
+  "STARFIELD SUWON": ["스타필드 수원", "seoul", 0, ""],
+  "HAENGGUNG-DONG CAFÉ STREET": ["행궁동 카페거리", "seoul", 0, ""],
+  "K BEAUTY STORE": ["K뷰티 스토어", "seoul", 0, ""],
+  "HONGDAE FASHION STREET": ["홍대 패션거리", "seoul", 0, ""],
+  "TRICK EYE MUSEUM (HONGDAE)": ["트릭아이 뮤지엄 (홍대)", "seoul", 0, ""],
+  "K-POP DANCE ACADEMY (ONE DAY SESSION)": ["K-POP 댄스 아카데미 (원데이 클래스)", "seoul", 1, ""],
+  "IMAGE HO COLOR ANALYSE (PERSONAL COLOR TREATMENT)": ["이미지호 퍼스널컬러 진단", "seoul", 1, ""],
+  "ITAEWON STREET": ["이태원 거리", "seoul", 0, ""],
+  "THE WAR MEMORIAL MUSEUM OF KOREA": ["전쟁기념관", "seoul", 0, "월"],
+  "NATIONAL MUSEUM OF KOREA": ["국립중앙박물관", "seoul", 0, "1월 1일, 설날, 추석"],
+  "GWANGJANG MARKET": ["광장시장", "seoul", 0, "일 (일부 점포)"],
+  "HANSIK KOREAN COOKING CLASS": ["한식 쿠킹클래스", "seoul", 1, ""],
+  "LOTTE WORLD THEME PARK": ["롯데월드 어드벤처", "seoul", 1, ""],
+  "LOTTE WORLD MALL (INCLUDING: LOTTE AQUARIUM)": ["롯데월드몰 (롯데월드 아쿠아리움 포함)", "seoul", 0, ""],
+  "YEOUIDO HAN RIVER PARK": ["여의도 한강공원", "seoul", 0, ""],
+  "BANPO BRIDGE RAINBOW FOUNTAIN SHOW": ["반포대교 달빛무지개분수", "seoul", 0, ""],
+  "CHANGDEOKGUNG PALACE (INCLUDING: SECRET GARDEN)": ["창덕궁 (후원 포함)", "seoul", 1, "월"],
+  "HANEUL PARK (PINK MUHLY)": ["하늘공원 (핑크뮬리)", "seoul", 0, ""],
+  "NAMSANGOL HANOK VILLAGE": ["남산골 한옥마을", "seoul", 0, "월"],
+  "SEOUL FOREST": ["서울숲", "seoul", 0, ""],
+  "HYUNDAI PREMIUM OUTLET - GIMPO BRANCH": ["현대프리미엄아울렛 김포점", "seoul", 0, ""],
+  "RICE FLOWER'S FARMER (GOCHUJANG+STONE MILL COFFEE+BIBIMBAB)": ["벼꽃농부 (고추장·맷돌커피·비빔밥 체험)", "seoul", 1, ""],
+  "AEGIBONG PEACE ECOPARK": ["애기봉 평화생태공원", "seoul", 1, ""],
+  "HWACHEON SANCHEONEO ICE FESTIVAL (ICE FISHING)": ["화천 산천어축제 (얼음낚시)", "seoul", 1, ""],
+  "SOYANGGANG SKYWALK": ["소양강 스카이워크", "seoul", 0, ""],
+  "GRILLED TROUT TASTING": ["송어구이 시식", "seoul", 0, ""],
+  "ICE SLEDDING & ICE SCULPTURE PLAZA": ["얼음썰매 · 얼음조각광장", "seoul", 0, ""],
+  "DONGDAEMUN DESIGN PLAZA (DDP)": ["동대문디자인플라자 (DDP)", "seoul", 0, ""],
+  "KOREA TRADITIONAL TEA EXPERIENCE": ["전통 다도 체험", "seoul", 1, ""],
+  "KOREAN TEMPLE FOOD": ["사찰음식 체험", "seoul", 1, ""],
+  "SARYEONI FOREST": ["사려니숲길", "jeju", 0, ""],
+  "CHUIDASEON TEA MEDITATION (SEONGSAN)": ["취다선 다도 명상 (성산)", "jeju", 1, ""],
+  "SEONGSAN SUNRISE PEAK": ["성산일출봉", "jeju", 0, "매월 첫째 월"],
+  "SEOPJIKOJI (BEACH LINE)": ["섭지코지", "jeju", 0, ""],
+  "MANJANGGUL CAVE": ["만장굴", "jeju", 0, "매월 첫째 주 수"],
+  "JEJU HAENYEO MUSEUM": ["해녀박물관", "jeju", 0, "매주 월요일 (단, 월요일이 공휴일인 경우 그 다음 첫 번째 비공휴일), 1월 1일, 설·추석 연휴"],
+  "WOLJEONGRI BEACH": ["월정리 해변", "jeju", 0, ""],
+  "BIJARIM FOREST": ["비자림", "jeju", 0, ""],
+  "CHEONJIYEON WATERFALLS": ["천지연폭포", "jeju", 0, ""],
+  "JEONGBANG WATERFALL": ["정방폭포", "jeju", 0, ""],
+  "JUSANGJEOLLI LAVA CLIFF": ["주상절리대", "jeju", 0, ""],
+  "TRADITIONAL KOREAN ROWBOAT EXPERIENCE": ["전통 테우 체험", "jeju", 0, ""],
+  "O'SULLOC GREEN TEA PLANTATION": ["오설록 티뮤지엄", "jeju", 0, ""],
+  "ARTE MUSEUM JEJU (IMMERSIVE MEDIA ART EXHIBITION HALL)": ["아르떼뮤지엄 제주", "jeju", 0, ""],
+  "SNOOPY GARDEN": ["스누피가든", "jeju", 0, ""],
+  "CAMELLIA HILL": ["카멜리아힐", "jeju", 0, ""],
+  "HALLIM PARK": ["한림공원", "jeju", 0, ""],
+  "DRAGON HEAD COAST": ["용두암", "jeju", 0, ""],
+  "TANGERIN PICKING EXPERIENCE": ["감귤따기 체험", "jeju", 1, ""],
+  "DOCHIDOL ALPACA RANCH": ["도치돌 알파카목장", "jeju", 0, ""],
+  "DYNAMIC MAZE JEJU": ["다이나믹 메이즈 제주", "jeju", 0, ""],
+  "9.81 PARK": ["9.81파크", "jeju", 1, ""],
+  "JEJU FOLK VILLAGE": ["제주민속촌", "jeju", 0, ""],
+  "DONGMUN MARKET": ["동문시장", "jeju", 0, ""],
+  "IHO-TEWOO BEACH": ["이호테우 해변", "jeju", 0, ""],
+  "AEWOL CAFÉ STREET": ["애월 카페거리", "jeju", 0, ""],
+  "THE CLIFF CAFÉ": ["더클리프 카페", "jeju", 0, ""],
+  "HAMDEOK BEACH": ["함덕 해변", "jeju", 0, ""],
+  "SAEBYEOL OREUM": ["새별오름", "jeju", 0, ""],
+  "1100 ALTITUDE WETLAND": ["1100고지 습지", "jeju", 0, ""],
+  "HUEREE NATURE LIFE PARK": ["휴애리 자연생활공원", "jeju", 0, ""],
+  "HAEDONG YONGGUNGSA TEMPLE": ["해동용궁사", "busan", 0, ""],
+  "HAEUNDAE BLUE LINE PARK (COASTAL TRAIN)": ["해운대 블루라인파크 (해변열차)", "busan", 1, ""],
+  "HAEUNDAE BLUE LINE PARK (SKY CAPSULE)": ["해운대 블루라인파크 (스카이캡슐)", "busan", 1, ""],
+  "DONGBAEKSEOM ISLAND": ["동백섬", "busan", 0, ""],
+  "HAEUNDAE BEACH & NURIMARU APEC HOUSE": ["해운대 해수욕장 · 누리마루 APEC하우스", "busan", 0, "매월 첫째 월"],
+  "BUSAN X THE SKY": ["부산 엑스더스카이", "busan", 0, ""],
+  "GWANGALLI BEACH FOR NIGHT VIEW": ["광안리 해변 야경", "busan", 0, ""],
+  "THE BAY 101 YACHT": ["더베이101 요트", "busan", 1, ""],
+  "GAMCHEON CULTURAL VILLAGE": ["감천문화마을", "busan", 0, ""],
+  "SONGDO CABLE CAR & SUSPENSION BRIDGE": ["송도 케이블카 · 구름산책로", "busan", 0, ""],
+  "SONGDO AIR-CRUISE(CABLE CAR)": ["송도해상케이블카 (에어크루즈)", "busan", 0, ""],
+  "BIFF SQUARE & GUKJE MARKET": ["BIFF 광장 · 국제시장", "busan", 0, ""],
+  "BULGUKSA TEMPLE": ["불국사", "gyeongju", 0, ""],
+  "SEOKGURAM GROTTO": ["석굴암", "gyeongju", 0, ""],
+  "CHEONMACHONG TOMB (DAEREUNGWON ANCIENT TOMBS)": ["천마총 (대릉원)", "gyeongju", 0, ""],
+  "CHEOMSEONGDAE OBSERVATORY": ["첨성대", "gyeongju", 0, ""],
+  "HWANGNIDAN-GIL": ["황리단길", "gyeongju", 0, ""],
+  "DONGGUNG PALACE & WOLJI POND": ["동궁과 월지", "gyeongju", 0, ""],
+  "BOMUN LAKE FOR CHERRY BLOSSOM": ["보문호 벚꽃길", "gyeongju", 0, ""],
+  "GYEONGJU GYOCHON TRADITIONAL VILLAGE": ["경주 교촌마을", "gyeongju", 0, ""],
+  "BUSAN CHRISTMAS TREE FESTIVAL (GWANGBOK-RO)": ["부산 크리스마스트리 축제 (광복로)", "busan", 0, ""],
+  "JAGALCHI FISH MARKET": ["자갈치시장", "busan", 0, "매월 첫째·셋째 화"],
+  "HUINNYEOUL CULTURE VILLAGE": ["흰여울문화마을", "busan", 0, ""],
+  "BUSAN TOWER (OBSERVATORY)": ["부산타워 (전망대)", "busan", 0, ""],
+  "SEALIFE BUSAN AQUARIUM": ["씨라이프 부산아쿠아리움", "busan", 0, ""],
+  "SKYLINE LUGE (2 TIMES)": ["스카이라인 루지 (2회)", "busan", 0, ""],
+  "SKYLINE LUGE (3 TIMES)": ["스카이라인 루지 (3회)", "busan", 0, ""],
+  "SHINSEGAE SPALAND CENTUM CITY": ["신세계 스파랜드 센텀시티", "busan", 0, ""],
+  "SHINSEGAE CENTUM CITY DEPARTMENT STORE": ["신세계 센텀시티 백화점", "busan", 0, ""],
+  "MUSEUM 1 BUSAN": ["뮤지엄원 부산", "busan", 0, ""],
+  "JEONPO CAFÉ STREET": ["전포 카페거리", "busan", 0, ""],
+  "ARTE MUSEUM BUSAN (IMMERSIVE MEDIA ART EXHIBITION HALL)": ["아르떼뮤지엄 부산", "busan", 0, ""],
+};
+// ---- per sight (staff sheet 2026-12-10): [Korean name, region ('gyeongju' = part of the Busan stay), reservation needed, closing days as written].
+// Staff change these on the rates page (settings.sightInfo, kept in SIGHT_INFO_OVR); sights staff added have only that.
+let SIGHT_INFO_OVR = {};
+const SIGHT_STAY = r => r === 'gyeongju' ? 'busan' : r;
+const sightInfo = k => { const m = SIGHT_META[k] || [], o = SIGHT_INFO_OVR[k] || {}; return { ko: o.ko || m[0] || '', region: o.region || m[1] || '', rsv: o.rsv !== undefined ? !!o.rsv : !!m[2], closed: o.closed !== undefined ? o.closed : (m[3] || '') }; };
+// closing days as typed: '화', '월 · 주중 공휴일', '매월 첫째 월', '매월 첫째·셋째 화', '1월 1일, 설날, 추석' -> weekdays, nth weekday of the month, fixed dates.
+// Public holidays, 설날 and 추석 move every year and are not worked out; '(일부 …)' = only some shops close, so nothing is blocked.
+function closedRule(t) {
+  t = String(t || ''); const r = { wd: [], nth: [], md: [] }, W = '일월화수목금토', DT = /(\d{1,2})\s*월\s*(\d{1,2})\s*일|(\d{1,2})\/(\d{1,2})/g;
+  t.replace(DT, (_, a, b, c, d) => { r.md.push(String(a || c).padStart(2, '0') + '-' + String(b || d).padStart(2, '0')); return ''; });
+  let s = t.replace(DT, ' ');
+  if (/\([^)]*일부[^)]*\)/.test(s)) return r;
+  s = s.replace(/\([^)]*\)/g, ' ').replace(/공휴일|주중|연휴|설날|추석|연중무휴|휴관|휴무|휴점|당일|매주|요일/g, ' ');
+  if (/매월/.test(s)) {
+    const ord = { 첫째: 1, 둘째: 2, 셋째: 3, 넷째: 4, 다섯째: 5 }, ns = Object.keys(ord).filter(k => s.includes(k)).map(k => ord[k]);
+    const ws = s.replace(/매월|첫째|둘째|셋째|넷째|다섯째|주/g, ' ').split(/[^가-힣]+/).filter(x => x.length === 1 && W.includes(x)).map(c => W.indexOf(c));
+    ns.forEach(n => ws.forEach(w => r.nth.push([n, w]))); return r;
+  }
+  if (/부정기/.test(s)) return r;
+  s.split(/[^가-힣]+/).filter(x => x.length === 1 && W.includes(x)).forEach(c => r.wd.push(W.indexOf(c)));
+  return r;
+}
+const CLOSED_RULES = {};
+function sightClosedOn(k, iso) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return false;
+  const t = sightInfo(k).closed; if (!t) return false;
+  const r = CLOSED_RULES[t] || (CLOSED_RULES[t] = closedRule(t)), d = new Date(iso + 'T00:00:00Z'), w = d.getUTCDay(), n = Math.ceil(d.getUTCDate() / 7);
+  return r.wd.includes(w) || r.nth.some(([a, b]) => a === n && b === w) || r.md.includes(iso.slice(5));
+}
+const isoPlus = (a, n) => { const t = new Date(a + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+// on a closing day the sight is taken out of that day (sel.arrival gives the dates); Gyeongbokgung is replaced with Changdeokgung (Tour condition)
+const CLOSED_ALT = { 'GYEONGBOKGUNG PALACE': 'CHANGDEOKGUNG PALACE (INCLUDING: SECRET GARDEN)', 'GYEONGBOKGUNG PALACE (INCLUDING: HANBOK RENTAL)': 'CHANGDEOKGUNG PALACE (INCLUDING: SECRET GARDEN)' };
+function dropClosed(days, sel) {
+  const a = sel && sel.arrival; if (!/^\d{4}-\d{2}-\d{2}$/.test(a || '')) return days;
+  const used = new Set(days.flatMap(d => [...(d.kind === 'tour' ? d.stops || [] : []), ...(d.adds || [])].map(s => s.key)));
+  days.forEach((d, i) => {
+    const iso = isoPlus(a, i);
+    const fix = list => (list || []).flatMap(s => {
+      if (!sightClosedOn(s.key, iso)) return [s];
+      const alt = CLOSED_ALT[s.key], ok = alt && alt in SIGHTS && !used.has(alt) && !sightClosedOn(alt, iso);
+      (d.closedOut = d.closedOut || []).push(ok ? s.key + '>' + alt : s.key);
+      if (ok) { used.add(alt); return [{ ...s, key: alt, price: SIGHTS[alt] ?? 0, note: '', closedAlt: s.key }]; }
+      return [];
+    });
+    if (d.kind === 'tour') {
+      d.stops = fix(d.stops);
+      if (!d.stops.length) Object.assign(d, { kind: 'free', moduleId: 'free', title: `Free day in ${REGION_NAME[d.region]}`, lines: ['The sights planned for this day are closed on this date', FREE_TIPS[d.region] || '', 'A guided day can be added on request'].filter(Boolean), transfers: [], tickets: [], meals: [], mealSlots: [] });
+    }
+    if ((d.adds || []).length) d.adds = fix(d.adds);
+  });
+  return days;
+}
 const SIGHTS_BASE = { ...SIGHTS }; // list prices: the Budget filter uses these, so rate edits on the server change prices but not itineraries
 
 /* Day modules.
@@ -912,8 +1099,8 @@ const MODULES = {
       s: [['CHANGDEOKGUNG PALACE (INCLUDING: SECRET GARDEN)', 'B'], ['NAMSANGOL HANOK VILLAGE', 'B'], ['HANEUL PARK (PINK MUHLY)', 'B']] },
     { id: 'kculture', area: 'city', w: { beauty: 2, education: 2 },
       title: 'N Seoul Tower & K-Pop',
-      blurb: 'The cable car up to N Seoul Tower, HYBE Insight for K-pop fans and an evening in Myeongdong.',
-      s: [['N SEOUL TOWER', 'B', { v: { B: 'N SEOUL TOWER (INCLUDING: CABLE CAR, EXCLUDING: OBSERVATORY)', L: 'N SEOUL TOWER (INCLUDING: CABLE CAR, OBSERVATORY)' } }], ['HYBE INSIGHT', 'B'], ['MYEONGDONG SHOPPING STREET', 'B']] },
+      blurb: 'The cable car up to N Seoul Tower and an evening in Myeongdong.',
+      s: [['N SEOUL TOWER', 'B', { v: { B: 'N SEOUL TOWER (INCLUDING: CABLE CAR, EXCLUDING: OBSERVATORY)', L: 'N SEOUL TOWER (INCLUDING: CABLE CAR, OBSERVATORY)' } }], ['MYEONGDONG SHOPPING STREET', 'B']] },
     { id: 'lotte', area: 'city', w: { family: 3, education: 1 },
       title: 'Lotte World Theme Park',
       blurb: 'A full day of indoor and outdoor rides at Lotte World. Works in any weather.',
@@ -1314,7 +1501,7 @@ function buildItinerary(sel) {
   // meals are on by default on touring days and travel days between cities (untick: sel.mealOff);
   // arrival and departure days are off by default and can be ticked (sel.mealOn)
   days.forEach(d => { d.mealSlots = d.kind === 'tour' || d.kind === 'transfer' ? meals : []; d.meals = d.mealSlots.filter(m => mealEdge(d) ? !!(sel.mealOn || {})[mealKey(d, m)] : !(sel.mealOff || {})[mealKey(d, m)]); });
-  return days;
+  return dropClosed(days, sel); // sights closed on the day's date
 }
 
 function moveDay(from, to, lux) {
@@ -1517,7 +1704,7 @@ function applyEdits(days, sel, edits, order) {
     const tt = typeof e.title === 'string' ? e.title.trim() : '';
     if (tt && tt !== d.title) { d.autoTitle = d.title; d.title = tt; d.titleEdited = true; }
   }
-  return days;
+  return dropClosed(days, sel); // a sight added by staff on its closing day is taken out too
 }
 </script>
 <script>
@@ -2670,7 +2857,7 @@ $('wf').addEventListener('toggle', e => { if (e.target.id === 'w-cost') costOpen
 
 // ---- rates page: overrides saved on the server (Wix CMS "HakeemSettings") and applied to every new quote
 let rDraft = null, rResetArmed = 0;
-const MARGIN_NAME = steps => steps.map((n, i) => `${i ? steps[i - 1] + 1 : 1}${n > (i ? steps[i - 1] + 1 : 1) ? '–' + n : ''}명`);
+const MARGIN_NAME = steps => steps.map((n, i) => i && i === steps.length - 1 ? `${steps[i - 1] + 1}명 이상` : `${i ? steps[i - 1] + 1 : 1}${n > (i ? steps[i - 1] + 1 : 1) ? '–' + n : ''}명`);
 function showTab(tab) {
   if (tab !== 'list' || $('detail').style.display === 'none') wkLeave(tab === 'builder');
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
@@ -2682,9 +2869,12 @@ function showTab(tab) {
 }
 async function openRates() {
   try { settings = await api('/api/admin/settings'); } catch (e) { $('rates').innerHTML = `<div class="card">${KERR(e)}</div>`; return; }
-  staff = settings.staff || []; rDraft = JSON.parse(JSON.stringify(settings.rates || {})); cDraft = { ...(settings.customSights || {}) }; bRatesOK = false; drawRates();
+  staff = settings.staff || []; rDraft = JSON.parse(JSON.stringify(settings.rates || {})); cDraft = { ...(settings.customSights || {}) }; iDraft = JSON.parse(JSON.stringify(settings.sightInfo || {})); bRatesOK = false; drawRates();
 }
-let cDraft = {};
+let cDraft = {}, iDraft = {};
+// a sight's Korean name, region, reservation and closing days as edited on the rates page (iDraft over the built-in sheet)
+const iVal = k => { const m = SIGHT_META[k] || [], o = iDraft[k] || {}; return { ko: o.ko || m[0] || '', region: o.region || m[1] || '', rsv: o.rsv !== undefined ? !!o.rsv : !!m[2], closed: o.closed !== undefined ? o.closed : (m[3] || '') }; };
+const iCells = k => { const f = iVal(k), a = `data-si="${esc(k)}"`; return `<td><input ${a} data-sf="ko" value="${esc(f.ko)}" placeholder="한국어 이름" style="width:150px;text-align:left"${f.ko ? '' : ' class="chg"'}></td><td><select ${a} data-sf="region"${f.region ? '' : ' class="chg"'}><option value="">지역?</option>${REG_OPTS.map(([v, l]) => `<option value="${v}"${v === f.region ? ' selected' : ''}>${l}</option>`).join('')}</select></td><td><select ${a} data-sf="rsv"><option value="0">예약 불필요</option><option value="1"${f.rsv ? ' selected' : ''}>예약 필요</option></select></td><td><input ${a} data-sf="closed" value="${esc(f.closed)}" placeholder="휴관일 없음" style="width:150px;text-align:left"></td>`; };
 async function openBuilder() {
   if (!settings || !settings.defaults || !settings.defaults.vehicles) { try { settings = await api('/api/admin/settings'); } catch (e) { $('builder').innerHTML = `<div class="card">${KERR(e)}</div>`; return; } }
   await loadDirectory(); bRatesOK = false; drawBuilder();
@@ -2716,10 +2906,10 @@ function drawRates() {
     <div class="rgrid"><label>점심${rIn(['meals', 'lunch'])}</label><label>저녁${rIn(['meals', 'dinner'])}</label><label>국내선 항공${rIn(['tickets', 'flight'])}</label><label>KTX 일반실${rIn(['tickets', 'ktx'])}</label><label>KTX 특실${rIn(['tickets', 'ktx1st'])}</label></div></div>
   <div class="card"><h3>입장료 <span class="sub">1인 기준 · 수정 ${nChg}곳</span></h3>
     <input id="r-q" placeholder="관광지 검색" value="${esc(rq)}" style="width:260px;text-align:left;margin-top:8px">
-    <table>${sights.map(k => `<tr><td>${esc(names[k])}</td><td><label>${rIn(['sights', k])}</label></td></tr>`).join('') || '<tr><td>검색 결과 없음</td></tr>'}</table></div>
+    <table><tr><th>관광지</th><th>1인 입장료</th><th>한국어</th><th>지역</th><th>예약</th><th>휴관일 <span class="sub">예: 월 · 매월 첫째 월 · 1월 1일</span></th></tr>${sights.map(k => `<tr><td>${esc(names[k])}</td><td><label>${rIn(['sights', k])}</label></td>${iCells(k)}</tr>`).join('') || '<tr><td>검색 결과 없음</td></tr>'}</table></div>
   <div class="card"><h3>추가한 관광지 <span class="sub">투어 빌더에서 새로 넣은 곳 · ${Object.keys(cDraft).length}곳</span></h3>
-    <table>${Object.entries(cDraft).map(([k, v]) => `<tr><td>${esc(PRETTY(k))}</td><td><label><input type="number" step="any" data-cs="${esc(k)}" value="${v}"><span class="def">1인 ₩</span></label></td><td><button class="btn ghost sm" data-cdel="${esc(k)}">삭제</button></td></tr>`).join('') || '<tr><td class="sub">아직 없음</td></tr>'}</table>
-    <div class="row" style="margin-top:8px"><label>새 관광지 이름<input id="c-name" style="min-width:240px"></label><label>1인 입장료 ₩<input id="c-price" type="number" value="0" style="width:110px"></label><button class="btn ghost" id="c-add">추가</button></div></div>
+    <table>${Object.entries(cDraft).map(([k, v]) => `<tr><td>${esc(PRETTY(k))}${iVal(k).region ? '' : ' <b style="color:#b42318">지역 미지정</b>'}</td><td><label><input type="number" step="any" data-cs="${esc(k)}" value="${v}"><span class="def">1인 ₩</span></label></td>${iCells(k)}<td><button class="btn ghost sm" data-cdel="${esc(k)}">삭제</button></td></tr>`).join('') || '<tr><td class="sub">아직 없음</td></tr>'}</table>
+    <div class="row" style="margin-top:8px"><label>새 관광지 이름 (영문)<input id="c-name" style="min-width:240px"></label><label>한국어 이름<input id="c-ko" style="width:160px"></label><label>지역<select id="c-reg"><option value="">선택</option>${REG_OPTS.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label><label>예약<select id="c-rsv"><option value="">선택</option><option value="1">필요</option><option value="0">불필요</option></select></label><label>휴관일<input id="c-closed" placeholder="예: 월 / 없음" style="width:140px"></label><label>1인 입장료 ₩<input id="c-price" type="number" value="0" style="width:110px"></label><button class="btn ghost" id="c-add">추가</button></div></div>
   <div class="card"><h3>직원 목록</h3><div class="sub">견적 요청의 '하킴 담당'에서 고를 이름. 한 줄에 한 명</div>
     <textarea id="r-staff">${esc(staff.join('\n'))}</textarea></div>
   <div class="rbar"><button class="btn" id="r-save">저장</button><button class="btn ghost" id="r-reset">전체 기본값으로</button><span class="saved" id="r-msg">${settings.rates && settings.rates.updatedAt ? '마지막 저장 ' + fmtT(settings.rates.updatedAt) : '저장된 변경 없음 (기본 단가 사용 중)'}</span></div>
@@ -2729,6 +2919,7 @@ $('rates').addEventListener('input', e => {
   const el = e.target;
   if (el.id === 'r-q') { const pos = el.selectionStart; drawRates(); const q = $('r-q'); q.focus(); q.setSelectionRange(pos, pos); return; }
   if (el.dataset.cs) { cDraft[el.dataset.cs] = +el.value || 0; $('r-msg').textContent = '저장 안 됨'; return; }
+  if (el.dataset.si) { const k = el.dataset.si, f = el.dataset.sf; iDraft[k] = { ...iVal(k), [f]: f === 'rsv' ? el.value === '1' : el.value.trim() }; $('r-msg').textContent = '저장 안 됨'; return; }
   if (!el.dataset.rp) return;
   const path = el.dataset.rp.split('.').map(k => /^\d+$/.test(k) ? +k : k), d = dVal(path);
   let o = rDraft; for (let i = 0; i < path.length - 1; i++) { const k = path[i]; if (o[k] == null) o[k] = typeof path[i + 1] === 'number' ? [] : {}; o = o[k]; }
@@ -2736,16 +2927,19 @@ $('rates').addEventListener('input', e => {
   if (el.value === '' || +el.value === d) delete o[last]; else o[last] = +el.value;
   el.classList.toggle('chg', o[last] !== undefined); $('r-msg').textContent = '저장 안 됨';
 });
+$('rates').addEventListener('change', e => { const el = e.target; if (el.tagName === 'SELECT' && el.dataset.si) { const k = el.dataset.si, f = el.dataset.sf; iDraft[k] = { ...iVal(k), [f]: f === 'rsv' ? el.value === '1' : el.value }; $('r-msg').textContent = '저장 안 됨'; } });
 $('rates').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'r-save' || (b.id === 'r-reset' && Date.now() - rResetArmed < 4000)) {
-    const body = { rates: b.id === 'r-reset' ? {} : rDraft, staff: $('r-staff').value.split('\n').map(s => s.trim()).filter(Boolean), customSights: cDraft };
-    try { settings = await api('/api/admin/settings', { method: 'POST', body: JSON.stringify(body) }); staff = settings.staff || []; rDraft = JSON.parse(JSON.stringify(settings.rates || {})); cDraft = { ...(settings.customSights || {}) }; bRatesOK = false; drawRates(); $('r-msg').textContent = b.id === 'r-reset' ? '기본값으로 되돌림' : '저장 완료 · 이후 견적에 적용'; fillStaff(); }
+    const body = { rates: b.id === 'r-reset' ? {} : rDraft, staff: $('r-staff').value.split('\n').map(s => s.trim()).filter(Boolean), customSights: cDraft, sightInfo: iDraft };
+    try { settings = await api('/api/admin/settings', { method: 'POST', body: JSON.stringify(body) }); staff = settings.staff || []; rDraft = JSON.parse(JSON.stringify(settings.rates || {})); cDraft = { ...(settings.customSights || {}) }; iDraft = JSON.parse(JSON.stringify(settings.sightInfo || {})); SIGHT_INFO_OVR = settings.sightInfo || {}; bRatesOK = false; drawRates(); $('r-msg').textContent = b.id === 'r-reset' ? '기본값으로 되돌림' : '저장 완료 · 이후 견적에 적용'; fillStaff(); }
     catch (err) { $('r-msg').textContent = KERR(err); }
     return;
   }
   if (b.dataset.cdel) { delete cDraft[b.dataset.cdel]; drawRates(); $('r-msg').textContent = '저장 안 됨'; return; }
-  if (b.id === 'c-add') { const n = $('c-name').value.trim().replace(/\s+/g, ' ').toUpperCase(); if (n) { cDraft[n] = +$('c-price').value || 0; drawRates(); $('r-msg').textContent = '저장 안 됨'; } return; }
+  if (b.id === 'c-add') { const n = $('c-name').value.trim().replace(/\s+/g, ' ').toUpperCase(), ko = $('c-ko').value.trim(), reg = $('c-reg').value, rsv = $('c-rsv').value, cl = $('c-closed').value.trim();
+    if (!n || !ko || !reg || rsv === '' || !cl) { $('r-msg').textContent = '새 관광지는 영문 이름·한국어 이름·지역·예약·휴관일(없으면 "없음")을 모두 적어 주세요'; return; }
+    cDraft[n] = +$('c-price').value || 0; iDraft[n] = { ko, region: reg, rsv: rsv === '1', closed: /^(없음|연중무휴)$/.test(cl) ? '' : cl }; drawRates(); $('r-msg').textContent = '저장 안 됨'; return; }
   if (b.id === 'r-reset') { rResetArmed = Date.now(); b.textContent = '한 번 더 누르면 모든 수정 삭제'; }
 });
 
@@ -3086,9 +3280,9 @@ const sightLabel = k => PRETTY(k); // custom sights too: first letters capitalis
 // today's rates from the server (defaults + saved overrides + sights added here)
 function bRates() {
   if (!settings || !settings.defaults || !settings.defaults.vehicles) return false;
-  applyRates(settings.rates, settings.defaults, settings.customSights || {}); return true;
+  applyRates(settings.rates, settings.defaults, settings.customSights || {}); SIGHT_INFO_OVR = settings.sightInfo || {}; return true;
 }
-function builtDays() { return applyEdits(buildItinerary(bSel), bSel, bEdits, bOrder); }
+function builtDays() { bSel.arrival = bArrival || ''; return applyEdits(buildItinerary(bSel), bSel, bEdits, bOrder); }
 const opt = (list, v) => list.map(([k, l]) => `<option value="${k}"${k === v ? ' selected' : ''}>${l}</option>`).join('');
 // default tour name from the basics (until staff type their own; clearing the box brings the default back)
 // meals chosen day by day: the first ticked day switches the meal on (sel.meals) and every other day off (sel.mealOff / mealOn)
@@ -3192,9 +3386,9 @@ function bDay(d, i, days) {
   return `<div class="day bday${d.kind === 'transfer' ? ' move' : ''}" id="bd-${i}"><div class="n">${i + 1}${bArrival ? (dt => `<span class="bdt">${+dt.slice(5, 7)}/${+dt.slice(8, 10)} (${'일월화수목금토'[new Date(dt + 'T00:00:00Z').getUTCDay()]})</span>`)(addDays(bArrival, i)) : ''}</div><div>
     ${head}
     <div class="rt">${esc(d.route || '')}</div>${(() => { const q = bFromReq && bFromReq.dayRequests && bFromReq.dayRequests[dk(d)]; return q && q.length ? `<div class="breq">고객 요청 · ${q.map(esc).join(' · ')}</div>` : ''; })()}
-    <ul class="bst">${list}</ul>${removed}
+    <ul class="bst">${list}</ul>${removed}${(d.closedOut || []).length ? `<div class="breq bclosed">휴관일이라 제외 · ${d.closedOut.map(x => { const [k, alt] = x.split('>'); return esc((sightInfo(k).ko || sightLabel(k)) + ` (${sightInfo(k).closed})` + (alt ? ' → ' + (sightInfo(alt).ko || sightLabel(alt)) : '')); }).join(' · ')}</div>` : ''}
     ${meals ? `<div class="bchk">${meals}</div>` : ''}
-    ${canAdd ? (bAddOpen[fk] ? `<div class="badd"><input list="b-sights" placeholder="관광지 추가 (목록에서 고르거나 새 이름 입력)" data-badd="${esc(fk)}"><button class="btn ghost sm" data-bgo="${esc(fk)}">추가</button><button class="linkbtn" data-baddopen="${esc(fk)}">닫기</button></div>` : `<div class="baddo"><button class="linkbtn" data-baddopen="${esc(fk)}">+ 관광지 추가</button></div>`) : ''}
+    ${canAdd ? (bAddOpen[fk] ? `<div class="badd"><input list="b-sights-${bDayCity(d)}" placeholder="${CITY[bDayCity(d)] || ''} 관광지 추가 (목록에서 고르거나 새 이름 입력)" data-badd="${esc(fk)}"><button class="btn ghost sm" data-bgo="${esc(fk)}">추가</button><button class="linkbtn" data-baddopen="${esc(fk)}">닫기</button></div>` : `<div class="baddo"><button class="linkbtn" data-baddopen="${esc(fk)}">+ 관광지 추가</button></div>`) : ''}
   </div></div>`;
 }
 function bPrice(days) {
@@ -3259,7 +3453,7 @@ function drawBuilder() {
   const days = builtDays();
   const all = Object.keys(SIGHTS).filter(k => k !== HANBOK_KEY).sort((a, b) => sightLabel(a).localeCompare(sightLabel(b)));
   $('builder').innerHTML = `<div class="bwrap${bSvc.on.itin ? '' : ' noitin'}">${bOptions(days)}<div class="bmain">${bPrice(days)}${bSvc.on.hotel ? bHotelsCard(days) : ''}${bSvcCard(days)}<div class="bitin bz-${bSel.season}"><div class="bith"><span class="label">Day-by-day itinerary · ${days.length - 1}박 ${days.length}일</span>${(() => { const all = days.flatMap(d => [...(d.kind === 'tour' ? d.stops || [] : []), ...(d.adds || [])]), t = all.some(x => x.theme), z = all.some(x => x.seasonal); return t || z ? `<span class="bhlk">${t ? `<b class="bhl t">${esc(THEME[bSel.concept])}</b> 테마 추천` : ''}${t && z ? ' · ' : ''}${z ? `<b class="bhl s">${esc(SEASON[bSel.season])}</b> 계절 한정` : ''}</span>` : ''; })()}<span class="sp"></span>${bStays(days).map(s => `<button class="bchip" data-bjump="bd-${s.from}">${CITY[s.city] || s.city} · D${s.from + 1}</button>`).join('')}<button class="bchip" data-bfoldall="1">모두 접기</button><button class="bchip" data-bfoldall="0">모두 펼치기</button></div>
-    <datalist id="b-sights">${all.map(k => `<option value="${esc(sightLabel(k))}">${SIGHTS[k] ? krw(SIGHTS[k]) : '무료'}</option>`).join('')}</datalist>
+    ${['seoul', 'jeju', 'busan'].map(c => `<datalist id="b-sights-${c}">${all.filter(k => { const r = SIGHT_STAY(sightInfo(k).region); return !r || r === c; }).map(k => { const f = sightInfo(k); return `<option value="${esc(sightLabel(k))}">${esc([f.ko, SIGHTS[k] ? krw(SIGHTS[k]) : '무료', f.rsv ? '예약 필요' : '', f.closed ? '휴관 ' + f.closed : ''].filter(Boolean).join(' · '))}</option>`; }).join('')}</datalist>`).join('')}
     ${DIR ? Object.keys(DCITY).map(c => ['', '3', '4', '5'].map(n => `<datalist id="b-hotel-${c}${n ? '-' + n : ''}">${hotelsIn(c).filter(h => !n || String(bStarOf(h.name)) === n).map(h => `<option value="${esc(h.name)}">${esc([h.star, h.area].filter(Boolean).join(' · '))}</option>`).join('')}</datalist>`).join('')).join('') : ''}
     <div class="bdays">${days.map((d, i) => bDay(d, i, days)).join('')}</div></div>${bPriceMore(days)}</div></div>`;
   bLast = days;
@@ -3273,6 +3467,9 @@ function drawBuilder() {
 }
 let bLast = null, bSumHTML = '', bHeadHTML = '';
 const bEdit = k => (bEdits[k] ||= { rm: [], add: [] });
+// the stay city of a builder day: tour / free days their region, travel days the city of the travel-day tour
+function bDayCity(d) { if (d.kind !== 'transfer') return d.region || 'seoul'; const c = (d.adds && d.adds[0] && d.adds[0].city) || d.moveCity || (d.moveFrom === 'arr' ? d.moveTo : d.moveFrom); return c === 'dep' || !c ? d.region || 'seoul' : c; }
+const REG_KO = { seoul: '서울', jeju: '제주', busan: '부산', gyeongju: '경주' }, REG_OPTS = [['seoul', '서울'], ['jeju', '제주'], ['busan', '부산'], ['gyeongju', '경주']];
 function bCityOrder(days, city) { return days.filter(d => d.slot && d.region === city).map(d => d.slot); }
 async function bAddSight(k, name, priceEl) {
   const nm = name.trim(); if (!nm) return;
@@ -3280,14 +3477,21 @@ async function bAddSight(k, name, priceEl) {
   if (hit) {
     const day = (bLast || []).find(x => dk(x) === k), has = day && [...(day.stops || []), ...(day.adds || [])].some(x => x.key === hit);
     if (has) { alertBox(`${sightLabel(hit)}: 이미 이 날 일정에 있음`); return; }
+    const f = sightInfo(hit), city = day ? bDayCity(day) : '', di = day ? (bLast || []).indexOf(day) : -1;
+    if (day && f.region && SIGHT_STAY(f.region) !== city) { alertBox(`${f.ko || sightLabel(hit)}: ${REG_KO[f.region]} 관광지라 ${CITY[city] || city} 일정에는 넣을 수 없습니다`); return; }
+    if (bArrival && di >= 0 && sightClosedOn(hit, isoPlus(bArrival, di))) { alertBox(`${f.ko || sightLabel(hit)}: 휴관일(${f.closed})이라 이 날짜에는 넣을 수 없습니다`); return; }
     bEdit(k).add.push(hit); drawBuilder(); return;
   }
   // a new place: saved to the sight list on the server (shown on the rates page and here for everyone)
   const box = document.querySelector(`[data-badd="${CSS.escape(k)}"]`).parentNode;
-  if (!priceEl) { box.insertAdjacentHTML('beforeend', `<span class="bnew">새 관광지 · 1인 입장료 ₩<input type="number" min="0" step="1000" value="0" data-bprice="${esc(k)}" style="width:100px"><button class="btn sm" data-bsave="${esc(k)}">목록에 저장하고 추가</button></span>`); return; }
-  const key = nm.replace(/\s+/g, ' ').toUpperCase(), cs = { ...(settings.customSights || {}), [key]: +priceEl.value || 0 };
+  const dayC = (() => { const d0 = (bLast || []).find(x => dk(x) === k); return d0 ? bDayCity(d0) : 'seoul'; })();
+  if (!priceEl) { if (box.querySelector('.bnew')) return; box.insertAdjacentHTML('beforeend', `<span class="bnew">새 관광지 · 한국어 이름<input data-bnko="${esc(k)}" style="width:150px"> 지역<select data-bnreg="${esc(k)}">${REG_OPTS.map(([v, l]) => `<option value="${v}"${v === dayC ? ' selected' : ''}>${l}</option>`).join('')}</select> 예약<select data-bnrsv="${esc(k)}"><option value="">선택</option><option value="1">필요</option><option value="0">불필요</option></select> 휴관일<input data-bnclosed="${esc(k)}" placeholder="예: 월 / 매월 첫째 월 / 없음" style="width:150px"> 1인 입장료 ₩<input type="number" min="0" step="1000" value="0" data-bprice="${esc(k)}" style="width:100px"><button class="btn sm" data-bsave="${esc(k)}">목록에 저장하고 추가</button></span>`); return; }
+  const q = a => box.querySelector(`[${a}="${CSS.escape(k)}"]`), info = { ko: q('data-bnko').value.trim(), region: q('data-bnreg').value, rsv: q('data-bnrsv').value, closed: q('data-bnclosed').value.trim() };
+  if (!info.ko || !info.region || info.rsv === '' || !info.closed) { alertBox('새 관광지는 한국어 이름·지역·예약·휴관일(없으면 "없음")을 모두 적어 주세요'); return; }
+  if (SIGHT_STAY(info.region) !== dayC) { alertBox(`${REG_KO[info.region]} 관광지라 ${CITY[dayC] || dayC} 일정에는 넣을 수 없습니다 (목록에는 지역을 맞춰 저장하세요)`); return; }
+  const key = nm.replace(/\s+/g, ' ').toUpperCase(), cs = { ...(settings.customSights || {}), [key]: +priceEl.value || 0 }, si = { ...(settings.sightInfo || {}), [key]: { ko: info.ko, region: info.region, rsv: info.rsv === '1', closed: /^(없음|연중무휴)$/.test(info.closed) ? '' : info.closed } };
   try {
-    settings = await api('/api/admin/settings', { method: 'POST', body: JSON.stringify({ customSights: cs }) });
+    settings = await api('/api/admin/settings', { method: 'POST', body: JSON.stringify({ customSights: cs, sightInfo: si }) });
     bRatesOK = bRates(); bEdit(k).add.push(key); drawBuilder(); $('b-msg').textContent = `${key} 저장됨 (단가 관리 › 추가한 관광지)`;
   } catch (err) { alertBox(KERR(err)); }
 }
