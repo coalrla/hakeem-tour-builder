@@ -195,6 +195,7 @@ body.vou-mode .wrap{max-width:860px}
 .pk{font:inherit;color:inherit;background:none;border:0;padding:0 1px;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 .pk:hover,.pk:focus-visible{color:var(--accent);text-decoration:underline}
 .scroll{overflow-x:auto}
+.gsel{display:flex;gap:6px;align-items:center}.gsel select{min-width:120px}.gsel .btn{white-space:nowrap}
 table{border-collapse:collapse;width:100%}
 th{font-size:12px;color:var(--muted);font-weight:500;text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
@@ -735,12 +736,34 @@ function syncVehCost(t){
   /* 드라이빙은 차량 표의 구간(줄)별로 선택: 드라이빙 구간은 차량 비용 대신 가이드 비용으로 들어갑니다 */
   const runs=vehRuns(t);
   S.cats.vehicle=syncAuto(S.cats.vehicle,runs.filter(r=>r.kind==='운송업체'),S.vehSkip,r=>({start:r.start,end:r.end,region:r.region,vendor:r.vendor,key:r.key}),{amt:'',pay:'회사카드'});
-  S.cats.guide=syncAuto(S.cats.guide,runs.filter(r=>r.kind==='드라이빙'),S.dgSkip,r=>({start:r.start,end:r.end,region:r.region,vendor:r.vendor,desc:r.vendor||'',gtype:'드라이빙',key:r.key}),{amt:'',daily:'',ot:'',gtype:'일반',pay:'현금'});
+  /* 투어 가이드 표의 가이드(드라이빙 구간에서 자동으로 만든 줄 제외)도 가이드 비용에 자동으로 들어옵니다 · 일비는 비워 둠 */
+  const dRuns=runs.filter(r=>r.kind==='드라이빙'),gc={},gRuns=[];
+  (t.guides||[]).filter(g=>!g.auto&&g.status!=='해당 없음'&&g.status!=='예약 취소'&&String(g.name||'').trim()).forEach(g=>{
+    const nm=String(g.name).trim();
+    if(dRuns.some(r=>r.vendor===nm))return; /* 차량에서 드라이빙으로 이미 들어온 가이드 */
+    if((S.cats.guide||[]).some(x=>!x.auto&&String(x.desc||'').includes(nm)))return; /* 직접 입력한 줄이 이미 있음 */
+    const kk='G|'+(g.city||'')+'|'+nm;gc[kk]=(gc[kk]||0)+1;gRuns.push({region:g.city||'',vendor:nm,kind:'일반',start:g.from||'',end:g.to||'',key:kk+'#'+gc[kk]})});
+  S.cats.guide=syncAuto(S.cats.guide,[...dRuns,...gRuns],S.dgSkip,r=>({start:r.start,end:r.end,region:r.region,vendor:r.vendor,desc:r.vendor||'',gtype:r.kind==='드라이빙'?'드라이빙':'일반',key:r.key}),{amt:'',daily:'',ot:'',gtype:'일반',pay:'현금'});
   /* 유형이 드라이빙인 차량 구간 → 투어 가이드 표에도 자동 추가 (같은 도시·기간의 가이드가 이미 입력돼 있으면 추가하지 않음) */
   S.gSkip=S.gSkip||[];t.guides=t.guides||[];
   const cover=r=>t.guides.some(g=>!g.auto&&g.city&&r.region&&(String(g.city).includes(r.region)||r.region.includes(String(g.city)))&&(g.from||'0000')<=(r.end||'9999')&&(g.to||'9999')>=(r.start||'0000'));
-  t.guides=syncAuto(t.guides,runs.filter(r=>r.kind==='드라이빙'&&!cover(r)),S.gSkip,(r,row)=>Object.assign({from:r.start,to:r.end,city:r.region,key:r.key},row&&row.name?{}:{name:r.vendor||''}),{name:'',city:'',from:'',to:'',status:'예약 필요',fee:'',feeDate:'',cash:'',memo:''});
+  t.guides=syncAuto(t.guides,runs.filter(r=>r.kind==='드라이빙'&&!cover(r)),S.gSkip,(r,row)=>Object.assign({from:r.start,to:r.end,city:r.region,key:r.key},r.vendor||!(row&&row.name)?{name:r.vendor||''}:{}),{name:'',city:'',from:'',to:'',status:'예약 필요',fee:'',feeDate:'',cash:'',memo:''});
 }
+/* ---------- 가이드 목록 (admin › 가이드): 이름·지역·드라이빙 가능·성별·영문 성·연락처 ---------- */
+let GUIDES=[];
+async function loadGuides(){try{const d=await api('/api/admin/guides?lite=1');GUIDES=Array.isArray(d.guides)?d.guides:[]}catch(e){GUIDES=[]}}
+const G_KEYS=['서울','부산','제주'];
+const gRegionOf=x=>G_KEYS.find(k=>String(x||'').includes(k))||'';
+function guideOpts(region,drive){const k=gRegionOf(region);return GUIDES.filter(g=>(!k||g.region===k)&&(!drive||g.drive)).map(g=>g.ko).filter((v,i,a)=>v&&a.indexOf(v)===i)}
+/* 가이드 드롭다운 (지역 · 드라이빙이면 드라이빙 가능한 가이드만) + 직접입력 + 목록에 등록 */
+const guideCell=(kk,r,f,region,drive)=>{
+  if(!GUIDES.length)return inp(kk+'.'+f,r[f],{ph:drive?'드라이빙 가이드':'가이드명'});
+  const o=guideOpts(region,drive),v=r[f]||'',custom=!!r.gcustom||(v!==''&&!o.includes(v)),cur=custom?V_CUSTOM:v;
+  const known=v&&GUIDES.some(g=>g.ko===v);
+  return `<div class="gsel"><select class="f" id="${fid(kk+'.gsel')}" data-path="${kk}.gsel" aria-label="${drive?'드라이빙 가이드':'가이드'}">${['',...o,V_CUSTOM].map(x=>`<option value="${esc(x)}" ${x===cur?'selected':''}>${x===''?(o.length?(drive?'드라이빙 가이드 선택':'가이드 선택'):'목록 없음'):esc(x)}</option>`).join('')}</select>${custom?inp(kk+'.'+f,v,{ph:'가이드명 직접 입력'})+(v&&!known?`<button class="btn small" type="button" data-gnew="${esc(kk)}|${f}|${esc(gRegionOf(region))}|${drive?1:0}" title="가이드 목록(admin › 가이드)에 이 이름을 추가합니다">목록에 등록</button>`:''):''}</div>`};
+/* Conf.Voucher 가이드 줄: [지역] Mr./Mrs. 영문 성 (+82-10-XXXX-XXXX) */
+const phone82=p=>{const d=String(p||'').replace(/\D/g,'');if(!d)return'';if(d.startsWith('82'))return'+82-'+d.slice(2,4)+'-'+d.slice(4,-4)+'-'+d.slice(-4);if(d.startsWith('0'))return'+82-'+d.slice(1,3)+'-'+d.slice(3,-4)+'-'+d.slice(-4);return p};
+function guideVou(name){const g=GUIDES.find(x=>x.ko===String(name||'').trim());if(!g||!g.last)return null;const ph=phone82(g.phone);return `${g.gender==='여'?'Mrs.':'Mr.'} ${g.last}${ph?` (${ph})`:''}`}
 /* 운송회사 드롭다운: 지역별 목록 + 전 지역 공통(전국레츠고화물) + 직접입력 */
 const VENDORS={'서울':['CFC','타시오','광버스','가현투어'],'부산':['스타엘','신라투어'],'제주':['제주VIP밴','금오고속']},VENDOR_ALL=['전국레츠고화물'],V_CUSTOM='직접입력';
 const vendorOpts=region=>{const r=String(region||''),k=Object.keys(VENDORS).find(x=>r.includes(x));return[...(k?VENDORS[k]:[]),...VENDOR_ALL]};
@@ -1089,9 +1112,9 @@ function renderDetail(){
   const t=cur();
   const el=document.getElementById('detail');
   if(!t){el.innerHTML='';return}
-  let vg='';const vehicle=vordered(t.vehicle).map(({r,i,g})=>`${g!==vg?(vg=g,`<tr class="rgnrow"><td colspan="7">${g}</td></tr>`):''}<tr><td>${inp(`vehicle.${i}.type`,r.type,{ph:'구분 (선택 또는 입력)',list:'vtypes'})}</td><td>${inp(`vehicle.${i}.date`,r.date,{type:'date',cls:'date',label:'날짜'})}</td><td>${sel(`vehicle.${i}.kind`,vkind(r),VKINDS,'유형 (드라이빙 / 운송업체 / 기타)')}</td><td>${vkind(r)==='운송업체'?vendorCell(`vehicle.${i}`,{...r,region:g}):inp(`vehicle.${i}.vendor`,r.vendor,{ph:'업체 / 기사'})}</td><td>${inp(`vehicle.${i}.note`,r.note,{ph:'메모'})}</td><td>${stSel(`vehicle.${i}.status`,r.status,(r.type||'차량')+' 상태')}</td><td>${delBtn('vehicle',i)}</td></tr>`).join('');
+  let vg='';const vehicle=vordered(t.vehicle).map(({r,i,g})=>`${g!==vg?(vg=g,`<tr class="rgnrow"><td colspan="7">${g}</td></tr>`):''}<tr><td>${inp(`vehicle.${i}.type`,r.type,{ph:'구분 (선택 또는 입력)',list:'vtypes'})}</td><td>${inp(`vehicle.${i}.date`,r.date,{type:'date',cls:'date',label:'날짜'})}</td><td>${sel(`vehicle.${i}.kind`,vkind(r),VKINDS,'유형 (드라이빙 / 운송업체 / 기타)')}</td><td>${vkind(r)==='운송업체'?vendorCell(`vehicle.${i}`,{...r,region:g}):vkind(r)==='드라이빙'?guideCell(`vehicle.${i}`,r,'vendor',g,true):inp(`vehicle.${i}.vendor`,r.vendor,{ph:'업체 / 기사'})}</td><td>${inp(`vehicle.${i}.note`,r.note,{ph:'메모'})}</td><td>${stSel(`vehicle.${i}.status`,r.status,(r.type||'차량')+' 상태')}</td><td>${delBtn('vehicle',i)}</td></tr>`).join('');
   const hotels=t.hotels.map((r,i)=>`<tr><td>${inp(`hotels.${i}.city`,r.city,{ph:'도시',cls:'w-sm'})}</td><td>${inp(`hotels.${i}.hotel`,r.hotel,{ph:'호텔명'})}</td><td>${inp(`hotels.${i}.checkin`,r.checkin,{type:'date',cls:'date',label:'체크인'})}</td><td>${inp(`hotels.${i}.checkout`,r.checkout,{type:'date',cls:'date',label:'체크아웃'})}</td><td id="hn-${i}"></td><td>${inp(`hotels.${i}.conf`,r.conf,{ph:'예약번호'})}</td><td><div style="display:flex;gap:6px;align-items:center">${inp(`hotels.${i}.fc`,r.fc,{type:'number',num:1,cls:'w-sm num',ph:'일',label:'무료 취소 며칠 전'})}<span class="note" id="hc-${i}"></span></div></td><td>${stSel(`hotels.${i}.status`,r.status,'숙소 상태')}</td><td>${delBtn('hotels',i)}</td></tr>`).join('');
-  const guides=t.guides.map((r,i)=>`<tr><td>${inp(`guides.${i}.name`,r.name,{ph:'가이드명'})}</td><td>${inp(`guides.${i}.city`,r.city,{ph:'도시 / 구분'})}</td><td>${inp(`guides.${i}.from`,r.from,{type:'date',cls:'date',label:'시작'})}</td><td>${inp(`guides.${i}.to`,r.to,{type:'date',cls:'date',label:'종료'})}</td><td id="gd-${i}"></td><td>${stSel(`guides.${i}.status`,r.status,'가이드 상태')}</td><td>${r.auto?'<span class="note" title="차량의 드라이빙 구간에서 자동 생성 (도시·날짜를 고치면 수동 줄로 바뀝니다)">자동</span> ':''}${delBtn('guides',i)}</td></tr>`).join('');
+  const guides=t.guides.map((r,i)=>`<tr><td>${inp(`guides.${i}.city`,r.city,{ph:'도시 / 구분',cls:'w-sm'})}</td><td>${guideCell(`guides.${i}`,r,'name',r.city,false)}</td><td>${inp(`guides.${i}.from`,r.from,{type:'date',cls:'date',label:'시작'})}</td><td>${inp(`guides.${i}.to`,r.to,{type:'date',cls:'date',label:'종료'})}</td><td id="gd-${i}"></td><td>${stSel(`guides.${i}.status`,r.status,'가이드 상태')}</td><td>${r.auto?'<span class="note" title="차량의 드라이빙 구간에서 자동 생성 (도시·날짜를 고치면 수동 줄로 바뀝니다)">자동</span> ':''}${delBtn('guides',i)}</td></tr>`).join('');
   const ktx=t.ktx.map((r,i)=>`<tr><td>${inp(`ktx.${i}.date`,r.date,{type:'date',cls:'date',label:'날짜'})}</td><td>${inp(`ktx.${i}.route`,r.route,{ph:'구간'})}</td><td>${inp(`ktx.${i}.time`,r.time,{ph:'열차 / 시간'})}</td><td>${inp(`ktx.${i}.seats`,r.seats,{ph:'좌석',cls:'w-sm'})}</td><td>${inp(`ktx.${i}.conf`,r.conf,{ph:'예약번호'})}</td><td>${stSel(`ktx.${i}.status`,r.status,'KTX 상태')}</td><td>${delBtn('ktx',i)}</td></tr>`).join('');
   const flights=t.flights.map((r,i)=>`<tr><td>${inp(`flights.${i}.date`,r.date,{type:'date',cls:'date',label:'날짜'})}</td><td>${inp(`flights.${i}.route`,r.route,{ph:'구간'})}</td><td>${inp(`flights.${i}.flight`,r.flight,{ph:'항공편 / 시간'})}</td><td>${inp(`flights.${i}.conf`,r.conf,{ph:'예약번호(PNR)'})}</td><td>${stSel(`flights.${i}.status`,r.status,'국내 항공 상태')}</td><td>${delBtn('flights',i)}</td></tr>`).join('');
   t.sights=t.sights||[];
@@ -1145,7 +1168,7 @@ function renderDetail(){
 
   <section class="card"><header><div style="display:flex;gap:10px;align-items:center"><h2>차량 (Transportation)</h2>${(()=>{const l=t.vehicle||[],all=l.length&&l.every(v=>vkind(v)==='드라이빙');return `<button class="btn small" type="button" id="btn-dg-all" title="차량 표의 모든 구간의 유형을 한꺼번에 ${all?'운송업체로 되돌립니다':'드라이빙으로 바꿉니다'}">${all?'전체 드라이빙 해제':'전체 드라이빙으로 반영'}</button>`})()}<span id="sum-vehicle"></span></div><select class="f" id="vadd" style="width:auto" aria-label="차량 구간 추가"><option value="">+ 구간 선택해 추가</option>${VTYPES.map(v=>`<option>${v}</option>`).join('')}</select></header>${tbl(['구분','날짜','유형','업체 / 기사','메모','상태',''],vehicle,'구간을 추가하세요. 예: 공항 픽업, 서울 전일투어, 부산 전일투어, 제주도 전일투어')}</section>
   <section class="card">${secHead('hotels','숙소','숙소 추가')}${tbl(['도시','호텔','체크인','체크아웃','박','예약번호','무료 취소 (n일 전)','상태',''],hotels,'숙소가 없습니다.')}</section>
-  <section class="card">${secHead('guides','투어 가이드','가이드 추가')}${tbl(['가이드','도시 / 구분','시작','종료','일수','상태',''],guides,'가이드가 없습니다.')}</section>
+  <section class="card">${secHead('guides','투어 가이드','가이드 추가')}${tbl(['도시 / 구분','가이드','시작','종료','일수','상태',''],guides,'가이드가 없습니다.')}</section>
   <section class="card">${secHead('ktx','KTX','KTX 추가')}${tbl(['날짜','구간','열차 / 시간','좌석','예약번호','상태',''],ktx,'KTX 예약이 없습니다.')}</section>
   <section class="card">${secHead('flights','국내 항공','항공 추가')}${tbl(['날짜','구간','항공편 / 시간','예약번호','상태',''],flights,'국내 항공 예약이 없습니다.')}</section>
   <section class="card">${secHead('sights','관광지 예약','관광지 추가')}${tbl(['지역','관광지명','인원수','예약내용','상태',''],sights,'예약이 필요한 관광지가 없습니다.')}</section>
@@ -1246,8 +1269,13 @@ function onEdit(e){
       document.querySelectorAll(`select[data-bulk="${c}"]`).forEach(se=>{se.innerHTML='<option value="">일괄 결제 수단…</option>'+payList(t,c).map(p=>`<option>${esc(p)}</option>`).join('')});
     });
   }
+  {const gs=path.match(/^(vehicle|guides)\.(\d+)\.gsel$/);if(gs){const r=t[gs[1]][+gs[2]],f=gs[1]==='vehicle'?'vendor':'name';if(r){
+     if(gs[1]==='guides'&&r.auto){r.auto=false;const S8=ensureSettle(t),sk=S8.gSkip=S8.gSkip||[];if(r.key&&!sk.includes(r.key))sk.push(r.key)}
+     if(v===V_CUSTOM){r.gcustom=true;if(GUIDES.some(g=>g.ko===r[f]))r[f]=''}else{r.gcustom=false;r[f]=v}
+     ensureSettle(t);persist();renderDetail();refresh();return}}}
   {const vv=path.match(/^vehicle\.(\d+)\.vsel$/);if(vv){const r=t.vehicle[+vv[1]];if(r){if(v===V_CUSTOM){r.vcustom=true;if(vendorOpts(vregion(r)).includes(r.vendor))r.vendor=''}else{r.vcustom=false;r.vendor=v}persist();renderDetail();refresh();return}}}
   if(/^vehicle\.\d+\.kind$/.test(path)){persist();renderDetail();refresh();return}
+  if(/^guides\.\d+\.(name|city|from|to|status)$/.test(path)&&e.type==='change'){ensureSettle(t);persist();renderDetail();refresh();return}
   if(path.startsWith('vehicle.')){ensureSettle(t);const w=document.getElementById('vc-wrap');if(w)w.innerHTML=autoTable(t,'vehicle');const g=document.getElementById('gc-wrap');if(g)g.innerHTML=autoTable(t,'guide')}
   {const xm=path.match(/^invoice\.extra\.(\d+)\.(date|rate)$/);
    if(xm){const x=t.invoice.extra[+xm[1]];
@@ -1275,6 +1303,9 @@ function addRow(k,arg){
 detail.addEventListener('click',e=>{
   const tg=e.target.closest('[data-stoggle]');
   if(tg){const t=cur();const b=document.getElementById('settle-body');const o=!openSettle.has(t.id);o?openSettle.add(t.id):openSettle.delete(t.id);b.hidden=!o;tg.textContent=o?'정산 닫기 ▲':'정산 열기 ▼';tg.setAttribute('aria-expanded',o);return}
+  const gn=e.target.closest('[data-gnew]');
+  if(gn){const [kk,f,region,drive]=gn.dataset.gnew.split('|'),t=cur();const r=getP(t,kk.replace(/\.\d+$/,''))[+kk.match(/\d+$/)[0]];const name=String(r&&r[f]||'').trim();if(!name)return;
+    gn.disabled=true;api('/api/admin/guideadd',{method:'POST',body:JSON.stringify({guide:{ko:name,region,drive:drive==='1',en:true}})}).then(d=>{GUIDES=d.guides||GUIDES;r.gcustom=false;smsg(name+' 가이드를 목록에 등록했습니다 (admin › 가이드에서 연락처 등을 채워 주세요)');renderDetail()}).catch(x=>{gn.disabled=false;smsg('등록 실패: '+x.message,true)});return}
   const add=e.target.closest('[data-add]');if(add){addRow(add.dataset.add);return}
   const del=e.target.closest('[data-del]');
   if(del){
@@ -1353,7 +1384,7 @@ function voucherDefaults(t){
   const parts=x=>vEn(x).split(/\s*(?:→|->|>|~|-)+\s*/).map(U).filter(Boolean);
   const ktxL=(t.ktx||[]).filter(live).slice().sort(byDate).map(k=>[`${k.date?vouD(k.date):'TBA'}  ${parts(k.route).join(' - ')}${String(k.time||'').trim()?` (${trEn(String(k.time).trim())})`:''}${seat(k.seats)?` Seats : ${seat(k.seats)}`:''}`,`Confirmation Number : ${String(k.conf||'').trim()||'TBA'}`].join('\n'));
   const flL=(t.flights||[]).filter(live).slice().sort(byDate).map(f=>`${f.date?vouD(f.date):'TBA'}  ${parts(f.route).join(' - ')}${String(f.flight||'').trim()?` (${U(String(f.flight).trim())})`:''}  Confirmation Number : ${String(f.conf||'').trim()||'TBA'}`);
-  const guides=[...new Set((t.guides||[]).filter(g=>g.name&&live(g)).map(g=>{const c=U(vEn(String(g.city||'').split('/')[0].trim()));return `${c?`[${c}] `:''}${g.name}`}))];
+  const guides=[...new Set((t.guides||[]).filter(g=>g.name&&live(g)).map(g=>{const c=U(vEn(String(g.city||'').split('/')[0].trim()));return `${c?`[${c}] `:''}${guideVou(g.name)||g.name}`}))];
   const veh=(t.vehicle||[]).filter(live);
   const driving=!!t.drivingGuide||(t.guides||[]).some(g=>g.auto);
   const rt=range;
@@ -1522,7 +1553,7 @@ async function load(){
   if(!KEY){showGate('이 브라우저에 직원 로그인 기록이 없습니다.');return}
   smsg('불러오는 중…');
   try{
-    const d=await api('/api/admin/ops');
+    const [d]=await Promise.all([api('/api/admin/ops'),loadGuides()]);
     const keep=state.sel;
     state.tours=(d.rows||[]).map(fromRow);
     /* 환율은 투어마다 발행일별로 저장되어 있으므로, 같은 날짜의 환율을 다른 투어에도 미리 채워 줍니다 */
