@@ -9,7 +9,7 @@
 <style>
 @font-face { font-family: "SUIT Variable"; font-weight: 100 900; font-display: swap; src: url(../fonts/suit-latin.woff2) format("woff2-variations"); }
 @font-face { font-family: "Pretendard Variable"; font-weight: 45 920; font-display: swap; src: url(../fonts/pretendard-ko.woff2) format("woff2-variations"); }
-/* 투어 운영 체크: 상단 요약 → Confirmed 투어 목록(예약 현황 한눈에) → 선택한 투어의 운영 상세(예약·인보이스·가이드 비용).
+/* 투어 운영 현황: 상단 요약 → Confirmed 투어 목록(예약 현황 한눈에) → 선택한 투어의 운영 상세(예약·인보이스·가이드 비용).
    데이터는 견적 요청 서버(admin과 같은 서버·같은 직원 로그인)에서 읽고 쓴다. */
 :root{
   --bg:#f3f5f4; --surface:#ffffff; --line:#dce3e1; --text:#14243b; --muted:#5f6b7a;
@@ -75,7 +75,7 @@ body.unsaved .savebar{border-color:var(--accent)}
 .down{color:var(--bad);font-weight:700}
 table.mt th,table.mt td{font-size:12px;padding:2px 8px;text-align:right;white-space:nowrap}
 table.mt th:first-child,table.mt td:first-child{text-align:left;color:var(--muted);position:sticky;left:0;background:var(--surface)}
-.tt td{vertical-align:top;white-space:normal;min-width:150px}
+.tt th,.tt td{white-space:nowrap;padding:6px 8px}.tt td{vertical-align:top;min-width:0;font-size:12.5px}.tt .ln{white-space:nowrap}
 .tt tbody tr{cursor:pointer}
 .tt tbody tr:hover{background:var(--accent-soft)}
 .dd{font-weight:700;min-width:48px}
@@ -325,7 +325,7 @@ td input.f.w-sm{min-width:70px;width:84px}
   <div class="top">
     <div>
       <a href="./index.html" style="font-size:13px;text-decoration:none">← 투어 빌더 (admin)로 돌아가기</a>
-      <h1 style="margin-top:4px">투어 운영 체크</h1>
+      <h1 style="margin-top:4px">투어 운영 현황</h1>
       <div class="sub">Confirmed로 바꾼 견적 요청이 자동으로 들어옵니다. 예약 현황, 인보이스(USD·KRW), 투어 정산(원화)을 한 곳에서 봅니다. 입력한 내용은 서버에 자동 저장됩니다.</div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
@@ -966,7 +966,7 @@ function renderDash(){
   const ttable=list.length?`<div class="scroll"><table class="tt"><thead><tr><th>투어</th>${CATS.map(c=>`<th>${c[1]}</th>`).join('')}<th>인보이스 · 수금</th></tr></thead><tbody>${list.map(t=>{
     const n=diff(today(),t.start);
     const tot=invTotal(t),col=invCollect(t),kr=invKRW(t);
-    return `<tr data-open="${esc(t.id)}" tabindex="0"><td style="min-width:170px"><b>${esc(t.agent||'(업체 미입력)')}</b>${t.contact?` <span class="note">· ${esc(t.contact)}</span>`:''}<div class="note">${esc(t.id)}${t.pax?' · '+esc(t.pax)+' PAX':''}</div><div><span class="dd ${n!=null&&n<=14?'soon':''}">${dday(t.start)||'—'}</span> <span class="note">${md(t.start)} – ${md(t.end)}</span></div></td>${CATS.map(([k])=>`<td>${todoCell(t,k)}</td>`).join('')}<td style="min-width:130px;white-space:nowrap"><div>USD ${tot?fmtUSD(tot):'—'}</div><div>KRW ${kr?krwW(kr):'—'}</div><div>수금 ${chip(col.k,col.txt)}</div></td></tr>`}).join('')}</tbody></table></div>`:`<div class="empty">${picked?'해당하는 투어가 없습니다.':'예약이 필요한 항목이 없습니다.'}</div>`;
+    return `<tr data-open="${esc(t.id)}" tabindex="0"><td><b>${esc(t.agent||'(업체 미입력)')}</b>${t.contact?` <span class="note">· ${esc(t.contact)}</span>`:''}<div class="note">${esc(t.id)}${t.pax?' · '+esc(t.pax)+' PAX':''}</div><div><span class="dd ${n!=null&&n<=14?'soon':''}">${dday(t.start)||'—'}</span> <span class="note">${md(t.start)} – ${md(t.end)}</span></div></td>${CATS.map(([k])=>`<td>${todoCell(t,k)}</td>`).join('')}<td><div>USD ${tot?fmtUSD(tot):'—'}</div><div>KRW ${kr?krwW(kr):'—'}</div><div>수금 ${chip(col.k,col.txt)}</div></td></tr>`}).join('')}</tbody></table></div>`:`<div class="empty">${picked?'해당하는 투어가 없습니다.':'예약이 필요한 항목이 없습니다.'}</div>`;
 
   document.getElementById('dash').innerHTML=`
   <h2 class="grp">투어 현황</h2>
@@ -1095,7 +1095,7 @@ function renderDetail(){
   const ktx=t.ktx.map((r,i)=>`<tr><td>${inp(`ktx.${i}.date`,r.date,{type:'date',cls:'date',label:'날짜'})}</td><td>${inp(`ktx.${i}.route`,r.route,{ph:'구간'})}</td><td>${inp(`ktx.${i}.time`,r.time,{ph:'열차 / 시간'})}</td><td>${inp(`ktx.${i}.seats`,r.seats,{ph:'좌석',cls:'w-sm'})}</td><td>${inp(`ktx.${i}.conf`,r.conf,{ph:'예약번호'})}</td><td>${stSel(`ktx.${i}.status`,r.status,'KTX 상태')}</td><td>${delBtn('ktx',i)}</td></tr>`).join('');
   const flights=t.flights.map((r,i)=>`<tr><td>${inp(`flights.${i}.date`,r.date,{type:'date',cls:'date',label:'날짜'})}</td><td>${inp(`flights.${i}.route`,r.route,{ph:'구간'})}</td><td>${inp(`flights.${i}.flight`,r.flight,{ph:'항공편 / 시간'})}</td><td>${inp(`flights.${i}.conf`,r.conf,{ph:'예약번호(PNR)'})}</td><td>${stSel(`flights.${i}.status`,r.status,'국내 항공 상태')}</td><td>${delBtn('flights',i)}</td></tr>`).join('');
   t.sights=t.sights||[];
-  const sights=t.sights.map((r,i)=>`<tr><td>${inp(`sights.${i}.city`,r.city,{ph:'지역',cls:'w-sm'})}</td><td>${inp(`sights.${i}.name`,r.name,{ph:'관광지명'})}${r.date?`<span class="note"> ${md(r.date)}</span>`:''}</td><td>${inp(`sights.${i}.pax`,r.pax,{ph:'인원',cls:'w-sm'})}</td><td>${inp(`sights.${i}.conf`,r.conf,{ph:'예약번호'})}</td><td>${stSel(`sights.${i}.status`,r.status,'관광지 예약 상태')}</td><td>${delBtn('sights',i)}</td></tr>`).join('');
+  const sights=t.sights.map((r,i)=>`<tr><td>${inp(`sights.${i}.city`,r.city,{ph:'지역',cls:'w-sm'})}</td><td>${inp(`sights.${i}.name`,r.name,{ph:'관광지명'})}${r.date?`<span class="note"> ${md(r.date)}</span>`:''}</td><td>${inp(`sights.${i}.pax`,r.pax,{ph:'인원',cls:'w-sm'})}</td><td>${inp(`sights.${i}.conf`,r.conf,{ph:'예약내용'})}</td><td>${stSel(`sights.${i}.status`,r.status,'관광지 예약 상태')}</td><td>${delBtn('sights',i)}</td></tr>`).join('');
   t.invoice.extra=t.invoice.extra||[];
   const extras=t.invoice.extra.map((x,i)=>`<div class="invx"><div class="invxh"><b>추가 인보이스 ${i+1}</b>${delBtn('invoice.extra',i)}</div><div class="grid invgrid invgrid6">
         <label>인보이스 번호${inp(`invoice.extra.${i}.no`,x.no,{ph:'INV-'})}</label>
@@ -1148,7 +1148,7 @@ function renderDetail(){
   <section class="card">${secHead('guides','투어 가이드','가이드 추가')}${tbl(['가이드','도시 / 구분','시작','종료','일수','상태',''],guides,'가이드가 없습니다.')}</section>
   <section class="card">${secHead('ktx','KTX','KTX 추가')}${tbl(['날짜','구간','열차 / 시간','좌석','예약번호','상태',''],ktx,'KTX 예약이 없습니다.')}</section>
   <section class="card">${secHead('flights','국내 항공','항공 추가')}${tbl(['날짜','구간','항공편 / 시간','예약번호','상태',''],flights,'국내 항공 예약이 없습니다.')}</section>
-  <section class="card">${secHead('sights','관광지 예약','관광지 추가')}${tbl(['지역','관광지명','인원수','예약번호','상태',''],sights,'예약이 필요한 관광지가 없습니다.')}</section>
+  <section class="card">${secHead('sights','관광지 예약','관광지 추가')}${tbl(['지역','관광지명','인원수','예약내용','상태',''],sights,'예약이 필요한 관광지가 없습니다.')}</section>
 
   <section class="card">
     <header class="invhead"><h2>인보이스</h2>
