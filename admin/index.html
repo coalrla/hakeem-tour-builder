@@ -670,15 +670,18 @@ label.chip.bpick { border-color: #b42318 !important; color: #b42318 !important; 
 .bpick-key { font-size: .78rem; color: var(--muted); background: #fdecea; border-radius: 8px; padding: 6px 10px; } .bpick-key b { color: #b42318; }
 /* 가이드 tab */
 #guides .gl-bar { gap: 8px; align-items: center; margin: 8px 0; } #guides .gl-bar .sp { flex: 1; }
-#guides .gl-wrap { overflow-x: auto; } #guides .gl { min-width: 1400px; }
-#guides .gl-r { display: grid; grid-template-columns: 52px 96px 76px 78px 64px 62px 118px 56px repeat(4, 76px) 66px 140px 116px 30px; gap: 4px; align-items: center; }
-#guides .gl-h { font-size: .72rem; font-weight: 700; color: var(--muted); padding: 0 0 4px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: #fff; }
-#guides .gl-g { padding: 5px 0; border-bottom: 1px solid var(--line); } #guides .gl-g:hover { background: #FAF9FD; }
-#guides .gl-r input:not([type=checkbox]), #guides .gl-r select, #guides .gl-m input { width: 100%; min-width: 0; box-sizing: border-box; border: 1px solid transparent; border-radius: 6px; padding: 3px 5px; font: inherit; font-size: .82rem; background: transparent; }
+#guides .gl-bar .chk { display: inline-flex; gap: 4px; align-items: center; white-space: nowrap; } #guides .gl-wrap { overflow: visible; } #guides .gl { min-width: 0; }
+#guides .gl-r { display: grid; grid-template-columns: 42px 104px minmax(54px, .8fr) minmax(56px, .8fr) minmax(44px, .6fr) 52px minmax(96px, 1.1fr) 52px repeat(4, minmax(42px, .55fr)) minmax(50px, .7fr) minmax(96px, 1.3fr) minmax(104px, 1.2fr) 24px; column-gap: 3px; align-items: center; }
+#guides .gl-h { row-gap: 2px; font-size: .7rem; font-weight: 700; color: var(--muted); padding: 0 0 4px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: #fff; z-index: 1; }
+#guides .gl-h span { padding: 0 4px; align-self: end; white-space: nowrap; } #guides .gl-h span.grp { text-align: center; border-bottom: 1px solid var(--line); padding-bottom: 2px; color: var(--ink); }
+#guides .gl-g { padding: 4px 0; border-bottom: 1px solid var(--line); } #guides .gl-g:hover { background: #FAF9FD; }
+#guides .gl-r input:not([type=checkbox]), #guides .gl-r select, #guides .gl-m input { width: 100%; min-width: 0; box-sizing: border-box; border: 1px solid transparent; border-radius: 6px; padding: 3px 4px; font: inherit; font-size: .78rem; background: transparent; }
+#guides .gl-r select { padding: 3px 0; }
 #guides .gl-r input:hover, #guides .gl-r select:hover, #guides .gl-m input:hover, #guides input:focus, #guides select:focus { border-color: var(--line); background: #fff; }
 #guides .gl-r input.b { font-weight: 700; } #guides .gl-r input.n { text-align: right; }
-#guides .gl-lang, #guides .gl-c { display: flex; gap: 6px; } #guides .gck { display: inline-flex; gap: 2px; align-items: center; font-size: .78rem; white-space: nowrap; }
-#guides .gl-m { margin-top: 2px; padding-left: 56px; } #guides .gl-m input { color: var(--muted); font-size: .78rem; }
+#guides .gl-lang { display: flex; gap: 8px; } #guides .gl-c { display: flex; justify-content: center; } #guides .gck { display: inline-flex; gap: 2px; align-items: center; font-size: .76rem; white-space: nowrap; } #guides .gck input { margin: 0; }
+#guides .gl-r .btn.sm { padding: 2px 4px; min-width: 0; }
+#guides .gl-m { margin-top: 1px; padding-left: 45px; } #guides .gl-m input { color: var(--muted); font-size: .76rem; }
 </style>
 </head>
 <body>
@@ -2962,8 +2965,13 @@ $('rates').addEventListener('click', async e => {
 // ---- ⑤ guides (가이드): the company guide list. One line per guide, the memo under it. Saved on the server (staff only).
 let gDraft = null, gQ = '', gReg = '', gDrive = false, gDirty = false;
 const G_REG = ['서울', '부산', '제주'];
-const G_COLS = [['gender', '성별'], ['lang', '언어'], ['ko', '이름'], ['first', '영문 이름'], ['last', '영문 성'], ['region', '지역'], ['phone', '연락처'], ['drive', '드라이빙'],
-  ['feePick', '일비 픽드롭'], ['feeDay', '일비 일반'], ['feeGroup', '일비 그룹'], ['feeDrive', '일비 드라이빙'], ['bank', '은행'], ['acct', '계좌번호'], ['idno', '신분증'], ['x', '']];
+// header: [label, first column, columns spanned, row] (two rows: 영문 and 일비 are groups)
+const G_HEAD = [['성별', 1, 1, 0], ['언어', 2, 1, 0], ['이름', 3, 1, 0], ['영문', 4, 2, 1], ['지역', 6, 1, 0], ['연락처', 7, 1, 0], ['드라이빙', 8, 1, 0], ['일비', 9, 4, 1], ['은행', 13, 1, 0], ['계좌번호', 14, 1, 0], ['주민번호', 15, 1, 0], ['', 16, 1, 0],
+  ['이름', 4, 1, 2], ['성', 5, 1, 2], ['픽드롭', 9, 1, 2], ['일반', 10, 1, 2], ['그룹', 11, 1, 2], ['드라이빙', 12, 1, 2]];
+const G_FEES = ['feePick', 'feeDay', 'feeGroup', 'feeDrive'];
+// daily fees in 만원: 350000 → 35만 (typing 35, 35만 or 350000 all give 35만)
+const gMan = v => v === '' || v == null ? '' : `${Math.round(+v / 1000) / 10}만`;
+const gManIn = t => { t = String(t || '').replace(/[,\s원]/g, ''); if (!t) return ''; const n = parseFloat(t); if (!Number.isFinite(n)) return ''; return Math.round(/만/.test(t) || n < 1000 ? n * 10000 : n); };
 const gMask = v => { v = String(v || ''); return v.length > 8 ? v.slice(0, 8) + '*'.repeat(Math.max(0, v.length - 8)) : v; };
 async function openGuides() {
   if (!gDraft || !gDirty) { try { const d = await api('/api/admin/guides'); gDraft = d.guides || []; gDirty = false; } catch (e) { $('guides').innerHTML = `<div class="card">${KERR(e)}<p class="hint">Wix 서버 파일(hakeem-core.js)이 최신인지 확인해 주세요.</p></div>`; return; } }
@@ -2973,14 +2981,14 @@ function drawGuides() {
   const L = gDraft || [], q = gQ.trim().toLowerCase();
   const shown = L.map((g, i) => ({ g, i })).filter(({ g }) => (!gReg || g.region === gReg) && (!gDrive || g.drive) && (!q || [g.ko, g.first, g.last, g.phone, g.memo].some(x => String(x || '').toLowerCase().includes(q))));
   const I = (i, f, v, o = {}) => `<input data-gi="${i}" data-gf="${f}" value="${esc(v ?? '')}"${o.num ? ' type="number" min="0" step="1000"' : ''}${o.ph ? ` placeholder="${o.ph}"` : ''}${o.cls ? ` class="${o.cls}"` : ''}>`;
-  const C = (i, f, v, l) => `<label class="gck" title="${l}"><input type="checkbox" data-gi="${i}" data-gf="${f}"${v ? ' checked' : ''}>${l}</label>`;
+  const C = (i, f, v, l) => `<label class="gck" title="${{ 영: '영어', 스: '스페인어', 아: '아랍어', 가능: '드라이빙 가능' }[l] || l}"><input type="checkbox" data-gi="${i}" data-gf="${f}"${v ? ' checked' : ''}>${l}</label>`;
   const S = (i, f, v, opts) => `<select data-gi="${i}" data-gf="${f}"><option value=""></option>${opts.map(o => `<option${o === v ? ' selected' : ''}>${o}</option>`).join('')}</select>`;
-  const row = ({ g, i }) => `<div class="gl-g"><div class="gl-r">${S(i, 'gender', g.gender, ['남', '여'])}<div class="gl-lang">${C(i, 'en', g.en, '영')}${C(i, 'es', g.es, '스')}${C(i, 'ar', g.ar, '아')}</div>${I(i, 'ko', g.ko, { cls: 'b' })}${I(i, 'first', g.first)}${I(i, 'last', g.last)}${S(i, 'region', g.region, G_REG)}${I(i, 'phone', g.phone)}<div class="gl-c">${C(i, 'drive', g.drive, '가능')}</div>${['feePick', 'feeDay', 'feeGroup', 'feeDrive'].map(f => I(i, f, g[f], { num: 1, cls: 'n' })).join('')}${I(i, 'bank', g.bank)}${I(i, 'acct', g.acct)}<input data-gi="${i}" data-gf="idno" data-mask="1" value="${esc(gMask(g.idno))}" title="누르면 전체 번호가 보입니다"><button class="btn ghost sm" data-gdel="${i}" title="삭제">✕</button></div>
+  const row = ({ g, i }) => `<div class="gl-g"><div class="gl-r">${S(i, 'gender', g.gender, ['남', '여'])}<div class="gl-lang">${C(i, 'en', g.en, '영')}${C(i, 'es', g.es, '스')}${C(i, 'ar', g.ar, '아')}</div>${I(i, 'ko', g.ko, { cls: 'b' })}${I(i, 'first', g.first)}${I(i, 'last', g.last)}${S(i, 'region', g.region, G_REG)}${I(i, 'phone', g.phone)}<div class="gl-c">${C(i, 'drive', g.drive, '가능')}</div>${G_FEES.map(f => `<input data-gi="${i}" data-gf="${f}" data-fee="1" class="n" value="${esc(gMan(g[f]))}" title="만원 단위 (35 / 35만 / 350000 모두 35만)">`).join('')}${I(i, 'bank', g.bank)}${I(i, 'acct', g.acct)}<input data-gi="${i}" data-gf="idno" data-mask="1" value="${esc(gMask(g.idno))}" title="누르면 전체 번호가 보입니다"><button class="btn ghost sm" data-gdel="${i}" title="삭제">✕</button></div>
     <div class="gl-m">${I(i, 'memo', g.memo, { ph: '메모' })}</div></div>`;
-  $('guides').innerHTML = `<div class="card"><h3>가이드 <span class="sub">${L.length}명${shown.length !== L.length ? ` · 표시 ${shown.length}명` : ''} · 직원만 볼 수 있습니다 · 신분증 번호는 칸을 누를 때만 전체가 보입니다</span></h3>
+  $('guides').innerHTML = `<div class="card"><h3>가이드 <span class="sub">${L.length}명${shown.length !== L.length ? ` · 표시 ${shown.length}명` : ''} · 직원만 볼 수 있습니다 · 주민번호는 칸을 누를 때만 전체가 보입니다 · 일비는 만원 단위</span></h3>
     <div class="row gl-bar"><input id="g-q" placeholder="이름·연락처·메모 검색" value="${esc(gQ)}" style="width:220px;text-align:left"><select id="g-reg"><option value="">전체 지역</option>${G_REG.map(r => `<option${r === gReg ? ' selected' : ''}>${r}</option>`).join('')}</select><label class="chk"><input type="checkbox" id="g-drive"${gDrive ? ' checked' : ''}> 드라이빙 가능만</label><span class="sp"></span>
       <button class="btn ghost" id="g-add">+ 가이드 추가</button><label class="btn ghost" style="cursor:pointer">엑셀 가져오기<input type="file" id="g-file" accept=".xlsx,.xls" hidden></label><button class="btn" id="g-save">저장</button><span class="hint" id="g-msg">${gDirty ? '저장 안 됨' : ''}</span></div>
-    <div class="gl-wrap"><div class="gl"><div class="gl-r gl-h">${G_COLS.map(([, l]) => `<span>${l}</span>`).join('')}</div>${shown.map(row).join('') || '<p class="hint" style="padding:10px">가이드가 없습니다. "엑셀 가져오기"로 가이드 리스트 파일을 넣거나 "+ 가이드 추가"를 누르세요.</p>'}</div></div></div>`;
+    <div class="gl-wrap"><div class="gl"><div class="gl-r gl-h">${G_HEAD.map(([l, c, n, r]) => `<span class="${r === 1 ? 'grp' : ''}" style="grid-column:${c} / span ${n};grid-row:${r ? r : '1 / span 2'}">${l}</span>`).join('')}</div>${shown.map(row).join('') || '<p class="hint" style="padding:10px">가이드가 없습니다. "엑셀 가져오기"로 가이드 리스트 파일을 넣거나 "+ 가이드 추가"를 누르세요.</p>'}</div></div></div>`;
 }
 const gMark = () => { gDirty = true; const m = $('g-msg'); if (m) m.textContent = '저장 안 됨'; };
 // the company sheet (가이드_리스트): headers 성별 · 영어 · 스페인어 · 아랍어 · 이름(한국) · 이름(영문) · 성(영문) · 지역 · 가이드 번호 · 드라이빙 가능 · 일비(…) · 가이드 계좌(은행명) · 가이드 계좌 · 신분증 · 메모
@@ -3009,7 +3017,7 @@ $('guides').addEventListener('input', e => {
   const el = e.target;
   if (el.id === 'g-q') { const p = el.selectionStart; gQ = el.value; drawGuides(); const q = $('g-q'); q.focus(); q.setSelectionRange(p, p); return; }
   if (el.dataset.gi === undefined || el.type === 'checkbox' || el.tagName === 'SELECT') return;
-  const g = gDraft[+el.dataset.gi], f = el.dataset.gf; g[f] = ['feePick', 'feeDay', 'feeGroup', 'feeDrive'].includes(f) ? (el.value === '' ? '' : +el.value) : el.value; gMark();
+  const g = gDraft[+el.dataset.gi], f = el.dataset.gf; g[f] = el.dataset.fee ? gManIn(el.value) : el.value; gMark();
 });
 $('guides').addEventListener('change', e => {
   const el = e.target;
@@ -3018,6 +3026,7 @@ $('guides').addEventListener('change', e => {
   if (el.id === 'g-file') { if (el.files[0]) gImport(el.files[0]); return; }
   if (el.dataset.gi === undefined) return;
   const g = gDraft[+el.dataset.gi], f = el.dataset.gf;
+  if (el.dataset.fee) { g[f] = gManIn(el.value); el.value = gMan(g[f]); gMark(); return; }
   if (el.type === 'checkbox') g[f] = el.checked; else if (el.tagName === 'SELECT') g[f] = el.value; else return;
   gMark();
 });
