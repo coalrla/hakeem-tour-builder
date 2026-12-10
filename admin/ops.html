@@ -678,7 +678,7 @@ function itemLabel(k,x){
   if(k==='vehicle')return `${x.type||'차량'}${x.date?' '+md(x.date):''}${x.vendor?' · '+x.vendor:''}`;
   if(k==='hotels')return `${x.city||''} ${x.hotel||''}`.trim()||'숙소';
   if(k==='ktx'||k==='flights')return `${md(x.date)} ${x.route||''}`.trim()||'예약';
-  if(k==='sights')return `${x.city||''} ${x.name||''}`.trim()||'관광지';
+  if(k==='sights')return `${x.date?md(x.date)+' ':''}${x.city||''} ${x.name||''}`.trim()||'관광지';
   return `${x.name||'가이드'}${x.city?' · '+x.city:''}`;
 }
 const MINI={'예약 필요':'필요','예약 중':'진행 중','예약 완료':'완료'};
@@ -1118,7 +1118,7 @@ function renderDetail(){
   const ktx=t.ktx.map((r,i)=>`<tr><td>${inp(`ktx.${i}.date`,r.date,{type:'date',cls:'date',label:'날짜'})}</td><td>${inp(`ktx.${i}.route`,r.route,{ph:'구간'})}</td><td>${inp(`ktx.${i}.time`,r.time,{ph:'열차 / 시간'})}</td><td>${inp(`ktx.${i}.seats`,r.seats,{ph:'좌석',cls:'w-sm'})}</td><td>${inp(`ktx.${i}.conf`,r.conf,{ph:'예약번호'})}</td><td>${stSel(`ktx.${i}.status`,r.status,'KTX 상태')}</td><td>${delBtn('ktx',i)}</td></tr>`).join('');
   const flights=t.flights.map((r,i)=>`<tr><td>${inp(`flights.${i}.date`,r.date,{type:'date',cls:'date',label:'날짜'})}</td><td>${inp(`flights.${i}.route`,r.route,{ph:'구간'})}</td><td>${inp(`flights.${i}.flight`,r.flight,{ph:'항공편 / 시간'})}</td><td>${inp(`flights.${i}.conf`,r.conf,{ph:'예약번호(PNR)'})}</td><td>${stSel(`flights.${i}.status`,r.status,'국내 항공 상태')}</td><td>${delBtn('flights',i)}</td></tr>`).join('');
   t.sights=t.sights||[];
-  const sights=t.sights.map((r,i)=>`<tr><td>${inp(`sights.${i}.city`,r.city,{ph:'지역',cls:'w-sm'})}</td><td>${inp(`sights.${i}.name`,r.name,{ph:'관광지명'})}${r.date?`<span class="note"> ${md(r.date)}</span>`:''}</td><td>${inp(`sights.${i}.pax`,r.pax,{ph:'인원',cls:'w-sm'})}</td><td>${inp(`sights.${i}.conf`,r.conf,{ph:'예약내용'})}</td><td>${stSel(`sights.${i}.status`,r.status,'관광지 예약 상태')}</td><td>${delBtn('sights',i)}</td></tr>`).join('');
+  const sights=t.sights.map((r,i)=>`<tr><td>${inp(`sights.${i}.city`,r.city,{ph:'지역',cls:'w-sm'})}</td><td>${inp(`sights.${i}.date`,r.date,{type:'date',cls:'date',label:'방문 날짜'})}</td><td>${inp(`sights.${i}.name`,r.name,{ph:'관광지명'})}</td><td>${inp(`sights.${i}.pax`,r.pax,{ph:'인원',cls:'w-sm'})}</td><td>${inp(`sights.${i}.conf`,r.conf,{ph:'예약내용'})}</td><td>${stSel(`sights.${i}.status`,r.status,'관광지 예약 상태')}</td><td>${delBtn('sights',i)}</td></tr>`).join('');
   t.invoice.extra=t.invoice.extra||[];
   const extras=t.invoice.extra.map((x,i)=>`<div class="invx"><div class="invxh"><b>추가 인보이스 ${i+1}</b>${delBtn('invoice.extra',i)}</div><div class="grid invgrid invgrid6">
         <label>인보이스 번호${inp(`invoice.extra.${i}.no`,x.no,{ph:'INV-'})}</label>
@@ -1171,7 +1171,7 @@ function renderDetail(){
   <section class="card">${secHead('guides','투어 가이드','가이드 추가')}${tbl(['도시 / 구분','가이드','시작','종료','일수','상태',''],guides,'가이드가 없습니다.')}</section>
   <section class="card">${secHead('ktx','KTX','KTX 추가')}${tbl(['날짜','구간','열차 / 시간','좌석','예약번호','상태',''],ktx,'KTX 예약이 없습니다.')}</section>
   <section class="card">${secHead('flights','국내 항공','항공 추가')}${tbl(['날짜','구간','항공편 / 시간','예약번호','상태',''],flights,'국내 항공 예약이 없습니다.')}</section>
-  <section class="card">${secHead('sights','관광지 예약','관광지 추가')}${tbl(['지역','관광지명','인원수','예약내용','상태',''],sights,'예약이 필요한 관광지가 없습니다.')}</section>
+  <section class="card">${secHead('sights','관광지 예약','관광지 추가')}${tbl(['지역','날짜','관광지명','인원수','예약내용','상태',''],sights,'예약이 필요한 관광지가 없습니다.')}</section>
 
   <section class="card">
     <header class="invhead"><h2>인보이스</h2>
@@ -1296,7 +1296,7 @@ function addRow(k,arg){
   if(k==='guides')t.guides.push({name:'',city:'',from:t.start,to:t.end,status:'예약 필요',fee:'',feeDate:'',cash:'',memo:''});
   if(k==='ktx')t.ktx.push({date:t.start,route:'',time:'',seats:t.pax?t.pax+'석':'',conf:'',status:'예약 필요'});
   if(k==='flights')t.flights.push({date:t.start,route:'',flight:'',conf:'',status:'예약 필요'});
-  if(k==='sights'){t.sights=t.sights||[];t.sights.push({city:'',name:'',date:'',pax:t.pax?String(t.pax):'',conf:'',status:'예약 필요'})}
+  if(k==='sights'){t.sights=t.sights||[];t.sights.push({city:'',name:'',date:t.start||'',pax:t.pax?String(t.pax):'',conf:'',status:'예약 필요'})}
   if(k==='invx'){t.invoice.extra=t.invoice.extra||[];t.invoice.extra.push({no:'',date:'',rate:null,usd:'',collected:'',collectedDate:''})}
   persist();renderDetail();refresh();
 }
