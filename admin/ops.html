@@ -632,18 +632,20 @@ function persist(){
 async function flush(){
   if(saving){saveTimer=setTimeout(flush,500);return}
   const ids=[...dirty];dirty.clear();if(!ids.length)return;
-  const lost=[];let lastEcho=null;
+  const lost=[];let lastEcho=null,lastSent=null;
   saving=true;
   try{
     for(const id of ids){
       const t=state.tours.find(x=>x.id===id);if(!t)continue;
-      const r=await api('/api/admin/opssave?id='+encodeURIComponent(id),{method:'POST',body:JSON.stringify({ops:toOps(t)})});
+      const sent=toOps(t);/* 보낸 그대로 기억: 저장 중에 화면 값이 바뀌어도 오경고가 나지 않게 */
+      const r=await api('/api/admin/opssave?id='+encodeURIComponent(id),{method:'POST',body:JSON.stringify({ops:sent})});
       t.saved=true;if(r.opsCheck){t.editedAt=r.opsCheck.editedAt;t.editedBy=r.opsCheck.editedBy}
-      lastEcho=r&&r.opsCheck;
+      lastEcho=r&&r.opsCheck;lastSent=sent;
       /* 서버가 돌려준 값과 비교: 정산 항목이 서버에서 빠졌는지 확인 */
-      if(r&&r.opsCheck&&!((r.opsCheck.settle||{}).ref===toOps(t).settle.ref)){const ss=toOps(t).settle||{},gs=r.opsCheck.settle||{};Object.keys(ss).forEach(k=>{if(gs[k]===undefined&&!(ss[k]==null||(Array.isArray(ss[k])&&!ss[k].length)||ss[k]===false||ss[k]===''))lost.push(k)});if(ss.cats&&ss.cats._meta&&!(gs.cats&&gs.cats._meta))lost.push('cats._meta');else if(gs.cats&&gs.cats._meta){['drivingGuide','invoices','vehSkip','dgSkip'].forEach(k=>{let i;while((i=lost.indexOf(k))>=0)lost.splice(i,1)})}}
+      /* 정산 항목은 모두 settle.ref 안에 묶여 저장됨: 보낸 ref와 서버가 돌려준 ref가 다를 때만 확인 */
+      if(r&&r.opsCheck&&((r.opsCheck.settle||{}).ref!==sent.settle.ref)){const ss=sent.settle||{},gs=r.opsCheck.settle||{};Object.keys(ss).forEach(k=>{if(gs[k]===undefined&&!(ss[k]==null||(Array.isArray(ss[k])&&!ss[k].length)||ss[k]===false||ss[k]===''))lost.push(k)});if(ss.cats&&ss.cats._meta&&!(gs.cats&&gs.cats._meta))lost.push('cats._meta');else if(gs.cats&&gs.cats._meta){['drivingGuide','invoices','vehSkip','dgSkip'].forEach(k=>{let i;while((i=lost.indexOf(k))>=0)lost.splice(i,1)})}}
     }
-    if(lost.length){const sr=(toOps(cur()||{}).settle||{}).ref||'',gr=(lastEcho&&lastEcho.settle&&lastEcho.settle.ref);smsg('⚠ 서버가 일부 정산 항목을 저장하지 않았습니다 ('+[...new Set(lost)].join(', ')+') · ref 보낸 '+sr.length+'자 / 서버 저장 '+(typeof gr==='string'?gr.length+'자':'없음')+' — 서버(Wix) 저장 설정 확인이 필요합니다',true);console.warn('server dropped settle keys',lost)}
+    if(lost.length){const sr=(lastSent&&lastSent.settle&&lastSent.settle.ref)||'',gr=(lastEcho&&lastEcho.settle&&lastEcho.settle.ref);smsg('⚠ 서버가 일부 정산 항목을 저장하지 않았습니다 ('+[...new Set(lost)].join(', ')+') · ref 보낸 '+sr.length+'자 / 서버 저장 '+(typeof gr==='string'?gr.length+'자':'없음')+' — 서버(Wix) 저장 설정 확인이 필요합니다',true);console.warn('server dropped settle keys',lost)}
     else smsg('저장됨 '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}));
     updateDerived();
   }catch(e){
@@ -1351,7 +1353,7 @@ function voucherDefaults(t){
   return {
     no:t.id,date:today(),issuedAt:new Date().toISOString(),total:Math.round(invTotal(t)||0),
     pax:`${pax} PAX${foc?` + ${foc} FOC`:''}`,nationality:U(t.nationality||t.country),dates:`${rt} (${N}N${D}D)`,
-    accommodation:hotels.join('\n')||'Not included',ktx:ktxL.join('\n'),flight:flL.join('\n'),
+    accommodation:hotels.join('\n')||'Not included',ktx:ktxL.join('\n')||'Not included',flight:flL.join('\n')||'Not included',
     pkg:`Full Package\n(${N} nights ${D} days)`,period:rt,hotel:hs.length?'As per above details':'Not included',room:hs.length?'As per above details':'Not included',
     transport:veh.length?`Private Transport${veh.some(x=>/공항/.test(x.type||''))?' (Incl. Airport Transfer)':''}`:'Not included',
     meal:hs.length?'Daily breakfast at hotel':'Not included',guide:guides.join('\n')||'TBA',emergency:VOU_EMERGENCY,vehicle:veh.length?'Private vehicle with driver':'Not included',
@@ -1369,8 +1371,9 @@ function voucherHTML(v,ed){
   const pol=String(v.policy||'').split('\n').map(x=>x.trim()).filter(Boolean);
   const sign=`<div class="vc-sign">${I.seal?`<img class="vc-seal" src="${I.seal}" alt="">`:''}${I.sign?`<img class="vc-sg" src="${I.sign}" alt="">`:''}</div>`;
   const long=[['Accommodation','accommodation',v.accommodation]];
-  if(ed||String(v.ktx||'').trim())long.push(['KTX','ktx',v.ktx]);
-  if(ed||String(v.flight||'').trim())long.push(['Flight','flight',v.flight]);
+  /* KTX·Flight 예약이 없으면 Not included */
+  long.push(['KTX','ktx',String(v.ktx||'').trim()||'Not included']);
+  long.push(['Flight','flight',String(v.flight||'').trim()||'Not included']);
   const n=3+long.length;
   const bk=`<table class="vc-bk"><colgroup><col style="width:120px"><col style="width:120px"><col style="width:200px"><col style="width:120px"><col></colgroup>
     <tr><th rowspan="${n}" class="vc-side">Booking<br>Details</th><th>Confirmation No.</th><td>#${E('no',v.no)}</td><th>Total Tour Fee</th><td class="vc-hl">US$ ${E('total',(+v.total||0).toLocaleString('en-US'))}</td></tr>
