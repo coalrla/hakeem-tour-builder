@@ -1455,12 +1455,10 @@ function voucherDraw(){
 const vouRefresh=()=>{const p=document.getElementById('vou-prev');if(p)p.innerHTML=voucherHTML(V,true);const m=document.getElementById('v-mail');if(m)m.href=voucherMail();vsay('저장 안 됨');VDIRTY=true};
 async function voucherSave(msg,del){
   vsay('저장 중…');
-  const rq=await api('/api/admin/get?id='+encodeURIComponent(VT.id));
-  const wf=rq.workflow||{};
-  if(del)delete wf.voucher;else wf.voucher=V;
-  const d=await api('/api/admin/save?id='+encodeURIComponent(VT.id),{method:'POST',body:JSON.stringify({workflow:wf})});
+  /* 바우처만 따로 저장 (견적 admin 화면의 저장이 바우처를 덮어쓰지 않도록 서버에서도 분리) */
+  const d=await api('/api/admin/voucher?id='+encodeURIComponent(VT.id),{method:'POST',body:JSON.stringify({voucher:del?null:V})});
   VSAVED=!del;VDIRTY=false;
-  const sv=d.workflow&&d.workflow.voucher;
+  const sv=d.voucher;
   if(!del&&sv&&sv.ktx===undefined&&(V.ktx||V.flight))vsay('저장했지만 서버가 KTX·Flight 항목을 아직 저장하지 못합니다 (Wix에 최신 hakeem-core.js 반영 필요)','bad');
   else vsay(msg||'저장 완료','ok');
 }
