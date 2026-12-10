@@ -271,8 +271,12 @@ ul.bst .bso button:disabled { opacity: .3; cursor: default; }
 .bhot .bhf { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
 .badd { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; align-items: center; }
 .badd input { border: 1px solid var(--line); border-radius: 7px; padding: 5px 8px; min-width: 260px; flex: 1; }
-.bnew { display: flex; gap: 6px; align-items: center; font-size: .82rem; color: var(--muted); }
-.bnew input { border: 1px solid var(--line); border-radius: 7px; padding: 4px 6px; }
+.bnew { flex-basis: 100%; display: grid; grid-template-columns: minmax(150px, 1.6fr) minmax(80px, .8fr) minmax(80px, .8fr) minmax(140px, 1.4fr) minmax(100px, 1fr) auto; gap: 6px 8px; align-items: end; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 10px; background: #FAF9FD; font-size: .78rem; color: var(--muted); }
+.bnew > b { grid-column: 1 / -1; font-size: .8rem; color: var(--ink); }
+.bnew label { display: grid; gap: 3px; min-width: 0; white-space: nowrap; }
+.badd .bnew input, .bnew select { width: 100%; min-width: 0; flex: none; box-sizing: border-box; border: 1px solid var(--line); border-radius: 7px; padding: 5px 7px; font: inherit; color: var(--ink); background: #fff; }
+.bnew .btn { white-space: nowrap; }
+@media (max-width: 900px) { .bnew { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bnew .btn { grid-column: 1 / -1; } }
 /* buyer quotation (printed) */
 #qsheet { display: none; }
 #qsheet .qh { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--brand); padding-bottom: 10px; margin-bottom: 16px; }
@@ -3485,7 +3489,7 @@ async function bAddSight(k, name, priceEl) {
   // a new place: saved to the sight list on the server (shown on the rates page and here for everyone)
   const box = document.querySelector(`[data-badd="${CSS.escape(k)}"]`).parentNode;
   const dayC = (() => { const d0 = (bLast || []).find(x => dk(x) === k); return d0 ? bDayCity(d0) : 'seoul'; })();
-  if (!priceEl) { if (box.querySelector('.bnew')) return; box.insertAdjacentHTML('beforeend', `<span class="bnew">새 관광지 · 한국어 이름<input data-bnko="${esc(k)}" style="width:150px"> 지역<select data-bnreg="${esc(k)}">${REG_OPTS.map(([v, l]) => `<option value="${v}"${v === dayC ? ' selected' : ''}>${l}</option>`).join('')}</select> 예약<select data-bnrsv="${esc(k)}"><option value="">선택</option><option value="1">필요</option><option value="0">불필요</option></select> 휴관일<input data-bnclosed="${esc(k)}" placeholder="예: 월 / 매월 첫째 월 / 없음" style="width:150px"> 1인 입장료 ₩<input type="number" min="0" step="1000" value="0" data-bprice="${esc(k)}" style="width:100px"><button class="btn sm" data-bsave="${esc(k)}">목록에 저장하고 추가</button></span>`); return; }
+  if (!priceEl) { if (box.querySelector('.bnew')) return; box.insertAdjacentHTML('beforeend', `<div class="bnew"><b>새 관광지 정보 · 모두 입력</b><label>한국어 이름<input data-bnko="${esc(k)}" placeholder="예: 가나다 박물관"></label><label>지역<select data-bnreg="${esc(k)}">${REG_OPTS.map(([v, l]) => `<option value="${v}"${v === dayC ? ' selected' : ''}>${l}</option>`).join('')}</select></label><label>예약<select data-bnrsv="${esc(k)}"><option value="">선택</option><option value="1">필요</option><option value="0">불필요</option></select></label><label>휴관일<input data-bnclosed="${esc(k)}" placeholder="월 / 매월 첫째 월 / 없음"></label><label>1인 입장료 ₩<input type="number" min="0" step="1000" value="0" data-bprice="${esc(k)}"></label><button class="btn sm" data-bsave="${esc(k)}">목록에 저장하고 추가</button></div>`); return; }
   const q = a => box.querySelector(`[${a}="${CSS.escape(k)}"]`), info = { ko: q('data-bnko').value.trim(), region: q('data-bnreg').value, rsv: q('data-bnrsv').value, closed: q('data-bnclosed').value.trim() };
   if (!info.ko || !info.region || info.rsv === '' || !info.closed) { alertBox('새 관광지는 한국어 이름·지역·예약·휴관일(없으면 "없음")을 모두 적어 주세요'); return; }
   if (SIGHT_STAY(info.region) !== dayC) { alertBox(`${REG_KO[info.region]} 관광지라 ${CITY[dayC] || dayC} 일정에는 넣을 수 없습니다 (목록에는 지역을 맞춰 저장하세요)`); return; }
