@@ -2795,7 +2795,7 @@ const QD_CSS = `.hq-doc{--plum:#2A1240;--plum2:#4A2A73;--gold:#A87A24;--gold2:#C
 .hq-doc .qd-hero{background:linear-gradient(120deg,var(--plum) 0%,var(--plum2) 100%);color:#fff;padding:28px 40px;display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:28px;align-items:center;position:relative}
 .hq-doc .qd-hero:after{content:"";position:absolute;left:40px;right:40px;bottom:0;height:3px;background:linear-gradient(90deg,var(--gold2),transparent)}
 .hq-doc .qd-k{font-size:10px;font-weight:800;letter-spacing:.24em;text-transform:uppercase;color:var(--gold2)}
-.hq-doc .qd-hero h1{font-family:"ZEN SERIF","Pretendard Variable",Georgia,serif;font-weight:400;font-size:31px;line-height:1.15;margin-top:8px}
+.hq-doc .qd-hero h1{font-family:"ZEN SERIF","Pretendard Variable",Georgia,serif;font-weight:400;font-size:31px;line-height:1.15;margin-top:8px}.hq-doc .qd-hero h1 .qd-h1a{font-weight:700;font-size:36px}
 .hq-doc .qd-hero .qd-rt{color:#D9CCEA;margin-top:8px;font-size:13px}.hq-doc .qd-hero .qd-for{margin-top:14px;font-size:12.5px;color:#EDE6F6}.hq-doc .qd-hero .qd-for b{color:#fff}
 .hq-doc .qd-pbox{background:#fff;color:#1F1530;border-radius:14px;padding:16px 18px;box-shadow:0 10px 30px rgba(10,0,30,.25)}
 .hq-doc .qd-row{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:3px 0;color:var(--mut)}.hq-doc .qd-row span:last-child{color:#1F1530;font-weight:700;white-space:nowrap}
@@ -2824,6 +2824,16 @@ const QD_CSS = `.hq-doc{--plum:#2A1240;--plum2:#4A2A73;--gold:#A87A24;--gold2:#C
 @media (max-width:640px){.hq-doc .qd-hd,.hq-doc .qd-hero,.hq-doc .qd-body{padding-left:18px;padding-right:18px}.hq-doc .qd-hero,.hq-doc .qd-cols{grid-template-columns:1fr}.hq-doc .qd-facts{grid-template-columns:1fr 1fr}}
 .hq-doc .qd-day li.hl-t,.hq-doc .qd-day li.hl-s{background:var(--gsoft);border-radius:6px;margin:1px 0 1px 6px;padding:3px 8px 3px 12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.hq-doc .qd-day li.hl-s:not(.hl-t){background:var(--qzb,#f3eefb)}.hq-doc .qd-day li.hl-t:before{background:var(--gold)}.hq-doc .qd-day li.hl-s:not(.hl-t):before{background:var(--qz,var(--plum2))}.hq-doc .qd-hl{display:inline-block;margin-left:7px;font-size:9.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;border-radius:99px;padding:0 6px;vertical-align:1px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.hq-doc .qd-hl.t{color:var(--gold);border:1px solid var(--gold2)}.hq-doc .qd-hl.s{color:var(--qz,var(--plum2));border:1px solid var(--qz,var(--plum2));background:var(--qzb,transparent)}.hq-doc .qd-hlk{font-size:11.5px;color:var(--mut);margin:-2px 0 6px}.hq-doc .qd-hlk .qd-hl{margin:0 2px 0 0}
 @media print{.hq-doc{max-width:none}.hq-doc .qd-day,.hq-doc .qd-pbox,.hq-doc table,.hq-doc .qd-facts{break-inside:avoid}}`;
+// Included / Not included / Remarks / Tour condition of a quotation: the automatic wording (staff can replace each list: s.manual)
+function qdLists(s) {
+  let inc = s.included || [], exc = [...(s.excluded || [])];
+  if (!(s.hotels || []).length && inc.some(x => /breakfast at hotel/i.test(x))) { inc = inc.filter(x => !/breakfast at hotel/i.test(x)); if (!exc.some(x => /hotel/i.test(x))) exc.unshift('Hotel accommodation and breakfast'); }
+  const it = (s.itinerary || []).length;
+  return { included: inc, excluded: exc,
+    remarks: [`This quotation is valid until ${qdValid(s.sentAt)}.`, ...(it ? ['This tour is limited to 10 hours per day. An additional fee of USD 80 per extra hour will apply.', 'Please note that the itinerary is subject to change depending on local conditions.'] : [])],
+    conditions: it ? ['Gyeongbokgung Palace may be replaced with Changdeokgung Palace on Tuesdays.', 'The menu and itinerary are subject to change depending on local conditions.', 'The above prices are based on adult rates.', 'Child policy (3–12 years): twin sharing 100%, extra bed 75%, no bed 50%; infant (0–24 months): no charge, no service provided.', 'Individual schedules are not permitted within this itinerary.', 'Unused services are non-refundable.', 'In the event that a passenger is denied entry at the international airport, the tour fare is non-refundable.', 'Tour cancellations must be notified at least 14 days prior to the scheduled departure date; otherwise, the tour fare is non-refundable.'] : [] };
+}
+const qdText = s => { const a = qdLists(s), m = s.manual || {}; for (const k of Object.keys(a)) if (Array.isArray(m[k]) && m[k].length) a[k] = m[k]; return a; };
 function quoteDoc(s) {
   const e = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const usd = n => 'US$ ' + Number(n || 0).toLocaleString('en-US');
@@ -2838,12 +2848,13 @@ function quoteDoc(s) {
   const facts = [['Travel dates', tr.arrival ? `${dt(tr.arrival)} – ${dt(tr.departure)}` : 'To be confirmed'], ['Duration', `${tr.nights} nights / ${tr.days} days`],
     ['Group', `${g.pax} PAX${g.foc ? ` + ${g.foc} FOC` : ''}${g.country ? ' · ' + g.country : ''}`]];
   const logo = (typeof window !== 'undefined' && window.QD_LOGO) || 'logo.png';
+  const QT = qdText(s), tcCls = x => /^child policy/i.test(x) ? ' class="qd-tc-red"' : /cancell?ation/i.test(x) ? ' class="qd-tc-yel"' : '';
   const sv = s.services || [], svcSum = k => sv.filter(x => x.type === k).reduce((a, x) => a + (x.amount || 0), 0);
   const svcCats = [['veh', 'Vehicle Fee'], ['guide', 'Guide Fee'], ['flight', 'Flight · KTX Fee']].filter(([k]) => sv.some(x => x.type === k));
   const nCat = svcCats.length + (p.hotelPerPerson ? 1 : 0), bigLbl = p.landPerPerson ? 'Tour Fee' : nCat > 1 ? 'Total Fee' : svcCats.length ? svcCats[0][1] : 'Hotel Fee';
   return `<div class="hq-doc">
 <div class="qd-hd"><img src="${e(logo)}" alt="Hakeem Travel Korea"><div class="qd-ref"><span>Quotation</span><b>${e(s.ref || '')}</b>${s.draft ? 'Draft · ' : ''}${dt((s.sentAt || '').slice(0, 10))}</div></div>
-<div class="qd-hero"><div><div class="qd-k">Hakeem Travel Korea${s.docKind && s.docKind !== 'Private tour of Korea' ? ' · ' + e(s.docKind) : ''}</div><h1>${e(s.title)}</h1><div class="qd-rt">${e(tr.cities || '')}</div>${s.buyer ? `<div class="qd-for">Prepared for <b>${e(s.buyer.name)}</b>${s.buyer.company ? ', ' + e(s.buyer.company) : ''}${s.buyer.code ? ` · ${e(s.buyer.code)}` : ''}</div>` : ''}</div>
+<div class="qd-hero"><div><div class="qd-k">Hakeem Travel Korea${s.docKind && s.docKind !== 'Private tour of Korea' ? ' · ' + e(s.docKind) : ''}</div><h1>${(t => { const i = t.indexOf(' · '), a = (i < 0 ? t : t.slice(0, i)).replace(/ Korea$/, ' Korea Tour'); return `<b class="qd-h1a">${e(a)}</b>${i < 0 ? '' : '<br>' + e(t.slice(i + 3))}`; })(String(s.title || ''))}</h1><div class="qd-rt">${e(tr.cities || '')}</div>${s.buyer ? `<div class="qd-for">Prepared for <b>${e(s.buyer.name)}</b>${s.buyer.company ? ', ' + e(s.buyer.company) : ''}${s.buyer.code ? ` · ${e(s.buyer.code)}` : ''}</div>` : ''}</div>
 <div class="qd-pbox">${p.landPerPerson ? `<div class="qd-row"><span>Land Fee <small>per ${per}</small></span><span>${p.landWas ? `<s>${usd(p.landWas)}</s>` : ''}${usd(p.landPerPerson)}</span></div>` : ''}
 ${HO ? HO.map(o => `<div class="qd-row"><span>Hotel Fee · ${e(o.label)} <small>per ${per}</small></span><span>${usd(o.hotelPerPerson)}</span></div>`).join('') : p.hotelPerPerson && (p.landPerPerson || p.servicesTotal) ? `<div class="qd-row"><span>Hotel Fee <small>per ${per}</small></span><span>${usd(p.hotelPerPerson)}</span></div>` : p.landPerPerson ? `<div class="qd-row"><span>Hotel Fee</span><span class="qd-sep">Quoted separately</span></div>` : ''}
 ${svcCats.length > 1 || (svcCats.length && p.hotelPerPerson) ? svcCats.map(([k, l]) => `<div class="qd-row"><span>${l} <small>per ${per}</small></span><span>${usd(Math.ceil(svcSum(k) / Math.max(1, p.pax || 1)))}</span></div>`).join('') : ''}
@@ -2851,15 +2862,15 @@ ${svcCats.length > 1 || (svcCats.length && p.hotelPerPerson) ? svcCats.map(([k, 
 <div class="qd-bg2${HO ? ' qd-ho' : ''}">${HO ? HO.map(o => `<div><i>${e(o.label)} · per ${per}</i><b>${usd(o.totalPerPerson)}</b><span class="qd-tot">Total · ${p.pax} PAX${p.foc ? ` + ${p.foc} FOC` : ''}: ${usd(o.total)}</span></div>`).join('') : `<div><i>Per ${per}</i><b>${usd(p.totalPerPerson)}</b></div><div><i>Total · ${p.pax} PAX${p.foc ? ` + ${p.foc} FOC` : ''}</i><b>${usd(p.total)}</b></div>`}</div></div></div></div>
 <div class="qd-body">
 <h2>Trip details</h2><div class="qd-facts">${facts.filter(r => r[1]).map(([k, v]) => `<div class="qd-fact"><span>${k}</span><b>${e(v)}</b></div>`).join('')}</div>
-${s.vehicle ? `<div class="qd-tags" style="margin-top:10px"><span class="qd-tag exp">Transport: ${e(s.vehicle)}</span></div>` : ''}
+
 ${((s.hotelOptions || []).length > 1 ? s.hotelOptions.map(o => ({ t: 'Hotels · ' + OL(o.label), l: o.hotels || [] })) : [{ t: 'Hotels', l: s.hotels || [] }]).map(G => G.l.length ? `<h2>${e(G.t)}</h2><table><tr><th>City</th><th>Hotel</th><th>Check-in – Check-out</th><th>Stay</th><th>Rooms</th></tr>${G.l.map(h => `<tr><td><b>${e(h.city)}</b></td><td><b>${e(h.name)}</b>${+h.star ? `<div class="qd-star">${'★'.repeat(+h.star)} <span>${+h.star}-star</span></div>` : ''}</td><td>${h.checkIn ? `${e(dt(h.checkIn))} – ${e(dt(h.checkOut))}` : 'To be confirmed'}</td><td style="white-space:nowrap">${h.nights} night${h.nights > 1 ? 's' : ''}</td><td>${e(h.rooms)}</td></tr>`).join('')}</table>` : '').join('')}
 ${sv.length ? `<h2>Services</h2><table><tr><th>Date</th><th>Service</th><th>City</th><th style="text-align:right">Rate</th><th style="text-align:right">Qty</th><th style="text-align:right">Amount</th></tr>${sv.map(x => `<tr><td>${x.date ? e(dt(x.date)) : x.day ? 'Day ' + x.day : '–'}</td><td><b>${e(x.label)}</b></td><td>${e(x.city || '')}</td><td style="text-align:right">${usd(x.unit)}</td><td style="text-align:right">${x.qty}${x.per === 'pax' ? ' pax' : x.per === 'day' ? (/extra/i.test(x.label) ? ' hrs' : ' days') : ' veh.'}</td><td style="text-align:right"><b>${usd(x.amount)}</b></td></tr>`).join('')}<tr><td colspan="5" style="text-align:right"><b>Services total</b></td><td style="text-align:right"><b>${usd(p.servicesTotal || sv.reduce((a, x) => a + x.amount, 0))}</b></td></tr></table>` : ''}
 ${(s.itinerary || []).length ? '<h2>Day-by-day itinerary</h2>' : ''}${hasT || hasS ? `<div class="qd-hlk">${[hasT && H.theme ? `<span class="qd-hl t">${e(H.theme)}</span> stops are chosen for your theme` : '', hasS && H.season ? `<span class="qd-hl s"${SZ ? ` style="--qz:${SZ[0]};--qzb:${SZ[1]}"` : ''}>${e(H.season)}</span> stops are seasonal highlights` : ''].filter(Boolean).join(' · ')}</div>` : ''}${(s.itinerary || []).map(d => `<div class="qd-day"><div class="qd-n">DAY<b>${d.day}</b>${d.date ? `<em>${e(dt(d.date).replace(/ \d{4}$/, ''))}</em>` : ''}</div><div><h3>${e(d.title)}</h3>${d.route ? `<div class="qd-rt">${e(d.route)}</div>` : ''}
 ${(d.stops || []).length || (d.adds || []).length ? `<ul>${((d.seq || []).length ? d.seq : [...(d.stops || []), ...(d.adds || [])]).map(x => { const t = ((d.hl || {}).theme || []).includes(x), z = ((d.hl || {}).season || []).includes(x); return `<li${t || z ? ` class="${[t && 'hl-t', z && 'hl-s'].filter(Boolean).join(' ')}"${z && SZ ? ` style="--qz:${SZ[0]};--qzb:${SZ[1]}"` : ''}` : ''}>${e(x)}${t && H.theme ? `<span class="qd-hl t">${e(H.theme)}</span>` : ''}${z && H.season ? `<span class="qd-hl s">${e(H.season)}</span>` : ''}</li>`; }).join('')}</ul>` : ''}
 ${(d.extras || []).length || (d.meals || []).length ? `<div class="qd-tags">${(d.extras || []).map(x => `<span class="qd-tag exp">${e(x)}</span>`).join('')}${(d.meals || []).length ? `<span class="qd-tag">${e(d.meals.join(' & '))} at local restaurants</span>` : ''}</div>` : ''}</div></div>`).join('')}
-${(s.included || []).length || (s.excluded || []).length ? `<div class="qd-cols"><div><h2>Included</h2><ul class="qd-in">${(s.included || []).map(x => `<li>${e(x)}</li>`).join('')}</ul></div><div><h2>Not included</h2><ul class="qd-out">${(s.excluded || []).map(x => `<li>${e(x)}</li>`).join('')}</ul></div></div>` : ''}
-<h2>Remarks</h2><ul class="qd-rm"><li>This quotation is valid until ${qdValid(s.sentAt)}.</li>${(s.itinerary || []).length ? `<li>This tour is limited to 10 hours per day. An additional fee of USD 80 per extra hour will apply.</li><li>Please note that the itinerary is subject to change depending on local conditions.</li>` : ''}</ul>
-${(s.itinerary || []).length ? `<h2>Tour condition</h2><ul class="qd-rm qd-tc"><li>Gyeongbokgung Palace may be replaced with Changdeokgung Palace on Tuesdays.</li><li>The menu and itinerary are subject to change depending on local conditions.</li><li>The above prices are based on adult rates.</li><li class="qd-tc-red">Child policy (3–12 years): twin sharing 100%, extra bed 75%, no bed 50%; infant (0–24 months): no charge, no service provided.</li><li>Individual schedules are not permitted within this itinerary.</li><li>Unused services are non-refundable.</li><li>In the event that a passenger is denied entry at the international airport, the tour fare is non-refundable.</li><li class="qd-tc-yel">Tour cancellations must be notified at least 14 days prior to the scheduled departure date; otherwise, the tour fare is non-refundable.</li></ul>` : ''}
+${QT.included.length || QT.excluded.length ? `<div class="qd-cols"><div><h2>Included</h2><ul class="qd-in" data-qtl="included">${QT.included.map(x => `<li>${e(x)}</li>`).join('')}</ul></div><div><h2>Not included</h2><ul class="qd-out" data-qtl="excluded">${QT.excluded.map(x => `<li>${e(x)}</li>`).join('')}</ul></div></div>` : ''}
+${QT.remarks.length ? `<h2>Remarks</h2><ul class="qd-rm" data-qtl="remarks">${QT.remarks.map(x => `<li>${e(x)}</li>`).join('')}</ul>` : ''}
+${QT.conditions.length ? `<h2>Tour condition</h2><ul class="qd-rm qd-tc" data-qtl="conditions">${QT.conditions.map(x => `<li${tcCls(x)}>${e(x)}</li>`).join('')}</ul>` : ''}
 ${s.note ? `<h2>Note from our team</h2><div class="qd-note">${e(s.note)}</div>` : ''}
 <div class="qd-ft"><span>Prices in US dollars for private touring.</span><span><b>Hakeem Travel Korea</b> · contact@hakeemtravel.com · WhatsApp +82 10 5426 7112</span></div>
 </div></div>`;
@@ -2920,7 +2931,26 @@ async function elToPdf(el, filename, msg, asBlob) {
   } catch (e) { if (asBlob) throw e; msg(e && e.code === 'declined' ? 'PDF 저장 취소됨' : 'PDF 만들기 실패 · ' + (e && (e.message || e.code) || '')); }
 }
 const pdfName = s => String(s || 'Hakeem Travel Korea').replace(/[\\/:*?"<>|·]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) + '.pdf';
+// Included / Not included / Remarks / Tour condition typed by staff in the preview (one line = one item; empty = automatic wording), saved on the request
+function qdEditable(ov) { ov.querySelectorAll('.hq-doc [data-qtl]').forEach(u => { u.contentEditable = 'true'; u.spellCheck = false; u.title = '눌러서 바로 수정 · Enter = 새 줄 · 자동 저장'; }); }
+function qdRedraw() { const ov = $('qd-overlay'), d = ov && ov.querySelector('.hq-doc'); if (!d || !qdSnap) return; d.outerHTML = quoteDoc(qdSnap); qdEditable(ov); }
+let qdTextT = null;
+function qdTextEdit(reset) {
+  const ov = $('qd-overlay'), s = qdSnap; if (!ov || !s) return;
+  const id = String(s.ref || '').replace(/-Q\d+$/, '') || (typeof bFrom !== 'undefined' && bFrom) || ''; if (!id) return;
+  const auto = qdLists(s), m = {};
+  const cur = s.manual || {}; Object.assign(m, cur);
+  if (reset) Object.keys(m).forEach(k => delete m[k]);
+  else ov.querySelectorAll('.hq-doc [data-qtl]').forEach(u => { const k = u.dataset.qtl, l = (u.children.length ? [...u.children].map(x => x.textContent) : [u.textContent]).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean); if (l.length && l.join('\n') !== auto[k].join('\n')) m[k] = l; else delete m[k]; });
+  s.manual = m;
+  if (reset) qdShow(s);
+  const rb = ov.querySelector('[data-qtreset]'); if (rb) rb.hidden = !Object.keys(m).length;
+  const msg = () => $('qt-msg'); if (msg()) msg().textContent = '저장 대기…';
+  clearTimeout(qdTextT); qdTextT = setTimeout(() => api('/api/admin/qdtext?id=' + encodeURIComponent(id), { method: 'POST', body: JSON.stringify({ text: s.manual }) })
+    .then(() => { if (msg()) msg().textContent = '✓ 저장됨'; }).catch(err => { if (msg()) msg().textContent = '저장 실패 · ' + KERR(err); }), 600);
+}
 function qdDownload() {
+  { const a = document.activeElement; if (a && a.blur) a.blur(); } // no caret or edit outline in the PDF
   const d = document.querySelector('#qd-overlay .hq-doc'), s = qdSnap || {}; if (!d) return;
   elToPdf(d, pdfName(`Hakeem Travel Korea ${s.docKind && s.docKind !== 'Private tour of Korea' ? s.docKind : 'Quotation'} ${s.ref || ''} ${s.title || ''}`), t => { const m = $('qd-msg'); if (m) m.textContent = t; });
 }
@@ -2928,13 +2958,16 @@ function qdShow(snap) {
   let ov = $('qd-overlay');
   if (!ov) {
     const st = document.createElement('style');
-    st.textContent = QD_CSS + '#qd-overlay{position:fixed;inset:0;z-index:200;overflow:auto;background:#ECE8E1}#qd-overlay[hidden]{display:none}.qd-bar{position:sticky;top:0;z-index:2;display:flex;gap:8px;justify-content:flex-end;align-items:center;padding:12px 20px;background:rgba(236,232,225,.92);font-size:.9rem}.qd-bar .sp{flex:1}#qd-overlay .hq-doc{margin:8px auto 40px;box-shadow:0 10px 30px rgba(0,0,0,.12)}@media print{body.qd-on>*:not(#qd-overlay){display:none !important}body.qd-on #qd-overlay{position:static;overflow:visible;background:#fff}body.qd-on .qd-bar{display:none !important}body.qd-on #qd-overlay .hq-doc{box-shadow:none;margin:0}}';
+    st.textContent = QD_CSS + '#qd-overlay{position:fixed;inset:0;z-index:200;overflow:auto;background:#ECE8E1}#qd-overlay[hidden]{display:none}.qd-bar{position:sticky;top:0;z-index:2;display:flex;gap:8px;justify-content:flex-end;align-items:center;padding:12px 20px;background:rgba(236,232,225,.92);font-size:.9rem}.qd-bar .sp{flex:1}#qd-overlay .hq-doc{margin:8px auto 40px;box-shadow:0 10px 30px rgba(0,0,0,.12)}#qd-overlay [data-qtl][contenteditable=true]{outline:1px dashed transparent;outline-offset:3px;border-radius:6px;cursor:text}#qd-overlay [data-qtl][contenteditable=true]:hover,#qd-overlay [data-qtl][contenteditable=true]:focus{outline-color:#6D5BD0;background:#FDFCFF}@media print{body.qd-on>*:not(#qd-overlay){display:none !important}body.qd-on #qd-overlay{position:static;overflow:visible;background:#fff}body.qd-on .qd-bar{display:none !important}body.qd-on #qd-overlay .hq-doc{box-shadow:none;margin:0}}';
     document.head.appendChild(st);
     ov = document.createElement('div'); ov.id = 'qd-overlay'; ov.hidden = true; document.body.appendChild(ov);
-    ov.addEventListener('click', e => { if (e.target.closest('[data-qdclose]')) { ov.hidden = true; document.body.classList.remove('qd-on'); } if (e.target.closest('[data-qdprint]')) window.print(); if (e.target.closest('[data-qdpdf]')) qdDownload(); });
+    ov.addEventListener('input', e => { if (e.target.closest && e.target.closest('[data-qtl]')) qdTextEdit(); });
+    ov.addEventListener('focusout', e => { if (e.target.closest && e.target.closest('[data-qtl]') && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('[data-qtl]'))) qdRedraw(); }); // automatic wording back for emptied lists, condition colours
+    ov.addEventListener('click', e => { if (e.target.closest('[data-qtreset]')) { qdTextEdit(true); return; } if (e.target.closest('[data-qdclose]')) { ov.hidden = true; document.body.classList.remove('qd-on'); } if (e.target.closest('[data-qdprint]')) window.print(); if (e.target.closest('[data-qdpdf]')) qdDownload(); });
   }
   const ko = (snap.hotels || []).some(h => /[가-힣]/.test(h.name));
   ov.innerHTML = `<div class="qd-bar">${ko ? '<span class="hint" style="color:#b3261e">호텔 이름이 한글입니다. 바이어용은 영문 이름으로 고쳐 주세요 · </span>' : ''}${snap.draft ? '<span class="hint">미리보기 · 아직 바이어에게 보내지 않음</span>' : `<span class="hint">${esc(snap.ref || '')} · ${fmtT(snap.sentAt)} 보냄${snap.by ? ' · ' + esc(snap.by) : ''}</span>`}<span class="sp"></span><button class="btn ghost sm" data-qdclose="1">닫기</button><span class="hint" id="qd-msg"></span><button class="btn ghost sm" data-qdprint="1">인쇄</button><button class="btn sm" data-qdpdf="1">PDF 다운로드</button></div>${quoteDoc(snap)}`; qdSnap = snap;
+  if (snap.draft && !snap.noEdit) { qdEditable(ov); const sp = ov.querySelector('.qd-bar .sp'); if (sp) sp.insertAdjacentHTML('beforebegin', `<span class="hint">Included · Not included · Remarks · Tour condition 문구는 눌러서 바로 수정 (Enter = 새 줄)</span><button class="btn ghost sm" data-qtreset="1"${Object.keys(snap.manual || {}).length ? '' : ' hidden'}>자동 문구로</button><span class="hint" id="qt-msg"></span>`); }
   ov.hidden = false; document.body.classList.add('qd-on'); ov.scrollTop = 0;
 }
 async function bEnsureSaved() { if (bFrom) await bSaveToRequest(); else await bSaveNew(); await wfEnsureSaved(); return bFrom; }
@@ -2944,7 +2977,7 @@ async function wfEnsureSaved() { if (typeof wf !== 'undefined' && wf && current 
 function qdMode(s, mode) {
   s = JSON.parse(JSON.stringify(s)); const p = s.price || (s.price = {}), n = p.pax || 1;
   if (mode === 'land') { s.docKind = 'Land quotation'; p.hotelPerPerson = 0; p.totalPerPerson = p.landPerPerson; p.total = p.landPerPerson * n; s.hotels = []; if (!(s.excluded || []).some(x => /hotel/i.test(x))) (s.excluded ||= []).unshift('Hotel accommodation (quoted separately)'); }
-  else if (mode === 'hotel') { s.docKind = 'Hotel quotation'; p.landPerPerson = 0; p.landWas = 0; p.totalPerPerson = p.hotelPerPerson || 0; p.total = (p.hotelPerPerson || 0) * n; s.itinerary = []; s.included = []; s.excluded = []; s.vehicle = ''; }
+  else if (mode === 'hotel') { s.docKind = 'Hotel quotation'; p.landPerPerson = 0; p.landWas = 0; p.totalPerPerson = p.hotelPerPerson || 0; p.total = (p.hotelPerPerson || 0) * n; s.itinerary = []; s.included = []; s.excluded = []; s.vehicle = ''; s.manual = s.manual && s.manual.remarks ? { remarks: s.manual.remarks } : {}; s.noEdit = true; } // hotel-only: wording edited on the tour / land version
   else s.docKind = s.docKind || 'Private tour of Korea';
   return s;
 }
@@ -3101,7 +3134,7 @@ function bOptions(days) {
       ${hit ? `<div class="hint"><b>${esc(hit.code)}</b> · ${esc(hit.name)} · ${esc(hit.company)} · ${esc(bCountryName(hit.country))} (가입 바이어)</div>`
         : `<input data-bbuy="country" list="b-cc-list" class="bcc" value="${esc((bBuyer.country || s.country) ? bCountryName(bBuyer.country || s.country) : '')}" placeholder="국가" autocomplete="off" spellcheck="false" title="국가명·코드(UAE, KSA, KOR…) 입력"><datalist id="b-cc-list">${CC_TOP.map(c => `<option value="${esc(bCountryName(c))}">${c}</option>`).join('')}${COUNTRIES.filter(x => !CC_TOP.includes(x[1])).map(([n, c]) => `<option value="${esc(n)}">${c}</option>`).join('')}</datalist>${bBuyerEmail() ? '<div class="hint">미가입 바이어</div>' : ''}`}`;
   s.order = orderOf(s);
-  const cityRow = c => { const on = !bNoCity() && (c === 'seoul' ? s.seoul !== false : !!s[c]); return `<div class="bcrow${on ? '' : ' off'}" draggable="true" data-bcity="${c}" title="끌어서 도시 순서 바꾸기"><i class="bgrip" aria-hidden="true">⠿</i><label class="bc"><input type="checkbox" data-bk="${c}"${on ? ' checked' : ''}> ${CITY[c]}</label><span class="bnl">박</span>${bStep(`data-bn="${STAY_NIGHTS[c]}"`, s[STAY_NIGHTS[c]] || 1, 1, c === 'seoul' || c === 'seoul2' ? 8 : 6)}</div>`; };
+  const cityRow = c => { const on = !bNoCity() && (c === 'seoul' ? s.seoul !== false : !!s[c]); return `<div class="bcrow${on ? '' : ' off'}" draggable="true" data-bcity="${c}" title="끌어서 도시 순서 바꾸기"><i class="bgrip" aria-hidden="true">⠿</i><label class="bc"><input type="checkbox" data-bk="${c}"${on ? ' checked' : ''}> ${CITY[c]}</label><span class="bnl">박</span>${bStep(`data-bn="${STAY_NIGHTS[c]}"`, s[STAY_NIGHTS[c]] || 1, 1, 99)}</div>`; };
   const VEH = [['std', '기본'], ...Object.entries(CONFIG.upgrades).map(([k, u]) => [k, u.short, `~${u.maxPax}명`])];
   return `<aside class="panel bpanel">
     ${bSvcSwitch()}
