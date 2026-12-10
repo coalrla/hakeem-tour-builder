@@ -294,7 +294,7 @@ ul.bst .bso button:disabled { opacity: .3; cursor: default; }
 .ct input.sub { margin-top: 3px; font-size: .75rem; color: var(--muted); }
 .ct input.n { width: 110px; text-align: right; } .ct input.q { width: 64px; text-align: right; }
 .ct td:nth-child(2), .ct td:nth-child(3), .ct td:nth-child(4) { width: 1%; }
-.cost .edited { background: var(--gold-soft); color: var(--gold); font-size: .72rem; padding: 2px 7px; border-radius: 99px; margin-left: 4px; }
+.cost .edited { background: var(--gold-soft); color: var(--gold); font-size: .72rem; padding: 2px 7px; border-radius: 99px; margin-left: 4px; } .cost .edited.unsaved { background: #fdecea; color: #b42318; } .cost .csaved { font-size: .82rem; font-weight: 700; color: var(--ok); } .cost .csaved.unsaved { color: #b42318; }
 #w-inv .ct td:nth-child(2), #w-inv .ct th:nth-child(2) { width: auto; }
 #w-inv .ct td:nth-child(1), #w-inv .ct td:nth-child(3), #w-inv .ct td:nth-child(4) { width: 1%; }
 #w-inv .ct td:nth-child(1) select { border: 1px solid var(--line); border-radius: 6px; padding: 3px; }
@@ -2032,7 +2032,7 @@ function hotelTotals() {
   return { ...pick, landTotal, options, pick: pick.key };
 }
 function renderWorkflow() {
-  wf = current.workflow ? JSON.parse(JSON.stringify(current.workflow)) : defaultWorkflow(current);
+  wf = current.workflow ? JSON.parse(JSON.stringify(current.workflow)) : defaultWorkflow(current); costDirty = false;
   // land fee set by staff (sent to the buyer as is) or the site price; workflows saved before the flag existed count as staff-set when they differ
   if (typeof wf.land.manual !== 'boolean') wf.land.manual = !!current.price && +wf.land.perPerson > 0 && +wf.land.perPerson !== +current.price.perPerson;
   if (!wf.land.manual && current.price) wf.land.perPerson = sitePrice();
@@ -2208,7 +2208,7 @@ function quotationPDF(withHotel) {
 async function saveWorkflow(status, msg) {
   const body = { workflow: wf }; if (status) body.status = status;
   const d = await api('/api/admin/save?id=' + encodeURIComponent(current.id), { method: 'POST', body: JSON.stringify(body) });
-  current.workflow = d.workflow; current.status = d.status; wf = JSON.parse(JSON.stringify(d.workflow)); $('dst').value = d.status;
+  current.workflow = d.workflow; current.status = d.status; wf = JSON.parse(JSON.stringify(d.workflow)); $('dst').value = d.status; costDirty = false;
   drawWorkflow(); $('w-saved').textContent = msg || '저장 완료';
   if (typeof bFrom !== 'undefined' && bFrom && bFrom === current.id && bHotelDirty) { bHotelDirty = false; await bSaveToRequest(); }
 }
@@ -2549,7 +2549,13 @@ function confirmRebuild() {
 
 
 // ---- cost sheet under the land fee. The server sends its own breakdown (admin only); edits are kept in wf.cost.
-let costOpen = false, costResetArmed = 0;
+let costOpen = false, costResetArmed = 0, costDirty = false; // costDirty: the cost sheet / land fee was changed and not saved yet
+// save state of the cost sheet, shown next to the 원가 저장 button and in the summary
+const costStatus = () => costDirty ? '● 저장 안 됨 · 「원가 저장」을 눌러 주세요' : wf && wf.cost ? `✓ 저장됨${wf.cost.editedAt ? ' · ' + (t => `${String(t.getMonth() + 1).padStart(2, '0')}/${String(t.getDate()).padStart(2, '0')} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`)(new Date(wf.cost.editedAt)) + ' 수정본' : ''}` : '사이트 기본 계산 (수정 없음)';
+function costMark(dirty) {
+  costDirty = dirty; const el = $('c-saved'); if (el) { el.textContent = costStatus(); el.classList.toggle('unsaved', costDirty); }
+  const bd = $('c-badge'); if (bd) { bd.hidden = !costDirty; }
+}
 const krw = n => '₩' + Math.round(n).toLocaleString('ko-KR');
 const usd1 = n => (n < 0 ? '-$' : '$') + (Math.round(Math.abs(n) * 10) / 10).toLocaleString('en-US');
 function siteCost() {
@@ -2586,7 +2592,7 @@ function costBlock() {
   const k = costCalc(m), site = current.cost, n = v => `type="number" step="any" value="${v}"`;
   const inp = (sec, i, f, v, cls = '') => `<input data-cs="${sec}" data-ci="${i}" data-cf="${f}" ${typeof v === 'number' ? n(v) : `value="${esc(v)}"`} class="${cls}">`;
   const del = (sec, i) => `<button class="btn ghost sm" data-cdel="${sec}:${i}">✕</button>`;
-  return `<details class="cost" id="w-cost"${costOpen ? ' open' : ''}><summary>원가 세부내용 ${wf.cost ? '<span class="edited">수정됨</span>' : ''} <span class="hint">· ${site ? `사이트 기준 ${site.bracket[0] === site.bracket[1] ? site.basePax + '명' : `${site.bracket[0]}–${site.bracket[1]}명 구간 (${site.basePax}명 기준)`} · ${esc(site.vehicle)}` : '직접 입력'} · 금액·수량·항목 수정 시 계산가 자동 반영</span></summary>
+  return `<details class="cost" id="w-cost"${costOpen ? ' open' : ''}><summary>원가 세부내용 ${wf.cost ? '<span class="edited">수정됨</span>' : ''}<span class="edited unsaved" id="c-badge"${costDirty ? '' : ' hidden'}>저장 안 됨</span> <span class="hint">· ${site ? `사이트 기준 ${site.bracket[0] === site.bracket[1] ? site.basePax + '명' : `${site.bracket[0]}–${site.bracket[1]}명 구간 (${site.basePax}명 기준)`} · ${esc(site.vehicle)}` : '직접 입력'} · 금액·수량·항목 수정 시 계산가 자동 반영</span></summary>
     <div class="row" style="margin:8px 0">
       <label>공통비 나누는 인원<input id="c-pax" ${n(m.basePax)} min="1" style="width:80px"></label>
       <label>환율 (₩/US$)<input id="c-fx" ${n(m.fx)} style="width:90px"></label>
@@ -2612,9 +2618,10 @@ function costBlock() {
       ${k.foc ? `<tr><td colspan="5" class="hint">FOC ${k.foc}명 포함: 전체 ${k.paying + k.foc}명 기준 1인 ${money(k.perHead)} → FOC 원가(마진 제외)를 유료 ${k.paying}명이 나눠 부담해 유료 1인 ${money(k.perPerson)}</td></tr>` : ''}
     </table>
     <div class="acts">
-      <button class="btn" id="c-apply">계산가를 지상비에 반영</button>
+      <button class="btn" id="c-save">원가 저장</button> <span class="csaved${costDirty ? ' unsaved' : ''}" id="c-saved">${costStatus()}</span>
+      <button class="btn ghost" id="c-apply">계산가를 지상비에 반영</button>
       ${site ? `<button class="btn ghost" id="c-reset" title="사이트 원가로 되돌리기 (두 번 누르기)"${wf.cost ? '' : ' hidden'}>RESET</button>` : ''}
-      <span class="hint">${site ? `사이트 계산가 ${money(site.perPerson)}` : ''} · 원가표를 고치면 Land Fee에 바로 반영 · 저장 버튼을 눌러야 유지됨</span>
+      <span class="hint">${site ? `사이트 계산가 ${money(site.perPerson)}` : ''} · 원가표를 고치면 Land Fee에 바로 반영 · 「원가 저장」을 눌러야 다음에 열어도 유지됨</span>
     </div></details>
     <div class="hint" style="margin:4px 0 8px">입력한 지상비 기준 마진: <b id="w-margin">${marginText()}</b></div>`;
 }
@@ -2637,12 +2644,15 @@ $('wf').addEventListener('input', e => {
   if (el.id === 'c-pax' || el.id === 'c-fx' || el.id === 'c-margin') { const m = editCost(); m[{ 'c-pax': 'basePax', 'c-fx': 'fx', 'c-margin': 'margin' }[el.id]] = +el.value || 0; }
   else if (el.dataset.cs) { const m = editCost(), f = el.dataset.cf; m[el.dataset.cs][+el.dataset.ci][f] = ['item', 'detail'].includes(f) ? el.value : +el.value || 0; }
   else return;
-  refreshCost(); costToLand(); $('w-saved').textContent = '저장 안 됨';
+  refreshCost(); costToLand(); $('w-saved').textContent = '저장 안 됨'; costMark(true);
 });
 // an edit to the cost sheet goes straight into the land fee (the land fee box can still be typed over afterwards)
 function costToLand() { const m = costModel(); if (!m) return; wf.land.perPerson = costCalc(m).perPerson; wf.land.manual = true; landChanged(); if ($('w-pp')) $('w-pp').value = wf.land.perPerson; updateSums(); }
 $('wf').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'c-new' || b.dataset.cadd || b.dataset.cdel || b.id === 'c-apply' || b.id === 'w-land-site' || (b.id === 'c-reset' && Date.now() - costResetArmed <= 4000)) costDirty = true; // redrawn below as 저장 안 됨
+  if (b.id === 'c-save') { b.disabled = true; const st = $('c-saved'); if (st) { st.textContent = '저장 중…'; st.classList.remove('unsaved'); }
+    saveWorkflow(null).then(() => { costOpen = true; drawWorkflow(); }).catch(err => { b.disabled = false; costMark(true); if ($('c-saved')) $('c-saved').textContent = '저장 실패: ' + KERR(err); }); return; }
   if (b.id === 'c-new') { editCost(); costOpen = true; drawWorkflow(); }
   if (b.dataset.cadd) { const m = editCost(), s = b.dataset.cadd; m[s].push(s === 'common' ? { item: '', detail: '', unit: 0, qty: 1 } : s === 'personal' ? { day: 0, item: '', unit: 0 } : { day: 0, item: '', usd: 0 }); wf.land.perPerson = costCalc(m).perPerson; wf.land.manual = true; landChanged(); drawWorkflow(); $('w-saved').textContent = '저장 안 됨'; }
   if (b.dataset.cdel) { const [s, i] = b.dataset.cdel.split(':'); const m = editCost(); m[s].splice(+i, 1); wf.land.perPerson = costCalc(m).perPerson; wf.land.manual = true; landChanged(); drawWorkflow(); $('w-saved').textContent = '저장 안 됨'; }
@@ -4201,7 +4211,7 @@ $('rows').onclick = async e => {
   const tr = e.target.closest('tr[data-id]'); if (tr) open(tr.dataset.id).catch(err => { $('count').textContent = KERR(err); }); };
 // delete from the work screen header: same rule as the list button, then back to the list
 $('wk-del').onclick = async () => { const b = $('wk-del'); if (!current) return; if (await delReq(current.id, b)) $('back').click(); };
-$('back').onclick = () => { $('detail').style.display = 'none'; showTab('list'); load(); };
+$('back').onclick = () => { if (costDirty && !confirm('원가 세부내용(Land Fee) 수정이 아직 저장되지 않았습니다.\n저장하지 않고 목록으로 갈까요?')) return; $('detail').style.display = 'none'; showTab('list'); load(); };
 $('dst').onchange = async () => { const v = $('dst').value; try { await api('/api/admin/status?id=' + encodeURIComponent(current.id), { method: 'POST', body: JSON.stringify({ status: v }) }); current.status = v; const row = rows.find(x => x.id === current.id); if (row) row.status = v; } catch (e) { $('dst').value = current.status; return; } if (v === 'booked' && wf && !wf.invoice) issueInvoice(true).catch(e => { if ($('i-msg')) $('i-msg').textContent = '인보이스 자동 발급 실패: ' + KERR(e); }); };
 if (key) load();
 // 메일 답장: mailto 대신 페이지 안 메일 초안 창으로 열기 (내 네이버웍스 주소로 발송)
