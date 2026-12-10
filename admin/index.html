@@ -1564,6 +1564,7 @@ async function load() {
     sessSet(key);
     fillStaff(); draw();
     if (!BUY) api('/api/admin/buyers').then(x => { BUY = x; draw(); }).catch(() => {});
+    { const im = (location.hash.match(/[#&]import=([^&]+)/) || [])[1]; if (im) { history.replaceState(null, '', location.pathname + location.search); try { bImport(bImportParse(im)); } catch (err) { alertBox('불러오지 못했습니다: ' + err.message); } } }
     const op = new URLSearchParams(location.search).get('open'); if (op) { history.replaceState(null, '', location.pathname); open(op).catch(() => {}); }
   } catch (e) {
     $('login').hidden = false; $('list').hidden = true; $('err').textContent = key ? KERR(e) : '';
@@ -2856,6 +2857,25 @@ ${s.note ? `<h2>Note from our team</h2><div class="qd-note">${e(s.note)}</div>` 
 
 const B_HAS_FOC = focOf({ foc: 1, pax: 1 }) === 1;
 let bNote = '';
+// ---- import: a quote inquiry turned into builder data by Claude (tour-builder-import skill).
+// { sel: {...buyer-page selection}, arrival: 'YYYY-MM-DD', buyer: { email, country }, title, note }, as JSON, as base64url, or as a link with #import=<base64url>
+function bImportParse(t) {
+  t = String(t).trim(); const m = t.match(/[#&]import=([^&\s]+)/); if (m) t = m[1];
+  if (!t.startsWith('{')) { const b = atob(decodeURIComponent(t).replace(/-/g, '+').replace(/_/g, '/')); t = new TextDecoder().decode(Uint8Array.from(b, c => c.charCodeAt(0))); }
+  const o = JSON.parse(t); if (!o || typeof o !== 'object' || !o.sel || typeof o.sel !== 'object') throw new Error('sel 항목이 없습니다'); return o;
+}
+function bImport(o) {
+  showTab('builder'); // leaves a request's work screen first (that resets the builder), then the imported data goes in
+  const em = String((o.buyer && o.buyer.email) || '').trim().toLowerCase(), at = em.indexOf('@');
+  bBuyer = { id: at > 0 ? em.slice(0, at) : '', dom: at > 0 ? em.slice(at + 1) : '', country: String((o.buyer && o.buyer.country) || o.sel.country || '') };
+  bSel = bLoad(JSON.parse(JSON.stringify(o.sel))); bSel.order = orderOf(bSel);
+  bSvc = SVC_DEF(); if (o.svc && o.svc.on && typeof o.svc.on === 'object') for (const k of Object.keys(bSvc.on)) if (typeof o.svc.on[k] === 'boolean') bSvc.on[k] = o.svc.on[k]; // e.g. { on: { hotel: false } } = land only
+  bEdits = {}; bOrder = {}; bHotels = []; bMarkup = 10; bFold = {}; bAddOpen = {}; bFrom = ''; bFromReq = null;
+  bArrival = /^\d{4}-\d{2}-\d{2}$/.test(o.arrival || '') ? o.arrival : '';
+  bTitle = typeof o.title === 'string' ? o.title.slice(0, 160) : ''; bNote = typeof o.note === 'string' ? o.note.slice(0, 2000) : '';
+  try { drawBuilder(); } catch (e) { console.error(e); }
+  alertBox('견적 문의 내용을 불러왔습니다. 확인 후 저장해 주세요.');
+}
 // the buyer's PDF opens over the admin page (no pop-up window: this page has its own open()); printing shows only the quotation
 let qdSnap = null;
 // direct PDF file (no print dialog): html2canvas + jsPDF, A4 pages cut between blocks; works in Claude's in-app browser too
@@ -3088,7 +3108,7 @@ function bOptions(days) {
     <div class="field bf-itin"><span class="label">Theme</span>${bSeg('concept', BTHEME, s.concept, 'c2')}</div>
     <div class="field bf-itin"><span class="label">Meals</span><div class="seg c2"><button type="button" class="opt" data-bmall="lunch" title="전체 일정 점심 켜기/끄기">점심</button><button type="button" class="opt" data-bmall="dinner" title="전체 일정 저녁 켜기/끄기">저녁</button></div>
       <div class="bmeals">${days.map((d, i) => d.kind === 'tour' || d.kind === 'transfer' ? `<div class="bm-r"><span class="bm-d"><b>D${i + 1}</b>${bNightDate(i) ? ` ${bNightDate(i).slice(5).replace('-', '/')}` : ''}<em>${esc(d.title)}</em></span>${['lunch', 'dinner'].map(m => `<label class="bm-c"><input type="checkbox" data-bml="${i}|${m}"${(d.meals || []).includes(m) ? ' checked' : ''}>${m === 'lunch' ? '점심' : '저녁'}</label>`).join('')}</div>` : '').join('')}</div></div>
-    <div class="field bpanel-foot"><button class="btn ghost sm bf-itin" id="b-reset-edit">관광지 편집 초기화</button>${wkFromReq ? '' : '<button class="btn ghost sm" id="b-new">새로 시작</button>'}</div>
+    <div class="field bpanel-foot"><button class="btn ghost sm bf-itin" id="b-reset-edit">관광지 편집 초기화</button>${wkFromReq ? '' : '<button class="btn ghost sm" id="b-new">새로 시작</button><button class="btn ghost sm" id="b-import" title="Claude가 만든 견적 문의 데이터(JSON 또는 링크)를 붙여넣어 빌더를 채웁니다">불러오기</button>'}</div>
   </aside>`;
 }
 // hotels per city stay (right column, under the quote)
@@ -3143,7 +3163,7 @@ function bPrice(days) {
   const title = bFrom ? `<h2 class="bq-t bq-name" title="${esc(routeEn)}">${esc(bTitle || bAutoTitle())}</h2>`
     : `<input id="b-title" class="bq-in" placeholder="투어 이름" title="기본 정보로 자동 지정 · 직접 고치면 그 이름으로 저장 (지우면 자동 이름으로 돌아감)" value="${esc(bTitle || bAutoTitle())}"><div class="bq-route">${n}박 ${n + 1}일 · ${route.map(c => `${CITY[c]} ${s[STAY_NIGHTS[c]]}박`).join(' → ')}</div>`;
   const chips = `<div class="chips">${bSvc.on.itin ? '' : `${SVC_LBL.filter(([k]) => bSvc.on[k]).map(([, l]) => `<span class="chip">${l}</span>`).join('')}<span class="chip">${s.pax}명</span>`}${!bSvc.on.itin ? '' : `<span class="chip">${SE[s.season] || s.season}</span><span class="chip">${TI[s.tier] || s.tier}</span><span class="chip">${TH[s.concept] || s.concept}</span><span class="chip">${s.pax}명${focOf(s) ? ` + FOC ${focOf(s)}` : ''}</span><span class="chip">${esc(veh)}${q.plan.extraLuggage ? ' + 짐차' : ''}</span>
-        <label class="chip chk"><input type="checkbox" data-bb="luggage"${s.luggage ? ' checked' : ''}> 짐 추가</label>`}</div>`;
+        <label class="chip chk"><input type="checkbox" data-bb="luggage"${s.luggage ? ' checked' : ''}> 짐 추가</label>${(() => { const lc = stayRegion(route[route.length - 1]); return lc === 'busan' || lc === 'jeju' ? `<label class="chip chk"><input type="checkbox" data-bb="depLocal"${s.depLocal ? ' checked' : ''}> ${lc === 'busan' ? '김해(PUS)' : '제주(CJU)'} 아웃</label>` : ''; })()}`}</div>`;
   const left = `${title}
       ${chips}`, routeTxt = routeEn;
   bSumHTML = wkFromReq ? left : '';
@@ -3474,6 +3494,7 @@ bOn('click', e => {
   if (d.bsavemain) { if (bFrom) bSaveToRequest(); else bSaveNew(); }
   if (b.id === 'b-reset-edit') { bEdits = {}; bOrder = {}; drawBuilder(); }
   if (b.id === 'b-new') { bBuyer = { id: '', dom: '', country: '' }; bSel = bNew(); bSvc = SVC_DEF(); bEdits = {}; bOrder = {}; bHotels = []; bArrival = ''; bMarkup = 10; bTitle = ''; bNote = ''; bFold = {}; bAddOpen = {}; bFrom = ''; bFromReq = null; drawBuilder(); }
+  if (b.id === 'b-import') { const t = prompt('견적 문의 데이터(JSON) 또는 불러오기 링크를 붙여넣으세요'); if (t) { try { bImport(bImportParse(t)); } catch (err) { alertBox('불러오지 못했습니다: ' + err.message); } } }
   if (b.id === 'b-save-req') bSaveToRequest();
   if (b.id === 'b-save-new') bSaveNew();
   
