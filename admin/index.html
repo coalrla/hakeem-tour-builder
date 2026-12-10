@@ -1303,8 +1303,10 @@ function buildItinerary(sel) {
   const last = reg[reg.length - 1];
   const dep = { kind: 'transfer', region: last, title: 'Departure', transfers: [], tickets: [] };
   if (last === 'seoul') { dep.route = 'Seoul → Incheon'; dep.lines = ['Hotel check-out', 'Transfer to Incheon International Airport']; dep.transfers = ['ICN']; }
-  if (last === 'jeju') { dep.route = 'Jeju → Seoul → Incheon'; dep.lines = ['Hotel check-out, transfer to Jeju Airport', 'Flight to Seoul Gimpo (economy class)', 'Transfer to Incheon International Airport']; dep.transfers = ['CJU', 'ICN']; dep.tickets = [['Domestic flight Jeju–Gimpo', CONFIG.tickets.flight]]; }
-  if (last === 'busan') { dep.route = 'Busan → Seoul → Incheon'; dep.lines = ['Hotel check-out, transfer to Busan Station', `KTX bullet train to Seoul (${lux ? 'first' : 'standard'} class)`, 'Transfer to Incheon International Airport'];
+  if (last === 'jeju' && sel.depLocal) { dep.route = 'Jeju → Jeju Airport'; dep.lines = ['Hotel check-out, transfer to Jeju International Airport']; dep.transfers = ['CJU']; }
+  else if (last === 'jeju') { dep.route = 'Jeju → Seoul → Incheon'; dep.lines = ['Hotel check-out, transfer to Jeju Airport', 'Flight to Seoul Gimpo (economy class)', 'Transfer to Incheon International Airport']; dep.transfers = ['CJU', 'ICN']; dep.tickets = [['Domestic flight Jeju–Gimpo', CONFIG.tickets.flight]]; }
+  if (last === 'busan' && sel.depLocal) { dep.route = 'Busan → Gimhae'; dep.lines = ['Hotel check-out, transfer to Gimhae International Airport (extra security checks, so allow time)']; dep.transfers = ['PUS']; }
+  else if (last === 'busan') { dep.route = 'Busan → Seoul → Incheon'; dep.lines = ['Hotel check-out, transfer to Busan Station', `KTX bullet train to Seoul (${lux ? 'first' : 'standard'} class)`, 'Transfer to Incheon International Airport'];
     dep.transfers = ['BUS_STN', 'ICN']; dep.tickets = [[`KTX Busan–Seoul (${lux ? '1st' : 'standard'} class)`, lux ? CONFIG.tickets.ktx1st : CONFIG.tickets.ktx]]; }
   days.push(withTour(dep, last, 'dep'));
   const meals = (Array.isArray(sel.meals) ? sel.meals : []).filter(m => m === 'lunch' || m === 'dinner');
@@ -4070,7 +4072,7 @@ $('buyers').addEventListener('click', async e => {
   try { BUY = await api('/api/admin/buyers', { method: 'POST', body: JSON.stringify(body) }); buyDirty = {}; compDirty = {}; drawBuyers(); $('by-msg').textContent = '저장 완료 · 사이트에 바로 적용'; }
   catch (err) { $('by-msg').textContent = KERR(err); }
 });
-document.querySelectorAll('#tabs .tab').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+document.querySelectorAll('#tabs .tab[data-tab]').forEach(b => b.onclick = () => showTab(b.dataset.tab)); // the 투어 운영 link has no data-tab: it only opens its own page in a new tab
 $('go').onclick = () => { key = $('pw').value; load(); };
 // staff sign-in: email + 6-digit PIN; sign-up and new PIN need a code sent to the @hakeemtravel.com address
 const lgMsg = (t, ok) => { $('err').textContent = t; $('err').className = 'err' + (ok ? ' ok' : ''); };

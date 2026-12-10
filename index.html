@@ -653,7 +653,13 @@ footer { max-width: 1240px; margin: 0 auto; padding: 8px 20px 36px; font-size: .
               <span class="stepper"><button type="button" data-step="nSeoul2" data-d="-1" aria-label="Fewer nights in Seoul (again)">−</button><input id="nSeoul2" type="number" min="1" max="8" value="1" aria-label="Nights in Seoul (again)"><button type="button" data-step="nSeoul2" data-d="1" aria-label="More nights in Seoul (again)">+</button></span></span>
           </div>
         </div>
-        <span class="hint">Use ▲▼ to set the order of your cities. Most tours end back in Seoul: on the day before departure you travel to Seoul (flight from Jeju, KTX from Busan), then fly out of Incheon. Tours start at the airport of your first city (Incheon, Gimhae or Jeju) and end at Incheon International Airport. Days moving between cities can include a tour.</span>
+        <span class="label" style="margin-top:6px">Airports</span>
+        <div class="io" id="io-row" style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:12px 14px">
+          <div id="io-in"></div>
+          <span aria-hidden="true" style="color:var(--muted);font-size:1.1rem">→</span>
+          <div id="io-out" style="text-align:right"></div>
+        </div>
+        <span class="hint">Use ▲▼ to set the order of your cities. Tours start at the airport of your first city (Incheon, Gimhae or Jeju). By default they end at Incheon International Airport (flight from Jeju, KTX from Busan). When your last city is Busan or Jeju, you can fly home from Gimhae or Jeju instead. Days moving between cities can include a tour.</span>
       </div>
   </section>
   <section class="card ask hotels" id="hotels">
@@ -1387,8 +1393,10 @@ function buildItinerary(sel) {
   const last = reg[reg.length - 1];
   const dep = { kind: 'transfer', region: last, title: 'Departure', transfers: [], tickets: [] };
   if (last === 'seoul') { dep.route = 'Seoul → Incheon'; dep.lines = ['Hotel check-out', 'Transfer to Incheon International Airport']; dep.transfers = ['ICN']; }
-  if (last === 'jeju') { dep.route = 'Jeju → Seoul → Incheon'; dep.lines = ['Hotel check-out, transfer to Jeju Airport', 'Flight to Seoul Gimpo (economy class)', 'Transfer to Incheon International Airport']; dep.transfers = ['CJU', 'ICN']; dep.tickets = [['Domestic flight Jeju–Gimpo', CONFIG.tickets.flight]]; }
-  if (last === 'busan') { dep.route = 'Busan → Seoul → Incheon'; dep.lines = ['Hotel check-out, transfer to Busan Station', `KTX bullet train to Seoul (${lux ? 'first' : 'standard'} class)`, 'Transfer to Incheon International Airport'];
+  if (last === 'jeju' && sel.depLocal) { dep.route = 'Jeju → Jeju Airport'; dep.lines = ['Hotel check-out, transfer to Jeju International Airport']; dep.transfers = ['CJU']; }
+  else if (last === 'jeju') { dep.route = 'Jeju → Seoul → Incheon'; dep.lines = ['Hotel check-out, transfer to Jeju Airport', 'Flight to Seoul Gimpo (economy class)', 'Transfer to Incheon International Airport']; dep.transfers = ['CJU', 'ICN']; dep.tickets = [['Domestic flight Jeju–Gimpo', CONFIG.tickets.flight]]; }
+  if (last === 'busan' && sel.depLocal) { dep.route = 'Busan → Gimhae'; dep.lines = ['Hotel check-out, transfer to Gimhae International Airport (extra security checks, so allow time)']; dep.transfers = ['PUS']; }
+  else if (last === 'busan') { dep.route = 'Busan → Seoul → Incheon'; dep.lines = ['Hotel check-out, transfer to Busan Station', `KTX bullet train to Seoul (${lux ? 'first' : 'standard'} class)`, 'Transfer to Incheon International Airport'];
     dep.transfers = ['BUS_STN', 'ICN']; dep.tickets = [[`KTX Busan–Seoul (${lux ? '1st' : 'standard'} class)`, lux ? CONFIG.tickets.ktx1st : CONFIG.tickets.ktx]]; }
   days.push(withTour(dep, last, 'dep'));
   const meals = (Array.isArray(sel.meals) ? sel.meals : []).filter(m => m === 'lunch' || m === 'dinner');
@@ -1453,7 +1461,7 @@ const CITY_NAME = { seoul: 'Seoul', jeju: 'Jeju', busan: 'Busan', seoul2: 'Seoul
 const SEASON_NAME = { spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' };
 const TIER_NAME = { B: 'Budget', R: 'Regular', L: 'Luxury' };
 const CONCEPT_NAME = { classic: 'Classic Korea', family: 'Family', romantic: 'Couple', beauty: 'K-Beauty', wellness: 'Wellness', tech: 'Tech & Innovation', education: 'Education' };
-const sel = { market: 'other', country: '', foc: 0, meals: [], moveTour: {}, vehicle: 'std', season: 'spring', tier: 'R', concept: 'classic', pax: 10, seoul: true, jeju: true, busan: true, seoul2: true, order: ['seoul', 'jeju', 'busan', 'seoul2'], nSeoul: 4, nJeju: 3, nBusan: 3, nSeoul2: 1, swaps: {}, lotte: null, hanbok: null, mealOff: {}, mealOn: {}, luggage: false, addons: [] };
+const sel = { market: 'other', country: '', foc: 0, meals: [], moveTour: {}, vehicle: 'std', season: 'spring', tier: 'R', concept: 'classic', pax: 10, seoul: true, jeju: true, busan: true, seoul2: true, order: ['seoul', 'jeju', 'busan', 'seoul2'], nSeoul: 4, nJeju: 3, nBusan: 3, nSeoul2: 1, swaps: {}, lotte: null, hanbok: null, mealOff: {}, mealOn: {}, luggage: false, depLocal: false, addons: [] };
 (function initSeason() { const m = new Date().getMonth(); sel.season = m >= 2 && m <= 4 ? 'spring' : m <= 7 && m >= 5 ? 'summer' : m >= 8 && m <= 10 ? 'autumn' : 'winter'; })();
 
 const SMALL = new Set(['AND', 'OF', 'THE', 'AT', 'TO', 'IN', 'BY', 'WITH', 'FOR']);
@@ -1616,6 +1624,17 @@ function render() {
   const cities = routeOf(sel).map(c => CITY_NAME[c]);
   document.getElementById('q-title').textContent = `${nights} nights / ${days.length} days · ${cities.join(' → ')}`;
   document.getElementById('q-route').textContent = [SEASON_NAME[sel.season], TIER_NAME[sel.tier], CONCEPT_NAME[sel.concept], guestsLabel(), `${sel.pax} traveler${sel.pax > 1 ? 's' : ''}${focOf(sel) ? ` + ${focOf(sel)} FOC` : ''}`].filter(Boolean).join(' · ');
+  { const AP = { seoul: ['ICN', 'Incheon'], busan: ['PUS', 'Gimhae'], jeju: ['CJU', 'Jeju'] };
+    const rr = moveRoute(sel), firstC = rr[0], lastC = rr[rr.length - 1], local = lastC === 'busan' || lastC === 'jeju';
+    if (!local) sel.depLocal = false;
+    const ioBox = (lab, code, name) => `<div class="label" style="font-size:.68rem">${lab}</div><div style="font-family:var(--font-display);font-size:1.6rem;line-height:1.1;color:var(--ink)">${code}</div><div class="hint" style="white-space:nowrap">${name}</div>`;
+    document.getElementById('io-in').innerHTML = ioBox('IN', AP[firstC][0], AP[firstC][1]);
+    const outs = [['ICN', 'Incheon', false], ...(local ? [[AP[lastC][0], AP[lastC][1], true]] : [])];
+    const ob = document.getElementById('io-out');
+    const cur = outs.find(o => o[2] === !!sel.depLocal) || outs[0];
+    ob.innerHTML = ioBox('OUT', cur[0], cur[1] + (!cur[2] && lastC !== 'seoul' ? ` · via ${lastC === 'busan' ? 'KTX' : 'flight'}` : ''))
+      + (outs.length > 1 ? `<div style="display:inline-flex;border:1px solid var(--line);border-radius:99px;overflow:hidden;margin-top:6px">${outs.map(([c, , l]) => `<button type="button" data-out="${l ? 1 : 0}" aria-pressed="${cur[2] === l}" style="border:0;padding:4px 12px;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer;background:${cur[2] === l ? 'var(--brand)' : 'transparent'};color:${cur[2] === l ? '#fff' : 'var(--muted)'}">${c}</button>`).join('')}</div>` : '');
+    ob.onclick = e => { const b = e.target.closest('[data-out]'); if (!b) return; sel.depLocal = b.dataset.out === '1'; render(); }; }
   renderDays(days);
   document.getElementById('meal-count').textContent = sel.meals.length ? `${mealWords()} · tick or untick days in the itinerary` : '';
   updateDateHint(days);
@@ -1689,6 +1708,7 @@ document.addEventListener('change', e => {
   if (e.target.id === 'lotte-on') { sel.lotte = e.target.checked; render(); return; }
   if (e.target.id === 'hanbok-on') { sel.hanbok = e.target.checked; render(); return; }
   if (e.target.id === 'lug-on') { sel.luggage = e.target.checked; render(); return; }
+  if (e.target.id === 'dep-local') { sel.depLocal = e.target.checked; render(); return; }
   if (e.target.dataset.meal) { const k = e.target.dataset.meal, f = e.target.dataset.edge ? 'mealOn' : 'mealOff', on = e.target.dataset.edge ? e.target.checked : !e.target.checked; sel[f] ||= {}; if (on) sel[f][k] = true; else delete sel[f][k]; render(); return; }
   if ((e.target.dataset.mvOn || e.target.dataset.mv) && sel.stopOrd) delete sel.stopOrd['mv:' + (e.target.dataset.mvOn || e.target.dataset.mv)]; // a new tour starts in the default order
   if (e.target.dataset.mvOn) { const k = e.target.dataset.mvOn; if (e.target.checked) { const [f, to] = k.split('>'); const o = moveTourOptions(f, to, sel).find(x => !moveTourTaken(f, to, x.value, sel)); if (o) sel.moveTour[k] = o.value; } else delete sel.moveTour[k]; render(); return; }
@@ -1759,6 +1779,7 @@ function requestText(days, q) {
     `Vehicle: ${q.upgrade !== 'std' ? CONFIG.upgrades[q.upgrade].label : 'Standard'}`,
     `Group: ${sel.pax} pax${focOf(sel) ? ` + ${focOf(sel)} FOC` : ''} · Guests from: ${guestsLabel() || '-'} · Theme: ${CONCEPT_NAME[sel.concept]} · ${TIER_NAME[sel.tier]} · ${SEASON_NAME[sel.season]}`,
     `Cities: ${routeOf(sel).map(c => `${CITY_NAME[c]} ${sel[STAY_NIGHTS[c]]}N`).join(' → ')} (${days.length - 1}N${days.length}D)`,
+    `Departure airport: ${(days[days.length - 1].transfers || []).slice(-1)[0] === 'PUS' ? 'Gimhae (PUS)' : (days[days.length - 1].transfers || []).slice(-1)[0] === 'CJU' ? 'Jeju (CJU)' : 'Incheon (ICN)'}`,
     `Luggage: ${q.plan.luggage ? (q.plan.extraLuggage ? 'Extra luggage (luggage van requested)' : 'Luggage van included') : 'One large suitcase per person'}`, '',
     'Itinerary:',
     ...days.map((d, i) => `Day ${i + 1}: ${d.title}${d.swapped ? ' (changed by client)' : ''}${d.kind === 'tour' ? ' – ' + d.stops.map(s => pretty(s.key)).join(', ') : (d.adds || []).length ? ' – ' + moveItems(d).map(x => x.add ? 'Tour: ' + pretty(x.k) : x.html).join(' → ') : ''}${(dayReq[reqKey(d)] || []).length ? `\n   + Client request: ${dayReq[reqKey(d)].join('; ')}` : ''}`),
