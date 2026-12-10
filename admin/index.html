@@ -2997,7 +2997,7 @@ async function gImport(file) {
   try {
     msg('엑셀 읽는 중…'); await loadJs('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
     const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' }), rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: '' });
-    const H = (rows[0] || []).map(h => String(h).replace(/\s+/g, '')), col = (...ns) => H.findIndex(h => ns.some(n => h === n || h.startsWith(n)));
+    const H = (rows[0] || []).map(h => String(h).replace(/\s+/g, '')), col = (...ns) => { for (const n of ns) { const j = H.indexOf(n); if (j >= 0) return j; } return H.findIndex(h => ns.some(n => h.startsWith(n))); }; // exact header first: '가이드계좌' is not '가이드계좌(은행명)'
     const M = { gender: col('성별'), en: col('영어'), es: col('스페인어'), ar: col('아랍어'), ko: col('이름(한국)', '이름'), first: col('이름(영문)'), last: col('성(영문)'), region: col('지역'), phone: col('가이드번호', '연락처', '전화'), drive: col('드라이빙'),
       feePick: col('일비(픽드롭)'), feeDay: col('일비(일반)'), feeGroup: col('일비(그룹)'), feeDrive: col('일비(드라이빙)'), bank: col('가이드계좌(은행명)', '은행'), acct: col('가이드계좌', '계좌'), idno: col('신분증', '주민'), memo: col('메모') };
     if (M.ko < 0) { msg('이름(한국) 열을 찾지 못했습니다'); return; }
