@@ -1717,7 +1717,7 @@ function applyEdits(days, sel, edits, order) {
   edits = edits || {}; order = order || {};
   for (const [city, ord] of Object.entries(order)) {
     if (!Array.isArray(ord)) continue;
-    const idx = days.map((d, i) => d.region === city && d.slot ? i : -1).filter(i => i >= 0);
+    const idx = days.map((d, i) => d.slot && d.slot.split(':')[0] === city ? i : -1).filter(i => i >= 0); // one stay at a time ('seoul2' = the second Seoul stay)
     const list = idx.map(i => days[i]).sort((a, b) => ((ord.indexOf(a.slot) + 1) || 99) - ((ord.indexOf(b.slot) + 1) || 99));
     idx.forEach((i, j) => { days[i] = list[j]; });
   }
@@ -3520,7 +3520,7 @@ function bMovePanel(d) {
 }
 function bDay(d, i, days) {
   const e = bEdits[dk(d)] || { rm: [], add: [] }, fk = dk(d), folded = !!bFold[fk];
-  const same = days.map((x, j) => ({ x, j })).filter(o => o.x.slot && o.x.region === d.region);
+  const same = days.map((x, j) => ({ x, j })).filter(o => o.x.slot && bStay(o.x) === bStay(d));
   const pos = same.findIndex(o => o.j === i);
   const move = d.slot ? `<span class="bmv"><button class="btn ghost sm" data-bup="${i}"${pos <= 0 ? ' disabled' : ''}>▲</button><button class="btn ghost sm" data-bdn="${i}"${pos < 0 || pos >= same.length - 1 ? ' disabled' : ''}>▼</button></span>` : '';
   const swap = d.slot ? `<select data-bswap="${d.slot}">${swapOptions(d.region, bSel).map(o => `<option value="${o.id}"${o.id === d.moduleId ? ' selected' : ''}>${esc(o.title)}${o.out ? ' (근교)' : ''}</option>`).join('')}<option value="free"${d.moduleId === 'free' ? ' selected' : ''}>자유일 (가이드·차량 없음)</option></select>` : '';
@@ -3643,7 +3643,8 @@ const bEdit = k => (bEdits[k] ||= { rm: [], add: [] });
 // the stay city of a builder day: tour / free days their region, travel days the city of the travel-day tour
 function bDayCity(d) { if (d.kind !== 'transfer') return d.region || 'seoul'; const c = (d.adds && d.adds[0] && d.adds[0].city) || d.moveCity || (d.moveFrom === 'arr' ? d.moveTo : d.moveFrom); return c === 'dep' || !c ? d.region || 'seoul' : c; }
 const REG_KO = { seoul: '서울', jeju: '제주', busan: '부산', gyeongju: '경주' }, REG_OPTS = [['seoul', '서울'], ['jeju', '제주'], ['busan', '부산'], ['gyeongju', '경주']];
-function bCityOrder(days, city) { return days.filter(d => d.slot && d.region === city).map(d => d.slot); }
+const bStay = d => String(d.slot || '').split(':')[0]; // day order moves within one stay (seoul · jeju · busan · seoul2)
+function bCityOrder(days, stay) { return days.filter(d => d.slot && bStay(d) === stay).map(d => d.slot); }
 async function bAddSight(k, name, priceEl) {
   const nm = name.trim(); if (!nm) return;
   const all = Object.keys(SIGHTS), hit = all.find(x => sightLabel(x).toLowerCase() === nm.toLowerCase() || x.toLowerCase() === nm.toLowerCase());
@@ -3886,8 +3887,8 @@ bOn('click', e => {
   if (d.bgo) { const inp = document.querySelector(`[data-badd="${CSS.escape(d.bgo)}"]`); bAddSight(d.bgo, inp.value); }
   if (d.bsave) { const inp = document.querySelector(`[data-badd="${CSS.escape(d.bsave)}"]`); bAddSight(d.bsave, inp.value, document.querySelector(`[data-bprice="${CSS.escape(d.bsave)}"]`)); }
   if (d.bup || d.bdn) {
-    const i = +(d.bup || d.bdn), day = bLast[i], order = bCityOrder(bLast, day.region), p = order.indexOf(day.slot), q2 = d.bup ? p - 1 : p + 1;
-    if (q2 >= 0 && q2 < order.length) { [order[p], order[q2]] = [order[q2], order[p]]; bOrder[day.region] = order; drawBuilder(); }
+    const i = +(d.bup || d.bdn), day = bLast[i], order = bCityOrder(bLast, bStay(day)), p = order.indexOf(day.slot), q2 = d.bup ? p - 1 : p + 1;
+    if (q2 >= 0 && q2 < order.length) { [order[p], order[q2]] = [order[q2], order[p]]; bOrder[bStay(day)] = order; drawBuilder(); }
   }
   const bS = k => bStays(bLast)[+k];
   if (d.bhdel) { bSetStay(bS(d.bhdel), null); drawBuilder(); }
