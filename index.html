@@ -2508,7 +2508,7 @@ async function showMy() {
 function showMyQuote(i, j) {
   const s = MY.items[i].quotes[j], qv = document.getElementById('qv');
   qv.innerHTML = `<div class="qv-bar"><button type="button" class="btn ghost" id="my-back">← My quotations</button><span class="sp"></span><button type="button" class="btn ghost" id="qv-pdf">Save as PDF</button><a class="btn ghost" href="${document.getElementById('wa-btn').href}" target="_blank" rel="noopener">WhatsApp us</a></div>${hpPanel(s)}<div class="card" style="padding:0;overflow:hidden">${quoteDoc(s)}</div>`;
-  qv.dataset.myq = `${i}|${j}`; window.scrollTo(0, 0);
+  qv.dataset.openq = `${i}|${j}`; window.scrollTo(0, 0);
 }
 // ---- hotels sent unconfirmed: the buyer picks one hotel per city (2026-12-11); staff see it on the Hotel tab
 function hpPanel(s) {
@@ -2520,7 +2520,7 @@ function hpPanel(s) {
 }
 document.addEventListener('click', async e => {
   if (e.target.id !== 'hp-ok') return;
-  const qv = document.getElementById('qv'), [i, j] = (qv.dataset.myq || '').split('|').map(Number), it = MY.items[i], s = it && it.quotes[j], m = document.getElementById('hp-msg'); if (!s) return;
+  const qv = document.getElementById('qv'), [i, j] = (qv.dataset.openq || '').split('|').map(Number), it = MY.items[i], s = it && it.quotes[j], m = document.getElementById('hp-msg'); if (!s) return;
   const picks = {}; (s.hotelCities || []).filter(c => (c.hotels || []).length > 1 && c.cityKey).forEach(c => { const r = qv.querySelector(`input[data-hpc="${CSS.escape(c.cityKey)}"]:checked`); if (r) picks[c.cityKey] = r.value; });
   const need = (s.hotelCities || []).filter(c => (c.hotels || []).length > 1 && c.cityKey && !picks[c.cityKey]);
   if (need.length) { m.className = 'prof-msg err'; m.textContent = `Please pick a hotel in ${need.map(c => c.city).join(', ')}.`; return; }
