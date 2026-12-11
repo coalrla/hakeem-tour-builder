@@ -324,8 +324,10 @@ body.rp-mode .wrap{max-width:1560px}
 .rp .rpt td{border:1px solid #bbb;padding:3px 5px;white-space:nowrap;vertical-align:middle}.rp .rpt td.c{text-align:center}.rp .rpt td.n{text-align:right}
 .rp .rpt input.f{min-width:0;width:96px;padding:3px 6px}.rp .rpt input.f.num{text-align:right}.rp .rpt input.f.man{background:#fff6d6;border-color:#e0b84f}.rp .rpt input.f.date{width:128px}.rp .rpt select.f{width:auto;padding:3px 6px}
 .rp .rpt tr.sub td{background:#f2f2f2;font-weight:700}.rp .rpt tfoot td{background:#e2efda;border-top:2px double #333}
-.vs-sec{margin:14px 0 4px}.vs-h{font-size:15px;margin:0 0 6px;padding-left:8px;border-left:4px solid var(--accent)}.vs-h .note{font-weight:500;margin-left:6px}
-.vs-tot{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:baseline;justify-content:flex-end;margin:16px 0 4px;padding:10px 14px;border:2px solid #333;border-radius:8px;background:#e2efda;font-weight:700}.vs-tot b{font-size:16px}
+.vs-sec{margin:14px 0 4px}
+.vs-sec table.rpt{width:100%;max-width:820px;table-layout:fixed}
+.vs-sec .rpt td{overflow:hidden;text-overflow:ellipsis}.vs-h{font-size:15px;margin:0 0 6px;padding-left:8px;border-left:4px solid var(--accent)}.vs-h .note{font-weight:500;margin-left:6px}
+.vs-tot{max-width:820px;box-sizing:border-box;display:flex;flex-wrap:wrap;gap:6px 22px;align-items:baseline;justify-content:flex-end;margin:16px 0 4px;padding:10px 14px;border:2px solid #333;border-radius:8px;background:#e2efda;font-weight:700}.vs-tot b{font-size:16px}
 </style>
 </head>
 <body>
@@ -1552,7 +1554,7 @@ let RP_MONTH=(GS_M||VS_M||'').match(/^\d{4}-\d{2}$/)?(GS_M||VS_M):today().slice(
 if(RP_MODE){document.body.classList.add('vou-mode','rp-mode');document.title=(RP_MODE==='gs'?'투어가이드 정산 · ':'차량정산 · ')+RP_MONTH}
 const RP_LOGO='../logo.png';
 const rpYM=m=>`${m.slice(0,4)}년 ${+m.slice(5,7)}월`;
-/* 정산표에서 고친 값(일비·보험료·지급일·비고·직종·추가금액)은 서버에 저장 (어느 PC·직원이든 같은 값) */
+/* 정산표에서 고친 값(일비·보험료·지급일·비고·직종)은 서버에 저장 (어느 PC·직원이든 같은 값) */
 const RP_OV={},RP_T={};
 const rpKey=k=>{const m=k.match(/^hk-(gs|vs)-(\d{4}-\d{2})$/);return m?{kind:m[1],m:m[2]}:null};
 async function rpLoadOv(k){const q=rpKey(k);if(!q)return{};try{const d=await api(`/api/admin/reports?kind=${q.kind}&m=${q.m}`);RP_OV[k]=d.data||{}}catch(e){RP_OV[k]=RP_OV[k]||{};const mm=document.getElementById('rp-msg');if(mm)mm.textContent='서버에서 불러오지 못했습니다: '+e.message}return RP_OV[k]}
@@ -1628,17 +1630,17 @@ function vsRows(month){
 const vsUse=r=>r.end&&r.end!==r.start?`${md(r.start)}~${md(r.end)}`:md(r.start);
 function vsGroups(rows,ovs){const g=[];rows.forEach(r=>{const add=num((ovs[r.key]||{}).add)||0;const x={...r,add,total:r.amt+add};const l=g[g.length-1];if(l&&l.vendor===r.vendor)l.rows.push(x);else g.push({vendor:r.vendor,rows:[x]})});g.forEach(x=>{x.amt=x.rows.reduce((a,r)=>a+r.amt,0);x.add=x.rows.reduce((a,r)=>a+r.add,0);x.total=x.amt+x.add});return g}
 function vsDraw(){
-  const P=document.getElementById('vou-page'),ovs=rpLS('hk-vs-'+RP_MONTH),G=vsGroups(vsRows(RP_MONTH),ovs);
-  /* 업체마다 소제목 + 표 (사용일 · 투어명 · 담당자 · 사용금액 · 추가금액 · 총금액), 표 끝에 업체 합계 */
-  const sec=g=>`<section class="vs-sec"><h3 class="vs-h">${esc(g.vendor)} <span class="note">${g.rows.length}건 · 총금액 ${rpWon(g.total)}원</span></h3>
-    <div class="scroll rp"><table class="rpt"><thead><tr>${['사용일','투어명','담당자','사용금액','추가금액','총금액'].map(h=>`<th>${h}</th>`).join('')}</tr></thead>
-    <tbody>${g.rows.map(r=>`<tr><td class="c">${esc(vsUse(r))}</td><td>${esc(r.tour.agent||'')}</td><td class="c">${esc(r.tour.assignee||'')}</td><td class="n">${rpWon(r.amt)}</td><td><input class="f num" data-vk="${esc(r.key)}" value="${r.add?r.add:''}" placeholder="0"></td><td class="n"><b>${rpWon(r.total)}</b></td></tr>`).join('')}</tbody>
-    <tfoot><tr><td colspan="3" class="c"><b>${esc(g.vendor)} 합계</b></td><td class="n"><b>${rpWon(g.amt)}</b></td><td class="n"><b>${rpWon(g.add)}</b></td><td class="n"><b>${rpWon(g.total)}</b></td></tr></tfoot></table></div></section>`;
-  const T=G.reduce((a,g)=>({amt:a.amt+g.amt,add:a.add+g.add,total:a.total+g.total}),{amt:0,add:0,total:0});
-  P.innerHTML=rpBar(`차량정산 · ${rpYM(RP_MONTH)}`,'')+`<p class="vp-hint">투어 정산 › 차량 비용에서 사용 시작일이 이 달인 구간입니다. 추가금액은 여기서 입력하면 총금액에 더해지고 서버에 저장됩니다.</p>
-    ${G.length?G.map(sec).join('')+`<div class="vs-tot"><span>총 합계 (${G.length}개 업체)</span><span>사용금액 <b>${rpWon(T.amt)}</b></span><span>추가금액 <b>${rpWon(T.add)}</b></span><span>총금액 <b>${rpWon(T.total)}</b></span></div>`:'<div class="empty">이 달에 시작한 차량 비용이 없습니다.</div>'}`;
+  const P=document.getElementById('vou-page'),G=vsGroups(vsRows(RP_MONTH),{});
+  /* 업체마다 소제목 + 표 (사용일 · 투어명 · 담당자 · 사용금액), 표 끝에 업체 합계 */
+  const sec=g=>`<section class="vs-sec"><h3 class="vs-h">${esc(g.vendor)} <span class="note">${g.rows.length}건 · ${rpWon(g.amt)}원</span></h3>
+    <div class="scroll rp"><table class="rpt"><colgroup><col style="width:20%"><col style="width:44%"><col style="width:16%"><col style="width:20%"></colgroup><thead><tr>${['사용일','투어명','담당자','사용금액'].map(h=>`<th>${h}</th>`).join('')}</tr></thead>
+    <tbody>${g.rows.map(r=>`<tr><td class="c">${esc(vsUse(r))}</td><td>${esc(r.tour.agent||'')}</td><td class="c">${esc(r.tour.assignee||'')}</td><td class="n">${rpWon(r.amt)}</td></tr>`).join('')}</tbody>
+    <tfoot><tr><td colspan="3" class="c"><b>${esc(g.vendor)} 합계</b></td><td class="n"><b>${rpWon(g.amt)}</b></td></tr></tfoot></table></div></section>`;
+  const T=G.reduce((a,g)=>a+g.amt,0);
+  P.innerHTML=rpBar(`차량정산 · ${rpYM(RP_MONTH)}`,'')+`<p class="vp-hint">투어 정산 › 차량 비용에서 사용 시작일이 이 달인 구간입니다. 금액은 투어 운영 현황의 차량 비용에서 고치면 여기에 반영됩니다.</p>
+    ${G.length?G.map(sec).join('')+`<div class="vs-tot"><span>총 합계 (${G.length}개 업체)</span><span>사용금액 <b>${rpWon(T)}</b></span></div>`:'<div class="empty">이 달에 시작한 차량 비용이 없습니다.</div>'}`;
 }
-async function rpOpen(){document.getElementById('vou-page').hidden=false;document.getElementById('vou-page').innerHTML='<div class="body">불러오는 중…</div>';if(RP_MODE==='gs'){await Promise.all([rpLoadGuides(),rpLoadOv('hk-gs-'+RP_MONTH)]);gsDraw()}else{await rpLoadOv('hk-vs-'+RP_MONTH);vsDraw()}}
+async function rpOpen(){document.getElementById('vou-page').hidden=false;document.getElementById('vou-page').innerHTML='<div class="body">불러오는 중…</div>';if(RP_MODE==='gs'){await Promise.all([rpLoadGuides(),rpLoadOv('hk-gs-'+RP_MONTH)]);gsDraw()}else vsDraw()}
 /* ---------- 엑셀 (ExcelJS) ---------- */
 const rpJs=src=>new Promise((ok,no)=>{if([...document.scripts].some(x=>x.src===src&&x.dataset.ok))return ok();const x=document.createElement('script');x.src=src;x.onload=()=>{x.dataset.ok='1';ok()};x.onerror=()=>no(new Error('엑셀 도구를 불러오지 못했습니다 (인터넷 연결 확인)'));document.head.appendChild(x)});
 async function rpSave(wb,name){const buf=await wb.xlsx.writeBuffer();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
@@ -1674,29 +1676,29 @@ async function gsExcel(){
 }
 async function vsExcel(){
   await rpJs('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
-  const ovs=rpLS('hk-vs-'+RP_MONTH),G=vsGroups(vsRows(RP_MONTH),ovs),y=RP_MONTH.slice(0,4),m=+RP_MONTH.slice(5,7);
+  const G=vsGroups(vsRows(RP_MONTH),{}),y=RP_MONTH.slice(0,4),m=+RP_MONTH.slice(5,7);
   const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet(`${y}년${m}월 차량`,{pageSetup:{paperSize:9,orientation:'portrait',fitToPage:true,fitToWidth:1,fitToHeight:0,margins:{left:0.4,right:0.4,top:0.4,bottom:0.4,header:0.2,footer:0.2}}});
-  [16,30,13,15,13,16].forEach((w,i)=>ws.getColumn(i+1).width=w);
+  [18,40,16,20].forEach((w,i)=>ws.getColumn(i+1).width=w);
   const F=(sz,b)=>({name:'맑은 고딕',size:sz,bold:!!b});
   try{const res=await fetch(RP_LOGO);if(res.ok){const buf=await res.arrayBuffer();const id=wb.addImage({buffer:buf,extension:'png'});ws.addImage(id,{tl:{col:0.05,row:0.15},ext:{width:120,height:44}})}}catch(e){}
   ws.getRow(1).height=24;ws.getRow(2).height=24;
-  ws.mergeCells('B1:E2');const t=ws.getCell('B1');t.value=`Hakeem Travel Korea Transportation 정산 ${y}년 ${String(m).padStart(2,'0')}월`;t.font=F(13,1);t.alignment={horizontal:'center',vertical:'middle',shrinkToFit:true};
-  ws.mergeCells('F1:F2');const d=ws.getCell('F1');d.value=today();d.font=F(10);d.alignment={horizontal:'right',vertical:'middle'};
-  const H=['사용일','투어명','담당자','사용금액','추가금액','총금액'];let R=4;const subs=[];
+  ws.mergeCells('B1:C2');const t=ws.getCell('B1');t.value=`Hakeem Travel Korea Transportation 정산 ${y}년 ${String(m).padStart(2,'0')}월`;t.font=F(13,1);t.alignment={horizontal:'center',vertical:'middle',shrinkToFit:true};
+  ws.mergeCells('D1:D2');const d=ws.getCell('D1');d.value=today();d.font=F(10);d.alignment={horizontal:'right',vertical:'middle'};
+  const H=['사용일','투어명','담당자','사용금액'];let R=4;const subs=[];
   /* 업체마다: 소제목 줄 → 머리글 → 사용 내역 → 업체 합계, 다음 업체와는 한 줄 띄움 */
   G.forEach(g=>{
-    ws.mergeCells(`A${R}:F${R}`);const h=ws.getCell(`A${R}`);h.value=`■ ${g.vendor}`;h.font=F(11,1);h.alignment={vertical:'middle'};ws.getRow(R).height=21;R++;
+    ws.mergeCells(`A${R}:D${R}`);const h=ws.getCell(`A${R}`);h.value=`■ ${g.vendor}`;h.font=F(11,1);h.alignment={vertical:'middle'};ws.getRow(R).height=21;R++;
     H.forEach((x,i)=>{const c=ws.getCell(R,i+1);c.value=x;c.font=F(10,1);c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFD9D9D9'}};c.alignment={horizontal:'center',vertical:'middle'};c.border=XBOX});ws.getRow(R).height=19;R++;
     const s0=R;
-    g.rows.forEach(r=>{[vsUse(r),r.tour.agent||'',r.tour.assignee||'',r.amt,r.add||0,{formula:`D${R}+E${R}`}].forEach((v,k)=>{const c=ws.getCell(R,k+1);c.value=v;c.font=F(9);c.border=XBOX;c.alignment={horizontal:k===1?'left':k>=3?'right':'center',vertical:'middle'};if(k>=3)c.numFmt=XNUM});ws.getRow(R).height=19;R++});
+    g.rows.forEach(r=>{[vsUse(r),r.tour.agent||'',r.tour.assignee||'',r.amt].forEach((v,k)=>{const c=ws.getCell(R,k+1);c.value=v;c.font=F(9);c.border=XBOX;c.alignment={horizontal:k===1?'left':k===3?'right':'center',vertical:'middle'};if(k===3)c.numFmt=XNUM});ws.getRow(R).height=19;R++});
     ws.mergeCells(`A${R}:C${R}`);ws.getCell(`A${R}`).value=`${g.vendor} 합계`;
-    for(let k=1;k<=6;k++){const c=ws.getCell(R,k);c.font=F(9,1);c.border=XBOX;c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF2F2F2'}};c.alignment={horizontal:k<=3?'center':'right',vertical:'middle'}}
-    ['D','E','F'].forEach(L=>{const c=ws.getCell(`${L}${R}`);c.value={formula:`SUM(${L}${s0}:${L}${R-1})`};c.numFmt=XNUM});subs.push(R);ws.getRow(R).height=19;R+=2;
+    for(let k=1;k<=4;k++){const c=ws.getCell(R,k);c.font=F(9,1);c.border=XBOX;c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF2F2F2'}};c.alignment={horizontal:k<=3?'center':'right',vertical:'middle'}}
+    const c=ws.getCell(`D${R}`);c.value={formula:`SUM(D${s0}:D${R-1})`};c.numFmt=XNUM;subs.push(R);ws.getRow(R).height=19;R+=2;
   });
   ws.mergeCells(`A${R}:C${R}`);ws.getCell(`A${R}`).value=`총 합계 (${G.length}개 업체)`;
-  for(let k=1;k<=6;k++){const c=ws.getCell(R,k);c.font=F(10,1);c.border={top:{style:'double'},left:XB,bottom:XB,right:XB};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFE2EFDA'}};c.alignment={horizontal:k<=3?'center':'right',vertical:'middle'}}
-  ['D','E','F'].forEach(L=>{const c=ws.getCell(`${L}${R}`);c.value=subs.length?{formula:subs.map(s=>L+s).join('+')}:0;c.numFmt=XNUM});ws.getRow(R).height=21;
-  ws.pageSetup.printArea=`A1:F${R}`;
+  for(let k=1;k<=4;k++){const c=ws.getCell(R,k);c.font=F(10,1);c.border={top:{style:'double'},left:XB,bottom:XB,right:XB};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFE2EFDA'}};c.alignment={horizontal:k<=3?'center':'right',vertical:'middle'}}
+  {const c=ws.getCell(`D${R}`);c.value=subs.length?{formula:subs.map(s=>'D'+s).join('+')}:0;c.numFmt=XNUM}ws.getRow(R).height=21;
+  ws.pageSetup.printArea=`A1:D${R}`;
   await rpSave(wb,`Hakeem Travel Korea Transportation 정산 ${y}년 ${String(m).padStart(2,'0')}월.xlsx`);
 }
 /* 입력 · 버튼 */
@@ -1705,7 +1707,6 @@ document.getElementById('vou-page').addEventListener('change',e=>{if(!RP_MODE)re
   if(el.dataset.gk){const k='hk-gs-'+RP_MONTH,o=rpLS(k),r=o[el.dataset.gk]=o[el.dataset.gk]||{},f=el.dataset.gf;
     if(f==='Psel'){r.Psel=el.value;r.P=el.value==='기타'?'':el.value}else if(f==='G'||f==='K'||f==='L'){const v=String(el.value).replace(/[^\d]/g,'');if(v)r[f]=+v;else delete r[f]}else r[f]=el.value;
     rpLS(k,o);gsDraw();return}
-  if(el.dataset.vk){const k='hk-vs-'+RP_MONTH,o=rpLS(k),v=String(el.value).replace(/[^\d-]/g,'');o[el.dataset.vk]={add:v?+v:0};rpLS(k,o);vsDraw();return}
 });
 document.getElementById('vou-page').addEventListener('click',async e=>{if(!RP_MODE)return;const b=e.target.closest('#rp-xlsx');if(!b)return;const m=document.getElementById('rp-msg');b.disabled=true;if(m)m.textContent='엑셀 만드는 중…';
   try{RP_MODE==='gs'?await gsExcel():await vsExcel();if(m)m.textContent='엑셀 저장 완료'}catch(x){if(m)m.textContent='실패: '+(x.message||x)}finally{b.disabled=false}});
