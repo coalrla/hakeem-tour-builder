@@ -2514,7 +2514,7 @@ function showMyQuote(i, j) {
 function hpPanel(s) {
   const C = (s.hotelCities || []).filter(c => (c.hotels || []).length > 1 && c.cityKey); if (!C.length) return '';
   const usd = n => 'US$ ' + Number(n || 0).toLocaleString('en-US'), done = C.every(c => c.hotels.some(h => h.picked));
-  return `<div class="card hp-card"><h3 style="margin:0">${done ? 'Your hotels' : 'Choose your hotels'}</h3><p class="q-note" style="margin:6px 0 12px">${done ? 'Your hotel choice is confirmed. You can still change it here; our team will be notified.' : 'Pick one hotel in each city and press Confirm. Your hotel fee is the sum of the hotels you choose.'}</p>
+  return `<div class="card hp-card"><h3 style="margin:0">${done ? 'Your hotels' : 'Choose your hotels'}</h3><p class="q-note" style="margin:6px 0 12px">${done ? 'Your hotel choice is confirmed and our team can see it. You can still change it here.' : 'Pick one hotel in each city and press Confirm. Your hotel fee is the sum of the hotels you choose.'}</p>
     ${C.map(c => `<div class="hp-city"><b>${esc(c.city)}</b>${c.hotels.map(h => `<label class="hp-opt"><input type="radio" name="hp-${esc(c.cityKey)}" value="${esc(h.key || '')}" data-hpc="${esc(c.cityKey)}"${h.picked ? ' checked' : ''}><span>${esc(h.name)}${+h.star ? ` <small>${'★'.repeat(+h.star)}</small>` : ''}</span><em>${usd(h.perPerson)} / guest</em></label>`).join('')}</div>`).join('')}
     <div class="prof-act"><button type="button" class="btn" id="hp-ok">Confirm hotels</button><span class="prof-msg" id="hp-msg"></span></div></div>`;
 }
@@ -2529,7 +2529,7 @@ document.addEventListener('click', async e => {
     if (window.HK_PREVIEW) { s.hotelCities.forEach(c => c.hotels.forEach(h => { h.picked = c.hotels.length > 1 && picks[c.cityKey] === h.key; })); showMyQuote(i, j); return; }
     const r = await hkFetch('/api/hotelpick', 'POST', { auth: authOf(), id: it.id, ref: s.ref, picks }), d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.error || 'Could not save. Please try again.');
-    s.hotelCities = d.hotelCities || s.hotelCities; showMyQuote(i, j); const m2 = document.getElementById('hp-msg'); if (m2) { m2.className = 'prof-msg ok'; m2.textContent = 'Thank you. Your hotels are confirmed and our team has been notified.'; }
+    s.hotelCities = d.hotelCities || s.hotelCities; showMyQuote(i, j); const m2 = document.getElementById('hp-msg'); if (m2) { m2.className = 'prof-msg ok'; m2.textContent = 'Thank you. Your hotels are confirmed; our team will see your choice.'; }
   } catch (err) { m.className = 'prof-msg err'; m.textContent = err.message; }
 });
 document.addEventListener('click', e => {
