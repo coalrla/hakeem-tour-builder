@@ -55,18 +55,20 @@ tr.today td:first-child { box-shadow:inset 3px 0 0 var(--brand); }
 td.d { text-align:left; padding-left:10px; } td.sun { color:#b3261e; }
 td.d small { color:#b3261e; margin-left:6px; }
 #print { display:none; }
-@media (max-width:700px) { header { padding:8px 12px; } header h1 { font-size:1.05rem; } #app { padding:8px; height:auto; } #scroll { height:70vh; flex:none; } }
+@media (max-width:700px) { header { padding:8px 12px; flex-wrap:wrap; gap:4px 10px; } header img { height:32px; } header h1 { font-size:1.05rem; white-space:nowrap; } header #whoami { order:1; flex-basis:100%; } header #logout { white-space:nowrap; padding:4px 10px; } .acts { flex-wrap:wrap; } .acts .btn { white-space:nowrap; } #app { padding:8px; height:auto; } #scroll { height:70vh; flex:none; } }
 @page { size:A4 portrait; margin:9mm; }
 @media print {
   html, body { height:auto; background:#fff; }
   body > :not(#print) { display:none !important; }
   #print { display:block; color:#000; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-  #print h1 { font-size:15pt; margin:0 0 2mm; }
-  #print .meta { display:flex; justify-content:space-between; font-size:10pt; margin-bottom:2mm; }
+  #print .logo { display:block; height:26mm; margin:0 0 3mm; }
+  #print .top { display:flex; justify-content:space-between; align-items:baseline; gap:4mm; margin-bottom:2.5mm; white-space:nowrap; }
+  #print h1 { font-size:15pt; margin:0; }
+  #print .sum { font-size:13pt; text-align:right; }
+  #print .sum b { font-size:16pt; margin-right:1mm; }
   #print table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:8.5pt; }
   #print th, #print td { border:0.6pt solid #555; text-align:center; height:6.9mm; padding:0 1mm; overflow:hidden; white-space:nowrap; }
   #print td.n { text-align:left; font-size:8pt; }
-  #print .sign { margin-top:5mm; display:flex; justify-content:flex-end; gap:14mm; font-size:10pt; }
 }
 </style>
 </head>
@@ -107,7 +109,7 @@ td.d small { color:#b3261e; margin-left:6px; }
     <div class="kv"><span>근무일</span><b id="s-days">–</b></div>
     <div class="kv"><span>근무시간</span><b id="s-work">–</b></div>
     <div class="kv"><span>초과근무(OT)</span><b id="s-ot">–</b></div>
-    <div class="acts"><span class="hint" id="s-msg" role="status"></span><button class="btn ghost" id="s-save" type="button">저장</button><button class="btn" id="s-print" type="button">이 달 인쇄 (A4)</button></div>
+    <div class="acts"><span class="hint" id="s-msg" role="status"></span><button class="btn ghost" id="s-save" type="button">저장</button><button class="btn ghost" id="s-xlsx" type="button">엑셀 다운로드</button><button class="btn" id="s-print" type="button">이 달 인쇄 (A4)</button></div>
   </div>
   <div class="tools">
     <span class="hint" id="s-base"></span>
@@ -358,17 +360,75 @@ $('s-staff').onchange = () => pick(me.staff.find(x => x.email === $('s-staff').v
 /* ---------- print ---------- */
 function buildPrint(ym) {
   const t = totals(ym);
-  $('print').innerHTML = `<h1>${label(ym)} 근무시수표</h1>
-    <div class="meta"><span>Hakeem Travel Korea · <b>${esc(who.name || who.email)}</b></span><span>근무일 ${t.days}일 · 근무시간 <b>${hm(t.work)}</b> · OT <b>${hm(t.ot)}</b></span></div>
+  $('print').innerHTML = `<img class="logo" src="../../logo.png" alt="Hakeem Travel Korea">
+    <div class="top"><h1>[${esc(who.name || who.email)}] ${label(ym)} 근무시수표</h1><div class="sum">근무일 <b>${t.days}일</b> 근무시간 <b>${hm(t.work)}</b> OT <b>${hm(t.ot)}</b></div></div>
     <table><colgroup><col style="width:7%"><col style="width:6%"><col style="width:9%"><col style="width:9%"><col style="width:10%"><col style="width:8%"><col style="width:12%"><col></colgroup>
     <thead><tr><th>일</th><th>요일</th><th>출근</th><th>퇴근</th><th>근무시간*</th><th>OT</th><th>구분</th><th>비고</th></tr></thead><tbody>${datesOf(ym).map(d => {
       const r = data[ym][d] || {}, i = dayInfo(d), c = calc(d, r);
       const color = { leave: '#ffe65c', am: '#ffd9a8', pm: '#c9e4ff', ot: '#d9f2d0', off: '#ddd' }[r.type] || (i.off ? '#ddd' : '');
       return `<tr${color ? ` style="background:${color}"` : ''}><td>${Number(d.slice(8))}</td><td>${i.wd}</td><td>${esc(r.in || '')}</td><td>${esc(r.out || '')}</td><td>${c.worked ? hm(c.work) : ''}</td><td>${c.worked ? hm(c.ot) : ''}</td><td>${r.type ? TYPES[r.type] : ''}</td><td class="n">${esc([i.hol, r.note].filter(Boolean).join(' · '))}</td></tr>`;
     }).join('')}</tbody></table>
-    <div style="font-size:8pt;margin-top:1.5mm">* (점심시간 1시간)</div>
-    <div class="sign"><span>직원 확인: ______________</span><span>관리자 확인: ______________</span></div>`;
+    <div style="font-size:8pt;margin-top:1.5mm">* (점심시간 1시간)</div>`;
 }
+// Excel download — the library is fetched only when first needed, pinned by hash
+let xlsxLib = null;
+const loadXlsx = () => xlsxLib || (xlsxLib = new Promise((ok, fail) => {
+  const el = document.createElement('script');
+  el.src = 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';
+  el.integrity = 'sha384-Pqp51FUN2/qzfxZxBCtF0stpc9ONI6MYZpVqmo8m20SoaQCzf+arZvACkLkirlPz'; el.crossOrigin = 'anonymous';
+  el.onload = () => ok(window.ExcelJS);
+  el.onerror = () => { xlsxLib = null; el.remove(); fail(new Error('load')); };
+  document.head.appendChild(el);
+}));
+async function downloadXlsx(ym) {
+  const ExcelJS = await loadXlsx(), t = totals(ym), name = who.name || who.email, days = data[ym];
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet(label(ym), { views: [{ showGridLines: false }], pageSetup: { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 1, horizontalCentered: true,
+    margins: { left: .35, right: .35, top: .35, bottom: .35, header: 0, footer: 0 } } });
+  ws.columns = [6, 6, 10, 10, 11, 9, 13, 30].map(width => ({ width }));
+  for (let r = 1; r <= 4; r++) ws.getRow(r).height = 19;
+  try { // logo (the sheet is still made if it cannot be read)
+    const img = new Image(); img.src = '../../logo.png'; await img.decode();
+    const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img, 0, 0);
+    ws.addImage(wb.addImage({ base64: c.toDataURL('image/png'), extension: 'png' }), { tl: { col: 0, row: 0 }, ext: { width: Math.round(98 * c.width / c.height), height: 98 } });
+  } catch (e) {}
+  ws.mergeCells('A5:D5'); ws.mergeCells('E5:H5'); ws.getRow(5).height = 26;
+  Object.assign(ws.getCell('A5'), { value: `[${name}] ${label(ym)} 근무시수표`, font: { bold: true, size: 15 }, alignment: { vertical: 'middle', shrinkToFit: true } });
+  const big = text => ({ text, font: { bold: true, size: 15 } }), small = text => ({ text, font: { size: 12 } });
+  Object.assign(ws.getCell('E5'), { value: { richText: [small('근무일 '), big(`${t.days}일`), small('   근무시간 '), big(hm(t.work)), small('   OT '), big(hm(t.ot))] }, alignment: { horizontal: 'right', vertical: 'middle' } });
+  const line = { style: 'thin', color: { argb: 'FF555555' } };
+  const put = (n, values, color, bold) => {
+    const row = ws.getRow(n); row.height = 19;
+    values.forEach((v, i) => {
+      const cell = row.getCell(i + 1);
+      cell.value = v; cell.font = { size: 9, bold: !!bold };
+      cell.border = { top: line, left: line, bottom: line, right: line };
+      cell.alignment = { horizontal: i === 7 && !bold ? 'left' : 'center', vertical: 'middle', shrinkToFit: true };
+      if (color) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + color } };
+      if (typeof v === 'number' && i > 1) cell.numFmt = i < 4 ? 'hh:mm' : '[h]:mm';
+    });
+  };
+  put(6, ['일', '요일', '출근', '퇴근', '근무시간*', 'OT', '구분', '비고'], '', true);
+  const clock = v => v ? (Number(v.slice(0, 2)) * 60 + Number(v.slice(3))) / 1440 : null;
+  datesOf(ym).forEach((d, n) => {
+    const r = days[d] || {}, i = dayInfo(d), c = calc(d, r);
+    const color = { leave: 'FFE65C', am: 'FFD9A8', pm: 'C9E4FF', ot: 'D9F2D0', off: 'DDDDDD' }[r.type] || (i.off ? 'DDDDDD' : '');
+    put(7 + n, [Number(d.slice(8)), i.wd, clock(r.in), clock(r.out), c.worked ? c.work / 1440 : null, c.worked ? c.ot / 1440 : null, r.type ? TYPES[r.type] : null, [i.hol, r.note].filter(Boolean).join(' · ') || null], color);
+  });
+  Object.assign(ws.getCell(`A${7 + datesOf(ym).length}`), { value: '* (점심시간 1시간)', font: { size: 8 } });
+  const url = URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = `근무시수표_${name.replace(/[^\p{L}\p{N} ._-]/gu, '')}_${ym}.xlsx`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+$('s-xlsx').onclick = async () => {
+  if (!data[view]) return;
+  const btn = $('s-xlsx'); btn.disabled = true;
+  try { await downloadXlsx(view); }
+  catch (e) { alert('엑셀 파일을 만들지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'); }
+  btn.disabled = false;
+};
 $('s-print').onclick = () => { if (!data[view]) return; buildPrint(view); window.print(); };
 window.addEventListener('beforeprint', () => { if (who && data[view]) buildPrint(view); });
 
