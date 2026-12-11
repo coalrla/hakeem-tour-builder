@@ -2002,9 +2002,18 @@ function openMailConn(after) {
 $('mailconn').addEventListener('click', () => openMailConn());
 
 // mail drafts: try the mail app, and always show the draft in the page (mailto is blocked in some frames)
+// mails to buyers are English only (2026-12-11): Korean hotel names become their English names, the Korean part of a name (Talia Kim 김채민) is dropped,
+// and anything Korean that is left is flagged and blocks sending until it is rewritten
+const KO_RE = /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF]/, BUYER_MAIL = ['quote', 'invoice', 'voucher', 'reply'];
+function enOnly(t) {
+  t = String(t || '').replace(/[\uAC00-\uD7AF][\uAC00-\uD7AF0-9A-Za-z &·\-]*[\uAC00-\uD7AF0-9A-Za-z]|[\uAC00-\uD7AF]/g, m => { const en = typeof hotelEn === 'function' ? hotelEn(m.trim()) : m; return en && en !== m.trim() && !KO_RE.test(en) ? en : m; });
+  return t.replace(/([A-Za-z][A-Za-z .'-]*?)\s+[\uAC00-\uD7AF]{2,4}(?=\s*($|\n|,|·))/gm, '$1'); // "Talia Kim 김채민" -> "Talia Kim"
+}
+const koLeft = t => (String(t || '').match(/[^\s,.:;()·]*[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF][^\s,.:;()·]*/g) || []).filter((v, i, a) => a.indexOf(v) === i);
 function openMail(u, kind = 'other') {
   // draft box: check or edit, then send from my own NAVER WORKS address (server) or copy / open the mail app
-  const x = new URL(u), q = x.searchParams, to = decodeURIComponent(x.pathname || ''), cc = q.get('cc') || '', subj = q.get('subject') || '', body = q.get('body') || '';
+  const x = new URL(u), q = x.searchParams, to = decodeURIComponent(x.pathname || ''), cc = q.get('cc') || '', en = BUYER_MAIL.includes(kind);
+  const subj = en ? enOnly(q.get('subject') || '') : q.get('subject') || '', body = en ? enOnly(q.get('body') || '') : q.get('body') || '';
   let m = $('mailbox'); if (!m) { m = document.createElement('div'); m.id = 'mailbox'; document.body.appendChild(m);
     const val = k => (m.querySelector(`[data-mbv="${k}"]`) || {}).value || '';
     m.addEventListener('click', async e => { if (e.target === m || e.target.closest('[data-mbx=close]')) { m.hidden = true; return; }
@@ -2012,6 +2021,7 @@ function openMail(u, kind = 'other') {
       if (sb) {
         const msg = m.querySelector('.mb-msg'), t = val('to'), s = val('subject');
         if (!t.trim()) { msg.textContent = '받는 사람을 넣어 주세요.'; return; }
+        if (BUYER_MAIL.includes(m._kind)) { const ko = koLeft(val('subject') + '\n' + val('body')); if (ko.length) { msg.style.color = '#b42318'; msg.textContent = `바이어 메일에 한국어가 남아 있어요: ${ko.slice(0, 6).join(', ')} · 영어로 바꾼 뒤 보내 주세요.`; return; } }
         if (!ME || ME.master) { msg.style.color = '#b42318'; msg.textContent = '메일은 직원 계정으로 로그인해야 보낼 수 있어요 (관리자 비밀번호로는 발송 불가).'; return; }
         if (!ME.mail) { msg.style.color = '#b42318'; msg.textContent = '먼저 내 메일을 연결해 주세요.'; openMailConn(() => { msg.textContent = '연결됐어요. 보내기를 다시 누르세요.'; msg.style.color = '#0c6b60'; }); return; }
         const fi = m.querySelector('[data-mbfiles]'), files = fi ? [...fi.files] : [];
@@ -2042,6 +2052,7 @@ function openMail(u, kind = 'other') {
     <label class="mb-f"><span>첨부</span><input type="file" multiple data-mbfiles></label>
     <div class="mb-a"><span class="mb-msg hint" style="flex:1;align-self:center"></span><a class="btn ghost" href="${esc(u)}" target="_blank" rel="noopener">메일 앱으로 열기</a><button type="button" class="btn ghost" data-mbc="all">전체 복사</button>${m._id ? '<button type="button" class="btn" data-mbsend="1">보내기</button>' : ''}</div></div>`;
   m.hidden = false;
+  if (en) { const ko = koLeft(subj + '\n' + body), mm = m.querySelector('.mb-msg'); if (ko.length && mm) { mm.style.color = '#b42318'; mm.textContent = `바이어 메일에 한국어가 있어요: ${ko.slice(0, 6).join(', ')} · 영어로 바꿔 주세요 (호텔이면 호텔 디렉토리에 영문명을 넣어 두면 자동으로 바뀝니다).`; } }
   return m;
 }
 function wkMeta(r, live) {
