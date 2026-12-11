@@ -2006,7 +2006,7 @@ $('mailconn').addEventListener('click', () => openMailConn());
 // and anything Korean that is left is flagged and blocks sending until it is rewritten
 const KO_RE = /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF]/, BUYER_MAIL = ['quote', 'invoice', 'voucher', 'reply'];
 // staff names in English for buyer mails (signature "김채민" -> "Talia Kim"); a name not listed falls back to the staff email's first part (talia -> Talia)
-const STAFF_EN = { '김채민': 'Talia Kim', '노경민': 'Kyung Min Ro', '하이디': 'Haidy Mohamed', '에합': 'Ehab Kim' };
+const STAFF_EN = { '김채민': 'Talia Kim', '노경민': 'Kyung Min Ro', '하이디': 'Haidy Mohamed', '에합': 'Ehab Kim', '현희주': 'Razo' };
 const staffEn = n => { n = String(n || '').trim(); if (!n) return ''; for (const [k, v] of Object.entries(STAFF_EN)) if (n.includes(k)) return v;
   if (!KO_RE.test(n)) return n; const lat = n.replace(/[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF]+/g, '').trim(); if (lat) return lat;
   const id = ME && ME.email ? ME.email.split('@')[0].split(/[._-]/)[0] : ''; return id ? id[0].toUpperCase() + id.slice(1) : ''; };
