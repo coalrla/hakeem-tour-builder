@@ -641,7 +641,7 @@ header h1 { font-family: var(--font-display) !important; font-weight: 400 !impor
 .bpdf-m button { border: 0; background: none; text-align: left; padding: 9px 12px; border-radius: 8px; font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; color: var(--ink); }
 .bpdf-m button:hover:not(:disabled) { background: var(--brand-soft); color: var(--brand); } .bpdf-m button:disabled { opacity: .4; cursor: not-allowed; } .bpdf-m small { font-weight: 400; color: var(--muted); margin-left: 4px; }
 .op-vw{display:flex;gap:4px;align-items:center}.op-vw input{flex:1;min-width:0}.op-link{flex:none;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;border:1px solid var(--line,#e5e2ee);color:var(--purple,#5b3a8c);text-decoration:none;font-weight:700}.op-link:hover{background:#f3eefb}
-.htabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px;border-bottom:1px solid var(--line)}.htab{border:1px solid var(--line);border-bottom:0;background:#f6f2fc;color:var(--muted,#6b6178);border-radius:10px 10px 0 0;padding:8px 16px;font:inherit;font-weight:700;cursor:pointer;margin-bottom:-1px}.htab span{font-weight:500;font-size:.8rem;margin-left:4px}.htab.on{background:#fff;color:var(--purple,#4a2a73);border-color:var(--line)}.hgrp{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 12px;background:#fff}.hgrp-h{display:flex;align-items:center;gap:10px;margin-bottom:6px}.hgrp-h b{font-size:1rem;color:var(--purple,#4a2a73)}.hgrp-h span{color:var(--muted,#6b6178);font-size:.85rem}.hgrp-h .sp{flex:1}.hgrp-e{padding:6px 2px}.hgrp .ht.hotels{margin:0}.bh-req .hp-note{font-style:normal;font-size:.82rem;color:var(--muted,#6b6178)}
+.hmerge{border:1px solid #e9c46a;background:#fff8e6;border-radius:10px;padding:10px 12px;margin:0 0 10px}.hmerge .btn{margin-left:6px}.htabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px;border-bottom:1px solid var(--line)}.htab{border:1px solid var(--line);border-bottom:0;background:#f6f2fc;color:var(--muted,#6b6178);border-radius:10px 10px 0 0;padding:8px 16px;font:inherit;font-weight:700;cursor:pointer;margin-bottom:-1px}.htab span{font-weight:500;font-size:.8rem;margin-left:4px}.htab.on{background:#fff;color:var(--purple,#4a2a73);border-color:var(--line)}.hgrp{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 12px;background:#fff}.hgrp-h{display:flex;align-items:center;gap:10px;margin-bottom:6px}.hgrp-h b{font-size:1rem;color:var(--purple,#4a2a73)}.hgrp-h span{color:var(--muted,#6b6178);font-size:.85rem}.hgrp-h .sp{flex:1}.hgrp-e{padding:6px 2px}.hgrp .ht.hotels{margin:0}.bh-req .hp-note{font-style:normal;font-size:.82rem;color:var(--muted,#6b6178)}
 .wk-sum{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:4px 0 6px;min-width:0}.wk-sum .bq-t{font-size:.95rem;margin:0;white-space:nowrap}.wk-sum .chips{margin:0;display:flex;gap:6px;flex-wrap:wrap}.wk-sum .chip{font-size:.78rem;padding:3px 10px;background:#f3eefb;border:1px solid #e4dcf2;border-radius:99px;color:#4a2a73}
 .bquote.nol{grid-template-columns:1fr}.bquote.nol .bq-r{display:flex;align-items:baseline;gap:8px 18px;flex-wrap:wrap;text-align:left}.bquote.nol .bq-split{margin:0}
 .bsvc .sv-top{display:grid;grid-template-columns:1fr 1fr;gap:6px}.bsvc .opt{padding:8px 6px;font-size:.85rem}
@@ -2138,7 +2138,8 @@ function hotelGroups(hrow) {
   const html = cityBlocks(all, '', false), cities = [...new Set(ss.map(s => s.city))], hasEtc = html.includes('data-hc="etc"');
   const tabs = [...cities, ...(hasEtc ? ['etc'] : [])]; if (!tabs.includes(wfHotelTab)) wfHotelTab = tabs[0] || '';
   const cnt = c => wf.hotels.filter(h => (c === 'etc' ? !cities.includes(h.city) : h.city === c)).length, inc = c => wf.hotels.filter(h => h.city === c && h.offer && h.status !== 'no' && h.name).length;
-  return `<div class="htabs">${tabs.map(c => `<button type="button" class="htab${c === wfHotelTab ? ' on' : ''}" data-htab="${c}">${c === 'etc' ? '기타' : esc(CITY[c] || c)} <span>${cnt(c)}${c !== 'etc' && inc(c) ? ` · 견적 ${inc(c)}` : ''}</span></button>`).join('')}</div>
+  const mg = hotelMerge(false);
+  return `${mg.length ? `<div class="hmerge"><b>같은 호텔 카드가 ${mg.length}개 더 있습니다.</b> <span class="hint">${mg.map(esc).join(' · ')}</span> <button type="button" class="btn sm" data-hmerge="1">한 카드로 합치기</button><div class="hint">2nd Call로 합치는 카드는 첫 카드의 객실·요금을 같이 씁니다. 세컨 콜 요금이 다르면 합친 뒤 Net을 확인해 주세요.</div></div>` : ''}<div class="htabs">${tabs.map(c => `<button type="button" class="htab${c === wfHotelTab ? ' on' : ''}" data-htab="${c}">${c === 'etc' ? '기타' : esc(CITY[c] || c)} <span>${cnt(c)}${c !== 'etc' && inc(c) ? ` · 견적 ${inc(c)}` : ''}</span></button>`).join('')}</div>
     <div class="hgroups">${html.replace(/<div data-hc="([^"]+)">/g, (m, c) => `<div data-hc="${c}"${c === wfHotelTab ? '' : ' hidden'}>`)}</div>`;
   return cityBlocks(all, '', false); // (kept for reference) 2026-12-11: hotels are listed by city; several included hotels in one city = the buyer's choices (no more option A/B/C)
   const keys = [];
@@ -2210,6 +2211,24 @@ function defaultWorkflow(r) {
   };
 }
 let wf = null, wfHotelTab = '';
+// cards of the same hotel in one city (old option A/B/C copies, or the 2nd call made as its own card): fold them into one card.
+// Same dates = a copy (dropped; Include stays on if any copy had it). Other dates = that card's 2nd call (ci2/co2), when the first card has none yet.
+// Returns what would change; do = true applies it.
+function hotelMerge(doIt) {
+  const out = [], drop = new Set(), key = h => `${h.city}|${String(h.name || '').trim().toLowerCase()}`;
+  const groups = {}; wf.hotels.forEach((h, i) => { if (h.name && String(h.name).trim()) (groups[key(h)] ||= []).push(i); });
+  for (const ids of Object.values(groups)) {
+    if (ids.length < 2) continue;
+    const sorted = [...ids].sort((a, b) => String(wf.hotels[a].checkIn || '') < String(wf.hotels[b].checkIn || '') ? -1 : 1), base = wf.hotels[sorted[0]];
+    for (const i of sorted.slice(1)) {
+      const h = wf.hotels[i], same = (a, b) => (a || '') === (b || '');
+      if ((same(h.checkIn, base.checkIn) && same(h.checkOut, base.checkOut)) || (base.ci2 && same(h.checkIn, base.ci2) && same(h.checkOut, base.co2))) { out.push(`${CITY[h.city] || h.city} ${h.name}: 같은 날짜 카드 1개 정리`); if (doIt) { if (h.offer) base.offer = true; drop.add(i); } }
+      else if (!base.ci2 && h.checkIn && h.checkOut) { out.push(`${CITY[h.city] || h.city} ${h.name}: ${h.checkIn.slice(5)}–${h.checkOut.slice(5)} 카드를 2nd Call로 합침`); if (doIt) { base.ci2 = h.checkIn; base.co2 = h.checkOut; if (h.offer) base.offer = true; drop.add(i); } }
+    }
+  }
+  if (doIt && drop.size) wf.hotels = wf.hotels.filter((_, i) => !drop.has(i));
+  return out;
+}
 // rooms per hotel = a list of room types: [{type, qty, net (KRW per room-night), rate (USD selling price per room-night)}]
 const reqStar = r => (String(((r && r.hotel) || [])[0] || '').match(/[345]/) || [''])[0];
 function normHotel(h) {
@@ -2523,7 +2542,8 @@ $('wf').addEventListener('input', e => {
   document.querySelectorAll('[data-rs]').forEach(s => { const [i, j] = s.dataset.rs.split(':').map(Number), h = wf.hotels[i]; s.textContent = roomLine(h.rooms[j], hN(h)); });
   updateSums(); $('w-saved').textContent = '저장 안 됨';
 });
-$('wf').addEventListener('click', e => { const b = e.target.closest('[data-htab]'); if (!b) return; wfHotelTab = b.dataset.htab;
+$('wf').addEventListener('click', e => { if (e.target.closest('[data-hmerge]')) { hotelMerge(true); drawWorkflow(); $('w-saved').textContent = '저장 안 됨'; return; }
+  const b = e.target.closest('[data-htab]'); if (!b) return; wfHotelTab = b.dataset.htab;
   document.querySelectorAll('.htab').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.hgroups > [data-hc]').forEach(x => { x.hidden = x.dataset.hc !== wfHotelTab; }); });
 $('wf').addEventListener('change', e => { if (e.target.dataset.hpc) { const [c, k] = e.target.dataset.hpc.split('|'); wf.hotelPickCity = { ...(wf.hotelPickCity || {}), [c]: k }; } if (e.target.matches('select, input[type=checkbox], input[type=date], input[type=radio]')) { drawWorkflow(); $('w-saved').textContent = '저장 안 됨'; } });
 $('wf').addEventListener('click', e => {
