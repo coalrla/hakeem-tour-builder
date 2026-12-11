@@ -2288,12 +2288,13 @@ function hotelLine(h) {
 }
 const roomLine = (r, n) => `${(+r.rate || 0) * (+r.qty || 0) * n ? money(r.rate * r.qty * n) : ''}`;
 // hotel options table under the Hotel tab sums: each option's price, and which one the buyer confirmed (invoice uses it)
+const hTil = t => t && t.open && t.open.length ? '~' : ''; // hotel not confirmed in some city: amounts are "from"
 function hotelOptHTML(t) {
   if (!t.options || !t.groups) return '';
   const L = wf.land, pax = +L.pax || 1;
-  const rows = t.groups.filter(g => g.list.length > 1).map(g => `<tr><td rowspan="${g.list.length}"><b>${esc(CITY[g.city] || g.city)}</b></td>${g.list.map((c, i) => `${i ? '<tr>' : ''}<td${i === g.pick ? ' class="on"' : ''}>${esc(c.name || '(미정)')}</td><td>${money(Math.ceil(c.sum / pax))} / pax</td><td><label class="chk"><input type="radio" name="hpc-${esc(g.city)}" data-hpc="${esc(g.city)}|${esc(c.key)}"${i === g.pick ? ' checked' : ''}> 확정</label></td></tr>`).join('')}`).join('');
+  const rows = t.groups.filter(g => g.list.length > 1).map(g => `<tr><td rowspan="${g.list.length + 1}"><b>${esc(CITY[g.city] || g.city)}</b>${g.pick < 0 ? '<br><span class="hint" style="color:#b42318">미확정</span>' : ''}</td><td colspan="2" class="hint">미확정 (최저가로 계산, ~ 표시)</td><td><label class="chk"><input type="radio" name="hpc-${esc(g.city)}" data-hpc="${esc(g.city)}|"${g.pick < 0 ? ' checked' : ''}> 미확정</label></td></tr>${g.list.map((c, i) => `<tr><td${i === g.pick ? ' class="on"' : ''}>${esc(c.name || '(미정)')}</td><td>${money(Math.ceil(c.sum / pax))} / pax</td><td><label class="chk"><input type="radio" name="hpc-${esc(g.city)}" data-hpc="${esc(g.city)}|${esc(c.key)}"${i === g.pick ? ' checked' : ''}> 확정</label></td></tr>`).join('')}`).join('');
   return `<table class="hopt"><tr><th>도시</th><th>호텔 후보</th><th>Hotel / pax</th><th>확정</th></tr>${rows}</table>
-  <div class="hint">도시별로 확정한 호텔 기준: Hotel Fee ${money(t.pp)} / pax · Tour Fee ${money(L.perPerson + t.pp)} / pax · Total ${money(t.landTotal + t.total)}. 견적서에는 도시별 후보와 최저·최고 조합이 나가고, 요약·인보이스는 확정한 호텔 금액입니다.</div>`;
+  <div class="hint">${t.open && t.open.length ? `<b style="color:#b42318">${t.open.map(c => CITY[c] || c).join('·')} 미확정</b>: 최저가 호텔로 계산 (~). ` : '도시별로 확정한 호텔 기준: '}Hotel Fee ${money(t.pp)}${hTil(t)} / pax · Tour Fee ${money(L.perPerson + t.pp)}${hTil(t)} / pax · Total ${money(t.landTotal + t.total)}${hTil(t)}. 견적서에는 도시별 후보와 최저·최고 조합이 나가고, 요약·인보이스는 확정한 호텔 금액입니다.</div>`;
 }
 function hotelTotals() {
   const pax = +wf.land.pax || 1;
@@ -2319,9 +2320,12 @@ function hotelTotals() {
   let options = combos.map(a => ({ key: a.map(x => x[0]).join('-'), label: a.filter((x, k) => groups[k].list.length > 1).map(x => short(x[1].name)).join(' · ') || 'Hotels', ...priced(a.flatMap(x => x[1].cards)) }));
   if (options.length > 24) { const so = [...options].sort((a, b) => a.pp - b.pp); options = [so[0], so[so.length - 1]]; } // too many to list: cheapest and dearest
   // confirmed hotel per city (wf.hotelPickCity = { city: hotel name key }); a city with no pick yet takes its first hotel
-  const pc = wf.hotelPickCity || {}, want = groups.map(g => Math.max(0, g.list.findIndex(c => c.key === pc[g.city]))).join('-');
+  // confirmed hotel per city (wf.hotelPickCity = { city: hotel name key }); a city not confirmed yet is priced at its cheapest hotel and shown as "from" (US$ …~)
+  const pc = wf.hotelPickCity || {}, cost = c => c.cards.reduce((a, h) => a + hotelSum(h), 0);
+  const open = groups.filter(g => g.list.length > 1 && !g.list.some(c => c.key === pc[g.city])).map(g => g.city);
+  const want = groups.map(g => { const i = g.list.findIndex(c => c.key === pc[g.city]); return i >= 0 ? i : g.list.reduce((b, c, k) => cost(c) < cost(g.list[b]) ? k : b, 0); }).join('-');
   const pick = options.find(o => o.key === want) || priced(groups.flatMap((g, k) => g.list[+want.split('-')[k]].cards)) && { key: want, label: '', ...priced(groups.flatMap((g, k) => g.list[+want.split('-')[k]].cards)) };
-  return { ...pick, landTotal, options, pick: pick.key, groups: groups.map((g, k) => ({ city: g.city, pick: +want.split('-')[k], list: g.list.map(c => ({ key: c.key, name: c.name, sum: c.cards.reduce((a, h) => a + hotelSum(h), 0) })) })) };
+  return { ...pick, landTotal, options, pick: pick.key, open, groups: groups.map((g, k) => ({ city: g.city, pick: open.includes(g.city) ? -1 : +want.split('-')[k], list: g.list.map(c => ({ key: c.key, name: c.name, sum: c.cards.reduce((a, h) => a + hotelSum(h), 0) })) })) };
 }
 function renderWorkflow() {
   wf = current.workflow ? JSON.parse(JSON.stringify(current.workflow)) : defaultWorkflow(current); costDirty = false; wfFollowSig = '';
@@ -2396,9 +2400,9 @@ function drawWorkflow() {
     ${hotelPlan()}
     <div class="hsumbox">
       <div class="hs-c"><span>Land Fee / pax</span><b>${money(L.perPerson)}</b><em>Land Fee 칸 금액</em></div>
-      <div class="hs-c"><span>Hotel Fee / pax</span><b id="w-hpp">${money(t.pp)}</b><em>Include 체크한 호텔</em></div>
-      <div class="hs-c"><span>Hotel Total</span><b id="w-ht">${money(t.total)}</b><em>${L.pax} pax</em></div>
-      <div class="hs-c main"><span>Tour Fee / pax</span><b id="w-app">${money(L.perPerson + t.pp)}</b><em>Total <b id="w-atot">${money(t.landTotal + t.total)}</b></em></div>
+      <div class="hs-c"><span>Hotel Fee / pax</span><b id="w-hpp">${money(t.pp)}${hTil(t)}</b><em>Include 체크한 호텔</em></div>
+      <div class="hs-c"><span>Hotel Total</span><b id="w-ht">${money(t.total)}${hTil(t)}</b><em>${L.pax} pax</em></div>
+      <div class="hs-c main"><span>Tour Fee / pax</span><b id="w-app">${money(L.perPerson + t.pp)}${hTil(t)}</b><em>Total <b id="w-atot">${money(t.landTotal + t.total)}${hTil(t)}</b></em></div>
     </div>
     <div id="w-hopt">${hotelOptHTML(t)}</div>
     <div class="row">
@@ -2506,8 +2510,8 @@ async function saveWorkflow(status, msg) {
 }
 function updateSums() {
   const L = wf.land, t = hotelTotals(); wfSyncBuilder();
-  $('w-ltot').textContent = money(L.perPerson * L.pax); $('w-ht').textContent = money(t.total); $('w-hpp').textContent = money(t.pp);
-  $('w-app').textContent = money(L.perPerson + t.pp); $('w-atot').textContent = money(t.landTotal + t.total); if ($('w-hopt')) $('w-hopt').innerHTML = hotelOptHTML(t);
+  $('w-ltot').textContent = money(L.perPerson * L.pax); $('w-ht').textContent = money(t.total) + hTil(t); $('w-hpp').textContent = money(t.pp) + hTil(t);
+  $('w-app').textContent = money(L.perPerson + t.pp) + hTil(t); $('w-atot').textContent = money(t.landTotal + t.total) + hTil(t); if ($('w-hopt')) $('w-hopt').innerHTML = hotelOptHTML(t);
   if ($('w-margin')) $('w-margin').textContent = marginText();
 }
 function hotelRatesRefresh(tr, h) {
@@ -2553,7 +2557,7 @@ $('wf').addEventListener('click', e => { if (e.target.closest('[data-hmerge]')) 
   const b = e.target.closest('[data-htab]'); if (!b) return; wfHotelTab = b.dataset.htab;
   document.querySelectorAll('.htab').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.hgroups > [data-hc]').forEach(x => { x.hidden = x.dataset.hc !== wfHotelTab; }); });
 $('wf').addEventListener('change', e => { if (e.target.dataset.hcd) { const [c, f] = e.target.dataset.hcd.split('|'), v = e.target.value; wf.hotels.filter(h => h.city === c).forEach(h => { h[f] = v; }); drawWorkflow(); $('w-saved').textContent = '저장 안 됨'; return; }
-  if (e.target.dataset.hpc) { const [c, k] = e.target.dataset.hpc.split('|'); wf.hotelPickCity = { ...(wf.hotelPickCity || {}), [c]: k }; } if (e.target.matches('select, input[type=checkbox], input[type=date], input[type=radio]')) { drawWorkflow(); $('w-saved').textContent = '저장 안 됨'; } });
+  if (e.target.dataset.hpc) { const [c, k] = e.target.dataset.hpc.split('|'); wf.hotelPickCity = { ...(wf.hotelPickCity || {}), [c]: k }; if (!k) delete wf.hotelPickCity[c]; } if (e.target.matches('select, input[type=checkbox], input[type=date], input[type=radio]')) { drawWorkflow(); $('w-saved').textContent = '저장 안 됨'; } });
 $('wf').addEventListener('click', e => {
   const b = e.target.closest('button, a'); if (!b) return;
   if (b.dataset.hest !== undefined) { e.preventDefault(); const h = wf.hotels[+b.closest('tr').dataset.i]; h.rooms.forEach(r => { r.quote = +b.dataset.hest; }); h.tax = 'incl'; recalcHotel(h); drawWorkflow(); $('w-saved').textContent = '기준 요금 입력 · 저장 안 됨'; return; }
