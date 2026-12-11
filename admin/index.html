@@ -2331,7 +2331,9 @@ function hotelTotals() {
   const pax = +wf.land.pax || 1;
   const all = wf.hotels.filter(h => h.offer && h.status !== 'no' && hotelSum(h) > 0);
   // hotel price per paying guest rounded up to US$5 (same rule as the land fee); the quoted total = that x pax
-  const priced = hs => { const sum = hs.reduce((a, h) => a + hotelSum(h), 0), pp = sum > 0 ? Math.ceil(sum / pax / 5) * 5 : 0; return { offered: hs, sum, pp, total: pp * pax }; };
+  // each city's hotel rounded up to US$5 per guest, then added up: the hotel fee is the sum of the per-city prices the buyer sees in the PDF (2026-12-11)
+  const priced = hs => { const sum = hs.reduce((a, h) => a + hotelSum(h), 0), byCity = {}; hs.forEach(h => { byCity[h.city] = (byCity[h.city] || 0) + hotelSum(h); });
+    const pp = Object.values(byCity).reduce((a, v) => a + (v > 0 ? Math.ceil(v / pax / 5) * 5 : 0), 0); return { offered: hs, sum, pp, total: pp * pax }; };
   const landTotal = wf.land.perPerson * pax;
   // 2026-12-11: hotel choices by city. One hotel per city for the whole trip: the 1st and 2nd call (Seoul at the start and the end) are one choice.
   // Included hotels in a city are its candidates; cards of the same hotel in that city (other dates, or the same hotel in several old options) are one candidate, counted once per date range.
