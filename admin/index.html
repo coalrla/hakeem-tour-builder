@@ -684,6 +684,7 @@ label.chip.bpick { border-color: #b42318 !important; color: #b42318 !important; 
 #guides .gl-m { margin-top: 1px; padding-left: 45px; } #guides .gl-m input { color: var(--muted); font-size: .76rem; }
 .bvm .bvm-r { display: flex; align-items: center; gap: 8px; margin: 3px 0; } .bvm .bvm-r label { min-width: 120px; display: inline-flex; gap: 5px; align-items: center; } .bvm .stepper input { width: 40px; } .bvm small { font-weight: 400; color: var(--muted); }
 .cstale { background: #FFF4E5; border: 1px solid #F5C27A; border-radius: 10px; padding: 8px 12px; margin: 8px 0; font-size: .84rem; color: #7a4a00; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; } .cstale b { color: #b45309; }
+.bap { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; } .bap-b { display: grid; } .bap-b:last-child { text-align: right; } .bap-b b { font-size: 1.35rem; line-height: 1.1; } .bap-l { font-size: .68rem; font-weight: 700; color: var(--muted); letter-spacing: .08em; } .bap-a { color: var(--muted); } .bap-s { margin-top: 6px; }
 </style>
 </head>
 <body>
@@ -1525,9 +1526,9 @@ function buildItinerary(sel) {
   const last = reg[reg.length - 1];
   const dep = { kind: 'transfer', region: last, title: 'Departure', transfers: [], tickets: [] };
   if (last === 'seoul') { dep.route = 'Seoul → Incheon'; dep.lines = ['Hotel check-out', 'Transfer to Incheon International Airport']; dep.transfers = ['ICN']; }
-  if (last === 'jeju' && sel.depLocal) { dep.route = 'Jeju → Jeju Airport'; dep.lines = ['Hotel check-out, transfer to Jeju International Airport']; dep.transfers = ['CJU']; }
+  if (last === 'jeju' && sel.depLocal) { dep.route = 'Jeju → Jeju Airport'; dep.lines = ['Hotel check-out → transfer to Jeju International Airport']; dep.transfers = ['CJU']; }
   else if (last === 'jeju') { dep.route = 'Jeju → Seoul → Incheon'; dep.lines = ['Hotel check-out, transfer to Jeju Airport', 'Flight to Seoul Gimpo (economy class)', 'Transfer to Incheon International Airport']; dep.transfers = ['CJU', 'ICN']; dep.tickets = [['Domestic flight Jeju–Gimpo', CONFIG.tickets.flight]]; }
-  if (last === 'busan' && sel.depLocal) { dep.route = 'Busan → Gimhae'; dep.lines = ['Hotel check-out, transfer to Gimhae International Airport (extra security checks, so allow time)']; dep.transfers = ['PUS']; }
+  if (last === 'busan' && sel.depLocal) { dep.route = 'Busan → Gimhae'; dep.lines = ['Hotel check-out → transfer to Gimhae International Airport (extra security checks, so allow time)']; dep.transfers = ['PUS']; }
   else if (last === 'busan') { dep.route = 'Busan → Seoul → Incheon'; dep.lines = ['Hotel check-out, transfer to Busan Station', `KTX bullet train to Seoul (${lux ? 'first' : 'standard'} class)`, 'Transfer to Incheon International Airport'];
     dep.transfers = ['BUS_STN', 'ICN']; dep.tickets = [[`KTX Busan–Seoul (${lux ? '1st' : 'standard'} class)`, lux ? CONFIG.tickets.ktx1st : CONFIG.tickets.ktx]]; }
   days.push(withTour(dep, last, 'dep'));
@@ -1558,7 +1559,7 @@ function moveSeq(d, ord) {
   if (!before.length && !after.length) return lines.map(T);
   const I = [];
   lines.forEach((l, i) => {
-    if (i === 0 && /^Hotel check-out, /.test(l)) { I.push(T('Hotel check-out'), ...before.map(A), T(l.replace(/^Hotel check-out, t/, 'T'))); return; } // travel day / departure from Jeju or Busan
+    if (i === 0 && /^Hotel check-out(, | → )/.test(l)) { I.push(T('Hotel check-out'), ...before.map(A), T(l.replace(/^Hotel check-out(, | → )t/, 'T'))); return; } // travel day / departure from Jeju or Busan
     if (i === 0 && l === 'Hotel check-out') { I.push(T(l), ...before.map(A)); return; } // departure from Seoul: before the airport transfer
     if (/^Meet your driver and transfer to your hotel/.test(l)) { I.push(T(l), ...after.map(A)); return; } // arrival: before hotel check-in
     if (after.length && /^Transfer to your hotel/.test(l) && !/^Arrival/.test(d.autoTitle || d.title)) { I.push(...after.map(A), T(l)); return; } // travel day: after arriving, before the hotel
@@ -3469,6 +3470,14 @@ function bVehSet(el) {
   if (!VEH_MAN_TYPES.some(t => m[t])) { alertBox('차량을 하나 이상 선택해 주세요'); drawBuilder(); return; }
   bSel.vehMan = m; drawBuilder();
 }
+// IN / OUT airports (same as the buyer page): in = first city's airport; out = Incheon, or Gimhae / Jeju when the last city is Busan / Jeju (sel.depLocal)
+function bAirports(s) {
+  const AP = { seoul: ['ICN', '인천'], busan: ['PUS', '김해'], jeju: ['CJU', '제주'] }, rr = moveRoute(s), first = rr[0], last = rr[rr.length - 1], local = last === 'busan' || last === 'jeju';
+  const outs = [['ICN', '인천', false], ...(local ? [[AP[last][0], AP[last][1], true]] : [])], cur = outs.find(o => o[2] === !!s.depLocal) || outs[0];
+  const box = (lab, code, name) => `<div class="bap-b"><span class="bap-l">${lab}</span><b>${code}</b><span class="hint">${name}</span></div>`;
+  return `<div class="field bf-itin"><span class="label">Airports</span><div class="bap">${box('IN', AP[first][0], AP[first][1] + '공항')}<span class="bap-a">→</span>${box('OUT', cur[0], cur[1] + '공항' + (!cur[2] && last !== 'seoul' ? ` · ${last === 'busan' ? 'KTX' : '국내선'}로 서울 이동` : ''))}</div>
+    ${outs.length > 1 ? `<div class="seg bap-s">${outs.map(([c, n, l]) => `<button type="button" class="opt" data-bout="${l ? 1 : 0}" aria-pressed="${cur[2] === l}">${c} ${n}</button>`).join('')}</div>` : `<span class="hint">마지막 도시가 부산·제주이면 김해(PUS)·제주(CJU) 출국을 고를 수 있습니다</span>`}</div>`;
+}
 const bStep = (attr, v, min, max, w) => `<div class="stepper"><button type="button" data-bstep="-1" aria-label="빼기">−</button><input type="number" min="${min}" max="${max}" ${attr} value="${v}"${w ? ` style="width:${w}px"` : ''}><button type="button" data-bstep="1" aria-label="더하기">+</button></div>`;
 const bSeg = (key, list, v, cls) => `<div class="seg ${cls}">${list.map(([k, l, sm]) => `<button type="button" class="opt" data-bseg="${key}" data-v="${k}" aria-pressed="${k === v}">${l}${sm ? `<small>${sm}</small>` : ''}</button>`).join('')}</div>`;
 function bOptions(days) {
@@ -3492,6 +3501,7 @@ function bOptions(days) {
     <div class="field bdp-wrap"><span class="label">Arrival</span><button type="button" class="bdp-in" data-bdp="open">${bArrival ? bDpLabel(bArrival) : '<span class="hint">날짜 선택</span>'}<i aria-hidden="true">▾</i></button><div class="bdp" id="bdp" hidden></div></div>
     <div class="field"><span class="label">Cities · Nights</span>
       <div class="bcities">${s.order.map(cityRow).join('')}</div><span class="hint">⠿ 끌어서 도시 순서 변경 · ${route.map(c => CITY[c]).join(' → ')}</span></div>
+    ${bNoCity() ? '' : bAirports(s)}
     <div class="field bf-itin"><span class="label">Season</span>${bSeg('season', [['spring', '봄', '3–5월'], ['summer', '여름', '6–8월'], ['autumn', '가을', '9–11월'], ['winter', '겨울', '12–2월']], s.season, 'c4')}</div>
     <div class="field bf-itin"><span class="label">Tier</span>${bSeg('tier', BTIER, s.tier, 'c3')}</div>
     ${s.tier === 'L' ? `<div class="field bf-itin"><span class="label">Vehicle</span>${bSeg('vehicle', VEH, s.vehicle, 'c2')}</div>` : ''}
@@ -3553,7 +3563,7 @@ function bPrice(days) {
   const title = bFrom ? `<h2 class="bq-t bq-name" title="${esc(routeEn)}">${esc(bTitle || bAutoTitle())}</h2>`
     : `<input id="b-title" class="bq-in" placeholder="투어 이름" title="기본 정보로 자동 지정 · 직접 고치면 그 이름으로 저장 (지우면 자동 이름으로 돌아감)" value="${esc(bTitle || bAutoTitle())}"><div class="bq-route">${n}박 ${n + 1}일 · ${route.map(c => `${CITY[c]} ${s[STAY_NIGHTS[c]]}박`).join(' → ')}</div>`;
   const chips = `<div class="chips">${bSvc.on.itin ? '' : `${SVC_LBL.filter(([k]) => bSvc.on[k]).map(([, l]) => `<span class="chip">${l}</span>`).join('')}<span class="chip">${s.pax}명</span>`}${!bSvc.on.itin ? '' : `<span class="chip">${SE[s.season] || s.season}</span><span class="chip">${TI[s.tier] || s.tier}</span><span class="chip">${TH[s.concept] || s.concept}</span><span class="chip">${s.pax}명${focOf(s) ? ` + FOC ${focOf(s)}` : ''}</span><span class="chip">${esc(veh)}${q.plan.extraLuggage ? ' + 짐차' : ''}</span>
-        <label class="chip chk"><input type="checkbox" data-bb="luggage"${s.luggage ? ' checked' : ''}> 짐 추가</label>${(() => { const lc = stayRegion(route[route.length - 1]); return lc === 'busan' || lc === 'jeju' ? `<label class="chip chk"><input type="checkbox" data-bb="depLocal"${s.depLocal ? ' checked' : ''}> ${lc === 'busan' ? '김해(PUS)' : '제주(CJU)'} 아웃</label>` : ''; })()}`}</div>`;
+        <label class="chip chk"><input type="checkbox" data-bb="luggage"${s.luggage ? ' checked' : ''}> 짐 추가</label>`}</div>`;
   const left = `${title}
       ${chips}`, routeTxt = routeEn;
   bSumHTML = wkFromReq ? left : '';
@@ -3912,6 +3922,7 @@ bOn('click', e => {
   if (d.bfold) { bFold[d.bfold] = !bFold[d.bfold]; drawBuilder(); }
   if (d.bfoldall) { bFold = {}; if (d.bfoldall === '1') (bLast || []).forEach(x => { bFold[dk(x)] = true; }); drawBuilder(); }
   if (d.bvmreset) { delete bSel.vehMan; drawBuilder(); return; }
+  if (d.bout !== undefined) { bSel.depLocal = d.bout === '1'; drawBuilder(); return; }
   if (d.baddopen) { bAddOpen[d.baddopen] = !bAddOpen[d.baddopen]; drawBuilder(); const inp = document.querySelector(`[data-badd="${CSS.escape(d.baddopen)}"]`); if (inp) inp.focus(); }
   if (d.bjump) { const el = $(d.bjump); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
   if (d.bsavemain) { if (bFrom) bSaveToRequest(); else bSaveNew(); }
