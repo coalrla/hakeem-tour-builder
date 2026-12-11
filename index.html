@@ -1560,12 +1560,15 @@ function buildItinerary(sel) {
       const area = r === 'seoul' ? 'seoul_' + m.area : r;
       const themeDay = ['everland', 'techday'].includes(m.id) && !!CITY_SEQ[sel.concept] && CITY_SEQ[sel.concept][1] === m.id;
       const stops = resolveStops(m, sel).filter(x => !seen.has(x.key));
+      // half day (sel.half['seoul:1'] = 'am' | 'pm', 2026-12-11): a morning or afternoon tour of up to 3 stops, the other half free
+      const half = sel.half && ['am', 'pm'].includes(sel.half[slot]) ? sel.half[slot] : ''; if (half) stops.splice(3);
       if (!stops.length) { days.push({ kind: 'free', region: r, slot, moduleId: 'free', swapped, emptied: true, title: `Free day in ${REGION_NAME[r]}`, lines: ['This day’s sights were moved to your travel day', FREE_TIPS[r], 'A guided day can be added on request'], transfers: [], tickets: [] }); continue; }
       if (themeDay) stops.forEach(x => { x.theme = true; });
       stops.forEach(x => seen.add(x.key));
       const gy = m.goyang && stops.some(x => x.goyang);
       days.push({ kind: 'tour', region: r, slot, moduleId: m.id, swapped, lotteOpt: m.id === 'jamsil' && !(sel.tier === 'B' && false), hanbokOpt: stops.some(x => x.key === 'GYEONGBOKGUNG PALACE' || x.key === HANBOK_KEY), area, themeDay, seasonDay: !!(m.seasons && m.seasons.length === 1), title: gy ? m.goyang.title : (m.titles && m.titles[sel.concept]) || (m.seasonTitles && m.seasonTitles[sel.season]) || m.title, blurb: gy ? m.goyang.blurb : (m.id === 'jamsil' && stops.some(x => x.key === 'LOTTE WORLD THEME PARK') ? m.blurbs.romantic : null) || (m.blurbs && m.blurbs[sel.concept]) || (m.seasonBlurbs && m.seasonBlurbs[sel.season]) || m.blurb, outOfSeoul: r === 'seoul' && m.area === 'gyeonggi', sic: m.id === 'dmz', stops, transfers: [], tickets: [],
         route: m.id === 'gyeongju' ? 'Busan → Gyeongju → Busan' : r === 'seoul' && m.area === 'gyeonggi' ? `Seoul → ${({ techday: 'Suwon', nami: stops.some(x => x.goyang) ? 'Gapyeong → Goyang' : 'Gapyeong', namiwinter: stops.some(x => x.goyang) ? 'Gapyeong → Goyang' : 'Gapyeong', hwacheon: 'Hwacheon → Chuncheon', dmz: gy ? 'Goyang → DMZ' : 'DMZ', shopping: 'Gimpo', everland: 'Yongin', summerwater: 'Yongin', folk: 'Yongin · Suwon' })[m.id] || 'Gyeonggi'} → Seoul` : REGION_NAME[r] });
+      if (half) { const t = days[days.length - 1]; t.half = half; t.title += half === 'am' ? ' (morning tour, free afternoon)' : ' (free morning, afternoon tour)'; }
     }
     // a daytime stop whose tour day was replaced (tangerine picking) joins the city's first touring day
     if (movePairs(sel).some(([a, b]) => movePicks(a, b, sel).some(o => o.city === r))) {
@@ -1899,6 +1902,7 @@ document.addEventListener('change', e => {
   if (e.target.id === 'lotte-on') { sel.lotte = e.target.checked; render(); return; }
   if (e.target.id === 'hanbok-on') { sel.hanbok = e.target.checked; render(); return; }
   if (e.target.id === 'lug-on') { sel.luggage = e.target.checked; render(); return; }
+  if (e.target.dataset.half) { sel.half = { ...(sel.half || {}) }; if (e.target.value) sel.half[e.target.dataset.half] = e.target.value; else delete sel.half[e.target.dataset.half]; render(); return; } // half day: up to 3 sights, the other half free
   if (e.target.id === 'dep-local') { sel.depLocal = e.target.checked; render(); return; }
   if (e.target.dataset.meal) { const k = e.target.dataset.meal, f = e.target.dataset.edge ? 'mealOn' : 'mealOff', on = e.target.dataset.edge ? e.target.checked : !e.target.checked; sel[f] ||= {}; if (on) sel[f][k] = true; else delete sel[f][k]; render(); return; }
   if ((e.target.dataset.mvOn || e.target.dataset.mv) && sel.stopOrd) delete sel.stopOrd['mv:' + (e.target.dataset.mvOn || e.target.dataset.mv)]; // a new tour starts in the default order
@@ -1943,7 +1947,7 @@ function renderDays(days) {
   const hasTheme = days.some(d => d.stops && d.stops.some(s => s.theme));
   const hasSeason = days.some(d => d.stops && d.stops.some(s => s.seasonal));
   const sz = SEASON_NAME[sel.season].split(' ')[0];
-  const anySwap = days.some(d => d.swapped || (d.adds && d.adds.length));
+  const anySwap = days.some(d => d.swapped || d.half || (d.adds && d.adds.length));
   document.getElementById('swap-reset').hidden = !anySwap;
   lg.hidden = !hasTheme && !hasSeason;
   lg.className = 'legend s-' + sel.season;
@@ -1956,7 +1960,7 @@ function renderDays(days) {
       : moveLines(d).join('');
     const dd = dayDate(i), ctl = [swapSelect(d, days), movePanel(d)].join('');
     return `<article class="day${d.kind !== 'tour' ? ' move' : ''}"${d.kind === 'tour' ? ` data-dk="${encodeURIComponent(d.slot || 't:' + d.title)}"` : d.moveKey && (d.adds || []).length ? ` data-dk="${encodeURIComponent(moveDk(d))}"` : ''}><div class="dn">Day<b>${i + 1}</b>${dd ? `<span class="dd">${dd}</span>` : ''}</div><div class="dbody">
-      <div class="dtop"><h4>${d.title}</h4>${ctl}</div><div class="dmeta">${tag}${d.swapped ? '<span class="tag chg">Changed</span>' : ''}${d.route ? `<span class="rt">${d.route}</span>` : ''}</div>${d.blurb ? `<p class="bl">${d.blurb}</p>` : ''}<ul class="stops">${items}${reqItems(d)}</ul><div class="dctl">${d.lotteOpt ? `<label class="lotte-opt"><input type="checkbox" id="lotte-on"${d.stops.some(s => s.key === 'LOTTE WORLD THEME PARK') ? ' checked' : ''}> Add Lotte World theme park (rides & parades, about half a day)</label>` : ''}${d.hanbokOpt ? `<label class="lotte-opt"><input type="checkbox" id="hanbok-on"${d.stops.some(s => s.key === HANBOK_KEY) ? ' checked' : ''}> Wear hanbok at Gyeongbokgung Palace</label>` : ''}${mealOpt(d)}${reqInput(d)}</div></div></article>`;
+      <div class="dtop"><h4>${d.title}</h4>${ctl}</div><div class="dmeta">${tag}${d.swapped ? '<span class="tag chg">Changed</span>' : ''}${d.route ? `<span class="rt">${d.route}</span>` : ''}</div>${d.blurb ? `<p class="bl">${d.blurb}</p>` : ''}<ul class="stops">${items}${reqItems(d)}</ul><div class="dctl">${d.kind === 'tour' && d.slot ? `<label class="swap half-opt"><span>Day</span><select data-half="${d.slot}" aria-label="Full or half day"><option value="">Full day tour</option><option value="am"${d.half === 'am' ? ' selected' : ''}>Morning tour, free afternoon</option><option value="pm"${d.half === 'pm' ? ' selected' : ''}>Free morning, afternoon tour</option></select></label>` : ''}${d.lotteOpt ? `<label class="lotte-opt"><input type="checkbox" id="lotte-on"${d.stops.some(s => s.key === 'LOTTE WORLD THEME PARK') ? ' checked' : ''}> Add Lotte World theme park (rides & parades, about half a day)</label>` : ''}${d.hanbokOpt ? `<label class="lotte-opt"><input type="checkbox" id="hanbok-on"${d.stops.some(s => s.key === HANBOK_KEY) ? ' checked' : ''}> Wear hanbok at Gyeongbokgung Palace</label>` : ''}${mealOpt(d)}${reqInput(d)}</div></div></article>`;
   }).join('');
 
 }
@@ -2118,7 +2122,7 @@ document.addEventListener('click', e => { const a = e.target.closest('[data-mail
     <label class="mb-f mb-b"><span>Message</span><textarea readonly data-mbv="body" rows="12">${x(body)}</textarea><button type="button" class="btn ghost" data-mbc="body">Copy</button></label>
     <div class="mb-a"><a class="btn" href="${x(a.href)}" target="_blank" rel="noopener">Open mail app</a><button type="button" class="btn ghost" data-mbc="all">Copy all</button></div></div>`;
   m.hidden = false; });
-document.getElementById('swap-reset').addEventListener('click', () => { sel.swaps = {}; sel.moveTour = {}; sel.stopOrd = {}; render(); });
+document.getElementById('swap-reset').addEventListener('click', () => { sel.swaps = {}; sel.moveTour = {}; sel.stopOrd = {}; sel.half = {}; render(); });
 // the order of places inside a day: drag a place up or down (kept in sel.stopOrd, sent with the request like the other choices)
 buildItinerary = (orig => s => { const days = orig(s), so = s.stopOrd || {};
   days.forEach(d => { const ord = d.kind === 'tour' && so[d.slot || 't:' + d.title]; if (!Array.isArray(ord) || !ord.length) return;

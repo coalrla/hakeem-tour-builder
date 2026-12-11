@@ -1503,12 +1503,15 @@ function buildItinerary(sel) {
       const area = r === 'seoul' ? 'seoul_' + m.area : r;
       const themeDay = ['everland', 'techday'].includes(m.id) && !!CITY_SEQ[sel.concept] && CITY_SEQ[sel.concept][1] === m.id;
       const stops = resolveStops(m, sel).filter(x => !seen.has(x.key));
+      // half day (sel.half['seoul:1'] = 'am' | 'pm', 2026-12-11): a morning or afternoon tour of up to 3 stops, the other half free
+      const half = sel.half && ['am', 'pm'].includes(sel.half[slot]) ? sel.half[slot] : ''; if (half) stops.splice(3);
       if (!stops.length) { days.push({ kind: 'free', region: r, slot, moduleId: 'free', swapped, emptied: true, title: `Free day in ${REGION_NAME[r]}`, lines: ['This day’s sights were moved to your travel day', FREE_TIPS[r], 'A guided day can be added on request'], transfers: [], tickets: [] }); continue; }
       if (themeDay) stops.forEach(x => { x.theme = true; });
       stops.forEach(x => seen.add(x.key));
       const gy = m.goyang && stops.some(x => x.goyang);
       days.push({ kind: 'tour', region: r, slot, moduleId: m.id, swapped, lotteOpt: m.id === 'jamsil' && !(sel.tier === 'B' && false), hanbokOpt: stops.some(x => x.key === 'GYEONGBOKGUNG PALACE' || x.key === HANBOK_KEY), area, themeDay, seasonDay: !!(m.seasons && m.seasons.length === 1), title: gy ? m.goyang.title : (m.titles && m.titles[sel.concept]) || (m.seasonTitles && m.seasonTitles[sel.season]) || m.title, blurb: gy ? m.goyang.blurb : (m.id === 'jamsil' && stops.some(x => x.key === 'LOTTE WORLD THEME PARK') ? m.blurbs.romantic : null) || (m.blurbs && m.blurbs[sel.concept]) || (m.seasonBlurbs && m.seasonBlurbs[sel.season]) || m.blurb, outOfSeoul: r === 'seoul' && m.area === 'gyeonggi', sic: m.id === 'dmz', stops, transfers: [], tickets: [],
         route: m.id === 'gyeongju' ? 'Busan → Gyeongju → Busan' : r === 'seoul' && m.area === 'gyeonggi' ? `Seoul → ${({ techday: 'Suwon', nami: stops.some(x => x.goyang) ? 'Gapyeong → Goyang' : 'Gapyeong', namiwinter: stops.some(x => x.goyang) ? 'Gapyeong → Goyang' : 'Gapyeong', hwacheon: 'Hwacheon → Chuncheon', dmz: gy ? 'Goyang → DMZ' : 'DMZ', shopping: 'Gimpo', everland: 'Yongin', summerwater: 'Yongin', folk: 'Yongin · Suwon' })[m.id] || 'Gyeonggi'} → Seoul` : REGION_NAME[r] });
+      if (half) { const t = days[days.length - 1]; t.half = half; t.title += half === 'am' ? ' (morning tour, free afternoon)' : ' (free morning, afternoon tour)'; }
     }
     // a daytime stop whose tour day was replaced (tangerine picking) joins the city's first touring day
     if (movePairs(sel).some(([a, b]) => movePicks(a, b, sel).some(o => o.city === r))) {
@@ -1600,7 +1603,7 @@ function priceFor(days, pax, sel) {
     }
     if (d.kind === 'tour') {
       guidedDays++;
-      common += vehDay(p) + guide * n;
+      common += (vehDay(p) + guide * n) * (d.half ? (CONFIG.halfTour ?? 100) / 100 : 1); // half day: share of a full day's vehicle and guide (rates: halfTour %)
       for (const s of d.stops) { personal += s.price || 0; if (s.key === HANBOK_KEY) hanbok++; }
     }
     if (d.kind === 'tour' || moveTourCity(d)) common += (CONFIG.guides || 1) * n * (CONFIG.guideMeal || 0); // guide's meal: one per guided day (touring day or travel-day sightseeing)
@@ -1647,8 +1650,9 @@ function costBreakdown(days, sel) {
   const nb = p.fleet ? p.n : (p.n || 1), nbT = nb > 1 ? ` × ${nb}대` : '', ngT = nb > 1 ? ` × ${nb}명` : '';
   const FT = p.fleet || [{ t: p.pickup, n: p.n || 1 }], FD = p.fleet || [{ t: p.tour, n: nb }], xN = f => f.n > 1 ? ` × ${f.n}대` : '';
   if (transfers.length) FT.forEach(f => common.push({ item: `픽업·샌딩 ${transfers.length}회${p.fleet ? xN(f) : ''} (${VEH_KO[f.t]})`, detail: transfers.map(x => `D${x.day} ${T_KO[x.t] || x.t}`).join(', ') + (freeT.length ? ` · 이동일 관광 차량이 진행해 제외: ${freeT.join(', ')}` : ''), unit: V[f.t].transfer, qty: transfers.length * f.n }));
-  if (tours.length) FD.forEach(f => common.push({ item: `투어 차량 ${tours.length}일${xN(f)} (${VEH_KO[f.t]}${!p.fleet && isDriving(p) ? ' + 드라이빙가이드' : ''})`, detail: tours.map(x => 'D' + (x.i + 1)).join(', '), unit: V[f.t].day, qty: tours.length * f.n }));
-  if (tours.length && guide && nb) common.push({ item: `가이드 ${tours.length}일${ngT}`, detail: '영어 가이드', unit: guide, qty: tours.length * nb });
+  const hf = (CONFIG.halfTour ?? 100) / 100, tq = tours.reduce((a, x) => a + (x.d.half ? hf : 1), 0), hd = tours.filter(x => x.d.half).length;
+  if (tours.length) FD.forEach(f => common.push({ item: `투어 차량 ${tours.length}일${hd ? ` (반일 ${hd}일 · ${Math.round(hf * 100)}%)` : ''}${xN(f)} (${VEH_KO[f.t]}${!p.fleet && isDriving(p) ? ' + 드라이빙가이드' : ''})`, detail: tours.map(x => 'D' + (x.i + 1)).join(', '), unit: V[f.t].day, qty: tq * f.n }));
+  if (tours.length && guide && nb) common.push({ item: `가이드 ${tours.length}일${hd ? ` (반일 ${hd}일)` : ''}${ngT}`, detail: '영어 가이드', unit: guide, qty: tq * nb });
   const halfs = days.map((d, i) => ({ d, i })).filter(x => moveTourCity(x.d));
   if (halfs.length) {
     FD.forEach(f => common.push({ item: `이동일 관광 차량 ${halfs.length}일${xN(f)} (${VEH_KO[f.t]})`, detail: halfs.map(x => 'D' + (x.i + 1)).join(', ') + ' · 종일 차량', unit: V[f.t].day, qty: halfs.length * f.n }));
@@ -1685,7 +1689,7 @@ const RATES_VER = 3; // 2026-11-20: vehicle rates by vehicle type + margins by g
 function rateDefaults() {
   const sights = { ...SIGHTS }; delete sights[HANBOK_KEY]; // the hanbok stop follows the palace ticket; the rental is hanbokUSD
   return JSON.parse(JSON.stringify({
-    fx: CONFIG.fx, halfDay: CONFIG.halfDay, water: CONFIG.water, tissue: CONFIG.tissue, guideMeal: CONFIG.guideMeal, meals: CONFIG.meals, tickets: CONFIG.tickets,
+    fx: CONFIG.fx, halfDay: CONFIG.halfDay, water: CONFIG.water, tissue: CONFIG.tissue, guideMeal: CONFIG.guideMeal, halfTour: CONFIG.halfTour ?? 100, meals: CONFIG.meals, tickets: CONFIG.tickets,
     vehicles: CONFIG.vehicles, guide: CONFIG.guide, luggage: CONFIG.luggage, margins: CONFIG.margins.map(m => m[1]), hanbokUSD: CONFIG.hanbokUSD, addons: CONFIG.addons, sights,
   }));
 }
@@ -1695,7 +1699,7 @@ const SIGHT_RENAMED = { 'GYEONGBOKGUNG PALACE (OPTIONAL : HANBOK RENTAL / US$ 20
 // d = defaults (rateDefaults()), o = saved overrides, custom = sights added on the admin page { NAME: KRW }
 function applyRates(o, d, custom) {
   o = o || {}; const cur = o.ratesVer === RATES_VER;
-  CONFIG.fx = o.fx ?? d.fx; CONFIG.halfDay = o.halfDay ?? d.halfDay; CONFIG.water = o.water ?? d.water; CONFIG.tissue = o.tissue ?? d.tissue; CONFIG.guideMeal = o.guideMeal ?? d.guideMeal ?? 0;
+  CONFIG.fx = o.fx ?? d.fx; CONFIG.halfDay = o.halfDay ?? d.halfDay; CONFIG.water = o.water ?? d.water; CONFIG.tissue = o.tissue ?? d.tissue; CONFIG.guideMeal = o.guideMeal ?? d.guideMeal ?? 0; CONFIG.halfTour = o.halfTour ?? d.halfTour ?? 100;
   CONFIG.meals = { ...d.meals, ...(o.meals || {}) }; CONFIG.tickets = { ...d.tickets, ...(o.tickets || {}) };
   CONFIG.vehicles = {}; for (const v of Object.keys(d.vehicles)) CONFIG.vehicles[v] = { ...d.vehicles[v], ...(cur && o.vehicles && o.vehicles[v] || {}) };
   CONFIG.guide = cur && o.guide !== undefined ? o.guide : d.guide; CONFIG.luggage = cur && o.luggage !== undefined ? o.luggage : d.luggage;
@@ -3056,7 +3060,7 @@ function drawRates() {
   const nChg = Object.keys(rDraft.sights || {}).length;
   $('rates').innerHTML = `
   <div class="card"><h3>기본</h3><div class="sub">환율과 생수·티슈 (1인·1투어일 기준, 가이드 포함 인원)</div>
-    <div class="rgrid"><label>환율 (₩/US$)${rIn(['fx'], '')}</label><label>생수 1병${rIn(['water'])}</label><label>티슈${rIn(['tissue'])}</label><label>가이드 식대 (가이드 1명 · 가이드 투어 1일)${rIn(['guideMeal'])}</label></div></div>
+    <div class="rgrid"><label>환율 (₩/US$)${rIn(['fx'], '')}</label><label>생수 1병${rIn(['water'])}</label><label>티슈${rIn(['tissue'])}</label><label>가이드 식대 (가이드 1명 · 가이드 투어 1일)${rIn(['guideMeal'])}</label><label title="바이어가 반일(오전 투어 + 오후 자유 등)을 고른 날: 종일 차량·가이드 비용의 몇 %를 받을지">반일 투어 차량·가이드 (종일 대비 %)${rIn(['halfTour'], '')}</label></div></div>
   <div class="card"><h3>차량 · 가이드 · 짐차</h3><div class="sub">원화. 픽업·샌딩은 편도 1회, 투어는 1일. 스타리아 투어일은 드라이빙가이드라 가이드비 없음. 짐차는 1회 (도착·출국 2회)</div>
     <table><tr><th>차량</th><th>픽업·샌딩 1회</th><th>투어 1일</th></tr>
     ${Object.keys(D.vehicles).map(v => `<tr><td>${VEH_KO[v] || v}</td><td><label>${rIn(['vehicles', v, 'transfer'])}</label></td><td><label>${rIn(['vehicles', v, 'day'])}</label></td></tr>`).join('')}</table>
