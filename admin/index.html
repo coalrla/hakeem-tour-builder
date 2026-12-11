@@ -3442,7 +3442,7 @@ async function elToPdf(el, filename, msg, asBlob) {
 const pdfName = s => String(s || 'Hakeem Travel Korea').replace(/[\\/:*?"<>|·]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) + '.pdf';
 // Included / Not included / Remarks / Tour condition typed by staff in the preview (one line = one item; empty = automatic wording), saved on the request
 function qdEditable(ov) { ov.querySelectorAll('.hq-doc [data-qtl]').forEach(u => { u.contentEditable = 'true'; u.spellCheck = false; u.title = '눌러서 바로 수정 · Enter = 새 줄 · 자동 저장'; }); }
-function qdRedraw() { const ov = $('qd-overlay'), d = ov && ov.querySelector('.hq-doc'); if (!d || !qdSnap) return; d.outerHTML = quoteDoc(qdSnap); qdEditable(ov); }
+function qdRedraw() { const ov = $('qd-overlay'), d = ov && ov.querySelector('.hq-doc'); if (!d || !qdSnap) return; d.outerHTML = quoteDoc(qdSnap); qdEditable(ov); qdKoHint(); }
 let qdTextT = null;
 function qdTextEdit(reset) {
   const ov = $('qd-overlay'), s = qdSnap; if (!ov || !s) return;
@@ -3458,9 +3458,20 @@ function qdTextEdit(reset) {
   clearTimeout(qdTextT); qdTextT = setTimeout(() => api('/api/admin/qdtext?id=' + encodeURIComponent(id), { method: 'POST', body: JSON.stringify({ text: s.manual }) })
     .then(() => { if (msg()) msg().textContent = '✓ 저장됨'; }).catch(err => { if (msg()) msg().textContent = '저장 실패 · ' + KERR(err); }), 600);
 }
+// buyer PDF in English only (as the buyer mails): Korean left anywhere in the document stops the download and print
+const qdKo = d => koLeft(d ? d.innerText || d.textContent : ''); // innerText: words of side-by-side blocks stay apart
+function qdKoHint() { const h = $('qd-ko'), ko = qdKo(document.querySelector('#qd-overlay .hq-doc')); if (h) h.textContent = ko.length ? `한국어가 있어 PDF·인쇄가 막혀 있어요: ${ko.slice(0, 6).join(', ')} · ` : ''; }
+function qdKoSnap(snap) { const t = document.createElement('div'); t.style.cssText = 'position:fixed;left:-10000px;top:0;width:880px'; t.innerHTML = quoteDoc(snap).replace(/<img\b[^>]*>/gi, ''); document.body.appendChild(t); try { return qdKo(t); } finally { t.remove(); } }
+function qdKoBlock() {
+  const ko = qdKo(document.querySelector('#qd-overlay .hq-doc')), m = $('qd-msg'); if (!ko.length) return false;
+  if (m) { m.style.color = '#b42318'; m.textContent = `견적서에 한국어가 남아 있어요: ${ko.slice(0, 6).join(', ')}${ko.length > 6 ? ` 외 ${ko.length - 6}개` : ''} · 영어로 바꾼 뒤 다시 눌러 주세요 (호텔이면 호텔 디렉토리에 영문명을 넣어 두면 자동으로 바뀝니다).`; }
+  return true;
+}
 function qdDownload() {
   { const a = document.activeElement; if (a && a.blur) a.blur(); } // no caret or edit outline in the PDF
   const d = document.querySelector('#qd-overlay .hq-doc'), s = qdSnap || {}; if (!d) return;
+  if (qdKoBlock()) return;
+  { const m = $('qd-msg'); if (m) m.style.color = ''; }
   elToPdf(d, pdfName(`Hakeem Travel Korea ${s.docKind && s.docKind !== 'Private tour of Korea' ? s.docKind : 'Quotation'} ${s.ref || ''} ${s.title || ''}`), t => { const m = $('qd-msg'); if (m) m.textContent = t; });
 }
 function qdShow(snap) {
@@ -3472,12 +3483,12 @@ function qdShow(snap) {
     ov = document.createElement('div'); ov.id = 'qd-overlay'; ov.hidden = true; document.body.appendChild(ov);
     ov.addEventListener('input', e => { if (e.target.closest && e.target.closest('[data-qtl]')) qdTextEdit(); });
     ov.addEventListener('focusout', e => { if (e.target.closest && e.target.closest('[data-qtl]') && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('[data-qtl]'))) qdRedraw(); }); // automatic wording back for emptied lists, condition colours
-    ov.addEventListener('click', e => { if (e.target.closest('[data-qtreset]')) { qdTextEdit(true); return; } if (e.target.closest('[data-qdclose]')) { ov.hidden = true; document.body.classList.remove('qd-on'); } if (e.target.closest('[data-qdprint]')) window.print(); if (e.target.closest('[data-qdpdf]')) qdDownload(); });
+    ov.addEventListener('click', e => { if (e.target.closest('[data-qtreset]')) { qdTextEdit(true); return; } if (e.target.closest('[data-qdclose]')) { ov.hidden = true; document.body.classList.remove('qd-on'); } if (e.target.closest('[data-qdprint]') && !qdKoBlock()) window.print(); if (e.target.closest('[data-qdpdf]')) qdDownload(); });
   }
   const ko = (snap.hotels || []).some(h => /[가-힣]/.test(h.name));
-  ov.innerHTML = `<div class="qd-bar">${ko ? '<span class="hint" style="color:#b3261e">호텔 이름이 한글입니다. 바이어용은 영문 이름으로 고쳐 주세요 · </span>' : ''}${snap.draft ? '<span class="hint">미리보기 · 아직 바이어에게 보내지 않음</span>' : `<span class="hint">${esc(snap.ref || '')} · ${fmtT(snap.sentAt)} 보냄${snap.by ? ' · ' + esc(snap.by) : ''}</span>`}<span class="sp"></span><button class="btn ghost sm" data-qdclose="1">닫기</button><span class="hint" id="qd-msg"></span><button class="btn ghost sm" data-qdprint="1">인쇄</button><button class="btn sm" data-qdpdf="1">PDF 다운로드</button></div>${quoteDoc(snap)}`; qdSnap = snap;
+  ov.innerHTML = `<div class="qd-bar">${ko ? '<span class="hint" style="color:#b3261e">호텔 이름이 한글입니다. 바이어용은 영문 이름으로 고쳐 주세요 · </span>' : ''}<span class="hint" id="qd-ko" style="color:#b3261e"></span>${snap.draft ? '<span class="hint">미리보기 · 아직 바이어에게 보내지 않음</span>' : `<span class="hint">${esc(snap.ref || '')} · ${fmtT(snap.sentAt)} 보냄${snap.by ? ' · ' + esc(snap.by) : ''}</span>`}<span class="sp"></span><button class="btn ghost sm" data-qdclose="1">닫기</button><span class="hint" id="qd-msg"></span><button class="btn ghost sm" data-qdprint="1">인쇄</button><button class="btn sm" data-qdpdf="1">PDF 다운로드</button></div>${quoteDoc(snap)}`; qdSnap = snap;
   if (snap.draft && !snap.noEdit) { qdEditable(ov); const sp = ov.querySelector('.qd-bar .sp'); if (sp) sp.insertAdjacentHTML('beforebegin', `<span class="hint">Included · Not included · Remarks · Tour condition 문구는 눌러서 바로 수정 (Enter = 새 줄)</span><button class="btn ghost sm" data-qtreset="1"${Object.keys(snap.manual || {}).length ? '' : ' hidden'}>자동 문구로</button><span class="hint" id="qt-msg"></span>`); }
-  ov.hidden = false; document.body.classList.add('qd-on'); ov.scrollTop = 0;
+  ov.hidden = false; document.body.classList.add('qd-on'); ov.scrollTop = 0; qdKoHint();
 }
 async function bEnsureSaved() { if (bFrom) await bSaveToRequest(); else await bSaveNew(); await wfEnsureSaved(); return bFrom; }
 // unsaved changes on the request's work tabs (land fee, cost sheet, hotels) are saved first, so the buyer gets what staff see
@@ -3519,7 +3530,10 @@ async function bSend() {
   const r = bFromReq || {};
   if (!r.buyer || !r.buyer.email) { alertBox('가입 바이어가 연결되지 않은 투어입니다. 바이어 칸에 가입 바이어 이메일을 넣고 새로 저장하세요.'); return; }
   const n = (r.quotes || []).length + 1;
-  if (bHotels.some(h => h && /[가-힣]/.test(h.name || '')) && !confirm('호텔 이름이 한글로 되어 있습니다. 바이어 견적서에 그대로 나갑니다. 그래도 보낼까요?')) return;
+  try { // the buyer sees this document in My quotations: Korean left in it (hotel without an English name, wording) stops the send, as for buyer mails and the PDF
+    const d = await api('/api/admin/send?id=' + encodeURIComponent(id), { method: 'POST', body: JSON.stringify({ dry: true, note: bNote }) }), ko = qdKoSnap(qdMode(d.quote, 'tour'));
+    if (ko.length) { alertBox(`견적서에 한국어가 남아 있어 보낼 수 없어요: ${ko.slice(0, 6).join(', ')}${ko.length > 6 ? ` 외 ${ko.length - 6}개` : ''} · 영어로 바꾼 뒤 다시 보내 주세요 (호텔이면 호텔 디렉토리에 영문명을 넣어 두면 자동으로 바뀝니다). PDF ▾ 미리보기에서 위치를 확인할 수 있어요.`); return; }
+  } catch (err) { alertBox(KERR(err)); return; }
   if (!confirm(`${r.buyer.name} (${r.buyer.company || r.buyer.email})에게 견적 ${id}-Q${n}을 보냅니다. 바이어 계정에 바로 표시됩니다.`)) return;
   try {
     const d = await api('/api/admin/send?id=' + encodeURIComponent(id), { method: 'POST', body: JSON.stringify({ note: bNote }) });
