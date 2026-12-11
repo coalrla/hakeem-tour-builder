@@ -88,12 +88,19 @@ tr.gone td { color: var(--muted); }
 #mailbox .mb-f { display: grid; grid-template-columns: 80px 1fr auto; gap: 8px; align-items: center; font-size: .85rem; } #mailbox .mb-f span { color: var(--muted); font-weight: 600; }
 #mailbox .mb-f input, #mailbox .mb-f textarea { border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font: inherit; background: #faf9fc; width: 100%; box-sizing: border-box; } #mailbox .mb-b { align-items: start; } #mailbox .mb-f textarea { resize: vertical; line-height: 1.5; }
 #mailbox .mb-a { display: flex; gap: 8px; justify-content: flex-end; }
+.rm-off { color: #c4302b; text-decoration: line-through; }
+/* the buyer's change requests (My quotations → Request changes) */
+.tag.tchg { background: #fdebc8; color: #8a5a00; }
+.chg { margin: 10px 0; border: 1px solid #ecd9a8; background: #fffaf0; border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; } .chg.open { border-color: #e0a32a; background: #fff4dc; }
+.chg-h { display: flex; gap: 10px; align-items: center; justify-content: space-between; } .chg-i { border-top: 1px dashed #ecd9a8; padding-top: 6px; } .chg-h + .chg-i { border-top: 0; padding-top: 0; }
+.chg-g { white-space: pre-wrap; } .chg ul { margin: 4px 0 0; padding-left: 18px; } /* a place the buyer took out on the buyer page (Edit day ✕) */
 #mcbox { position: fixed; inset: 0; z-index: 310; background: rgba(28, 16, 48, .42); display: flex; align-items: flex-start; justify-content: center; padding: 10vh 16px; overflow: auto; } #mcbox[hidden] { display: none; }
 #mcbox .mc-card { background: #fff; border-radius: 14px; width: min(520px, 100%); padding: 18px 20px; box-shadow: 0 20px 60px rgba(30, 10, 60, .25); display: flex; flex-direction: column; gap: 10px; font-size: .88rem; }
 #mcbox .mc-card b { font-size: 1.05rem; color: var(--brand); } #mcbox ol { margin: 0; padding-left: 18px; line-height: 1.6; color: var(--muted); }
 #mcbox input { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; background: #faf9fc; width: 100%; box-sizing: border-box; } #mcbox .mc-a { display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
 #mailconn.on { color: #0c6b60; border-color: #9fd6cd; }
 .empty { text-align: center; color: var(--muted); padding: 40px; }
+#rows tr.newrow td { cursor: pointer; padding: 14px 16px; color: var(--brand); border-bottom: 1px dashed currentColor; background: rgba(90,60,160,.04); } #rows tr.newrow:hover td { background: rgba(90,60,160,.09); } #rows tr.newrow span { margin-left: 12px; font-size: .85em; color: var(--muted); }
 /* detail */
 #detail { display: none; }
 .dtop { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
@@ -147,7 +154,7 @@ tr.gone td { color: var(--muted); }
 .hl4 .hsum { font-weight: 600; color: var(--ink); }
 .hrooms { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .hl2.hl2r { display: flex !important; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; } .hl2.hl2r > label { width: 150px; } .hl2.hl2r .hrooms { flex: 0 1 auto; } .hl2.hl2r .hbtn { margin-left: auto; }
-.hcall { align-self: center; font-size: .72rem; font-weight: 800; color: #fff; background: #5b3d91; border-radius: 99px; padding: 2px 9px; } .h2nd { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); } .h2nd .hcall { background: #b8902f; }
+.hcall { align-self: center; font-size: .72rem; font-weight: 800; color: #fff; background: #5b3d91; border-radius: 99px; padding: 2px 9px; } .h2nd { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); } .h2nd .hcall { background: #b8902f; } .hgrp-h em.hcall { font-style: normal; } .hgrp-h em.hc2 { background: #b8902f; }
 .hr-l { font-size: .72rem; font-weight: 600; color: var(--muted); margin-right: 2px; }
 .rpill { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); border-radius: 8px; padding: 3px 6px; }
 .hcard .rpill input { width: 64px; padding: 4px 6px; }
@@ -759,6 +766,7 @@ label.chip.bpick { border-color: #b42318 !important; color: #b42318 !important; 
       <button class="btn" id="wk-edit">수정하기</button>
       <button class="btn ghost rdel" id="wk-del" hidden>삭제</button>
     </div>
+    <div id="wk-chg"></div>
     <div id="wk-sent"></div>
     <div id="wk-todo"></div>
     <nav class="wk-tabs" id="wk-tabs"><button data-wk="trip">Itinerary</button><button data-wk="hotel">Hotel</button><button data-wk="ops">수배</button><button data-wk="inv">Invoice</button><div class="wk-sum" id="wk-sum"></div></nav>
@@ -1453,6 +1461,11 @@ function buildItinerary(sel) {
   const arrDay = { kind: 'transfer', region: reg[0], title: `Arrival in ${REGION_NAME[reg[0]]}`, route: `${ARR[0]} → ${REGION_NAME[reg[0]]}`,
     lines: [`Arrive at ${ARR[1]}`, `Meet your driver and transfer to your hotel in ${REGION_NAME[reg[0]]}`, 'Hotel check-in and rest'],
     transfers: [ARR[2]], tickets: [] };
+  // a tour that starts in Jeju or Busan lands at that city's airport by default; sel.arrIcn = land at Incheon and go on by flight (Jeju) or KTX (Busan)
+  if (sel.arrIcn && reg[0] === 'jeju') Object.assign(arrDay, { route: 'Incheon → Gimpo → Jeju', lines: ['Arrive at Incheon International Airport', 'Meet your driver and transfer to Gimpo Airport', 'Flight to Jeju (economy class, 15 kg checked baggage)', 'Transfer to your hotel in Jeju, check-in and rest'],
+    transfers: ['ICN', 'CJU'], tickets: [['Domestic flight Gimpo–Jeju', CONFIG.tickets.flight]] });
+  if (sel.arrIcn && reg[0] === 'busan') Object.assign(arrDay, { route: 'Incheon → Seoul → Busan', lines: ['Arrive at Incheon International Airport', 'Meet your driver and transfer to Seoul Station', `KTX bullet train to Busan (${lux ? 'first' : 'standard'} class)`, 'Transfer to your hotel in Busan, check-in and rest'],
+    transfers: ['ICN', 'BUS_STN'], tickets: [[`KTX Seoul–Busan (${lux ? '1st' : 'standard'} class)`, lux ? CONFIG.tickets.ktx1st : CONFIG.tickets.ktx]] });
   days.push(arrDay);
   const seen = new Set(); // the same paid stop is not repeated on another day
   const reserved = { seoul: new Set(), jeju: new Set(), busan: new Set() }, movePlan = {}; // city tours moved to a travel day
@@ -1872,14 +1885,24 @@ function draw() {
   $('count').textContent = mineOnly ? `내 투어 ${list.length}건 (내가 빌드했거나 담당인 것)` : `전체 ${live.length}건 중 ${list.length}건 · 신규 ${live.filter(r => r.status === 'new').length}건`;
   { const yrs = [...new Set(rows.map(r => String(r.createdAt || '').slice(0, 4)).filter(Boolean))].sort().reverse(), cy = $('fyr').value; $('fyr').innerHTML = '<option value="">전체 연도</option>' + yrs.map(y => `<option value="${y}"${y === cy ? ' selected' : ''}>${y}년</option>`).join(''); }
   let lastYr = '';
-  $('rows').innerHTML = list.length ? list.map(r => { const yr = String(r.createdAt || '').slice(0, 4), yh = yr !== lastYr ? `<tr class="yrow"><td colspan="11">${yr ? yr + '년' : '날짜 없음'}</td></tr>` : ''; lastYr = yr; return yh + `<tr data-id="${r.id}"><td class="rdt">${fmtRow(r.createdAt)}</td><td><b>${esc(coName(r) || '–')}</b>${r.source === 'staff' ? ' <span class="tag">직원 작성</span>' : r.edited ? ' <span class="tag">수정</span>' : ''}${r.copyOf ? ` <span class="tag tcopy" title="${esc(r.copyOf)}의 복사본">복사본</span>` : ''}${r.revisionOf ? ` <span class="tag" title="이전 요청 ${esc(r.revisionOf)}">재요청</span>` : ''}${r.builtBy ? `<br><span class="hint">빌드: ${esc(r.builtBy)}</span>` : ''}${r.buyerCode ? `<br><span class="hint">${esc(r.buyerCode)}</span>` : r.email ? `<br><span class="hint">${esc(r.email)}</span>` : ''}<br><span class="sub">${esc(r.name)}</span></td><td>${(([h, ...rt]) => `<span style="white-space:nowrap">${esc(h)}</span>${rt.length ? `<br><span class="sub">${rt.join(' · ').split(' → ').map(x => `<span style="white-space:nowrap">${esc(x)}</span>`).join(' → ')}</span>` : ''}`)(nd(r.trip).split(' · '))}</td><td>${fmt(r.arrival)}</td><td class="num">${r.pax}</td><td>${esc(r.tier)} · ${THEME[r.theme] || r.theme}</td><td class="num">${usd(r.perPerson)}</td><td class="num">${usd(r.total)}</td><td>${r.deletedAt ? `<span class="st ${r.status}">${STATUS[r.status] || r.status}</span>` : `<span class="st-wrap"><span class="st ${stOf(r)}">${({ new: 'New', land: 'Land', hotel: 'Hotel', booked: 'Confirmed', closed: 'Closed' })[stOf(r)] || esc(r.status)}&nbsp;▾</span><select class="st-sel" data-rst="${esc(r.id)}" title="상태 바꾸기">${[['new', 'New'], ['land', 'Land quoted'], ['hotel', 'Hotel quoted'], ['booked', 'Confirmed'], ['closed', 'Closed']].map(([k, l]) => `<option value="${k}"${stOf(r) === k ? ' selected' : ''}>${l}</option>`).join('')}</select></span>`}</td><td style="white-space:nowrap">${esc(r.assignee) || '<span class="sub">미지정</span>'}</td><td>${r.deletedAt ? `<span class="hint">${fmtT(r.deletedAt)} · ${esc(r.deletedBy || '')}</span>${ME && ME.master ? ` <button class="rdel" data-rrestore="${esc(r.id)}">복구</button>` : ''}` : canDel(r) ? `<button class="rdel" data-rdel="${esc(r.id)}" title="${r.source === 'staff' ? '내가 만든 투어 삭제 (목록에서 숨김, 관리자가 복구 가능)' : '관리자 삭제 (목록에서 숨김, 복구 가능)'}">삭제</button>` : ''}${r.deletedAt ? '' : `<button class="rdel rcopy" data-rcopy="${esc(r.id)}" title="이 투어와 같은 투어를 하나 더 만듭니다 (복사본으로 표시)">복사</button>`}</td></tr>`; }).join('')
-    : `<tr><td colspan="11" class="empty">${f === 'deleted' ? '삭제된 요청 없음.' : '견적 요청 없음.'}</td></tr>`;
+  $('rows').innerHTML = (f === 'deleted' ? '' : '<tr class="newrow" data-newtour="1"><td colspan="11"><b>+ 새 투어 만들기</b><span>빈 투어로 시작 · 첫 저장 때 이 목록에 추가되고 Hotel·수배·Invoice 탭이 열림</span></td></tr>') + (list.length ? list.map(r => { const yr = String(r.createdAt || '').slice(0, 4), yh = yr !== lastYr ? `<tr class="yrow"><td colspan="11">${yr ? yr + '년' : '날짜 없음'}</td></tr>` : ''; lastYr = yr; return yh + `<tr data-id="${r.id}"><td class="rdt">${fmtRow(r.createdAt)}</td><td><b>${esc(coName(r) || '–')}</b>${r.source === 'staff' ? ' <span class="tag">직원 작성</span>' : r.edited ? ' <span class="tag">수정</span>' : ''}${r.copyOf ? ` <span class="tag tcopy" title="${esc(r.copyOf)}의 복사본">복사본</span>` : ''}${r.changes ? ` <span class="tag tchg" title="바이어가 견적 수정을 요청했어요">수정 요청 ${r.changes}</span>` : ''}${r.revisionOf ? ` <span class="tag" title="이전 요청 ${esc(r.revisionOf)}">재요청</span>` : ''}${r.builtBy ? `<br><span class="hint">빌드: ${esc(r.builtBy)}</span>` : ''}${r.buyerCode ? `<br><span class="hint">${esc(r.buyerCode)}</span>` : ''}<br><span class="sub">${esc(r.name)}</span></td><td>${(([h, ...rt]) => `<span style="white-space:nowrap">${esc(h)}</span>${rt.length ? `<br><span class="sub">${rt.join(' · ').split(' → ').map(x => `<span style="white-space:nowrap">${esc(x)}</span>`).join(' → ')}</span>` : ''}`)(nd(r.trip).split(' · '))}</td><td>${fmt(r.arrival)}</td><td class="num">${r.pax}</td><td>${esc(r.tier)} · ${THEME[r.theme] || r.theme}</td><td class="num">${usd(r.perPerson)}</td><td class="num">${usd(r.total)}</td><td>${r.deletedAt ? `<span class="st ${r.status}">${STATUS[r.status] || r.status}</span>` : `<span class="st-wrap"><span class="st ${stOf(r)}">${({ new: 'New', land: 'Land', hotel: 'Hotel', booked: 'Confirmed', closed: 'Closed' })[stOf(r)] || esc(r.status)}&nbsp;▾</span><select class="st-sel" data-rst="${esc(r.id)}" title="상태 바꾸기">${[['new', 'New'], ['land', 'Land quoted'], ['hotel', 'Hotel quoted'], ['booked', 'Confirmed'], ['closed', 'Closed']].map(([k, l]) => `<option value="${k}"${stOf(r) === k ? ' selected' : ''}>${l}</option>`).join('')}</select></span>`}</td><td style="white-space:nowrap">${esc(r.assignee) || '<span class="sub">미지정</span>'}</td><td>${r.deletedAt ? `<span class="hint">${fmtT(r.deletedAt)} · ${esc(r.deletedBy || '')}</span>${ME && ME.master ? ` <button class="rdel" data-rrestore="${esc(r.id)}">복구</button>` : ''}` : canDel(r) ? `<button class="rdel" data-rdel="${esc(r.id)}" title="${r.source === 'staff' ? '내가 만든 투어 삭제 (목록에서 숨김, 관리자가 복구 가능)' : '관리자 삭제 (목록에서 숨김, 복구 가능)'}">삭제</button>` : ''}${r.deletedAt ? '' : `<button class="rdel rcopy" data-rcopy="${esc(r.id)}" title="이 투어와 같은 투어를 하나 더 만듭니다 (복사본으로 표시)">복사</button>`}</td></tr>`; }).join('')
+    : `<tr><td colspan="11" class="empty">${f === 'deleted' ? '삭제된 요청 없음.' : '견적 요청 없음.'}</td></tr>`);
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-openreq]'); if (b) open(b.dataset.openreq).catch(err => alert(KERR(err))); });
+// the buyer's change requests, shown above the tabs until staff mark them done
+function chgHTML(r) {
+  const L = r.changeReqs || []; if (!L.length) return '';
+  return `<div class="chg${r.changeOpen ? ' open' : ''}"><div class="chg-h"><b>바이어 수정 요청 ${L.length}건</b>${r.changeOpen ? '<button type="button" class="btn ghost sm" id="chg-done">처리 완료로 표시</button>' : '<span class="hint">처리 완료</span>'}</div>${L.slice().reverse().map(c => `<div class="chg-i"><div class="sub">${fmtT(c.at)}${c.quoteNo ? ' · ' + esc(c.quoteNo) + ' 견적 기준' : ''}${c.by ? ' · ' + esc(c.by) : ''}</div>${c.general ? `<div class="chg-g">${esc(c.general)}</div>` : ''}${(c.days || []).length ? `<ul>${c.days.map(d => `<li><b>Day ${d.day}</b> ${esc(d.text)}</li>`).join('')}</ul>` : ''}</div>`).join('')}</div>`;
+}
+document.addEventListener('click', async e => { // the buyer's change request is handled
+  if (!e.target.closest('#chg-done') || !current) return;
+  try { await api('/api/admin/status?id=' + encodeURIComponent(current.id), { method: 'POST', body: JSON.stringify({ changeDone: true }) }); current.changeOpen = false; const row = rows.find(x => x.id === current.id); if (row) row.changes = 0; draw(); $('wk-chg').innerHTML = chgHTML(current); } catch (err) { alert(KERR(err)); }
+});
 async function open(id) {
   current = await api('/api/admin/get?id=' + encodeURIComponent(id));
   await loadDirectory();
   const r = current, o = r.options;
+  $('wk-chg').innerHTML = chgHTML(r);
   $('dst').value = r.status; fillStaff(); $('das').value = r.assignee || '';
   $('reply').href = `mailto:${encodeURIComponent(r.contact.email)}?cc=contact@hakeemtravel.com&subject=${encodeURIComponent(`Your Korea tour quotation – ${r.trip.nights}N${r.trip.days}D – ${o.pax} pax`)}&body=${encodeURIComponent([`Dear ${r.contact.name || 'Sir/Madam'},`, '', 'Thank you for your request.', '', ...((r.quotes || []).length ? [`Your quotation ${r.quotes[r.quotes.length - 1].no} is ready. Please sign in and open "My quotations" to view or download it as a PDF:`, 'https://www.hakeemtravel.com/tour-builder', ''] : []), '', 'Best regards,', ...(staffEn(mailName()) ? [staffEn(mailName())] : []), 'Hakeem Travel Korea'].join('\n'))}`;
   const line = (k, v) => v ? `<div><b>${k}</b>${v}</div>` : '';
@@ -1904,7 +1927,7 @@ async function open(id) {
     ${r.notes ? `<div><b class="sub">메모</b><div class="notes">${esc(r.notes)}</div></div>` : ''}
     <h3 style="margin:24px 0 4px">일정표</h3>
     ${r.itinerary.map(d => `<div class="day"><div class="n">${d.day}</div><div><h4>${esc(d.title)}${d.swapped ? '<span class="tag">고객 변경</span>' : ''}${d.edited ? '<span class="tag">직원 수정</span>' : ''}</h4><div class="rt">${esc(d.route)}</div>
-      <ul>${d.stops.map(s => `<li>${esc(s)}</li>`).join('')}${d.tour ? `<li class="rq"><b>이동일 투어: ${esc(d.tour)}</b></li>` : ''}${(d.adds || []).map(s => `<li class="rq">이동일 관광: ${esc(s)}</li>`).join('')}${d.requests.map(s => `<li class="rq">고객 요청: ${esc(s)}</li>`).join('')}</ul></div></div>`).join('')}`;
+      <ul>${d.stops.map(s => `<li>${esc(s)}</li>`).join('')}${(d.removed || []).map(s => `<li class="rm-off" title="바이어가 뺀 장소">${esc(s)}</li>`).join('')}${d.tour ? `<li class="rq"><b>이동일 투어: ${esc(d.tour)}</b></li>` : ''}${(d.adds || []).map(s => `<li class="rq">이동일 관광: ${esc(s)}</li>`).join('')}${d.requests.map(s => `<li class="rq">고객 요청: ${esc(s)}</li>`).join('')}</ul></div></div>`).join('')}`;
   try { renderWorkflow(); } catch (e) { console.error(e); if ($('wf')) $('wf').innerHTML = `<div class="card">Hotel·수배 화면을 그리지 못했습니다: ${esc(e.message)}</div>`; } // one broken part must not hide the work tabs
   $('list').hidden = true; $('detail').style.display = 'block'; window.scrollTo(0, 0);
   await wkEnter(r);
@@ -1937,7 +1960,7 @@ function sentDoc(r) {
     <dl class="sd-dl">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
     <h3>Day-by-day itinerary</h3>
     ${(s.itinerary || []).map(d => `<div class="sd-day"><div class="sd-n">Day ${d.day}</div><div><h4>${esc(d.title)}${d.swapped ? ' <span class="tag">changed by buyer</span>' : ''}</h4>${d.route ? `<div class="sd-rt">${esc(d.route)}</div>` : ''}
-      <ul>${(d.stops || []).map(x => `<li>${esc(x)}</li>`).join('')}${d.tour ? `<li>Tour: ${esc(d.tour)}</li>` : ''}${(d.adds || []).map(x => `<li>${esc(x)}</li>`).join('')}${(d.requests || []).map(x => `<li class="sd-rq">Requested: ${esc(x)}</li>`).join('')}</ul>
+      <ul>${(d.stops || []).map(x => `<li>${esc(x)}</li>`).join('')}${(d.removed || []).map(x => `<li class="rm-off" title="바이어가 뺀 장소">${esc(x)}</li>`).join('')}${d.tour ? `<li>Tour: ${esc(d.tour)}</li>` : ''}${(d.adds || []).map(x => `<li>${esc(x)}</li>`).join('')}${(d.requests || []).map(x => `<li class="sd-rq">Requested: ${esc(x)}</li>`).join('')}</ul>
       ${(d.meals || []).length ? `<div class="sd-ml">${d.meals.map(m => { const x = String(typeof m === 'string' ? m : m.label || m.type || ''); return esc(x.charAt(0).toUpperCase() + x.slice(1)); }).join(' · ')}</div>` : ''}</div></div>`).join('')}
   </div>`;
 }
@@ -1998,7 +2021,7 @@ function openMailConn(after) {
   const on = ME && ME.mail;
   m.innerHTML = `<div class="mc-card" role="dialog" aria-label="내 메일 연결"><b>내 메일 연결 · ${esc((ME && ME.email) || '')}</b>
     <div>호텔 문의·견적·인보이스 메일은 <b style="font-size:inherit">내 네이버웍스 주소</b>로 나가요. 처음 한 번만 연결하면 돼요.${on ? ' <span style="color:#0c6b60">(지금 연결돼 있어요)</span>' : ''}</div>
-    <ol><li>네이버웍스 → 메일 → 환경설정 → 고급 설정 → <b style="font-size:inherit">IMAP/SMTP 사용</b> 켜기</li><li>네이버웍스 → 내 프로필 → 보안 → <b style="font-size:inherit">외부 앱 비밀번호</b> 만들기 (로그인 비밀번호 아님)</li><li>아래에 붙여 넣고 연결 (서버에 암호화해서 저장, 화면에 다시 보이지 않아요)</li></ol>
+    <ol><li>네이버웍스 → 메일 → 환경설정 → 고급 설정 → <b style="font-size:inherit">IMAP/SMTP 사용</b> 켜기</li><li><a href="https://common.worksmobile.com/security-settings/app-password" target="_blank" rel="noopener"><b style="font-size:inherit">외부 앱 비밀번호 만들기 ↗</b></a> (네이버웍스 → 내 프로필 → 보안, 로그인 비밀번호 아님)</li><li>아래에 붙여 넣고 연결 (서버에 암호화해서 저장, 화면에 다시 보이지 않아요)</li></ol>
     <input type="password" autocomplete="off" placeholder="외부 앱 비밀번호">
     <div class="mc-a"><span class="mc-msg hint" style="flex:1"></span>${on ? '<button type="button" class="btn ghost" data-mcclear="1">연결 해제</button>' : ''}<button type="button" class="btn ghost" data-mcx="1">닫기</button><button type="button" class="btn" data-mcsave="1">${on ? '다시 연결' : '연결'}</button></div></div>`;
   m.hidden = false; m.querySelector('input').focus();
@@ -2087,7 +2110,7 @@ async function wkEnter(r) {
   try {
   if (r.builderSel) {
     if (!settings || !settings.defaults || !settings.defaults.vehicles) { try { settings = await api('/api/admin/settings'); } catch {} }
-    bSel = bLoad(JSON.parse(JSON.stringify(r.builderSel))); bSel.order = orderOf(bSel); bEdits = JSON.parse(JSON.stringify(r.builderEdits || {})); for (const [k, o] of Object.entries(bSel.stopOrd || {})) { const e = (bEdits[k] ||= { rm: [], add: [] }); if (Array.isArray(o) && !(e.ord || []).length) e.ord = o.slice(); } /* buyer's own order of places (buyer page drag) */ bOrder = JSON.parse(JSON.stringify(r.builderOrder || {})); bSigPending = true;
+    bSel = bLoad(JSON.parse(JSON.stringify(r.builderSel))); bSel.order = orderOf(bSel); bEdits = JSON.parse(JSON.stringify(r.builderEdits || {})); for (const [k, o] of Object.entries(bSel.stopOrd || {})) { const e = (bEdits[k] ||= { rm: [], add: [] }); if (Array.isArray(o) && !(e.ord || []).length) e.ord = o.slice(); } for (const [k, o] of Object.entries(bSel.stopOff || {})) { const e = (bEdits[k] ||= { rm: [], add: [] }); if (Array.isArray(o)) o.forEach(x => { if (!e.rm.includes(x)) e.rm.push(x); }); } /* places the buyer took out (buyer page Edit day ✕) */ /* buyer's own order of places (buyer page drag) */ bOrder = JSON.parse(JSON.stringify(r.builderOrder || {})); bSigPending = true;
     const bh = r.builderHotels || {}; bHotels = JSON.parse(JSON.stringify(bh.nights || [])); bArrival = bh.arrival || (r.trip && r.trip.arrival) || ''; bMarkup = bh.markup ?? 10; bSvc = r.builderSvc ? JSON.parse(JSON.stringify(r.builderSvc)) : SVC_DEF();
     bFold = {}; bAddOpen = {}; bTitle = r.source === 'staff' && (r.titleCustom || (r.titleCustom === undefined && r.title && !/^Hakeem Travel Korea_/.test(r.title) && !/^[^_]+_\d{6}$/.test(r.title))) ? r.title : ''; bNote = ''; bFrom = r.id; bFromReq = r; wkFromReq = true; bRatesOK = false;
     if (r.source === 'staff') bBuyer = bBuyerOf(r);
@@ -2140,6 +2163,7 @@ function hotelPlan() {
 }
 // hotel inquiries grouped by the stays of the itinerary (city · dates · nights); a hotel whose city is not in the trip is listed last
 function hotelGroups(hrow) {
+  if (hotelMerge(false, true).length) { hotelMerge(true, true); setTimeout(() => { if ($('w-saved')) $('w-saved').textContent = '같은 호텔의 1st·2nd Call을 한 카드로 합침 · 저장 안 됨'; }, 0); } // 1st and 2nd Call of one hotel = one card
   const ss = planStays(), all = wf.hotels.map((h, i) => ({ h, i }));
   // a hotel goes to the stay of its city whose dates hold its check-in (so two Seoul stays stay apart); no dates = the city's first stay
   const inStay = (x, s) => x.h.city === s.city && (!x.h.checkIn || !s.checkIn || (x.h.checkIn >= s.checkIn && x.h.checkIn < s.checkOut));
@@ -2153,7 +2177,7 @@ function hotelGroups(hrow) {
       if (false) return `<div class="hgrp hgrp-0"><div class="hgrp-h"><b>${CITY[s.city] || s.city}</b><span>${s.checkIn ? `${fmt(s.checkIn)} – ${fmt(s.checkOut)}` : '날짜 미정'} · ${s.nights}N</span><span class="hint">2nd Call · ${c2.map(x => esc(x.h.name || '위 호텔')).join(', ')}과 함께 문의 중 (분리하려면 위 카드의 "2nd Call 분리")</span></div></div>`;
       if (compact && !hs.length) return `<div class="hgrp hgrp-0"><div class="hgrp-h"><b>${CITY[s.city] || s.city}</b><span>${s.checkIn ? `${fmt(s.checkIn)} – ${fmt(s.checkOut)}` : '날짜 미정'} · ${s.nights}N</span><i class="sp"></i><button class="btn ghost sm" data-hcity="${s.city}|${s.checkIn || ''}|${s.checkOut || ''}||${opt}">+ 호텔 문의 추가</button></div></div>`;
       const later = ss.filter((x, j) => j > k && x.city === s.city && list.some(y => y.h.city === s.city && y.h.ci2 && x.checkIn && y.h.ci2 >= x.checkIn && y.h.ci2 < x.checkOut)) ;
-      return `<div class="hgrp"><div class="hgrp-h"><b>${CITY[s.city] || s.city}</b><span>${s.checkIn ? `${fmt(s.checkIn)} – ${fmt(s.checkOut)}` : '날짜 미정'} · ${s.nights}N${later.map(x => ` + ${fmt(x.checkIn)} – ${fmt(x.checkOut)} · ${x.nights}N`).join('')}</span><i class="sp"></i><button class="btn ghost sm" data-hcity="${s.city}|${s.checkIn || ''}|${s.checkOut || ''}||${opt}">+ 호텔 문의 추가</button></div>
+      return `<div class="hgrp"><div class="hgrp-h"><b>${CITY[s.city] || s.city}</b>${later.length ? `<span><em class="hcall">1st Call</em> ${s.checkIn ? `${fmt(s.checkIn)} – ${fmt(s.checkOut)}` : '날짜 미정'} · ${s.nights}N</span>${later.map(x => `<span><em class="hcall hc2">2nd Call</em> ${fmt(x.checkIn)} – ${fmt(x.checkOut)} · ${x.nights}N</span>`).join('')}` : `<span>${s.checkIn ? `${fmt(s.checkIn)} – ${fmt(s.checkOut)}` : '날짜 미정'} · ${s.nights}N</span>`}<i class="sp"></i><button class="btn ghost sm" data-hcity="${s.city}|${s.checkIn || ''}|${s.checkOut || ''}||${opt}">+ 호텔 문의 추가</button></div>
       ${hs.length ? `<table class="ht hotels"><tbody>${hs.map(x => hrow(x.h, x.i)).join('')}</tbody></table>` : '<div class="hint hgrp-e">문의할 호텔이 없습니다. + 호텔 문의 추가</div>'}</div>`; }).map((h, k) => `<div data-hc="${ss[k].city}">${h}</div>`).join('');
     const rest = list.filter(x => !used.has(x.i));
     return main + (rest.length ? `<div data-hc="etc"><div class="hgrp"><div class="hgrp-h"><b>기타</b><span>일정에 없는 도시</span></div><table class="ht hotels"><tbody>${rest.map(x => hrow(x.h, x.i)).join('')}</tbody></table></div></div>` : '');
@@ -2199,6 +2223,8 @@ function wfSyncBuilder() {
   // hotel price = the Hotel tab's total (included hotels, with the sell rates and FX set there), not a recount from nets
   const t = hotelTotals(), hEn = h => ({ city: CITY_EN[h.city] || h.city, name: typeof hotelEn === 'function' ? hotelEn(h.name) : h.name, star: +h.star || 0, rooms: roomsEn(h), nights: nightsBetween(h.checkIn, h.checkOut), checkIn: h.checkIn || '', checkOut: h.checkOut || '' });
   bHotelFixed = t.offered.length && t.total > 0 ? { perPerson: t.pp, total: t.total, cities: hotelCities(), options: t.options ? t.options.map(o => ({ key: o.key, label: o.label, perPerson: o.pp, total: o.total, hotels: o.offered.flatMap(h => h.ci2 ? [hEn(h), { ...hEn({ ...h, checkIn: h.ci2, checkOut: h.co2 }) }] : [hEn(h)]) })) : null } : null;
+  // one hotel per city: the hotel fee is those hotels' per-guest prices (each rounded up to US$5) added up, so the tour fee and the PDF's hotel table agree
+  if (bHotelFixed && (bHotelFixed.cities || []).length && bHotelFixed.cities.every(c => (c.hotels || []).length === 1)) { bHotelFixed.perPerson = bHotelFixed.cities.reduce((a, c) => a + (+c.hotels[0].perPerson || 0), 0); bHotelFixed.total = bHotelFixed.perPerson * (+wf.land.pax || 1); }
   const changed = before !== JSON.stringify([bHotels, bMarkup, bHotelFixed]); if (changed) bHotelDirty = true; return changed;
 }
 // hotels for the buyer PDF grouped by city (2026-12-11): every included hotel once per city, whatever option (공통/A/B/C) it sits in.
@@ -2232,6 +2258,25 @@ function stays(r) {
   }
   return out;
 }
+// a hotel added by hand for a city the trip comes back to later (e.g. Seoul at the start and the end) gets that later stay
+// as its 2nd Call, the same as the hotels made when the request first opens ("2nd Call 분리" still splits it)
+function addCall2(h) {
+  if (!h || h.ci2 || !current) return h;
+  // another inquiry in this city already has a 2nd Call: the new one takes the same 1st / 2nd Call dates (the city's dates bar sets them for all)
+  const peer = typeof wf !== 'undefined' && wf && (wf.hotels || []).find(x => x !== h && x.city === h.city && x.ci2 && !x.solo);
+  if (peer && h.checkIn !== peer.ci2) { h.checkIn = peer.checkIn; h.checkOut = peer.checkOut; h.ci2 = peer.ci2; h.co2 = peer.co2; return h; }
+  // otherwise the stays of the itinerary (tour builder dates when there is one, else the request's), same as the '+ 호텔 문의 추가' buttons
+  const cityOf = c => c === 'seoul2' ? 'seoul' : c, two = list => list.filter(s => cityOf(s.city) === cityOf(h.city)).length > 1;
+  let ss = typeof planStays === 'function' ? planStays() : [];
+  if (!two(ss)) ss = stays(current); // the itinerary has this city once (e.g. the 2nd Seoul not in the tour builder): the request's own stays
+  const mine = ss.map((s, i) => i).filter(i => cityOf(ss[i].city) === cityOf(h.city));
+  if (mine.length < 2) return h;
+  const k = !h.checkIn ? mine[0] : (mine.find(i => ss[i].checkIn === h.checkIn) ?? (h.checkIn < ss[mine[1]].checkIn ? mine[0] : -1));
+  if (k !== mine[0]) return h; // only the first stay in that city carries a 2nd Call
+  if (!h.checkIn) { h.checkIn = ss[k].checkIn || ''; h.checkOut = ss[k].checkOut || ''; }
+  h.ci2 = ss[mine[1]].checkIn || ''; h.co2 = ss[mine[1]].checkOut || '';
+  return h;
+}
 function defaultWorkflow(r) {
   return {
     land: { perPerson: r.price.perPerson, pax: r.options.pax, note: '', sentAt: '' },
@@ -2247,14 +2292,19 @@ let wf = null, wfHotelTab = '';
 // cards of the same hotel in one city (old option A/B/C copies, or the 2nd call made as its own card): fold them into one card.
 // Same dates = a copy (dropped; Include stays on if any copy had it). Other dates = that card's 2nd call (ci2/co2), when the first card has none yet.
 // Returns what would change; do = true applies it.
-function hotelMerge(doIt) {
+// call2Only (automatic, every time the Hotel tab draws): only a later-stay card of the same hotel becomes the 2nd Call; same-date copies stay for the button
+function hotelMerge(doIt, call2Only) {
   const out = [], drop = new Set(), key = h => `${h.city}|${String(h.name || '').trim().toLowerCase()}`;
-  const groups = {}; wf.hotels.forEach((h, i) => { if (h.name && String(h.name).trim()) (groups[key(h)] ||= []).push(i); });
+  const groups = {}; wf.hotels.forEach((h, i) => { if (h.solo) return; if ((h.name && String(h.name).trim()) || call2Only) (groups[key(h)] ||= []).push(i); });
   for (const ids of Object.values(groups)) {
     if (ids.length < 2) continue;
     const sorted = [...ids].sort((a, b) => String(wf.hotels[a].checkIn || '') < String(wf.hotels[b].checkIn || '') ? -1 : 1), base = wf.hotels[sorted[0]];
     for (const i of sorted.slice(1)) {
       const h = wf.hotels[i], same = (a, b) => (a || '') === (b || '');
+      if (call2Only) { // a card for the city's later stay (dates after the first card) = the 2nd Call of that hotel; cards with no name yet only when they are the city's only two and the same star
+        if (!base.ci2 && !h.ci2 && h.checkIn && h.checkOut && base.checkOut && h.checkIn >= base.checkOut && (base.name || (ids.length === 2 && String(base.star || '') === String(h.star || '')))) { out.push(`${CITY[h.city] || h.city} ${h.name || ''}: 2nd Call 합침`); if (doIt) { base.ci2 = h.checkIn; base.co2 = h.checkOut; if (h.offer) base.offer = true; (base.rooms || []).forEach((r, j) => { const o = (h.rooms || []).find(x => x.type === r.type) || (h.rooms || [])[j]; if (o && +o.net > 0 && +o.net !== +r.net) { r.net2 = +o.net; r.rate2 = +o.rate || sellRate(+o.net); } }); drop.add(i); } }
+        continue;
+      }
       if ((same(h.checkIn, base.checkIn) && same(h.checkOut, base.checkOut)) || (base.ci2 && same(h.checkIn, base.ci2) && same(h.checkOut, base.co2))) { out.push(`${CITY[h.city] || h.city} ${h.name}: 같은 날짜 카드 1개 정리`); if (doIt) { if (h.offer) base.offer = true; drop.add(i); } }
       else if (!base.ci2 && h.checkIn && h.checkOut) { out.push(`${CITY[h.city] || h.city} ${h.name}: ${h.checkIn.slice(5)}–${h.checkOut.slice(5)} 카드를 2nd Call로 합침`); if (doIt) { base.ci2 = h.checkIn; base.co2 = h.checkOut; if (h.offer) base.offer = true;
         base.rooms.forEach((r, j) => { const o = h.rooms.find(x => x.type === r.type) || h.rooms[j]; if (o && +o.net > 0 && +o.net !== +r.net) { r.net2 = +o.net; r.rate2 = +o.rate || sellRate(+o.net); } }); drop.add(i); } }
@@ -2449,6 +2499,7 @@ function drawWorkflow() {
     <label class="hint" style="display:block;margin-top:10px">호텔 견적 메모 (영어)</label>
     <textarea id="w-hnote" placeholder="e.g. Rates include breakfast and taxes.">${esc(wf.hotelNote)}</textarea>
     <div class="acts">
+      <button class="btn ghost" id="w-hpdf" title="호텔 요금만 담은 바이어용 견적서 · PDF로 저장 (Itinerary 탭 PDF ▾ → Hotel Fee only와 같음)">Hotel PDF</button>
       <a class="btn ghost" id="w-hmail" href="#">호텔 포함 견적 메일 작성</a>
       ${wf.hotelSentAt ? '<button class="btn ghost" id="w-hsent">발송 완료 취소</button>' : '<button class="btn" id="w-hsent">발송 완료로 표시</button>'}
       <button class="btn ghost" id="w-save">저장</button> <span class="saved" id="w-saved"></span>
@@ -2605,11 +2656,11 @@ $('wf').addEventListener('change', e => { if (e.target.dataset.hcd) { const [c, 
 $('wf').addEventListener('click', e => {
   const b = e.target.closest('button, a'); if (!b) return;
   if (b.dataset.hest !== undefined) { e.preventDefault(); const h = wf.hotels[+b.closest('tr').dataset.i]; h.rooms.forEach(r => { r.quote = +b.dataset.hest; }); h.tax = 'incl'; recalcHotel(h); drawWorkflow(); $('w-saved').textContent = '기준 요금 입력 · 저장 안 됨'; return; }
-  if (b.dataset.ask !== undefined) { e.preventDefault(); const h = wf.hotels[+b.dataset.ask]; if (h.status === 'todo') h.status = 'asked'; openMail(hotelMail(h), 'hotel'); drawWorkflow(); return; }
-  if (b.dataset.split !== undefined) { const h = wf.hotels[+b.dataset.split]; if (!h || !h.ci2) return; const nh = normHotel({ ...JSON.parse(JSON.stringify(h)), name: '', manager: '', email: '', status: 'todo', checkIn: h.ci2, checkOut: h.co2 || '' }); delete nh.ci2; delete nh.co2; delete h.ci2; delete h.co2; nh.rooms = nh.rooms.map(r => ({ type: r.type, qty: r.qty, net: 0, rate: 0 })); wf.hotels.push(nh); drawWorkflow(); $('w-saved').textContent = '저장 안 됨'; return; }
+  if (b.dataset.ask !== undefined) { e.preventDefault(); const h = wf.hotels[+b.dataset.ask]; if (!h.ci2 && !h.solo) addCall2(h); if (h.status === 'todo') h.status = 'asked'; openMail(hotelMail(h), 'hotel'); drawWorkflow(); return; }
+  if (b.dataset.split !== undefined) { const h = wf.hotels[+b.dataset.split]; if (!h || !h.ci2) return; const nh = normHotel({ ...JSON.parse(JSON.stringify(h)), name: '', manager: '', email: '', status: 'todo', checkIn: h.ci2, checkOut: h.co2 || '' }); delete nh.ci2; delete nh.co2; nh.solo = true; h.solo = true; delete h.ci2; delete h.co2; nh.rooms = nh.rooms.map(r => ({ type: r.type, qty: r.qty, net: 0, rate: 0 })); wf.hotels.push(nh); drawWorkflow(); $('w-saved').textContent = '저장 안 됨'; return; }
   if (b.dataset.askcopy !== undefined) {
     // copy the same inquiry mail as text (to / cc / subject / body) for pasting into any mail app
-    e.preventDefault(); const h = wf.hotels[+b.dataset.askcopy], u = new URL(hotelMail(h)), q = u.searchParams;
+    e.preventDefault(); const h = wf.hotels[+b.dataset.askcopy]; if (!h.ci2 && !h.solo && addCall2(h).ci2) { drawWorkflow(); $('w-saved').textContent = '2nd Call 추가 · 저장 안 됨'; } const u = new URL(hotelMail(h)), q = u.searchParams;
     const txt = [`받는 사람: ${decodeURIComponent(u.pathname) || '-'}`, `참조: ${q.get('cc') || '-'}`, `제목: ${q.get('subject') || ''}`, '', q.get('body') || ''].join('\n');
     const done = ok => { const t = b.textContent; b.textContent = ok ? '복사됨 ✓' : '복사 실패'; setTimeout(() => { b.textContent = t; }, 1500); };
     const legacy = () => { const ta = document.createElement('textarea'); ta.value = txt; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (_) {} ta.remove(); done(ok); };
@@ -2619,13 +2670,11 @@ $('wf').addEventListener('click', e => {
   if (b.dataset.del !== undefined) { wf.hotels.splice(+b.dataset.del, 1); drawWorkflow(); return; }
   if (b.dataset.radd !== undefined) { e.preventDefault(); wf.hotels[+b.dataset.radd].rooms.push({ type: 'DBL', qty: 1, net: 0, rate: 0 }); drawWorkflow(); $('w-saved').textContent = '저장 안 됨'; return; }
   if (b.dataset.rdel !== undefined) { e.preventDefault(); const [i, j] = b.dataset.rdel.split(':').map(Number); wf.hotels[i].rooms.splice(j, 1); drawWorkflow(); $('w-saved').textContent = '저장 안 됨'; return; }
-  if (b.dataset.hcity) { const [city, ci, co, nm, hop] = b.dataset.hcity.split('|'); const rq = (current.rooms || []).filter(x => x.qty > 0); const st0 = (String((current.hotel || [])[0] || '').match(/[345]/) || [''])[0], nh = { city, star: nm ? (starOfDir(dirHotel(nm)) || st0) : st0, name: nm || '', manager: '', email: '', checkIn: ci, checkOut: co, rooms: reqRooms(current), breakfast: true, tax: 'incl', bfm: 'incl', bfp: 0, bft: 'same', status: 'todo', offer: true, opt: hop || '' }; // one hotel per city: a new inquiry for a city that comes back later (Seoul at the end) asks for the 2nd call too
-    { const tw = wf.hotels.find(x => x.city === city && x.checkIn === ci && x.ci2); if (tw) { nh.ci2 = tw.ci2; nh.co2 = tw.co2; }
-      else { const later = planStays().find(x => x.city === city && x.checkIn && ci && x.checkIn > ci); if (later) { nh.ci2 = later.checkIn; nh.co2 = later.checkOut; } } }
-    if (typeof normHotel === 'function') normHotel(nh); wf.hotels.push(nh); drawWorkflow(); return; }
-  if (b.id === 'w-hadd') { const s = stays(current)[0] || {}; wf.hotels.push({ city: s.city || 'seoul', star: (String((current.hotel || [])[0] || '').match(/[345]/) || [''])[0], name: '', manager: '', email: '', checkIn: s.checkIn || '', checkOut: s.checkOut || '', rooms: reqRooms(current), breakfast: true, tax: 'incl', bfm: 'incl', bfp: 0, bft: 'same', status: 'todo', offer: true }); drawWorkflow(); return; }
+  if (b.dataset.hcity) { const [city, ci, co, nm, hop] = b.dataset.hcity.split('|'); const rq = (current.rooms || []).filter(x => x.qty > 0); const st0 = (String((current.hotel || [])[0] || '').match(/[345]/) || [''])[0], nh = { city, star: nm ? (starOfDir(dirHotel(nm)) || st0) : st0, name: nm || '', manager: '', email: '', checkIn: ci, checkOut: co, rooms: reqRooms(current), breakfast: true, tax: 'incl', bfm: 'incl', bfp: 0, bft: 'same', status: 'todo', offer: true, opt: hop || '' }; if (typeof normHotel === 'function') normHotel(nh); addCall2(nh); { const tw = wf.hotels.find(x => x.city === nh.city && x.checkIn === nh.checkIn && x.ci2); if (tw) { nh.ci2 = tw.ci2; nh.co2 = tw.co2; } else { const later = planStays().find(x => x.city === nh.city && x.checkIn && nh.checkIn && x.checkIn > nh.checkIn); if (later) { nh.ci2 = later.checkIn; nh.co2 = later.checkOut; } } } // one hotel per city: a new inquiry also asks for the 2nd call
+    wf.hotels.push(nh); drawWorkflow(); return; }
+  if (b.id === 'w-hadd') { const s = stays(current)[0] || {}; wf.hotels.push(addCall2({ city: s.city || 'seoul', star: (String((current.hotel || [])[0] || '').match(/[345]/) || [''])[0], name: '', manager: '', email: '', checkIn: s.checkIn || '', checkOut: s.checkOut || '', rooms: reqRooms(current), breakfast: true, tax: 'incl', bfm: 'incl', bfp: 0, bft: 'same', status: 'todo', offer: true })); drawWorkflow(); return; }
   if (b.id === 'w-qpdf') return quotationPDF(false);
-  if (b.id === 'w-hpdf') return quotationPDF(true);
+  if (b.id === 'w-hpdf') return hotelPdf(); // buyer hotel quotation, hotels by city (same layout as the tour PDF)
   if (b.id === 'w-qmail') { e.preventDefault(); openMail(buyerMail(false), 'quote'); return; }
   if (b.id === 'w-hmail') { e.preventDefault(); openMail(buyerMail(true), 'quote'); return; }
   if (b.id === 'w-save') return saveWorkflow(null).catch(err => { $('w-saved').textContent = KERR(err); });
@@ -3285,6 +3334,8 @@ function qdLists(s) {
 }
 const qdText = s => { const a = qdLists(s), m = s.manual || {}; for (const k of Object.keys(a)) if (Array.isArray(m[k]) && m[k].length) a[k] = m[k]; return a; };
 function quoteDoc(s) {
+  // hotel breakfast only when the quote actually has hotels (none chosen, or land-only version -> drop it)
+  if (!(s.hotels || []).length && (s.included || []).some(x => /breakfast at hotel/i.test(x))) { s = { ...s, included: s.included.filter(x => !/breakfast at hotel/i.test(x)), excluded: [...(s.excluded || [])] }; if (!s.excluded.some(x => /hotel/i.test(x))) s.excluded.unshift('Hotel accommodation and breakfast'); }
   const e = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const usd = n => 'US$ ' + Number(n || 0).toLocaleString('en-US');
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -3292,7 +3343,7 @@ function quoteDoc(s) {
   const p = s.price || {}, g = s.group || {}, tr = s.trip || {}, st = s.style || {};
   const OL = x => String(x || '').replace(/^Option [A-C]\s*·\s*/, ''); // option names show the hotel class only (4★), not 'Option A'
   // hotels by city (2026-12-11): one block per city, its hotel choices listed once; the buyer picks one per city. Replaces the per-option tables when the quotation has s.hotelCities.
-  const HC = (s.hotelCities || []).filter(c => (c.hotels || []).length), HCn = HC.reduce((a, c) => a * c.hotels.length, 1);
+  const HC = (s.hotelCities || []).filter(c => (c.hotels || []).length).map(c => ({ ...c, hotels: c.hotels.map(h => ({ ...h, perPerson: Math.ceil((+h.perPerson || 0) / 5) * 5 })) })), HCn = HC.reduce((a, c) => a * c.hotels.length, 1);
   const r5 = v => Math.ceil(v / 5) * 5, hMin = r5(HC.reduce((a, c) => a + Math.min(...c.hotels.map(h => h.perPerson)), 0)), hMax = r5(HC.reduce((a, c) => a + Math.max(...c.hotels.map(h => h.perPerson)), 0));
   const HR = HC.length && HCn > 1 ? (() => { const L = p.landPerPerson || 0, sp = p.servicesPerPerson || 0, st = p.servicesTotal || 0, px = p.pax || 1;
     return [['Lowest', hMin], ['Highest', hMax]].map(([l, h]) => ({ label: l, hotelPerPerson: h, totalPerPerson: L + h + sp, total: (L + h) * px + st })); })() : null;
@@ -3432,10 +3483,28 @@ async function bEnsureSaved() { if (bFrom) await bSaveToRequest(); else await bS
 // unsaved changes on the request's work tabs (land fee, cost sheet, hotels) are saved first, so the buyer gets what staff see
 async function wfEnsureSaved() { if (typeof wf !== 'undefined' && wf && current && $('w-saved') && /저장 안 됨/.test($('w-saved').textContent)) await saveWorkflow(null); }
 // one buyer document, three versions: tour (land + hotel), land fee only, hotel fee only
+// Hotel tab → Hotel PDF: the buyer quotation's hotel-only version with the hotels by city (as in the tour PDF).
+// With an itinerary: the same document as PDF ▾ → Hotel Fee only. Without one: built here from the Hotel tab.
+async function hotelPdf() {
+  try {
+    if (typeof bFrom !== 'undefined' && bFrom && current && bFrom === current.id && current.builderSel) {
+      const id = await bEnsureSaved(); if (!id) return;
+      const d = await api('/api/admin/send?id=' + encodeURIComponent(id), { method: 'POST', body: JSON.stringify({ dry: true, note: bNote }) });
+      const s = qdMode(d.quote, 'hotel'); if (!(s.hotelCities || []).length && typeof hotelCities === 'function') s.hotelCities = hotelCities();
+      return qdShow(s);
+    }
+    await wfEnsureSaved();
+    const r = current, t = hotelTotals(), L = wf.land, o = r.options || {}, tr = r.trip || {}, c = r.contact || {};
+    qdShow(qdMode({ draft: true, noEdit: true, docKind: 'Hotel quotation', ref: r.id, sentAt: new Date().toISOString(), title: r.title && !/^Hakeem Travel Korea_/.test(r.title) ? r.title : `${tr.nights} nights / ${tr.days} days · ${tr.cities || ''}`,
+      trip: tr, group: { pax: L.pax, foc: +o.foc || 0, country: wf.country || '' }, buyer: c.name ? { name: c.name, company: c.company || '' } : null,
+      price: { pax: L.pax, foc: +o.foc || 0, landPerPerson: 0, hotelPerPerson: t.pp, totalPerPerson: t.pp, total: t.total }, hotelCities: hotelCities(), hotels: [], itinerary: [], included: [], excluded: [], services: [] }, 'hotel'));
+  } catch (err) { alertBox(KERR(err)); }
+}
 function qdMode(s, mode) {
   s = JSON.parse(JSON.stringify(s)); const p = s.price || (s.price = {}), n = p.pax || 1;
   if (mode === 'land') { s.docKind = 'Land quotation'; p.hotelPerPerson = 0; p.totalPerPerson = p.landPerPerson; p.total = p.landPerPerson * n; s.hotels = []; if (!(s.excluded || []).some(x => /hotel/i.test(x))) (s.excluded ||= []).unshift('Hotel accommodation (quoted separately)'); }
-  else if (mode === 'hotel') { s.docKind = 'Hotel quotation'; p.landPerPerson = 0; p.landWas = 0; p.totalPerPerson = p.hotelPerPerson || 0; p.total = (p.hotelPerPerson || 0) * n; s.itinerary = []; s.included = []; s.excluded = []; s.vehicle = ''; s.manual = s.manual && s.manual.remarks ? { remarks: s.manual.remarks } : {}; s.noEdit = true; } // hotel-only: wording edited on the tour / land version
+  else if (mode === 'hotel') { s.docKind = 'Hotel quotation'; p.landPerPerson = 0; p.landWas = 0; p.totalPerPerson = p.hotelPerPerson || 0; p.total = (p.hotelPerPerson || 0) * n; s.itinerary = []; s.included = []; s.excluded = []; s.vehicle = ''; s.manual = s.manual && s.manual.remarks ? { remarks: s.manual.remarks } : {}; s.noEdit = true;
+    const hc = (s.hotelCities || []).filter(c => (c.hotels || []).length); if (hc.length && hc.every(c => c.hotels.length === 1)) { const hp = hc.reduce((a, c) => a + Math.ceil((+c.hotels[0].perPerson || 0) / 5) * 5, 0); p.hotelPerPerson = hp; p.totalPerPerson = hp; p.total = hp * n; } } // hotel-only: wording edited on the tour / land version; hotel fee = the hotels' prices (each rounded up to US$5) added up
   else s.docKind = s.docKind || 'Private tour of Korea';
   return s;
 }
@@ -3605,8 +3674,10 @@ function bVehSet(el) {
 function bAirports(s) {
   const AP = { seoul: ['ICN', '인천'], busan: ['PUS', '김해'], jeju: ['CJU', '제주'] }, rr = moveRoute(s), first = rr[0], last = rr[rr.length - 1], local = last === 'busan' || last === 'jeju';
   const outs = [['ICN', '인천', false], ...(local ? [[AP[last][0], AP[last][1], true]] : [])], cur = outs.find(o => o[2] === !!s.depLocal) || outs[0];
+  const localIn = first === 'busan' || first === 'jeju', ins = [[AP[first][0], AP[first][1], false], ...(localIn ? [['ICN', '인천', true]] : [])], ci = ins.find(o => o[2] === !!s.arrIcn) || ins[0]; // sel.arrIcn: a Jeju / Busan start lands at Incheon (then flight / KTX)
   const box = (lab, code, name) => `<div class="bap-b"><span class="bap-l">${lab}</span><b>${code}</b><span class="hint">${name}</span></div>`;
-  return `<div class="field bf-itin"><span class="label">Airports</span><div class="bap">${box('IN', AP[first][0], AP[first][1] + '공항')}<span class="bap-a">→</span>${box('OUT', cur[0], cur[1] + '공항' + (!cur[2] && last !== 'seoul' ? ` · ${last === 'busan' ? 'KTX' : '국내선'}로 서울 이동` : ''))}</div>
+  return `<div class="field bf-itin"><span class="label">Airports</span><div class="bap">${box('IN', ci[0], ci[1] + '공항' + (ci[2] ? ` · ${first === 'busan' ? 'KTX' : '국내선'}로 ${first === 'busan' ? '부산' : '제주'} 이동` : ''))}<span class="bap-a">→</span>${box('OUT', cur[0], cur[1] + '공항' + (!cur[2] && last !== 'seoul' ? ` · ${last === 'busan' ? 'KTX' : '국내선'}로 서울 이동` : ''))}</div>
+    ${ins.length > 1 ? `<div class="seg bap-s"><span class="hint">IN</span>${ins.map(([c, n, l]) => `<button type="button" class="opt" data-bin="${l ? 1 : 0}" aria-pressed="${ci[2] === l}">${c} ${n}</button>`).join('')}</div>` : ''}
     ${outs.length > 1 ? `<div class="seg bap-s">${outs.map(([c, n, l]) => `<button type="button" class="opt" data-bout="${l ? 1 : 0}" aria-pressed="${cur[2] === l}">${c} ${n}</button>`).join('')}</div>` : `<span class="hint">마지막 도시가 부산·제주이면 김해(PUS)·제주(CJU) 출국을 고를 수 있습니다</span>`}</div>`;
 }
 const bStep = (attr, v, min, max, w) => `<div class="stepper"><button type="button" data-bstep="-1" aria-label="빼기">−</button><input type="number" min="${min}" max="${max}" ${attr} value="${v}"${w ? ` style="width:${w}px"` : ''}><button type="button" data-bstep="1" aria-label="더하기">+</button></div>`;
@@ -3699,7 +3770,7 @@ function bPrice(days) {
       ${chips}`, routeTxt = routeEn;
   bSumHTML = wkFromReq ? left : '';
   // the menu's tour builder gets the same header + tab bar as a request's work screen (title on top, summary beside the tab)
-  bHeadHTML = wkFromReq ? '' : `<div class="wk-head dtop bk-head"><div class="wk-id">${bFrom ? `<div class="wk-t">${esc(bTitle || bFrom)}</div>` : `<input id="b-title" class="bk-title" placeholder="투어 이름" title="기본 정보로 자동 지정 · 직접 고치면 그 이름으로 저장 (지우면 자동 이름으로 돌아감)" value="${esc(bTitle || bAutoTitle())}">`}</div></div>
+  bHeadHTML = wkFromReq ? '' : `<div class="wk-head dtop bk-head"><button class="btn ghost" data-bkback="1">← 목록</button><div class="wk-id">${bFrom ? `<div class="wk-t">${esc(bTitle || bFrom)}</div>` : `<input id="b-title" class="bk-title" placeholder="투어 이름" title="기본 정보로 자동 지정 · 직접 고치면 그 이름으로 저장 (지우면 자동 이름으로 돌아감)" value="${esc(bTitle || bAutoTitle())}">`}</div></div>
     <nav class="wk-tabs bk-tabs"><button type="button" class="on">Itinerary</button><button type="button" data-bkgo="hotel" title="저장하고 Hotel 탭으로">Hotel</button><button type="button" data-bkgo="ops" title="저장하고 수배 탭으로">수배</button><button type="button" data-bkgo="inv" title="저장하고 Invoice 탭으로">Invoice</button><div class="wk-sum"><h2 class="bq-t">${routeTxt}</h2>${chips}</div></nav>`;
   // the land fee staff set on the request (Hotel tab) is what the buyer gets; otherwise the price worked out here
   const lpStaff = wkFromReq && typeof wf !== 'undefined' && wf && wf.land && wf.land.manual && current && bFrom === current.id, lp = lpStaff ? +wf.land.perPerson : q.perPerson;
@@ -3822,7 +3893,7 @@ function bText(days) {
 function openInBuilder(r) {
   if (r && r.id) { showTab('list'); open(r.id); return; }
   if (!r.builderSel) { alert('이 요청은 저장된 선택값이 없어 투어 빌더로 열 수 없습니다.'); return; }
-  bSel = bLoad(JSON.parse(JSON.stringify(r.builderSel))); bSel.order = orderOf(bSel); bEdits = JSON.parse(JSON.stringify(r.builderEdits || {})); for (const [k, o] of Object.entries(bSel.stopOrd || {})) { const e = (bEdits[k] ||= { rm: [], add: [] }); if (Array.isArray(o) && !(e.ord || []).length) e.ord = o.slice(); } /* buyer's own order of places (buyer page drag) */ bOrder = JSON.parse(JSON.stringify(r.builderOrder || {})); bSigPending = true;
+  bSel = bLoad(JSON.parse(JSON.stringify(r.builderSel))); bSel.order = orderOf(bSel); bEdits = JSON.parse(JSON.stringify(r.builderEdits || {})); for (const [k, o] of Object.entries(bSel.stopOrd || {})) { const e = (bEdits[k] ||= { rm: [], add: [] }); if (Array.isArray(o) && !(e.ord || []).length) e.ord = o.slice(); } for (const [k, o] of Object.entries(bSel.stopOff || {})) { const e = (bEdits[k] ||= { rm: [], add: [] }); if (Array.isArray(o)) o.forEach(x => { if (!e.rm.includes(x)) e.rm.push(x); }); } /* places the buyer took out (buyer page Edit day ✕) */ /* buyer's own order of places (buyer page drag) */ bOrder = JSON.parse(JSON.stringify(r.builderOrder || {})); bSigPending = true;
   const bh = r.builderHotels || {}; bHotels = JSON.parse(JSON.stringify(bh.nights || [])); bArrival = bh.arrival || (r.trip && r.trip.arrival) || ''; bMarkup = bh.markup ?? 10; bSvc = r.builderSvc ? JSON.parse(JSON.stringify(r.builderSvc)) : SVC_DEF();
   bFold = {}; bAddOpen = {}; bFrom = r.id; bFromReq = r; showTab('builder');
 }
@@ -3912,7 +3983,7 @@ async function bToWork(id, tab) {
   showTab('list'); await open(id); wkSetMode('edit');
   if (tab && tab !== 'trip') wkTab(tab);
 }
-// the menu's tour builder: Hotel / 수배 / Invoice save the tour first, then open that tab of its work screen
+// header tabs of a tour not yet saved: save it, then carry on in its work screen
 async function bGoWork(tab) {
   if (bFrom) { await bSaveToRequest(); await bToWork(bFrom, tab); } else await bSaveNew(tab);
 }
@@ -4021,7 +4092,6 @@ bOn('click', e => {
 });
 bOn('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-  if (d.bkgo) { bGoWork(d.bkgo); return; }
   if (d.brm) { const [k, s] = d.brm.split('|'); const ed = bEdit(k); if (ed.add.includes(s)) ed.add.splice(ed.add.indexOf(s), 1); else ed.rm.push(s); drawBuilder(); }
   if (d.bso) { const p = d.bso.split('|'), dir = +p.pop(), j = +p.pop(), k = p.join('|'), day = (bLast || []).find(x => dk(x) === k); if (!day) return; const mixDay = day.kind !== 'tour' && (day.adds || []).length, keys = mixDay ? moveSeq(day, day.mix).map(x => x.k) : (day.kind === 'tour' ? day.stops : (day.adds || [])).map(x => x.key), t = j + dir; if (t < 0 || t >= keys.length) return; [keys[j], keys[t]] = [keys[t], keys[j]]; if (mixDay) bEdit(k).mix = keys; else bEdit(k).ord = keys; drawBuilder(); return; }
   if (d.bback) { const [k, s] = d.bback.split('|'); bEdit(k).rm = bEdit(k).rm.filter(x => x !== s); drawBuilder(); }
@@ -4054,9 +4124,12 @@ bOn('click', e => {
   if (d.bfoldall) { bFold = {}; if (d.bfoldall === '1') (bLast || []).forEach(x => { bFold[dk(x)] = true; }); drawBuilder(); }
   if (d.bvmreset) { delete bSel.vehMan; drawBuilder(); return; }
   if (d.bout !== undefined) { bSel.depLocal = d.bout === '1'; drawBuilder(); return; }
+  if (d.bin !== undefined) { bSel.arrIcn = d.bin === '1'; drawBuilder(); return; }
   if (d.baddopen) { bAddOpen[d.baddopen] = !bAddOpen[d.baddopen]; drawBuilder(); const inp = document.querySelector(`[data-badd="${CSS.escape(d.baddopen)}"]`); if (inp) inp.focus(); }
   if (d.bjump) { const el = $(d.bjump); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
   if (d.bsavemain) { if (bFrom) bSaveToRequest(); else bSaveNew(); }
+  if (d.bkgo) { bGoWork(d.bkgo); return; }
+  if (d.bkback) { showTab('list'); return; }
   if (b.id === 'b-reset-edit') { bEdits = {}; bOrder = {}; drawBuilder(); }
   if (b.id === 'b-new') { bBuyer = { id: '', dom: '', country: '' }; bSel = bNew(); bSvc = SVC_DEF(); bEdits = {}; bOrder = {}; bHotels = []; bArrival = ''; bMarkup = 10; bTitle = ''; bNote = ''; bFold = {}; bAddOpen = {}; bFrom = ''; bFromReq = null; drawBuilder(); }
   if (b.id === 'b-import') { const t = prompt('견적 문의 데이터(JSON) 또는 불러오기 링크를 붙여넣으세요'); if (t) { try { bImport(bImportParse(t)); } catch (err) { alertBox('불러오지 못했습니다: ' + err.message); } } }
@@ -4771,11 +4844,13 @@ async function copyReq(id, btn) {
 $('rows').onclick = async e => {
   if (e.target.closest('[data-rst]')) return;
   const cp = e.target.closest('[data-rcopy]'); if (cp) { e.stopPropagation(); await copyReq(cp.dataset.rcopy, cp); return; }
+  if (e.target.closest('[data-newtour]')) { newTour(); return; }
   const d = e.target.closest('[data-rdel],[data-rrestore]');
   if (d) { e.stopPropagation(); if (await delReq(d.dataset.rdel || d.dataset.rrestore, d, !!d.dataset.rrestore)) draw(); return; }
   const tr = e.target.closest('tr[data-id]'); if (tr) open(tr.dataset.id).catch(err => { $('count').textContent = KERR(err); }); };
 // delete from the work screen header: same rule as the list button, then back to the list
 $('wk-del').onclick = async () => { const b = $('wk-del'); if (!current) return; if (await delReq(current.id, b)) $('back').click(); };
+const newTour = () => { bBuyer = { id: '', dom: '', country: '' }; bSel = bNew(); bSvc = SVC_DEF(); bEdits = {}; bOrder = {}; bHotels = []; bArrival = ''; bMarkup = 10; bTitle = ''; bNote = ''; bFold = {}; bAddOpen = {}; bFrom = ''; bFromReq = null; showTab('builder'); };
 $('back').onclick = () => { if (bUnsaved() && !confirm('투어 빌더(일정) 변경이 아직 저장되지 않았습니다. (일정 순서 등)\n저장하지 않고 목록으로 갈까요?')) return; if (costDirty && !confirm('원가 세부내용(Land Fee) 수정이 아직 저장되지 않았습니다.\n저장하지 않고 목록으로 갈까요?')) return; $('detail').style.display = 'none'; showTab('list'); load(); };
 $('dst').onchange = async () => { const v = $('dst').value; try { await api('/api/admin/status?id=' + encodeURIComponent(current.id), { method: 'POST', body: JSON.stringify({ status: v }) }); current.status = v; const row = rows.find(x => x.id === current.id); if (row) row.status = v; } catch (e) { $('dst').value = current.status; return; } if (v === 'booked' && wf && !wf.invoice) issueInvoice(true).catch(e => { if ($('i-msg')) $('i-msg').textContent = '인보이스 자동 발급 실패: ' + KERR(e); }); };
 if (key) load();
