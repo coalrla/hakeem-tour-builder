@@ -2524,6 +2524,9 @@ function hotelRatesRefresh(tr, h) {
 }
 $('wf').addEventListener('input', e => {
   const el = e.target;
+  // hotel confirmed per city: handled here, because the 'input' event redraws the sums table before 'change' could reach it
+  if (el.dataset.hpc) { const [c, k] = el.dataset.hpc.split('|'); wf.hotelPickCity = { ...(wf.hotelPickCity || {}), [c]: k }; if (!k) delete wf.hotelPickCity[c]; drawWorkflow(); $('w-saved').textContent = '저장 안 됨'; return; }
+  if (el.dataset.hcd) return; // city dates: applied on 'change'
   if (el.id === 'w-pp') { wf.land.perPerson = +el.value || 0; wf.land.manual = true; landChanged(); }
   else if (el.id === 'w-pax') wf.land.pax = Math.max(1, +el.value || 1);
   else if (el.id === 'w-note') wf.land.note = el.value;
