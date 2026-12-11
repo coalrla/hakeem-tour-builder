@@ -2267,18 +2267,19 @@ function hotelTotals() {
   // hotel price per paying guest rounded up to US$5 (same rule as the land fee); the quoted total = that x pax
   const priced = hs => { const sum = hs.reduce((a, h) => a + hotelSum(h), 0), pp = sum > 0 ? Math.ceil(sum / pax / 5) * 5 : 0; return { offered: hs, sum, pp, total: pp * pax }; };
   const landTotal = wf.land.perPerson * pax;
-  // 2026-12-11: hotel choices by city. Included hotels with the same city and dates are alternatives (the same hotel twice counts once);
-  // every combination (one hotel per city stay) is an option, the confirmed one (wf.hotelPick) is the price used everywhere else
+  // 2026-12-11: hotel choices by city. One hotel per city for the whole trip: the 1st and 2nd call (Seoul at the start and the end) are one choice.
+  // Included hotels in a city are its candidates; cards of the same hotel in that city (other dates, or the same hotel in several old options) are one candidate, counted once per date range.
   const groups = [];
   for (const h of all) {
-    const g0 = `${h.city}|${h.checkIn || ''}|${h.checkOut || ''}|${h.ci2 || ''}|${h.co2 || ''}`; let g = groups.find(x => x.k === g0);
-    if (!g) groups.push(g = { k: g0, list: [] });
-    if (!g.list.some(x => String(x.name || '').trim().toLowerCase() === String(h.name || '').trim().toLowerCase())) g.list.push(h);
+    let g = groups.find(x => x.city === h.city); if (!g) groups.push(g = { city: h.city, list: [] });
+    const key = String(h.name || '').trim().toLowerCase(), sig = `${h.checkIn || ''}|${h.checkOut || ''}|${h.ci2 || ''}|${h.co2 || ''}`;
+    let c = g.list.find(x => x.key === key); if (!c) g.list.push(c = { key, name: h.name, cards: [], sigs: [] });
+    if (!c.sigs.includes(sig)) { c.sigs.push(sig); c.cards.push(h); }
   }
-  if (groups.every(g => g.list.length < 2)) return { ...priced(groups.flatMap(g => g.list)), landTotal, options: null };
-  let combos = groups.reduce((acc, g) => acc.flatMap(a => g.list.map((h, i) => [...a, [i, h]])), [[]]);
+  if (groups.every(g => g.list.length < 2)) return { ...priced(groups.flatMap(g => g.list.flatMap(c => c.cards))), landTotal, options: null };
+  const combos = groups.reduce((acc, g) => acc.flatMap(a => g.list.map((c, i) => [...a, [i, c]])), [[]]);
   const short = n => String(n || '').replace(/\s*(hotel|호텔)\s*/gi, ' ').trim().split(/\s+/).slice(0, 2).join(' ');
-  let options = combos.map(a => ({ key: a.map(x => x[0]).join('-'), label: a.filter((x, k) => groups[k].list.length > 1).map(x => short(x[1].name)).join(' · ') || 'Hotels', ...priced(a.map(x => x[1])) }));
+  let options = combos.map(a => ({ key: a.map(x => x[0]).join('-'), label: a.filter((x, k) => groups[k].list.length > 1).map(x => short(x[1].name)).join(' · ') || 'Hotels', ...priced(a.flatMap(x => x[1].cards)) }));
   if (options.length > 24) { const so = [...options].sort((a, b) => a.pp - b.pp); options = [so[0], so[so.length - 1]]; } // too many to list: cheapest and dearest
   const pick = options.find(o => o.key === wf.hotelPick) || options[0];
   return { ...pick, landTotal, options, pick: pick.key };
