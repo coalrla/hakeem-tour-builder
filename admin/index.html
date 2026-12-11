@@ -102,6 +102,7 @@ tr.gone td { color: var(--muted); }
 .tag.tvip { background: #2b2417; color: #f0d58a; font-weight: 700; letter-spacing: .04em; }
 .vipbox { margin: 10px 0; border: 1.5px solid #c9a24a; background: #fffaf0; border-radius: 10px; padding: 10px 12px; }
 .vipbox dl { display: grid; grid-template-columns: 110px 1fr; gap: 4px 12px; margin: 8px 0 0; } .vipbox dt { color: var(--muted); font-size: .85rem; } .vipbox dd { margin: 0; white-space: pre-wrap; }
+.vipchat { margin-top: 8px; } .vipchat summary { cursor: pointer; color: #8a6d1d; font-weight: 600; } .vipchat .vc { padding: 6px 0; border-top: 1px dashed #ecd9a8; white-space: pre-wrap; } .vipchat .vc b { color: var(--muted); font-size: .8rem; margin-right: 6px; } .vipchat .vc.me b { color: #5b3d91; }
 .vipcard { border: 1.5px solid #c9a24a; } .vipcard table { margin-top: 8px; } .vipcard .used td { color: var(--muted); }
 .vipcard .inv-new { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; } .vipcard .inv-link { font-family: ui-monospace, monospace; font-size: .85rem; user-select: all; }
 .chg { margin: 10px 0; border: 1px solid #ecd9a8; background: #fffaf0; border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; } .chg.open { border-color: #e0a32a; background: #fff4dc; }
@@ -1909,7 +1910,7 @@ function vipHTML(r) {
   const v = r.vip; if (!v) return '';
   const row = (k, x) => x && String(x).trim() ? `<dt>${k}</dt><dd>${esc(String(x))}</dd>` : '';
   return `<div class="vipbox"><b>VIP Private request</b> <span class="hint">바이어가 보낸 요청서입니다. 투어 빌더의 일정은 출발점(Luxury 등급, 서울·부산·제주 박수 나눔)이니 요청서대로 짜서 견적을 보내 주세요. 바이어 화면에는 "Price on request"로 보입니다${v.estimate ? ` (엔진 예상 1인 US$${v.estimate}, 예상 금액 표시를 켰을 때만 바이어에게 보임)` : ''}.</span>
-    <dl>${row('도착', v.arrival || '미정')}${row('박수', v.nights + '박')}${row('인원', v.pax + '명')}${row('아동', v.children)}${row('도시', (v.cities || []).join(', '))}${row('경로', v.route)}${row('호텔', v.hotel)}${row('희망 호텔', v.hotelNames)}${row('객실', v.rooms)}${row('차량', v.vehicleLabel)}${row('가이드 언어', v.guide)}${row('체험', [...(v.extras || []), v.extraOther].filter(Boolean).join(', '))}${row('식사', [...(v.diet || []), v.dietOther].filter(Boolean).join(', '))}${row('예산/인', v.budget)}${row('메모', v.notes)}</dl></div>`;
+    <dl>${row('도착', v.arrival || '미정')}${row('박수', v.nights + '박')}${row('인원', v.pax + '명')}${row('아동', v.children)}${row('도시', (v.cities || []).join(', '))}${row('경로', v.route)}${row('호텔', v.hotel)}${row('희망 호텔', v.hotelNames)}${row('객실', v.rooms)}${row('차량', v.vehicleLabel)}${row('가이드 언어', v.guide)}${row('체험', [...(v.extras || []), v.extraOther].filter(Boolean).join(', '))}${row('식사', [...(v.diet || []), v.dietOther].filter(Boolean).join(', '))}${row('예산/인', v.budget)}${row('메모', v.notes)}</dl>${(v.chat || []).length ? `<details class="vipchat"><summary>컨시어지 대화 ${v.chat.length}개 보기 (바이어가 요청 전에 나눈 대화)</summary>${v.chat.map(m => `<div class="vc ${m.role === 'user' ? 'me' : ''}"><b>${m.role === 'user' ? '바이어' : '컨시어지'}</b> ${esc(String(m.text || ''))}</div>`).join('')}</details>` : ''}</div>`;
 }
 // the buyer's change requests, shown above the tabs until staff mark them done
 function chgHTML(r) {
