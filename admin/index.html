@@ -3153,7 +3153,7 @@ window.QD_LOGO = '../logo.png';
 const QD_CSS = `.hq-doc{--plum:#2A1240;--plum2:#4A2A73;--gold:#A87A24;--gold2:#C9A24B;--gsoft:#F7EFDF;--line:#E7E1EE;--mut:#6B6178;font-family:"SUIT Variable","Pretendard Variable",system-ui,-apple-system,"Segoe UI",sans-serif;color:#1F1530;background:#FFFFFF;line-height:1.55;font-size:13.5px;max-width:880px;margin:0 auto;box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .hq-doc *{box-sizing:border-box}.hq-doc h1,.hq-doc h2,.hq-doc h3{margin:0}
 .hq-doc .qd-hd{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:26px 40px 18px}
-.hq-doc .qd-hd img{height:46px;width:auto;display:block}
+.hq-doc .qd-hd img{height:46px;width:auto;display:block}.hq-doc .qd-hd img.qd-plogo{height:auto;max-height:64px;max-width:260px;object-fit:contain}.hq-doc .qd-pw img{height:16px;width:auto;vertical-align:-3px;filter:brightness(0) invert(1);opacity:.85;margin:0 2px}
 .hq-doc .qd-ref{text-align:right;font-size:11.5px;color:var(--mut)}.hq-doc .qd-ref span{display:block;font-family:"ZEN SERIF","Pretendard Variable",Georgia,serif;font-size:22px;font-weight:400;line-height:1.1;letter-spacing:.01em;color:var(--gold)}.hq-doc .qd-ref b{display:block;font-size:14px;color:var(--plum);letter-spacing:.03em;margin:2px 0}
 .hq-doc .qd-hero{background:linear-gradient(120deg,var(--plum) 0%,var(--plum2) 100%);color:#fff;padding:28px 40px;display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:28px;align-items:center;position:relative}
 .hq-doc .qd-hero:after{content:"";position:absolute;left:40px;right:40px;bottom:0;height:3px;background:linear-gradient(90deg,var(--gold2),transparent)}
@@ -3217,13 +3217,15 @@ function quoteDoc(s) {
   const facts = [['Travel dates', tr.arrival ? `${dt(tr.arrival)} – ${dt(tr.departure)}` : 'To be confirmed'], ['Duration', `${tr.nights} nights / ${tr.days} days`],
     ['Group', `${g.pax} PAX${g.foc ? ` + ${g.foc} FOC` : ''}${g.country ? ' · ' + g.country : ''}`]];
   const logo = (typeof window !== 'undefined' && window.QD_LOGO) || 'logo.png';
+  // co-branded (2026-12-11): the buyer's own logo on top and as the document's brand; Hakeem small in the footer ("in partnership with")
+  const PL = /^data:image\/(png|jpeg|webp);base64,/.test(s.partnerLogo || '') && s.coBrand !== false ? s.partnerLogo : '';
   const QT = qdText(s), tcCls = x => /^child policy/i.test(x) ? ' class="qd-tc-red"' : /cancell?ation/i.test(x) ? ' class="qd-tc-yel"' : '';
   const sv = s.services || [], svcSum = k => sv.filter(x => x.type === k).reduce((a, x) => a + (x.amount || 0), 0);
   const svcCats = [['veh', 'Vehicle Fee'], ['guide', 'Guide Fee'], ['flight', 'Flight · KTX Fee']].filter(([k]) => sv.some(x => x.type === k));
   const nCat = svcCats.length + (p.hotelPerPerson ? 1 : 0), bigLbl = p.landPerPerson ? 'Tour Fee' : nCat > 1 ? 'Total Fee' : svcCats.length ? svcCats[0][1] : 'Hotel Fee';
   return `<div class="hq-doc">
-<div class="qd-hd"><img src="${e(logo)}" alt="Hakeem Travel Korea"><div class="qd-ref"><span>Quotation</span><b>${e(s.ref || '')}</b>${s.draft ? 'Draft · ' : ''}${dt((s.sentAt || '').slice(0, 10))}</div></div>
-<div class="qd-hero"><div><div class="qd-k">Hakeem Travel Korea${s.docKind && s.docKind !== 'Private tour of Korea' ? ' · ' + e(s.docKind) : ''}</div><h1>${(t => { const i = t.indexOf(' · '), a = (i < 0 ? t : t.slice(0, i)).replace(/ Korea$/, ' Korea Tour'); return `<b class="qd-h1a">${e(a)}</b>${i < 0 ? '' : '<br>' + e(t.slice(i + 3))}`; })(String(s.title || ''))}</h1><div class="qd-rt">${e(tr.cities || '')}</div>${s.buyer ? `<div class="qd-for">Prepared for <b>${e(s.buyer.name)}</b>${s.buyer.company ? ', ' + e(s.buyer.company) : ''}${s.buyer.code ? ` · ${e(s.buyer.code)}` : ''}</div>` : ''}</div>
+<div class="qd-hd">${PL ? `<img class="qd-plogo" src="${e(PL)}" alt="${e((s.buyer && s.buyer.company) || 'Partner')}">` : `<img src="${e(logo)}" alt="Hakeem Travel Korea">`}<div class="qd-ref"><span>Quotation</span><b>${e(s.ref || '')}</b>${s.draft ? 'Draft · ' : ''}${dt((s.sentAt || '').slice(0, 10))}</div></div>
+<div class="qd-hero"><div><div class="qd-k">${PL ? e((s.buyer && s.buyer.company) || 'Korea Tour') : 'Hakeem Travel Korea'}${s.docKind && s.docKind !== 'Private tour of Korea' ? ' · ' + e(s.docKind) : ''}</div><h1>${(t => { const i = t.indexOf(' · '), a = (i < 0 ? t : t.slice(0, i)).replace(/ Korea$/, ' Korea Tour'); return `<b class="qd-h1a">${e(a)}</b>${i < 0 ? '' : '<br>' + e(t.slice(i + 3))}`; })(String(s.title || ''))}</h1><div class="qd-rt">${e(tr.cities || '')}</div>${s.buyer ? `<div class="qd-for">Prepared for <b>${e(s.buyer.name)}</b>${s.buyer.company ? ', ' + e(s.buyer.company) : ''}${s.buyer.code ? ` · ${e(s.buyer.code)}` : ''}</div>` : ''}</div>
 <div class="qd-pbox">${p.landPerPerson ? `<div class="qd-row"><span>Land Fee <small>per ${per}</small></span><span>${p.landWas ? `<s>${usd(p.landWas)}</s>` : ''}${usd(p.landPerPerson)}</span></div>` : ''}
 ${HR ? `<div class="qd-row"><span>Hotel Fee <small>one hotel per city · per ${per}</small></span><span>${usd(hMin)} – ${usd(hMax)}</span></div>` : HO ? HO.map(o => `<div class="qd-row"><span>Hotel Fee · ${e(o.label)} <small>per ${per}</small></span><span>${usd(o.hotelPerPerson)}</span></div>`).join('') : p.hotelPerPerson && (p.landPerPerson || p.servicesTotal) ? `<div class="qd-row"><span>Hotel Fee <small>per ${per}</small></span><span>${usd(p.hotelPerPerson)}</span></div>` : p.landPerPerson ? `<div class="qd-row"><span>Hotel Fee</span><span class="qd-sep">Quoted separately</span></div>` : ''}
 ${svcCats.length > 1 || (svcCats.length && p.hotelPerPerson) ? svcCats.map(([k, l]) => `<div class="qd-row"><span>${l} <small>per ${per}</small></span><span>${usd(Math.ceil(svcSum(k) / Math.max(1, p.pax || 1)))}</span></div>`).join('') : ''}
@@ -3242,7 +3244,7 @@ ${QT.included.length || QT.excluded.length ? `<div class="qd-cols"><div><h2>Incl
 ${QT.remarks.length ? `<h2>Remarks</h2><ul class="qd-rm" data-qtl="remarks">${QT.remarks.map(x => `<li>${e(x)}</li>`).join('')}</ul>` : ''}
 ${QT.conditions.length ? `<h2>Tour condition</h2><ul class="qd-rm qd-tc" data-qtl="conditions">${QT.conditions.map(x => `<li${tcCls(x)}>${e(x)}</li>`).join('')}</ul>` : ''}
 ${s.note ? `<h2>Note from our team</h2><div class="qd-note">${e(s.note)}</div>` : ''}
-<div class="qd-ft"><span>Prices in US dollars for private touring.</span><span><b>Hakeem Travel Korea</b> · contact@hakeemtravel.com · WhatsApp +82 10 5426 7112</span></div>
+<div class="qd-ft"><span>Prices in US dollars for private touring.</span>${PL ? `<span class="qd-pw">In partnership with <img src="${e(logo)}" alt=""> <b>Hakeem Travel Korea</b>, your ground handler in Korea</span>` : '<span><b>Hakeem Travel Korea</b> · contact@hakeemtravel.com · WhatsApp +82 10 5426 7112</span>'}</div>
 </div></div>`;
 }
 
@@ -4542,12 +4544,13 @@ function drawBuyers() {
   <p class="hint">가입하면 바로 승인되고(할인 없음), 승인을 해제하면 로그인이 막힙니다. 로그인은 이메일 + 4자리 PIN이고, 5번 틀리면 15분 동안 잠깁니다. PIN을 잊은 바이어는 로그인 화면의 'Forgot your PIN?'에서 이메일로 받은 6자리 코드로 직접 바꿉니다. 'PIN 초기화'는 예외용으로, 저장하면 다음 로그인 때 입력한 4자리가 새 PIN이 됩니다. 할인은 담당자별 할인이 있으면 그것을, 없으면 회사 할인을 적용하고, 사이트에 원래 가격을 취소선으로 함께 보여줍니다.</p>
   ${keys.length ? keys.map(k => { const c = BUY.companies[k] || { name: groups[k][0].company }, cd = compDirty[k] && compDirty[k].discount !== undefined ? compDirty[k].discount : c.discount;
     return `<div class="card bygroup"><div class="byh"><b>${esc(c.name || groups[k][0].company)}</b> <span class="hint">${esc(k)}</span><span class="sp" style="flex:1"></span><label class="hint">회사 할인 ${discInputs(cd, `data-cd="${esc(k)}" data-cf`)}</label></div>
-      <table class="ht"><tr><th>코드</th><th>이름</th><th>이메일 · 전화</th><th>가입</th><th>최근 접속</th><th class="num">요청</th><th>승인</th><th>담당자 할인 (회사 할인보다 우선)</th><th>메모</th></tr>
+      <table class="ht"><tr><th>코드</th><th>이름</th><th>이메일 · 전화</th><th>가입</th><th>최근 접속</th><th class="num">요청</th><th>승인</th><th>담당자 할인 (회사 할인보다 우선)</th><th>견적서 로고</th><th>메모</th></tr>
       ${groups[k].map(b => { const u = { ...b, ...(buyDirty[b.code] || {}) };
         return `<tr data-code="${esc(b.code)}"${u.approved ? '' : ' class="pend"'}><td><b>${esc(b.code)}</b></td><td>${esc(b.name)}</td><td><a href="mailto:${esc(b.email)}">${esc(b.email)}</a><br><span class="hint">${esc(b.phone)}</span></td>
           <td>${fmtT(b.createdAt)}</td><td>${b.lastLogin ? fmtT(b.lastLogin) : '–'}</td><td class="num">${b.requests || 0}</td>
           <td><label class="hint"><input type="checkbox" data-bf="approved"${u.approved ? ' checked' : ''}> ${u.approved ? '승인됨' : '차단'}</label><br><label class="hint"><input type="checkbox" data-bf="resetPassword"${u.resetPassword ? ' checked' : ''}> PIN 초기화</label>${b.hasPassword === false ? '<div class="hint">PIN 미설정</div>' : ''}</td>
           <td>${discInputs(u.discount, 'data-bd')}${!u.discount && cd ? `<div class="hint">회사 할인 ${discText(cd)} 적용</div>` : ''}</td>
+          <td style="white-space:nowrap">${u.logo !== undefined ? (u.logo ? `<img src="${esc(u.logo)}" alt="" style="max-height:28px;max-width:110px;vertical-align:middle"> <span class="hint">저장 필요</span>` : '<span class="hint">삭제됨 · 저장 필요</span>') : b.hasLogo ? '<span class="hint">있음</span>' : '<span class="hint">없음</span>'}<br><label class="linkbtn" style="cursor:pointer">올리기<input type="file" data-blogo accept="image/png,image/jpeg,image/webp" hidden></label>${b.hasLogo || u.logo ? ' · <button class="linkbtn" data-blogorm>삭제</button>' : ''}</td>
           <td><input data-bf="note" value="${esc(u.note || '')}" placeholder="메모"></td></tr>`; }).join('')}</table></div>`; }).join('') : '<div class="card empty">아직 가입한 바이어가 없습니다.</div>'}`;
 }
 const readDisc = (root, attr) => { const t = root.querySelector(`[${attr}="type"]`).value, v = +root.querySelector(`[${attr}="value"]`).value || 0; return t && v > 0 ? { type: t, value: v } : null; };
@@ -4563,8 +4566,17 @@ $('buyers').addEventListener('input', e => {
     $('by-msg').textContent = '저장 안 됨'; if (el.dataset.bf === 'approved') drawBuyers(); return; }
   if (el.dataset.cd) { const box = el.closest('.byh'); (compDirty[el.dataset.cd] ||= {}).discount = readDisc(box, 'data-cf'); $('by-msg').textContent = '저장 안 됨'; }
 });
-$('buyers').addEventListener('change', e => { if (e.target.tagName === 'SELECT') e.target.dispatchEvent(new Event('input', { bubbles: true })); });
+$('buyers').addEventListener('change', async e => {
+  if (e.target.dataset.blogo !== undefined && e.target.files[0]) { // buyer logo for co-branded PDFs: resized here (max 600 × 240 px), saved with 저장
+    const tr = e.target.closest('tr[data-code]'), f = e.target.files[0];
+    try { if (!/^image\/(png|jpeg|webp)$/.test(f.type)) throw new Error('PNG·JPG·WEBP만 가능합니다');
+      const img = await createImageBitmap(f), sc = Math.min(1, 600 / img.width, 240 / img.height), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.width * sc)); c.height = Math.max(1, Math.round(img.height * sc)); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      let u = c.toDataURL('image/png'); if (u.length > 280000) u = c.toDataURL('image/webp', 0.9); if (u.length > 280000) u = c.toDataURL('image/jpeg', 0.85); if (u.length > 280000) throw new Error('이미지가 너무 큽니다');
+      (buyDirty[tr.dataset.code] ||= {}).logo = u; drawBuyers(); $('by-msg').textContent = '저장 안 됨'; } catch (err) { $('by-msg').textContent = '로고: ' + err.message; }
+    return; }
+  if (e.target.tagName === 'SELECT') e.target.dispatchEvent(new Event('input', { bubbles: true })); });
 $('buyers').addEventListener('click', async e => {
+  if (e.target.dataset.blogorm !== undefined) { const tr = e.target.closest('tr[data-code]'); (buyDirty[tr.dataset.code] ||= {}).logo = ''; drawBuyers(); $('by-msg').textContent = '저장 안 됨'; return; }
   if (e.target.id !== 'by-save') return;
   const body = { buyers: Object.entries(buyDirty).map(([code, d]) => ({ code, ...d })), companies: compDirty };
   try { BUY = await api('/api/admin/buyers', { method: 'POST', body: JSON.stringify(body) }); buyDirty = {}; compDirty = {}; drawBuyers(); $('by-msg').textContent = '저장 완료 · 사이트에 바로 적용'; }

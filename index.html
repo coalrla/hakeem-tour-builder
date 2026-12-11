@@ -2378,7 +2378,7 @@ function showQuote(d) {
 const QD_CSS = `.hq-doc{--plum:#2A1240;--plum2:#4A2A73;--gold:#A87A24;--gold2:#C9A24B;--gsoft:#F7EFDF;--line:#E7E1EE;--mut:#6B6178;font-family:"SUIT Variable","Pretendard Variable",system-ui,-apple-system,"Segoe UI",sans-serif;color:#1F1530;background:#FFFFFF;line-height:1.55;font-size:13.5px;max-width:880px;margin:0 auto;box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .hq-doc *{box-sizing:border-box}.hq-doc h1,.hq-doc h2,.hq-doc h3{margin:0}
 .hq-doc .qd-hd{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:26px 40px 18px}
-.hq-doc .qd-hd img{height:46px;width:auto;display:block}
+.hq-doc .qd-hd img{height:46px;width:auto;display:block}.hq-doc .qd-hd img.qd-plogo{height:auto;max-height:64px;max-width:260px;object-fit:contain}.hq-doc .qd-pw img{height:16px;width:auto;vertical-align:-3px;filter:brightness(0) invert(1);opacity:.85;margin:0 2px}
 .hq-doc .qd-ref{text-align:right;font-size:11.5px;color:var(--mut)}.hq-doc .qd-ref span{display:block;font-family:"ZEN SERIF","Pretendard Variable",Georgia,serif;font-size:22px;font-weight:400;line-height:1.1;letter-spacing:.01em;color:var(--gold)}.hq-doc .qd-ref b{display:block;font-size:14px;color:var(--plum);letter-spacing:.03em;margin:2px 0}
 .hq-doc .qd-hero{background:linear-gradient(120deg,var(--plum) 0%,var(--plum2) 100%);color:#fff;padding:28px 40px;display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:28px;align-items:center;position:relative}
 .hq-doc .qd-hero:after{content:"";position:absolute;left:40px;right:40px;bottom:0;height:3px;background:linear-gradient(90deg,var(--gold2),transparent)}
@@ -2436,13 +2436,15 @@ function quoteDoc(s) {
   const facts = [['Travel dates', tr.arrival ? `${dt(tr.arrival)} – ${dt(tr.departure)}` : 'To be confirmed'], ['Duration', `${tr.nights} nights / ${tr.days} days`],
     ['Group', `${g.pax} PAX${g.foc ? ` + ${g.foc} FOC` : ''}${g.country ? ' · ' + g.country : ''}`]];
   const logo = (typeof window !== 'undefined' && window.QD_LOGO) || 'logo.png';
+  // co-branded (2026-12-11): the buyer's own logo on top and as the document's brand; Hakeem small in the footer ("in partnership with")
+  const PL = /^data:image\/(png|jpeg|webp);base64,/.test(s.partnerLogo || '') && s.coBrand !== false ? s.partnerLogo : '';
   const QT = qdText(s), tcCls = x => /^child policy/i.test(x) ? ' class="qd-tc-red"' : /cancell?ation/i.test(x) ? ' class="qd-tc-yel"' : '';
   const sv = s.services || [], svcSum = k => sv.filter(x => x.type === k).reduce((a, x) => a + (x.amount || 0), 0);
   const svcCats = [['veh', 'Vehicle Fee'], ['guide', 'Guide Fee'], ['flight', 'Flight · KTX Fee']].filter(([k]) => sv.some(x => x.type === k));
   const nCat = svcCats.length + (p.hotelPerPerson ? 1 : 0), bigLbl = p.landPerPerson ? 'Tour Fee' : nCat > 1 ? 'Total Fee' : svcCats.length ? svcCats[0][1] : 'Hotel Fee';
   return `<div class="hq-doc">
-<div class="qd-hd"><img src="${e(logo)}" alt="Hakeem Travel Korea"><div class="qd-ref"><span>Quotation</span><b>${e(s.ref || '')}</b>${s.draft ? 'Draft · ' : ''}${dt((s.sentAt || '').slice(0, 10))}</div></div>
-<div class="qd-hero"><div><div class="qd-k">Hakeem Travel Korea${s.docKind && s.docKind !== 'Private tour of Korea' ? ' · ' + e(s.docKind) : ''}</div><h1>${(t => { const i = t.indexOf(' · '), a = (i < 0 ? t : t.slice(0, i)).replace(/ Korea$/, ' Korea Tour'); return `<b class="qd-h1a">${e(a)}</b>${i < 0 ? '' : '<br>' + e(t.slice(i + 3))}`; })(String(s.title || ''))}</h1><div class="qd-rt">${e(tr.cities || '')}</div>${s.buyer ? `<div class="qd-for">Prepared for <b>${e(s.buyer.name)}</b>${s.buyer.company ? ', ' + e(s.buyer.company) : ''}${s.buyer.code ? ` · ${e(s.buyer.code)}` : ''}</div>` : ''}</div>
+<div class="qd-hd">${PL ? `<img class="qd-plogo" src="${e(PL)}" alt="${e((s.buyer && s.buyer.company) || 'Partner')}">` : `<img src="${e(logo)}" alt="Hakeem Travel Korea">`}<div class="qd-ref"><span>Quotation</span><b>${e(s.ref || '')}</b>${s.draft ? 'Draft · ' : ''}${dt((s.sentAt || '').slice(0, 10))}</div></div>
+<div class="qd-hero"><div><div class="qd-k">${PL ? e((s.buyer && s.buyer.company) || 'Korea Tour') : 'Hakeem Travel Korea'}${s.docKind && s.docKind !== 'Private tour of Korea' ? ' · ' + e(s.docKind) : ''}</div><h1>${(t => { const i = t.indexOf(' · '), a = (i < 0 ? t : t.slice(0, i)).replace(/ Korea$/, ' Korea Tour'); return `<b class="qd-h1a">${e(a)}</b>${i < 0 ? '' : '<br>' + e(t.slice(i + 3))}`; })(String(s.title || ''))}</h1><div class="qd-rt">${e(tr.cities || '')}</div>${s.buyer ? `<div class="qd-for">Prepared for <b>${e(s.buyer.name)}</b>${s.buyer.company ? ', ' + e(s.buyer.company) : ''}${s.buyer.code ? ` · ${e(s.buyer.code)}` : ''}</div>` : ''}</div>
 <div class="qd-pbox">${p.landPerPerson ? `<div class="qd-row"><span>Land Fee <small>per ${per}</small></span><span>${p.landWas ? `<s>${usd(p.landWas)}</s>` : ''}${usd(p.landPerPerson)}</span></div>` : ''}
 ${HO ? HO.map(o => `<div class="qd-row"><span>Hotel Fee · ${e(o.label)} <small>per ${per}</small></span><span>${usd(o.hotelPerPerson)}</span></div>`).join('') : p.hotelPerPerson && (p.landPerPerson || p.servicesTotal) ? `<div class="qd-row"><span>Hotel Fee <small>per ${per}</small></span><span>${usd(p.hotelPerPerson)}</span></div>` : p.landPerPerson ? `<div class="qd-row"><span>Hotel Fee</span><span class="qd-sep">Quoted separately</span></div>` : ''}
 ${svcCats.length > 1 || (svcCats.length && p.hotelPerPerson) ? svcCats.map(([k, l]) => `<div class="qd-row"><span>${l} <small>per ${per}</small></span><span>${usd(Math.ceil(svcSum(k) / Math.max(1, p.pax || 1)))}</span></div>`).join('') : ''}
@@ -2460,7 +2462,7 @@ ${QT.included.length || QT.excluded.length ? `<div class="qd-cols"><div><h2>Incl
 ${QT.remarks.length ? `<h2>Remarks</h2><ul class="qd-rm" data-qtl="remarks">${QT.remarks.map(x => `<li>${e(x)}</li>`).join('')}</ul>` : ''}
 ${QT.conditions.length ? `<h2>Tour condition</h2><ul class="qd-rm qd-tc" data-qtl="conditions">${QT.conditions.map(x => `<li${tcCls(x)}>${e(x)}</li>`).join('')}</ul>` : ''}
 ${s.note ? `<h2>Note from our team</h2><div class="qd-note">${e(s.note)}</div>` : ''}
-<div class="qd-ft"><span>Prices in US dollars for private touring.</span><span><b>Hakeem Travel Korea</b> · contact@hakeemtravel.com · WhatsApp +82 10 5426 7112</span></div>
+<div class="qd-ft"><span>Prices in US dollars for private touring.</span>${PL ? `<span class="qd-pw">In partnership with <img src="${e(logo)}" alt=""> <b>Hakeem Travel Korea</b>, your ground handler in Korea</span>` : '<span><b>Hakeem Travel Korea</b> · contact@hakeemtravel.com · WhatsApp +82 10 5426 7112</span>'}</div>
 </div></div>`;
 }
 
@@ -2527,6 +2529,10 @@ function showProfile() {
       </div>
       <div class="prof-act"><button type="button" class="btn" id="pf-save">Save changes</button><span class="prof-msg" id="pf-msg"></span></div>
     </div>
+    <div class="card prof"><h3 style="margin:0">Your logo on quotations</h3><p class="q-note" style="margin:6px 0 12px">Add your company logo and every quotation PDF you get from us shows it at the top, so you can pass it to your clients as your own. Hakeem Travel Korea appears only as a small "in partnership with" line at the bottom. PNG, JPG or WEBP; a wide logo on a white or transparent background works best.</p>
+      <div class="prof-logo" style="display:flex;align-items:center;gap:16px;flex-wrap:wrap"><div id="pf-logo-box" style="min-width:200px;min-height:70px;border:1px dashed var(--line);border-radius:10px;display:grid;place-items:center;padding:10px;background:#fff"><span class="hint">No logo yet</span></div>
+        <label class="btn ghost" style="cursor:pointer">Upload logo<input id="pf-logo" type="file" accept="image/png,image/jpeg,image/webp" hidden></label><button type="button" class="btn ghost" id="pf-logo-rm" hidden>Remove</button><span class="prof-msg" id="pf-msg3"></span></div>
+    </div>
     <div class="card prof"><h3 style="margin:0">Email (log-in)</h3><p class="q-note" style="margin:6px 0 12px">Now: <b>${esc(b.email)}</b>. We send a 6-digit code to the new address; it changes once you enter the code.</p>
       <div class="prof-grid">
         <label>New email<input id="pf-email" type="email" autocomplete="email" placeholder="name@company.com"></label>
@@ -2537,7 +2543,31 @@ function showProfile() {
       <div class="prof-act" id="pf-step2b" hidden><button type="button" class="btn" id="pf-confirm">Change my email</button></div>
     </div>`;
   qv.hidden = false; document.body.classList.add('qv-on'); window.scrollTo(0, 0);
+  profileCall({ op: 'logoGet' }).then(d => logoShow(d.logo || '')).catch(() => {});
 }
+// ---- buyer logo for co-branded quotation PDFs: resized in the browser (max 600 × 240 px) and kept on our server
+function logoShow(u) {
+  const box = document.getElementById('pf-logo-box'), rm = document.getElementById('pf-logo-rm'); if (!box) return;
+  box.innerHTML = u ? `<img src="${esc(u)}" alt="Your logo" style="max-width:260px;max-height:64px;display:block">` : '<span class="hint">No logo yet</span>'; rm.hidden = !u;
+}
+async function logoData(file) {
+  if (!/^image\/(png|jpeg|webp)$/.test(file.type)) throw new Error('Please choose a PNG, JPG or WEBP image.');
+  const img = await createImageBitmap(file), sc = Math.min(1, 600 / img.width, 240 / img.height), c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(img.width * sc)); c.height = Math.max(1, Math.round(img.height * sc)); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  let u = c.toDataURL('image/png'); if (u.length > 280000) u = c.toDataURL('image/webp', 0.9); if (u.length > 280000) u = c.toDataURL('image/jpeg', 0.85);
+  if (u.length > 280000) throw new Error('This image is too large. Please use a smaller logo.'); return u;
+}
+document.addEventListener('change', async e => {
+  if (e.target.id !== 'pf-logo' || !e.target.files[0]) return;
+  const m = document.getElementById('pf-msg3'); m.className = 'prof-msg ok'; m.textContent = 'Uploading…';
+  try { const u = await logoData(e.target.files[0]); const d = await profileCall({ op: 'logo', logo: u }); logoShow(d.logo ?? u); m.textContent = 'Saved. Your quotations will show this logo.'; }
+  catch (err) { m.className = 'prof-msg err'; m.textContent = err.message; } e.target.value = '';
+});
+document.addEventListener('click', async e => {
+  if (e.target.id !== 'pf-logo-rm') return;
+  const m = document.getElementById('pf-msg3');
+  try { await profileCall({ op: 'logo', logo: '' }); logoShow(''); m.className = 'prof-msg ok'; m.textContent = 'Logo removed.'; } catch (err) { m.className = 'prof-msg err'; m.textContent = err.message; }
+});
 async function profileDo(id) {
   const msg = (t, ok, el = 'pf-msg') => { const m = document.getElementById(el); m.textContent = t; m.className = 'prof-msg' + (ok ? ' ok' : t ? ' err' : ''); };
   const val = x => document.getElementById(x).value.trim();
