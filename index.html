@@ -1580,9 +1580,9 @@ function buildItinerary(sel) {
   const last = reg[reg.length - 1];
   const dep = { kind: 'transfer', region: last, title: 'Departure', transfers: [], tickets: [] };
   if (last === 'seoul') { dep.route = 'Seoul → Incheon'; dep.lines = ['Hotel check-out', 'Transfer to Incheon International Airport']; dep.transfers = ['ICN']; }
-  if (last === 'jeju' && sel.depLocal) { dep.route = 'Jeju → Jeju Airport'; dep.lines = ['Hotel check-out → transfer to Jeju International Airport']; dep.transfers = ['CJU']; }
+  if (last === 'jeju' && sel.depLocal) { dep.route = 'Jeju → Jeju Airport'; dep.lines = ['Hotel check-out', 'Transfer to Jeju International Airport']; dep.transfers = ['CJU']; }
   else if (last === 'jeju') { dep.route = 'Jeju → Seoul → Incheon'; dep.lines = ['Hotel check-out, transfer to Jeju Airport', 'Flight to Seoul Gimpo (economy class)', 'Transfer to Incheon International Airport']; dep.transfers = ['CJU', 'ICN']; dep.tickets = [['Domestic flight Jeju–Gimpo', CONFIG.tickets.flight]]; }
-  if (last === 'busan' && sel.depLocal) { dep.route = 'Busan → Gimhae'; dep.lines = ['Hotel check-out → transfer to Gimhae International Airport (extra security checks, so allow time)']; dep.transfers = ['PUS']; }
+  if (last === 'busan' && sel.depLocal) { dep.route = 'Busan → Gimhae'; dep.lines = ['Hotel check-out', 'Transfer to Gimhae International Airport (extra security checks, so allow time)']; dep.transfers = ['PUS']; }
   else if (last === 'busan') { dep.route = 'Busan → Seoul → Incheon'; dep.lines = ['Hotel check-out, transfer to Busan Station', `KTX bullet train to Seoul (${lux ? 'first' : 'standard'} class)`, 'Transfer to Incheon International Airport'];
     dep.transfers = ['BUS_STN', 'ICN']; dep.tickets = [[`KTX Busan–Seoul (${lux ? '1st' : 'standard'} class)`, lux ? CONFIG.tickets.ktx1st : CONFIG.tickets.ktx]]; }
   days.push(withTour(dep, last, 'dep'));
