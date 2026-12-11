@@ -97,6 +97,7 @@ button, input, textarea { font: inherit; color: inherit; }
   .results > *, .card { min-width: 0; max-width: 100%; box-sizing: border-box; }
 }
 html, body { max-width: 100%; overflow-x: hidden; }
+@supports (overflow-x: clip) { html, body { overflow-x: clip; } } /* clip, not hidden: hidden would stop the phone tab bar from sticking */
 /* inside a frame taller than the screen (Wix embed), sticky columns can't work: the page flows normally so every option can be reached */
 html.tall-frame .side { position: static !important; max-height: none !important; }
 html.tall-frame .side .panel { overflow: visible !important; max-height: none !important; }
@@ -135,6 +136,238 @@ html.tall-frame .side .panel { overflow: visible !important; max-height: none !i
 @keyframes step-in { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
 @keyframes step-in-l { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
 @media print { .side-steps, .side-nav { display: none !important; } }
+/* ---- phone layout (≤900px): three tabs (Plan / Itinerary / Request) under a sticky bar, and an action bar at the bottom.
+   Desktop is untouched: .mtabs and .mbar are hidden above 900px. */
+.mtabs, .mbar { display: none; }
+@media (max-width: 900px) {
+  .top-in { padding: 8px 14px; gap: 8px 10px; }
+  .brand img { height: 40px; }
+  .top-in > a[href="https://www.hakeemtravel.com/"] { display: none; }
+  .top .btn { padding: 7px 12px; font-size: .85rem; }
+  .intro { padding: 16px 16px 0; }
+  .intro { padding: 12px 16px 0; }
+  .intro h1 { font-size: 1.3rem; margin-bottom: 0; }
+  .intro p { display: none; } /* phone: the title alone, so the first question shows straight away */
+  body.q-started .intro { display: none; } /* gone once the buyer has moved past the first question */
+  .wrap { padding: 12px 14px 20px; }
+  .mini { display: none !important; }
+  .mtabs { display: block; position: sticky; top: 0; z-index: 40; background: var(--card); border-bottom: 1px solid var(--line); box-shadow: 0 4px 14px rgba(20,36,59,.06); padding: 8px 14px 0; }
+  .mtabs-sum { font-size: .78rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mtabs-row { display: grid; grid-template-columns: repeat(5, 1fr); }
+  .mtabs-row button { font-size: .84rem; padding-left: 2px; padding-right: 2px; }
+  .mtabs-row button { border: 0; background: none; font: inherit; font-size: .92rem; font-weight: 600; color: var(--muted); padding: 10px 4px 11px; border-bottom: 3px solid transparent; cursor: pointer; }
+  .mtabs-row button.on { color: var(--accent); border-bottom-color: var(--accent); }
+  .mbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; gap: 10px; align-items: center; background: var(--card); border-top: 1px solid var(--line); box-shadow: 0 -4px 14px rgba(20,36,59,.08); padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); }
+  .mbar-t { flex: 1; min-width: 0; font-size: .8rem; color: var(--muted); line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .mbar .btn { flex: none; padding: 11px 18px; }
+  body.mbar-on footer { padding-bottom: 84px; }
+  .wrap .card, .wrap .side { scroll-margin-top: 96px; }
+  /* what each tab shows */
+  body.mt-plan .wrap > .results > :not(.quote):not(.slabs) { display: none !important; }
+  body.mt-itin .wrap > .side, body.mt-itin .wrap > .results > .quote, body.mt-itin .wrap > .results > .slabs, body.mt-itin .wrap > .results > #ask, body.mt-itin .intro { display: none !important; }
+  body.mt-req .wrap > .side, body.mt-req #itin-card, body.mt-req .wrap > .results > .incl, body.mt-req .wrap > .results > .note-card, body.mt-req .intro { display: none !important; }
+  /* Notes tab: "Any additional requests?" on its own; the Request tab keeps only the request button and contacts from that box */
+  body.mt-notes .wrap > .side, body.mt-notes .wrap > .results > :not(#ask), body.mt-notes .intro, body.mt-notes #ask > .actions, body.mt-notes #ask > .status { display: none !important; }
+  /* Hotels tab: the hotels box on its own (category or "On our own", rooms, preferred hotels) */
+  body.mt-hotels .wrap > .results, body.mt-hotels .intro, body.mt-hotels .side > :not(#hotels) { display: none !important; }
+  body.mt-hotels .side > #hotels { display: grid !important; }
+  body.mt-req #ask > h2, body.mt-req #ask > p.contact, body.mt-req #ask > .form { display: none !important; }
+  body.qv-on .mtabs, body.qv-on .mbar, body.mt-req .mbar, body.mt-plan .mbar { display: none !important; } body.mt-hotels footer { padding-bottom: 84px; } /* Plan has its own Back / Next under each question */
+  /* inside a Wix frame taller than the screen a bar fixed to the bottom would sit off screen */
+  html.tall-frame .mbar { display: none !important; }
+  html.tall-frame .mtabs { position: static; }
+}
+@media print { .mtabs, .mbar { display: none !important; } }
+/* My quotations → Request changes */
+.my-chg { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; flex-basis: 100%; justify-content: flex-end; }
+.chg-form { display: grid; gap: 14px; } .chg-l { display: grid; gap: 6px; font-weight: 600; font-size: .9rem; }
+.chg-form textarea, .chg-form input { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font: inherit; background: var(--paper); color: var(--ink); width: 100%; box-sizing: border-box; min-height: 44px; }
+.chg-days { display: grid; gap: 8px; } .chg-d { display: grid; gap: 4px; font-size: .86rem; color: var(--muted); } .chg-d b { color: var(--ink); }
+.chg-a { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+/* a place the buyer took out stays in the list, struck through (all screens); on the admin page it shows in red */
+#days .stops > li.it-off { text-decoration: line-through; color: var(--muted); opacity: .75; }
+/* the request button invites the click (all screens); the line above it says "Check your land fee right now!" */
+#send-btn, .ask-btn[data-req] { background: linear-gradient(135deg, var(--accent), #7a52c7); box-shadow: 0 8px 22px rgba(91, 61, 145, .35); font-weight: 700; letter-spacing: .01em; transition: transform .15s ease, box-shadow .15s ease; }
+#send-btn:hover, .ask-btn[data-req]:hover { transform: translateY(-1px); box-shadow: 0 12px 26px rgba(91, 61, 145, .42); }
+#send-btn:disabled, .ask-btn[data-req]:disabled { transform: none; box-shadow: none; opacity: .75; }
+#price-box .per { margin: 0; padding: 0; background: none; color: var(--ink); font-size: .95rem; font-weight: 700; letter-spacing: .01em; text-align: right; max-width: 160px; line-height: 1.3; } /* "Check your land fee right now! ›››" points at the button */
+#price-box .per::after { content: " \203A\203A\203A"; color: var(--gold); letter-spacing: -.05em; display: inline-block; margin-left: 4px; animation: per-nudge 1.4s ease-in-out infinite; }
+@keyframes per-nudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(4px); } }
+@media (prefers-reduced-motion: reduce) { #price-box .per::after { animation: none; } } /* "Check your land fee right now!" stands out */
+/* the summary card, tidied: the nights on one line and the route under it, one accent colour, the right side stacked and aligned */
+#q-title .qt-n { display: block; } #q-title .qt-sep { display: none; }
+#q-title .qt-r { display: block; margin-top: 6px; font-family: var(--font-body); font-size: 1.02rem; font-weight: 600 !important; color: var(--ink); letter-spacing: .01em; }
+#quote-card .route { margin-top: 6px; font-size: .9rem; }
+#quote-card .chip { background: transparent; color: var(--muted); }
+#price-box { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px 14px; max-width: 400px; margin-left: auto; }
+#price-box .from, #price-box .amt { flex: 0 0 100%; text-align: right; }
+@media (max-width: 1180px) { #quote-card.quote { grid-template-columns: 1fr; } #price-box { justify-content: flex-start; margin-left: 0; max-width: none; } #price-box .from, #price-box .amt, #price-box .per { text-align: left; } }
+#price-box .from { margin: 0; }
+#price-box .ask-amt { font-size: 2.1rem; } /* stays gold */
+#price-box .ask-btn { justify-content: center; margin: 0; min-height: 46px; white-space: nowrap; }
+
+/* hotels "On our own": no hotel quote, so the rooms are not asked (all screens) */
+#hotels.h-own-on .rooms-f, #hotels.h-own-on .h-pref { display: none; }
+/* ---- phone sign-up: one step at a time (name → email → country and phone → PIN) */
+.gs-head, .gs-nav { display: none; }
+@media (max-width: 900px) {
+  #g-up.gs .gs-head { display: block; font-size: 1.15rem; font-weight: 700; color: var(--ink); margin: 2px 0 4px; }
+  #g-up.gs .gs-head small { display: block; font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: 2px; }
+  #g-up.gs .gs-nav { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; }
+  #g-up.gs .gs-nav .btn { min-height: 48px; }
+  #g-up.gs[data-step="1"] [data-gs]:not([data-gs="1"]), #g-up.gs[data-step="2"] [data-gs]:not([data-gs="2"]),
+  #g-up.gs[data-step="3"] [data-gs]:not([data-gs="3"]), #g-up.gs[data-step="4"] [data-gs]:not([data-gs="4"]) { display: none !important; }
+  #g-up.gs[data-step="1"] #gs-back { visibility: hidden; }
+  #g-up.gs[data-step="4"] #gs-next, #g-up.gs:not([data-step="4"]) #g-signup { display: none; }
+  #g-up.gs #g-signup { min-height: 48px; }
+}
+
+/* ---- phone Request tab: a review of the tour (each line with Edit) and one fixed "Request a quotation" bar */
+#mreview { display: none; }
+/* the notes that sat in a card under Included now sit in its Remarks list (all screens) */
+#remarks li:has(> [hidden]) { display: none; }
+@media (max-width: 900px) {
+  body.mt-req .wrap > .results > .quote, body.mt-req .wrap > .results > .slabs { display: none !important; }
+  body.mt-req #mreview { display: block; background: none; border: 0; box-shadow: none; padding: 0; }
+  #mreview .q-title { margin-top: 4px; }
+  .mr-rows { margin: 12px 0 0; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .mr-row { display: grid; grid-template-columns: 78px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 12px 12px 12px 14px; border-top: 1px solid var(--line); }
+  .mr-row:first-child { border-top: 0; }
+  .mr-row dt { font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding-top: 3px; }
+  .mr-row dd { margin: 0; font-size: .93rem; color: var(--ink); line-height: 1.4; overflow-wrap: anywhere; }
+  .mr-row dd small { display: block; color: var(--muted); font-size: .8rem; }
+  .mr-row button { border: 0; background: none; color: var(--accent); font: inherit; font-size: .85rem; font-weight: 600; min-height: 32px; padding: 0 2px; cursor: pointer; }
+  .mr-foot { font-size: .82rem; color: var(--muted); margin: 12px 2px 0; line-height: 1.5; }
+  body.mt-req #ask { background: none; border: 0; box-shadow: none; padding: 0; }
+  body.mt-req #ask > .contact { font-size: .8rem; margin-top: 4px; }
+  body.mt-req #ask > .actions { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; background: var(--card); border-top: 1px solid var(--line); box-shadow: 0 -4px 14px rgba(20,36,59,.08); padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); }
+  body.mt-req #ask > .actions .btn { min-height: 50px; margin: 0; display: flex; align-items: center; justify-content: center; white-space: nowrap; padding: 0 14px; font-size: 1rem; }
+  body.mt-req #ask > .actions { grid-template-columns: minmax(0, 1fr); gap: 4px; } body.mt-req #ask > .actions #wa-btn { min-height: 40px; font-size: .9rem; border: 0; background: none; } /* Request a quotation, with WhatsApp us under it */
+  body.mt-req #ask > .actions::before { content: "Check your land fee right now!"; grid-column: 1 / -1; text-align: center; font-size: .95rem; font-weight: 700; color: var(--accent); margin-bottom: 2px; }
+  body.mt-req footer { padding-bottom: 130px; }
+  body.mt-hotels #hotels > h2 { display: block !important; margin: 4px 0 6px; } /* the Hotels tab keeps its heading */
+  html.tall-frame body.mt-req #ask > .actions { position: static; box-shadow: none; border: 0; padding: 12px 0 0; background: none; }
+  html.in-phone.tall-frame body.mt-req #ask > .actions { position: fixed; box-shadow: 0 -4px 14px rgba(20,36,59,.08); border-top: 1px solid var(--line); padding: 10px 14px; background: var(--card); }
+}
+
+/* ---- phone itinerary: days folded to one line, a strip of day chips to jump, and each day's changes behind "Edit day" */
+.it-days, .it-edit { display: none; }
+/* a computer: the D1 D2 … chips above the days, and ▲ ▼ ✕ (↺ on a struck place) when the pointer is on a place */
+@media (min-width: 901px) {
+  .it-days { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 14px; }
+  .it-days button { min-width: 46px; min-height: 40px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); font: inherit; font-size: .8rem; font-weight: 700; display: grid; place-items: center; line-height: 1.1; padding: 3px 8px; border-bottom: 3px solid var(--itc, var(--line)); cursor: pointer; }
+  .it-days button small { font-size: .6rem; font-weight: 500; color: var(--muted); }
+  .it-days button:hover { border-color: var(--accent); }
+  #days .stops > li[data-k], #days .stops > li.it-off { position: relative; padding-right: 92px; }
+  #days .it-sc { display: inline-flex; gap: 4px; position: absolute; right: 0; top: 3px; opacity: 0; transition: opacity .15s ease; }
+  #days .stops > li:hover .it-sc, #days .stops > li:focus-within .it-sc { opacity: 1; }
+  #days .it-sc button { width: 26px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 7px; background: var(--card); color: var(--muted); font: inherit; font-size: .62rem; cursor: pointer; }
+  #days .it-sc button:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+  #days .it-sc button[data-rm] { color: #c4302b; border-radius: 50%; } #days .it-sc button[data-rs] { color: var(--accent); border-radius: 50%; font-size: .8rem; }
+  #days .it-sc button:disabled { opacity: .3; cursor: default; }
+}
+@media (max-width: 900px) {
+  .it-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; position: sticky; z-index: 30; background: var(--card); margin: 0 -14px 10px; padding: 8px 14px; } /* every day in view: the chips wrap onto a second row instead of scrolling sideways */
+  .it-days::-webkit-scrollbar { display: none; }
+  .it-days button { min-width: 0; min-height: 44px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; font-size: .82rem; font-weight: 700; display: grid; place-items: center; line-height: 1.1; padding: 4px 8px; border-bottom: 3px solid var(--itc, var(--line)); cursor: pointer; }
+  .it-days button small { font-size: .62rem; font-weight: 500; color: var(--muted); }
+  .it-days button.on { border-color: var(--accent); background: var(--accent-soft, #efe9f8); }
+  #days > .day { cursor: pointer; padding: 12px; }
+  #days > .day:not(.open) .bl, #days > .day:not(.open) .stops, #days > .day:not(.open) .dctl, #days > .day:not(.open) .mv, #days > .day:not(.open) .swap { display: none !important; }
+  #days > .day.open:not(.editing) .dctl, #days > .day.open:not(.editing) .mv, #days > .day.open:not(.editing) .swap { display: none !important; }
+  #days > .day .dtop h4 { position: relative; padding-right: 26px; margin: 0; }
+  #days > .day .dtop h4::after { content: "›"; position: absolute; right: 2px; top: 50%; transform: translateY(-50%) rotate(90deg); color: var(--muted); font-size: 1.2rem; transition: transform .2s ease; }
+  #days > .day.open .dtop h4::after { transform: translateY(-50%) rotate(-90deg); }
+  #days > .day:not(.open) .dmeta { margin-top: 4px; }
+  #days > .day.open .it-edit { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; margin-top: 10px; border: 1px dashed var(--accent); border-radius: 12px; background: none; color: var(--accent); font: inherit; font-size: .9rem; font-weight: 700; cursor: pointer; }
+  #days > .day.editing .it-edit { border-style: solid; background: var(--accent); color: var(--card); }
+  #days > .day.editing .dbody { background: var(--accent-soft, #f3eefa); border-radius: 12px; padding: 8px; margin: -4px; }
+  #days > .day.it-flash { animation: it-flash 1s ease; }
+  #days > .day .it-sc { display: none; }
+  /* compact controls: ▲▼ stacked at the left of each place (order), a small round ✕ at the right (take out) */
+  #days > .day.editing .stops > li[data-k] { position: relative; padding-left: 22px; padding-right: 34px; min-height: 48px; }
+  #days > .day.editing .stops > li[data-k]::before { display: none; } /* the ▲▼ take the place of the timeline dot */
+  #days > .day.editing .it-sc { display: contents; }
+  #days > .day.editing .it-sc button { position: absolute; padding: 0; cursor: pointer; font: inherit; line-height: 1; }
+  #days > .day.editing .it-sc button[data-mv] { left: -14px; width: 26px; height: 20px; border: 1px solid var(--line); background: var(--card); color: var(--muted); font-size: .55rem; border-radius: 6px; }
+  #days > .day.editing .it-sc button[data-mv="-1"] { top: calc(50% - 21px); } #days > .day.editing .it-sc button[data-mv="1"] { top: calc(50% + 1px); }
+  #days > .day.editing .it-sc button[data-rm] { right: 0; top: calc(50% - 12px); width: 24px; height: 24px; border: 0; border-radius: 50%; background: #fde8e8; color: #c4302b; font-size: .68rem; }
+  #days > .day.editing .it-sc button:disabled { opacity: .25; cursor: default; }
+  #days > .day.editing .it-sc button[data-rs] { right: 0; top: calc(50% - 12px); width: 24px; height: 24px; border: 0; border-radius: 50%; background: var(--accent-soft, #efe9f8); color: var(--accent); font-size: .8rem; }
+}
+@keyframes it-flash { 0%, 40% { box-shadow: 0 0 0 3px var(--accent); } 100% { box-shadow: none; } }
+
+/* ---- phone polish: a native-feeling one-question wizard (one-row header, question title, flat layout, big tap rows, no footer) */
+.q-title, .q-sub { display: none; } /* phone-only question titles: hidden on a computer */
+@media (max-width: 900px) {
+  /* header in one row: logo, ?, Log in (sign-up is offered in the log-in sheet) */
+  .top-in { flex-wrap: nowrap; padding: 6px 10px 6px 14px; gap: 4px; }
+  .brand img { height: 34px; }
+  .top .help-btn { font-size: 0; gap: 0; padding: 0 10px; min-width: 44px; justify-content: center; }
+  .top .help-btn::before { width: 24px; height: 24px; font-size: .85rem; }
+  .top .auth-btns [data-auth="up"] { display: none; }
+  .top .auth-btns .btn { border: 0; background: none; color: var(--accent); padding: 0 6px; font-weight: 600; }
+  body.mt-plan .mtabs-sum { display: none; }
+  .mtabs { padding-top: 0; }
+  body.q-mode.mt-plan footer { display: none; }
+  /* progress: a thin bar, then a small step line */
+  body.q-mode .q-prog { height: 3px; margin: 2px 0 0; }
+  body.q-mode .q-count { margin: 0; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; }
+  body.q-mode .q-count b { font-weight: 700; } body.q-mode .q-count span { color: var(--muted); }
+  /* flat: no cards around the questions */
+  body.q-mode .side > .card, body.q-mode .side > .panel { background: none; border: 0; box-shadow: none; padding: 0; }
+  body.q-mode .side { gap: 14px; }
+  body.q-mode #hotels > h2, body.q-mode #hotels > p.contact, body.q-mode .addons > .sec-h { display: none; }
+  body.q-mode .q-on { gap: 14px; }
+  .q-title { display: block; margin: 4px 0 2px; font-family: inherit; font-size: 1.45rem; line-height: 1.25; font-weight: 700; color: var(--ink); letter-spacing: -.01em; }
+  .q-sub { display: block; margin: -6px 0 4px; font-size: .9rem; color: var(--muted); font-weight: 400; }
+  body.q-mode .q-on > .q-title + .label, body.q-mode .q-on > .q-title + legend, body.q-mode .q-on > .q-title + .rl, body.q-mode .q-on > .q-sub + .label, body.q-mode .q-on > .q-sub + legend, body.q-mode .q-on > .q-sub + .rl { display: none; }
+  /* big tap rows for the hotel category */
+  body.q-mode #f-hotel { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  body.q-mode #f-hotel legend { grid-column: 1 / -1; padding: 0; margin-bottom: 6px; }
+  body.q-mode #hotels .rooms-f { margin-top: 8px; }
+  body.q-mode #f-hotel label.h-own { grid-column: 1 / -1; }
+  body.q-mode #f-hotel label { display: flex; justify-content: center; min-height: 52px; border-radius: 14px; padding: 0 10px; font-size: 1.05rem; font-weight: 600; gap: 12px; border: 1.5px solid var(--line); background: var(--card); }
+  body.q-mode #f-hotel label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft, #efe9f8); color: var(--accent); }
+  body.q-mode #f-hotel input { width: 20px; height: 20px; accent-color: var(--accent); }
+  /* choices fill the width and are easy to hit */
+  body.q-mode .q-on .seg .opt { min-height: 56px; border-radius: 14px; }
+  body.q-mode .q-on .dest-row { background: var(--card); border-radius: 12px; }
+}
+
+/* ---- phone review fixes (touch targets, one fixed Back/Next bar, one request button, short tab names) */
+@media (max-width: 900px) {
+  .top .btn, .top .help-btn { min-height: 44px; }
+  body.q-mode .ord { flex-direction: row; gap: 2px; margin: 0; }
+  body.q-mode .ord button { width: 40px; height: 44px; font-size: .8rem; padding: 0; border: 1px solid var(--line); border-radius: 8px; }
+  body.q-mode .dest-row .nights { display: none; }
+  body.q-mode .dest-row { gap: 6px; padding: 6px 6px 6px 6px; }
+  body.q-mode.mt-plan .side-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: var(--card); border-top: 1px solid var(--line); box-shadow: 0 -4px 14px rgba(20,36,59,.08); padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); }
+  body.q-mode.mt-plan .side-nav .btn { min-height: 48px; }
+  body.q-mode.mt-plan footer { padding-bottom: 96px; }
+  body.q-mode.mt-plan .side { padding-bottom: 76px; }
+  html.tall-frame body.q-mode.mt-plan .side-nav { position: static; box-shadow: none; border: 0; padding: 0; background: none; }
+  html.tall-frame body.q-mode.mt-plan .side { padding-bottom: 0; }
+  body.mt-req #price-box [data-req] { display: none; } /* one request button on the Request tab: the one under the notes */
+  .mtabs-row button { white-space: nowrap; }
+}
+
+/* ---- phone: one question at a time inside the Plan steps (tap a choice → next question) */
+.q-prog, .q-count { display: none; }
+@media (max-width: 900px) {
+  body.q-mode .side .q:not(.q-on) { display: none !important; }
+  body.q-mode .side .q-on { animation: step-in .25s ease; }
+  body.q-mode .side .q-on.from-left { animation-name: step-in-l; }
+  body.q-mode .side .q-on > .label, body.q-mode .side .q-on > .pax-row .label, body.q-mode .side .q-on > legend, body.q-mode .side .q-on > .rl { font-size: .92rem; color: var(--ink); }
+  body.q-mode.mt-plan .wrap > .results > .quote, body.q-mode.mt-plan .wrap > .results > .slabs { display: none !important; }
+  body.q-mode .q-on .dp { position: static; width: auto; margin-top: 4px; box-shadow: none; } /* the calendar sits in the question, so Next stays reachable */
+  body.q-mode .side-steps { display: none !important; } /* one row of tabs is enough: the step name and progress show above the question */
+  body.q-mode .q-prog { display: block; height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; order: -1; }
+  body.q-mode .q-prog i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .25s ease; }
+  body.q-mode .q-count { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); margin-top: -6px; } body.q-mode .q-count b { color: var(--accent); font-weight: 700; }
+}
+
+
 .field { display: grid; gap: 8px; }
 .label { font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .seg { display: grid; gap: 6px; }
@@ -224,6 +457,8 @@ body.gated { overflow: hidden; }
 .g-form { display: grid; gap: 10px; }
 .g-form[hidden] { display: none; }
 .g-form label { display: grid; gap: 4px; font-size: .82rem; font-weight: 600; color: var(--muted); }
+.g-phone-row { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 6px; }
+.g-phone-row select, .g-phone-row input { min-width: 0; }
 .g-form input, .g-form select { border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px; font: inherit; color: var(--ink); background: var(--card); }
 .g-form .btn { margin-top: 4px; }
 .g-note { font-size: .82rem; color: var(--muted); margin: 2px 0 0; }
@@ -369,6 +604,7 @@ body.gated { overflow: hidden; }
 
 .addons .grp { margin-top: 14px; }
 .addons .grp:first-child { margin-top: 0; }
+.addon-other { display: grid; gap: 6px; margin-top: 14px; } .addon-other input { border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; font: inherit; background: var(--card); color: var(--ink); min-height: 44px; box-sizing: border-box; width: 100%; }
 .addons .gh { font-size: .74rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
 .addons .gh small { text-transform: none; letter-spacing: 0; margin-left: 6px; }
 .addons .items { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
@@ -555,7 +791,7 @@ footer { max-width: 1240px; margin: 0 auto; padding: 8px 20px 36px; font-size: .
     <div class="g-two"><label>First name<input id="g-first" autocomplete="given-name"></label><label>Last name<input id="g-last" autocomplete="family-name"></label></div><input type="hidden" id="g-name">
     <label for="g-email-id">Email</label><div class="g-mail"><input id="g-email-id" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="name"><span>@</span><input id="g-email-dom" autocapitalize="off" spellcheck="false" placeholder="company.com" list="g-mail-doms"></div><datalist id="g-mail-doms"><option value="gmail.com"><option value="outlook.com"><option value="hotmail.com"><option value="yahoo.com"><option value="icloud.com"></datalist><input type="hidden" id="g-email">
     <label for="g-country-in">Country</label><div class="combo" id="g-country-box"><input id="g-country-in" role="combobox" aria-expanded="false" aria-controls="g-country-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Type to search"><ul class="combo-list" id="g-country-list" role="listbox" hidden></ul></div><input type="hidden" id="g-country">
-    <label><span>Phone <span class="g-opt">(optional)</span></span><input id="g-phone" type="tel" autocomplete="tel" placeholder="+82 10 1234 5678"></label>
+    <label><span>Phone <span class="g-opt">(optional)</span></span><span class="g-phone-row"><select id="g-dial" aria-label="Country calling code"><option value="">Code</option></select><input id="g-phone-num" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="1012345678" aria-label="Phone number, digits only"></span><input id="g-phone" type="hidden"></label>
     <label>4-digit PIN<input id="g-pw" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password"></label>
     <label>Confirm PIN<input id="g-pw2" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password"></label>
     <input id="g-website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px">
@@ -601,6 +837,7 @@ footer { max-width: 1240px; margin: 0 auto; padding: 8px 20px 36px; font-size: .
   </div>
 </section>
 <div class="mini" id="mini" hidden><span id="mini-t"></span><b id="mini-p"></b></div>
+<nav class="mtabs" id="mtabs" aria-label="Sections"><div class="mtabs-sum" id="mtabs-sum"></div><div class="mtabs-row" role="tablist"><button type="button" role="tab" data-mt="plan" class="on">Plan</button><button type="button" role="tab" data-mt="hotels">Hotels</button><button type="button" role="tab" data-mt="itin">Itinerary</button><button type="button" role="tab" data-mt="notes">Notes</button><button type="button" role="tab" data-mt="req">Request</button></div></nav>
 
 <main class="wrap">
   <aside class="side" id="side">
@@ -662,7 +899,7 @@ footer { max-width: 1240px; margin: 0 auto; padding: 8px 20px 36px; font-size: .
           <span aria-hidden="true" style="color:var(--muted);font-size:1.1rem">→</span>
           <div id="io-out" style="text-align:right"></div>
         </div>
-        <span class="hint">Use ▲▼ to set the order of your cities. Tours start at the airport of your first city (Incheon, Gimhae or Jeju). By default they end at Incheon International Airport (flight from Jeju, KTX from Busan). When your last city is Busan or Jeju, you can fly home from Gimhae or Jeju instead. Days moving between cities can include a tour.</span>
+        <span class="hint">Use ▲▼ to set the order of your cities. Tours start at the airport of your first city (Incheon, Gimhae or Jeju); when it is Jeju or Busan you can land at Incheon instead and go on by flight or KTX. By default they end at Incheon International Airport (flight from Jeju, KTX from Busan). When your last city is Busan or Jeju, you can fly home from Gimhae or Jeju instead. Days moving between cities can include a tour.</span>
       </div>
   </section>
   <section class="card ask hotels" id="hotels">
@@ -670,8 +907,9 @@ footer { max-width: 1240px; margin: 0 auto; padding: 8px 20px 36px; font-size: .
       <p class="contact" style="margin:0">Hotels are quoted separately. Tell us the category and rooms you need, and we will send hotel options with your quotation.</p>
       <div class="form">
         <fieldset class="wide pick" id="f-hotel"><legend>Hotel category</legend>
-          <label><input type="checkbox" value="3★"> 3★</label><label><input type="checkbox" value="4★"> 4★</label><label><input type="checkbox" value="5★"> 5★</label>
+          <label><input type="checkbox" value="3★"> 3★</label><label><input type="checkbox" value="4★"> 4★</label><label><input type="checkbox" value="5★"> 5★</label><label class="h-own"><input type="checkbox" value="own"> On our own</label>
         </fieldset>
+        <label class="wide h-pref">Preferred hotels <span class="hint">(optional)</span><input id="f-hotel-pref" maxlength="160" autocomplete="off" placeholder="e.g. Lotte Hotel Seoul, Paradise Busan"></label>
         <div class="wide rooms-f"><span class="rl">Rooms</span>
           <div id="room-rows"></div>
           <div class="room-foot"><button type="button" class="room-add" id="room-add">+ Add room type</button><span class="hint" id="room-hint"></span></div>
@@ -749,6 +987,7 @@ footer { max-width: 1240px; margin: 0 auto; padding: 8px 20px 36px; font-size: .
     <div class="sec-h">Add-on experiences</div>
     <p class="legend" style="margin:0 0 12px">Tick what interests your guests. We book them all; beauty and medical services are paid by your guests at the venue.</p>
     <div id="addons"></div>
+    <div class="addon-other"><label class="label" for="f-addon-other">Other experience</label><input id="f-addon-other" maxlength="50" autocomplete="off" placeholder="Anything else? e.g. temple stay, K-pop dance class"></div>
   </section>
   <div class="side-nav"><button type="button" class="btn ghost" id="side-prev" hidden>Back</button><button type="button" class="btn" id="side-next">Next: Hotels</button></div>
   </aside>
@@ -764,7 +1003,7 @@ footer { max-width: 1240px; margin: 0 auto; padding: 8px 20px 36px; font-size: .
         <div class="from">Your quotation</div>
         <div class="amt ask-amt">On request</div>
         <div class="per">Prepared by our tour team for your group and dates</div>
-        <button type="button" class="btn ask-btn" data-req>Request a quotation</button>
+        <button type="button" class="btn ask-btn" data-req>Request a quotation →</button>
       </div>
     </section>
   <section class="card slabs" id="slab-card" hidden>
@@ -790,7 +1029,7 @@ footer { max-width: 1240px; margin: 0 auto; padding: 8px 20px 36px; font-size: .
         <div class="sec-h">Not included</div>
         <ul>
           <li>Hotel accommodation (quoted separately from 3★ to 5★)</li>
-          <li>Lunch and dinner</li>
+          <li id="ni-meal">Lunch and dinner</li>
           <li>International flights, travel insurance and visas</li>
           <li>Tips for guides and drivers</li>
           <li>Optional activities and personal expenses</li>
@@ -819,7 +1058,7 @@ footer { max-width: 1240px; margin: 0 auto; padding: 8px 20px 36px; font-size: .
         </ul>
       </div>
     </section>
-    <section class="card note-card"><span id="note-ex">Excludes hotels and meals.</span><br><span id="note-lug">Based on one large suitcase per person. An extra luggage van can be added under Luggage.</span><br><span id="note-meal">Lunch and dinner can be added under Meals, with halal, vegetarian, vegan or Jain options.</span><br>All touring is private for your group. Prices are sent in your formal quotation.</section>
+    <section class="card note-card"><span id="note-ex" hidden>Excludes hotels and meals.</span><div id="note-lug">Based on one large suitcase per person. An extra luggage van can be added under Luggage.</div><div id="note-meal">Lunch and dinner can be added under Meals, with halal, vegetarian, vegan or Jain options.</div><div>All touring is private for your group. Prices are sent in your formal quotation.</div></section>
 
 
     <section class="card ask" id="ask">
@@ -829,7 +1068,7 @@ footer { max-width: 1240px; margin: 0 auto; padding: 8px 20px 36px; font-size: .
         <label class="wide">Notes<textarea id="f-notes" rows="3" placeholder="Special requests"></textarea></label>
       </div>
       <div class="actions">
-        <button type="button" class="btn big" id="send-btn">Request a quotation</button><input id="f-website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
+        <button type="button" class="btn big" id="send-btn">Request a quotation →</button><input id="f-website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
         <a class="btn ghost" id="wa-btn" href="https://wa.me/821054267112">WhatsApp us</a>
       </div>
       <div class="status" id="status" role="status"></div>
@@ -838,6 +1077,7 @@ footer { max-width: 1240px; margin: 0 auto; padding: 8px 20px 36px; font-size: .
   </div>
 </main>
 <section class="qv" id="qv" hidden aria-live="polite"></section>
+<div class="mbar" id="mbar"><div class="mbar-t" id="mbar-t"></div><button type="button" class="btn" id="mbar-go">See itinerary</button></div>
 <footer>Hakeem Travel Korea · Room 707, SK V1 Center, 9-gil Seonyu-ro, Yeongdeungpo-gu, Seoul · Itineraries may change with local conditions, opening days and weather.</footer>
 
 <script>
@@ -1510,6 +1750,11 @@ function buildItinerary(sel) {
   const arrDay = { kind: 'transfer', region: reg[0], title: `Arrival in ${REGION_NAME[reg[0]]}`, route: `${ARR[0]} → ${REGION_NAME[reg[0]]}`,
     lines: [`Arrive at ${ARR[1]}`, `Meet your driver and transfer to your hotel in ${REGION_NAME[reg[0]]}`, 'Hotel check-in and rest'],
     transfers: [ARR[2]], tickets: [] };
+  // a tour that starts in Jeju or Busan lands at that city's airport by default; sel.arrIcn = land at Incheon and go on by flight (Jeju) or KTX (Busan)
+  if (sel.arrIcn && reg[0] === 'jeju') Object.assign(arrDay, { route: 'Incheon → Gimpo → Jeju', lines: ['Arrive at Incheon International Airport', 'Meet your driver and transfer to Gimpo Airport', 'Flight to Jeju (economy class, 15 kg checked baggage)', 'Transfer to your hotel in Jeju, check-in and rest'],
+    transfers: ['ICN', 'CJU'], tickets: [['Domestic flight Gimpo–Jeju', CONFIG.tickets.flight]] });
+  if (sel.arrIcn && reg[0] === 'busan') Object.assign(arrDay, { route: 'Incheon → Seoul → Busan', lines: ['Arrive at Incheon International Airport', 'Meet your driver and transfer to Seoul Station', `KTX bullet train to Busan (${lux ? 'first' : 'standard'} class)`, 'Transfer to your hotel in Busan, check-in and rest'],
+    transfers: ['ICN', 'BUS_STN'], tickets: [[`KTX Seoul–Busan (${lux ? '1st' : 'standard'} class)`, lux ? CONFIG.tickets.ktx1st : CONFIG.tickets.ktx]] });
   days.push(arrDay);
   const seen = new Set(); // the same paid stop is not repeated on another day
   const reserved = { seoul: new Set(), jeju: new Set(), busan: new Set() }, movePlan = {}; // city tours moved to a travel day
@@ -1560,12 +1805,15 @@ function buildItinerary(sel) {
       const area = r === 'seoul' ? 'seoul_' + m.area : r;
       const themeDay = ['everland', 'techday'].includes(m.id) && !!CITY_SEQ[sel.concept] && CITY_SEQ[sel.concept][1] === m.id;
       const stops = resolveStops(m, sel).filter(x => !seen.has(x.key));
+      // half day (sel.half['seoul:1'] = 'am' | 'pm', 2026-12-11): a morning or afternoon tour of up to 3 stops, the other half free
+      const half = sel.half && ['am', 'pm'].includes(sel.half[slot]) ? sel.half[slot] : ''; if (half) stops.splice(3);
       if (!stops.length) { days.push({ kind: 'free', region: r, slot, moduleId: 'free', swapped, emptied: true, title: `Free day in ${REGION_NAME[r]}`, lines: ['This day’s sights were moved to your travel day', FREE_TIPS[r], 'A guided day can be added on request'], transfers: [], tickets: [] }); continue; }
       if (themeDay) stops.forEach(x => { x.theme = true; });
       stops.forEach(x => seen.add(x.key));
       const gy = m.goyang && stops.some(x => x.goyang);
       days.push({ kind: 'tour', region: r, slot, moduleId: m.id, swapped, lotteOpt: m.id === 'jamsil' && !(sel.tier === 'B' && false), hanbokOpt: stops.some(x => x.key === 'GYEONGBOKGUNG PALACE' || x.key === HANBOK_KEY), area, themeDay, seasonDay: !!(m.seasons && m.seasons.length === 1), title: gy ? m.goyang.title : (m.titles && m.titles[sel.concept]) || (m.seasonTitles && m.seasonTitles[sel.season]) || m.title, blurb: gy ? m.goyang.blurb : (m.id === 'jamsil' && stops.some(x => x.key === 'LOTTE WORLD THEME PARK') ? m.blurbs.romantic : null) || (m.blurbs && m.blurbs[sel.concept]) || (m.seasonBlurbs && m.seasonBlurbs[sel.season]) || m.blurb, outOfSeoul: r === 'seoul' && m.area === 'gyeonggi', sic: m.id === 'dmz', stops, transfers: [], tickets: [],
         route: m.id === 'gyeongju' ? 'Busan → Gyeongju → Busan' : r === 'seoul' && m.area === 'gyeonggi' ? `Seoul → ${({ techday: 'Suwon', nami: stops.some(x => x.goyang) ? 'Gapyeong → Goyang' : 'Gapyeong', namiwinter: stops.some(x => x.goyang) ? 'Gapyeong → Goyang' : 'Gapyeong', hwacheon: 'Hwacheon → Chuncheon', dmz: gy ? 'Goyang → DMZ' : 'DMZ', shopping: 'Gimpo', everland: 'Yongin', summerwater: 'Yongin', folk: 'Yongin · Suwon' })[m.id] || 'Gyeonggi'} → Seoul` : REGION_NAME[r] });
+      if (half) { const t = days[days.length - 1]; t.half = half; t.title += half === 'am' ? ' (morning tour, free afternoon)' : ' (free morning, afternoon tour)'; }
     }
     // a daytime stop whose tour day was replaced (tangerine picking) joins the city's first touring day
     if (movePairs(sel).some(([a, b]) => movePicks(a, b, sel).some(o => o.city === r))) {
@@ -1704,7 +1952,10 @@ function renderAddons(days) {
   document.getElementById('addons').innerHTML = groups.map(g => `<div class="grp"><div class="gh">${g.g}${g.sub ? `<small>${g.sub}</small>` : ''}</div><div class="items">${
     g.items.map(x => `<label class="addon"><input type="checkbox" data-addon="${x.id}"${addonPick.has(x.id) ? ' checked' : ''}><div><b>${x.name}</b><span>${x.d}</span></div></label>`).join('')}</div></div>`).join('');
 }
-function pickedAddonNames() { return ADDONS.flatMap(g => g.items).filter(x => addonPick.has(x.id)).map(x => x.name); }
+// "Other experience": the buyer's own idea, sent as one more add-on line ("Other: …") so it shows in the request and the admin page
+const addonOther = () => (document.getElementById('f-addon-other').value || '').replace(/\s+/g, ' ').trim().slice(0, 50);
+function pickedAddonNames() { const o = addonOther(); return [...ADDONS.flatMap(g => g.items).filter(x => addonPick.has(x.id)).map(x => x.name), ...(o ? ['Other: ' + o] : [])]; }
+document.getElementById('f-addon-other').addEventListener('input', () => updateRequest());
 
 // Guests' country → market rules (Middle East, India, others); meals are priced per guided touring day.
 // Country box: type to filter or open the full list; only a country from the list is accepted.
@@ -1813,13 +2064,18 @@ function render() {
   lastDays = days;
   const nights = days.length - 1;
   const cities = routeOf(sel).map(c => CITY_NAME[c]);
-  document.getElementById('q-title').textContent = `${nights} nights / ${days.length} days · ${cities.join(' → ')}`;
+  document.getElementById('q-title').innerHTML = `<span class="qt-n">${nights} nights / ${days.length} days</span><span class="qt-sep"> · </span><span class="qt-r">${cities.join(' → ')}</span>`; // same text as before ("… · …"), shown on two lines
   document.getElementById('q-route').textContent = [SEASON_NAME[sel.season], TIER_NAME[sel.tier], CONCEPT_NAME[sel.concept], guestsLabel(), `${sel.pax} traveler${sel.pax > 1 ? 's' : ''}${focOf(sel) ? ` + ${focOf(sel)} FOC` : ''}`].filter(Boolean).join(' · ');
   { const AP = { seoul: ['ICN', 'Incheon'], busan: ['PUS', 'Gimhae'], jeju: ['CJU', 'Jeju'] };
     const rr = moveRoute(sel), firstC = rr[0], lastC = rr[rr.length - 1], local = lastC === 'busan' || lastC === 'jeju';
     if (!local) sel.depLocal = false;
+    const localIn = firstC === 'busan' || firstC === 'jeju'; if (!localIn) sel.arrIcn = false;
     const ioBox = (lab, code, name) => `<div class="label" style="font-size:.68rem">${lab}</div><div style="font-family:var(--font-display);font-size:1.6rem;line-height:1.1;color:var(--ink)">${code}</div><div class="hint" style="white-space:nowrap">${name}</div>`;
-    document.getElementById('io-in').innerHTML = ioBox('IN', AP[firstC][0], AP[firstC][1]);
+    const ins = [[AP[firstC][0], AP[firstC][1], false], ...(localIn ? [['ICN', 'Incheon', true]] : [])], ib = document.getElementById('io-in');
+    const curIn = ins.find(o => o[2] === !!sel.arrIcn) || ins[0];
+    ib.innerHTML = ioBox('IN', curIn[0], curIn[1] + (curIn[2] ? ` · then ${firstC === 'busan' ? 'KTX' : 'flight'}` : ''))
+      + (ins.length > 1 ? `<div style="display:inline-flex;border:1px solid var(--line);border-radius:99px;overflow:hidden;margin-top:6px">${ins.map(([c, , l]) => `<button type="button" data-in="${l ? 1 : 0}" aria-pressed="${curIn[2] === l}" style="border:0;padding:4px 12px;min-height:32px;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer;background:${curIn[2] === l ? 'var(--accent)' : 'var(--card)'};color:${curIn[2] === l ? 'var(--card)' : 'var(--muted)'}">${c}</button>`).join('')}</div>` : '');
+    ib.onclick = e => { const b = e.target.closest('[data-in]'); if (!b) return; sel.arrIcn = b.dataset.in === '1'; render(); };
     const outs = [['ICN', 'Incheon', false], ...(local ? [[AP[lastC][0], AP[lastC][1], true]] : [])];
     const ob = document.getElementById('io-out');
     const cur = outs.find(o => o[2] === !!sel.depLocal) || outs[0];
@@ -1858,7 +2114,9 @@ function renderPrice(days, q) {
     sel.meals.length ? `${mealWords()} at local restaurants, on the days ticked in the itinerary` : null,
   ].filter(Boolean);
   document.getElementById('note-ex').textContent = sel.meals.length === 2 ? 'Excludes hotels.' : sel.meals.length ? `Excludes hotels and ${sel.meals.includes('lunch') ? 'dinner' : 'lunch'}.` : 'Excludes hotels and meals.';
+  { const nm = document.getElementById('ni-meal'); if (nm) { nm.hidden = sel.meals.length === 2; nm.textContent = sel.meals.length ? (sel.meals.includes('lunch') ? 'Dinner' : 'Lunch') : 'Lunch and dinner'; } } // "Not included" follows the meals picked (the note below no longer repeats it)
   document.getElementById('note-lug').textContent = q.plan.luggage ? 'A luggage van is included for arrival and departure.' : 'Based on one large suitcase per person. An extra luggage van can be added under Luggage.';
+  document.getElementById('note-lug').hidden = !!q.plan.luggage; // a van that is included is already listed under Included
   document.getElementById('note-meal').textContent = sel.meals.length ? 'Halal, vegetarian, vegan or Jain meals can be arranged: choose under Meals.' : 'Lunch and dinner can be added under Meals, with halal, vegetarian, vegan or Jain options.';
   document.getElementById('incl').innerHTML = incl.map(t => `<li>${t}</li>`).join('');
   document.getElementById('rm-valid').textContent = qdValid(''); // today + 5 working days
@@ -1899,6 +2157,7 @@ document.addEventListener('change', e => {
   if (e.target.id === 'lotte-on') { sel.lotte = e.target.checked; render(); return; }
   if (e.target.id === 'hanbok-on') { sel.hanbok = e.target.checked; render(); return; }
   if (e.target.id === 'lug-on') { sel.luggage = e.target.checked; render(); return; }
+  if (e.target.dataset.half) { sel.half = { ...(sel.half || {}) }; if (e.target.value) sel.half[e.target.dataset.half] = e.target.value; else delete sel.half[e.target.dataset.half]; render(); return; } // half day: up to 3 sights, the other half free
   if (e.target.id === 'dep-local') { sel.depLocal = e.target.checked; render(); return; }
   if (e.target.dataset.meal) { const k = e.target.dataset.meal, f = e.target.dataset.edge ? 'mealOn' : 'mealOff', on = e.target.dataset.edge ? e.target.checked : !e.target.checked; sel[f] ||= {}; if (on) sel[f][k] = true; else delete sel[f][k]; render(); return; }
   if ((e.target.dataset.mvOn || e.target.dataset.mv) && sel.stopOrd) delete sel.stopOrd['mv:' + (e.target.dataset.mvOn || e.target.dataset.mv)]; // a new tour starts in the default order
@@ -1943,7 +2202,7 @@ function renderDays(days) {
   const hasTheme = days.some(d => d.stops && d.stops.some(s => s.theme));
   const hasSeason = days.some(d => d.stops && d.stops.some(s => s.seasonal));
   const sz = SEASON_NAME[sel.season].split(' ')[0];
-  const anySwap = days.some(d => d.swapped || (d.adds && d.adds.length));
+  const anySwap = days.some(d => d.swapped || d.half || (d.adds && d.adds.length));
   document.getElementById('swap-reset').hidden = !anySwap;
   lg.hidden = !hasTheme && !hasSeason;
   lg.className = 'legend s-' + sel.season;
@@ -1956,7 +2215,7 @@ function renderDays(days) {
       : moveLines(d).join('');
     const dd = dayDate(i), ctl = [swapSelect(d, days), movePanel(d)].join('');
     return `<article class="day${d.kind !== 'tour' ? ' move' : ''}"${d.kind === 'tour' ? ` data-dk="${encodeURIComponent(d.slot || 't:' + d.title)}"` : d.moveKey && (d.adds || []).length ? ` data-dk="${encodeURIComponent(moveDk(d))}"` : ''}><div class="dn">Day<b>${i + 1}</b>${dd ? `<span class="dd">${dd}</span>` : ''}</div><div class="dbody">
-      <div class="dtop"><h4>${d.title}</h4>${ctl}</div><div class="dmeta">${tag}${d.swapped ? '<span class="tag chg">Changed</span>' : ''}${d.route ? `<span class="rt">${d.route}</span>` : ''}</div>${d.blurb ? `<p class="bl">${d.blurb}</p>` : ''}<ul class="stops">${items}${reqItems(d)}</ul><div class="dctl">${d.lotteOpt ? `<label class="lotte-opt"><input type="checkbox" id="lotte-on"${d.stops.some(s => s.key === 'LOTTE WORLD THEME PARK') ? ' checked' : ''}> Add Lotte World theme park (rides & parades, about half a day)</label>` : ''}${d.hanbokOpt ? `<label class="lotte-opt"><input type="checkbox" id="hanbok-on"${d.stops.some(s => s.key === HANBOK_KEY) ? ' checked' : ''}> Wear hanbok at Gyeongbokgung Palace</label>` : ''}${mealOpt(d)}${reqInput(d)}</div></div></article>`;
+      <div class="dtop"><h4>${d.title}</h4>${ctl}</div><div class="dmeta">${tag}${d.swapped ? '<span class="tag chg">Changed</span>' : ''}${d.route ? `<span class="rt">${d.route}</span>` : ''}</div>${d.blurb ? `<p class="bl">${d.blurb}</p>` : ''}<ul class="stops">${items}${reqItems(d)}</ul><div class="dctl">${d.kind === 'tour' && d.slot ? `<label class="swap half-opt"><span>Day</span><select data-half="${d.slot}" aria-label="Full or half day"><option value="">Full day tour</option><option value="am"${d.half === 'am' ? ' selected' : ''}>Morning tour, free afternoon</option><option value="pm"${d.half === 'pm' ? ' selected' : ''}>Free morning, afternoon tour</option></select></label>` : ''}${d.lotteOpt ? `<label class="lotte-opt"><input type="checkbox" id="lotte-on"${d.stops.some(s => s.key === 'LOTTE WORLD THEME PARK') ? ' checked' : ''}> Add Lotte World theme park (rides & parades, about half a day)</label>` : ''}${d.hanbokOpt ? `<label class="lotte-opt"><input type="checkbox" id="hanbok-on"${d.stops.some(s => s.key === HANBOK_KEY) ? ' checked' : ''}> Wear hanbok at Gyeongbokgung Palace</label>` : ''}${mealOpt(d)}${reqInput(d)}</div></div></article>`;
   }).join('');
 
 }
@@ -2046,7 +2305,8 @@ document.getElementById('pax-up').onclick = () => { sel.pax = clampInput('pax', 
 const paxEl = document.getElementById('pax');
 paxEl.addEventListener('input', e => { const v = parseInt(e.target.value, 10); if (v >= 1 && v <= 84) { sel.pax = v; render(); } });
 paxEl.addEventListener('change', e => { sel.pax = clampInput('pax', e.target.value); syncButtons(); render(); });
-document.querySelectorAll('[data-step]').forEach(b => b.onclick = () => { const k = b.dataset.step; sel[k] = clampInput(k, sel[k] + +b.dataset.d); syncButtons(); render(); });
+// +/− steppers only (the phone step buttons also carry data-step)
+document.querySelectorAll('[data-step][data-d]').forEach(b => b.onclick = () => { const k = b.dataset.step; sel[k] = clampInput(k, sel[k] + +b.dataset.d); syncButtons(); render(); });
 ['nSeoul', 'nJeju', 'nBusan', 'nSeoul2'].forEach(k => document.getElementById(k).addEventListener('change', e => { sel[k] = clampInput(k, e.target.value); syncButtons(); render(); }));
 ['seoul', 'jeju', 'busan', 'seoul2'].forEach(k => document.getElementById(k).addEventListener('change', e => {
   sel[k] = e.target.checked;
@@ -2118,12 +2378,17 @@ document.addEventListener('click', e => { const a = e.target.closest('[data-mail
     <label class="mb-f mb-b"><span>Message</span><textarea readonly data-mbv="body" rows="12">${x(body)}</textarea><button type="button" class="btn ghost" data-mbc="body">Copy</button></label>
     <div class="mb-a"><a class="btn" href="${x(a.href)}" target="_blank" rel="noopener">Open mail app</a><button type="button" class="btn ghost" data-mbc="all">Copy all</button></div></div>`;
   m.hidden = false; });
-document.getElementById('swap-reset').addEventListener('click', () => { sel.swaps = {}; sel.moveTour = {}; sel.stopOrd = {}; render(); });
+document.getElementById('swap-reset').addEventListener('click', () => { sel.swaps = {}; sel.moveTour = {}; sel.stopOrd = {}; sel.half = {}; render(); });
 // the order of places inside a day: drag a place up or down (kept in sel.stopOrd, sent with the request like the other choices)
 buildItinerary = (orig => s => { const days = orig(s), so = s.stopOrd || {};
   days.forEach(d => { const ord = d.kind === 'tour' && so[d.slot || 't:' + d.title]; if (!Array.isArray(ord) || !ord.length) return;
     const before = d.stops.map(x => x.key).join('|'); d.stops = d.stops.map((x, i) => ({ x, i })).sort((a, b) => (((ord.indexOf(a.x.key) + 1) || 999) - ((ord.indexOf(b.x.key) + 1) || 999)) || a.i - b.i).map(o => o.x);
     if (d.stops.map(x => x.key).join('|') !== before) { d.swapped = true; d.reordered = true; } });
+  return days; })(buildItinerary);
+// places the buyer took out of a day on the phone ("Edit day" ✕), kept in sel.stopOff and sent with the request; at least one place stays
+buildItinerary = (orig => s => { const days = orig(s), off = s.stopOff || {};
+  days.forEach(d => { const o = d.kind === 'tour' && off[d.slot || 't:' + d.title]; if (!Array.isArray(o) || !o.length) return;
+    const keep = d.stops.filter(x => !o.includes(x.key)); if (keep.length && keep.length < d.stops.length) { d.removed = d.stops.length - keep.length; d.removedStops = d.stops.map((x, at) => ({ key: x.key, at })).filter(x => o.includes(x.key)); d.stops = keep; d.swapped = true; d.hanbokOpt = d.hanbokOpt && keep.some(x => x.key === 'GYEONGBOKGUNG PALACE' || x.key === HANBOK_KEY); } });
   return days; })(buildItinerary);
 { const daysEl = document.getElementById('days'); let drag = null;
   daysEl.addEventListener('dragstart', e => { const li = e.target.closest && e.target.closest('li[data-k]'); if (!li) return; drag = li; li.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', li.dataset.k); } catch (_) {} });
@@ -2155,8 +2420,8 @@ function showGate(tab) {
 const DIAL = {AFG:93,ALB:355,DZA:213,ASM:1,AND:376,AGO:244,AIA:1,ATG:1,ARG:54,ARM:374,ABW:297,AUS:61,AUT:43,AZE:994,BHS:1,BHR:973,BGD:880,BRB:1,BLR:375,BEL:32,BLZ:501,BEN:229,BMU:1,BTN:975,BOL:591,BES:599,BIH:387,BWA:267,BRA:55,VGB:1,BRN:673,BGR:359,BFA:226,BDI:257,CPV:238,KHM:855,CMR:237,CAN:1,CYM:1,CAF:236,TCD:235,CHL:56,CHN:86,CXR:61,CCK:61,COL:57,COM:269,COG:242,COK:682,CRI:506,HRV:385,CUB:53,CUW:599,CYP:357,CZE:420,CIV:225,COD:243,DNK:45,DJI:253,DMA:1,DOM:1,ECU:593,EGY:20,SLV:503,GNQ:240,ERI:291,EST:372,SWZ:268,ETH:251,FLK:500,FRO:298,FJI:679,FIN:358,FRA:33,GUF:594,PYF:689,GAB:241,GMB:220,GEO:995,DEU:49,GHA:233,GIB:350,GRC:30,GRL:299,GRD:1,GLP:590,GUM:1,GTM:502,GGY:44,GIN:224,GNB:245,GUY:592,HTI:509,HND:504,HKG:852,HUN:36,ISL:354,IND:91,IDN:62,IRN:98,IRQ:964,IRL:353,IMN:44,ISR:972,ITA:39,JAM:1,JPN:81,JEY:44,JOR:962,KAZ:7,KEN:254,KIR:686,KWT:965,KGZ:996,LAO:856,LVA:371,LBN:961,LSO:266,LBR:231,LBY:218,LIE:423,LTU:370,LUX:352,MAC:853,MDG:261,MWI:265,MYS:60,MDV:960,MLI:223,MLT:356,MHL:692,MTQ:596,MRT:222,MUS:230,MYT:262,MEX:52,FSM:691,MDA:373,MCO:377,MNG:976,MNE:382,MSR:1,MAR:212,MOZ:258,MMR:95,NAM:264,NRU:674,NPL:977,NLD:31,NCL:687,NZL:64,NIC:505,NER:227,NGA:234,NIU:683,NFK:672,MKD:389,MNP:1,NOR:47,OMN:968,PAK:92,PLW:680,PSE:970,PAN:507,PNG:675,PRY:595,PER:51,PHL:63,POL:48,PRT:351,PRI:1,QAT:974,ROU:40,RUS:7,RWA:250,REU:262,BLM:590,SHN:290,KNA:1,LCA:1,MAF:590,SPM:508,VCT:1,WSM:685,SMR:378,STP:239,SAU:966,SEN:221,SRB:381,SYC:248,SLE:232,SGP:65,SXM:1,SVK:421,SVN:386,SLB:677,SOM:252,ZAF:27,SSD:211,ESP:34,LKA:94,SDN:249,SUR:597,SJM:47,SWE:46,CHE:41,SYR:963,TWN:886,TJK:992,TZA:255,THA:66,TLS:670,TGO:228,TKL:690,TON:676,TTO:1,TUN:216,TUR:90,TKM:993,TCA:1,TUV:688,VIR:1,UGA:256,UKR:380,ARE:971,GBR:44,USA:1,URY:598,UZB:998,VUT:678,VAT:39,VEN:58,VNM:84,WLF:681,YEM:967,ZMB:260,ZWE:263,ALA:358,KOR:82};
 const phoneVal = () => { const v = document.getElementById('g-phone').value.trim(); return /^\+?\d{0,4}$/.test(v) ? '' : v; };
 function gDial(code) {
-  const ph = document.getElementById('g-phone'), c = DIAL[code]; if (!c) return;
-  const cur = ph.value.trim(); if (!cur || /^\+\d{1,4}$/.test(cur)) ph.value = '+' + c + ' ';
+  const s = document.getElementById('g-dial'); if (!DIAL[code] || !s || s.dataset.touched) return; // the code follows the country until it is picked by hand
+  s.value = code; if (typeof gPhoneSync === 'function') gPhoneSync();
 }
 // sign-up country box: A–Z list, type to search (UAE, KSA, UK, USA work too). The agency's own country, so Korea is in this list.
 const G_C = [...COUNTRIES, ['South Korea', 'KOR']].sort((a, b) => a[0].localeCompare(b[0]));
@@ -2312,8 +2577,8 @@ document.addEventListener('click', e => {
 });
 // the price card asks for a request; the request opens the quotation view with the buyer's price (discount struck through)
 function buyerPrices() {
-  document.getElementById('price-box').innerHTML = `<div class="from">Your quotation</div><div class="amt ask-amt">One click away</div><div class="per">See your price for this tour now</div><button type="button" class="btn ask-btn" data-req>Request a quotation</button>`;
-  document.getElementById('slab-card').hidden = true; document.getElementById('mini-p').textContent = 'Request a quotation to see your price';
+  document.getElementById('price-box').innerHTML = `<div class="from">Your quotation</div><div class="amt ask-amt">One click away</div><div class="per">Check your land fee right now!</div><button type="button" class="btn ask-btn" data-req>Request a quotation →</button>`;
+  document.getElementById('slab-card').hidden = true; document.getElementById('mini-p').textContent = 'Check your land fee now';
 }
 let lastReq = null;
 function requestPayload() {
@@ -2462,7 +2727,7 @@ ${svcCats.length > 1 || (svcCats.length && p.hotelPerPerson) ? svcCats.map(([k, 
 <div class="qd-body">
 <h2>Trip details</h2><div class="qd-facts">${facts.filter(r => r[1]).map(([k, v]) => `<div class="qd-fact"><span>${k}</span><b>${e(v)}</b></div>`).join('')}</div>
 
-${HC.length ? `<h2>Hotels</h2>${HCn > 1 ? `<div class="qd-hlk">Choose one hotel in each city. Prices are per ${per} for the whole stay in that city (breakfast included); your hotel fee is the sum of the hotels you choose.</div>` : ''}${HC.map(c => `<h3 class="qd-hc">${e(String(c.city).toUpperCase())} · ${(c.ranges || []).map(r => `${e(sd(r.checkIn, r.checkOut))} (${r.nights}N)`).join(' + ') || `${c.nights}N`}</h3><table style="table-layout:fixed;width:100%"><colgroup><col style="width:13%"><col style="width:43%"><col style="width:14%"><col style="width:14%"><col style="width:16%"></colgroup><tr><th>${c.hotels.length > 1 ? 'Option' : ''}</th><th>Hotel</th><th>Rooms</th><th>Stay</th><th style="text-align:right">Per ${per} · whole stay</th></tr>${c.hotels.map((h, i) => `<tr><td style="white-space:nowrap"><b>${c.hotels.length > 1 ? `Option ${i + 1}` : 'Hotel'}</b></td><td><b>${e(h.name)}</b>${h.picked ? ' <span class="qd-ok">✓ Confirmed</span>' : ''}${+h.star ? `<div class="qd-star">${'★'.repeat(+h.star)} <span>${+h.star}-star</span></div>` : ''}</td><td>${e(h.rooms)}</td><td style="white-space:nowrap">${h.nights} night${h.nights > 1 ? 's' : ''}</td><td style="text-align:right;white-space:nowrap"><b>${usd(h.perPerson)}</b>${h.nights > 1 ? `<div class="qd-pn">${usd(Math.ceil(h.perPerson / h.nights))} per night</div>` : ''}</td></tr>`).join('')}</table>`).join('')}` : ((s.hotelOptions || []).length > 1 ? s.hotelOptions.map(o => ({ t: 'Hotels · ' + OL(o.label), l: o.hotels || [] })) : [{ t: 'Hotels', l: s.hotels || [] }]).map(G => G.l.length ? `<h2>${e(G.t)}</h2><table><tr><th>City</th><th>Hotel</th><th>Check-in – Check-out</th><th>Stay</th><th>Rooms</th></tr>${G.l.map(h => `<tr><td><b>${e(h.city)}</b></td><td><b>${e(h.name)}</b>${+h.star ? `<div class="qd-star">${'★'.repeat(+h.star)} <span>${+h.star}-star</span></div>` : ''}</td><td>${h.checkIn ? `${e(dt(h.checkIn))} – ${e(dt(h.checkOut))}` : 'To be confirmed'}</td><td style="white-space:nowrap">${h.nights} night${h.nights > 1 ? 's' : ''}</td><td>${e(h.rooms)}</td></tr>`).join('')}</table>` : '').join('')}
+${HC.length ? `<h2>Hotels</h2>${HCn > 1 ? `<div class="qd-hlk">Choose one hotel in each city. Prices are per ${per} for the whole stay in that city (breakfast included); your hotel fee is the sum of the hotels you choose.</div>` : ''}${HC.map(c => `<h3 class="qd-hc">${e(String(c.city).toUpperCase())} · ${(c.ranges || []).map(r => `${e(sd(r.checkIn, r.checkOut))} (${r.nights}N)`).join(' + ') || `${c.nights}N`}</h3><table style="table-layout:fixed;width:100%"><colgroup><col style="width:13%"><col style="width:43%"><col style="width:14%"><col style="width:14%"><col style="width:16%"></colgroup><tr><th>${c.hotels.length > 1 ? 'Option' : ''}</th><th>Hotel</th><th>Rooms</th><th>Stay</th><th style="text-align:right">Per ${per} · whole stay</th></tr>${c.hotels.map((h, i) => `<tr><td style="white-space:nowrap"><b>${c.hotels.length > 1 ? `Option ${i + 1}` : 'Hotel'}</b></td><td><b>${e(h.name)}</b>${h.picked ? ' <span class="qd-ok">✓ Confirmed</span>' : ''}${+h.star ? `<div class="qd-star">${'★'.repeat(+h.star)} <span>${+h.star}-star</span></div>` : ''}</td><td>${e(h.rooms)}</td><td style="white-space:nowrap">${h.nights} night${h.nights > 1 ? 's' : ''}</td><td style="text-align:right;white-space:nowrap"><b>${usd(h.perPerson)}</b>${h.nights > 1 ? `<div class="qd-pn">${usd(Math.ceil(h.perPerson / h.nights / 5) * 5)} per night</div>` : ''}</td></tr>`).join('')}</table>`).join('')}` : ((s.hotelOptions || []).length > 1 ? s.hotelOptions.map(o => ({ t: 'Hotels · ' + OL(o.label), l: o.hotels || [] })) : [{ t: 'Hotels', l: s.hotels || [] }]).map(G => G.l.length ? `<h2>${e(G.t)}</h2><table><tr><th>City</th><th>Hotel</th><th>Check-in – Check-out</th><th>Stay</th><th>Rooms</th></tr>${G.l.map(h => `<tr><td><b>${e(h.city)}</b></td><td><b>${e(h.name)}</b>${+h.star ? `<div class="qd-star">${'★'.repeat(+h.star)} <span>${+h.star}-star</span></div>` : ''}</td><td>${h.checkIn ? `${e(dt(h.checkIn))} – ${e(dt(h.checkOut))}` : 'To be confirmed'}</td><td style="white-space:nowrap">${h.nights} night${h.nights > 1 ? 's' : ''}</td><td>${e(h.rooms)}</td></tr>`).join('')}</table>` : '').join('')}
 ${sv.length ? `<h2>Services</h2><table><tr><th>Date</th><th>Service</th><th>City</th><th style="text-align:right">Rate</th><th style="text-align:right">Qty</th><th style="text-align:right">Amount</th></tr>${sv.map(x => `<tr><td>${x.date ? e(dt(x.date)) : x.day ? 'Day ' + x.day : '–'}</td><td><b>${e(x.label)}</b></td><td>${e(x.city || '')}</td><td style="text-align:right">${usd(x.unit)}</td><td style="text-align:right">${x.qty}${x.per === 'pax' ? ' pax' : x.per === 'day' ? (/extra/i.test(x.label) ? ' hrs' : ' days') : ' veh.'}</td><td style="text-align:right"><b>${usd(x.amount)}</b></td></tr>`).join('')}<tr><td colspan="5" style="text-align:right"><b>Services total</b></td><td style="text-align:right"><b>${usd(p.servicesTotal || sv.reduce((a, x) => a + x.amount, 0))}</b></td></tr></table>` : ''}
 ${(s.itinerary || []).length ? '<h2>Day-by-day itinerary</h2>' : ''}${hasT || hasS ? `<div class="qd-hlk">${[hasT && H.theme ? `<span class="qd-hl t">${e(H.theme)}</span> stops are chosen for your theme` : '', hasS && H.season ? `<span class="qd-hl s"${SZ ? ` style="--qz:${SZ[0]};--qzb:${SZ[1]}"` : ''}>${e(H.season)}</span> stops are seasonal highlights` : ''].filter(Boolean).join(' · ')}</div>` : ''}${(s.itinerary || []).map(d => `<div class="qd-day"><div class="qd-n">DAY<b>${d.day}</b>${d.date ? `<em>${e(dt(d.date).replace(/ \d{4}$/, ''))}</em><em class="qd-wd">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(String(d.date).slice(0, 10) + 'T00:00:00Z').getUTCDay()] || ''}</em>` : ''}</div><div><h3>${e(d.title)}</h3>${d.route ? `<div class="qd-rt">${e(d.route)}</div>` : ''}
 ${(d.stops || []).length || (d.adds || []).length ? `<ul>${((d.seq || []).length ? d.seq : [...(d.stops || []), ...(d.adds || [])]).map(x => { const t = ((d.hl || {}).theme || []).includes(x), z = ((d.hl || {}).season || []).includes(x); return `<li${t || z ? ` class="${[t && 'hl-t', z && 'hl-s'].filter(Boolean).join(' ')}"${z && SZ ? ` style="--qz:${SZ[0]};--qzb:${SZ[1]}"` : ''}` : ''}>${e(x)}${t && H.theme ? `<span class="qd-hl t">${e(H.theme)}</span>` : ''}${z && H.season ? `<span class="qd-hl s">${e(H.season)}</span>` : ''}</li>`; }).join('')}</ul>` : ''}
@@ -2502,7 +2767,7 @@ async function showMy() {
       <span class="hint">${esc(x.id)} · ${x.source === 'staff' ? 'Prepared by our team' : 'Requested ' + dt(x.createdAt)}${x.pax ? ` · ${x.pax} guests` : ''}${x.trip && x.trip.arrival ? ' · arriving ' + dt(x.trip.arrival) : ''} · <b>${esc(x.status)}</b></span>
       ${x.price && !(x.quotes || []).length ? `<span class="hint">Land fee shown when you requested: US$ ${Number(x.price).toLocaleString('en-US')} per person</span>` : ''}</div>
       ${x.sent ? `<div class="my-sent"><button type="button" class="linkbtn" data-mysent="${i}">View my request</button> · <button type="button" class="linkbtn" data-myedit="${i}">Edit and request again</button>${x.revisionOf ? ` <span class="hint">· updated from ${esc(x.revisionOf)}</span>` : ''}</div>` : ''}
-      <div class="my-q">${(x.quotes || []).length ? x.quotes.map((q, j) => `<button type="button" class="btn${j === x.quotes.length - 1 ? '' : ' ghost'}" data-myq="${i}|${j}" title="Quotation sent by Hakeem Travel${q.by ? ' (' + esc(q.by) + ')' : ''}">Quotation ${esc(q.no)} from Hakeem · ${dt(q.sentAt)}</button>`).join('') : '<span class="hint">Our team is preparing your quotation.</span>'}</div></div>`).join('')}</div>`
+      <div class="my-q">${(x.quotes || []).length ? x.quotes.map((q, j) => `<button type="button" class="btn${j === x.quotes.length - 1 ? '' : ' ghost'}" data-myq="${i}|${j}" title="Quotation sent by Hakeem Travel${q.by ? ' (' + esc(q.by) + ')' : ''}">Quotation ${esc(q.no)} from Hakeem · ${dt(q.sentAt)}</button>`).join('') + `<div class="my-chg"><button type="button" class="btn ghost" data-mychg="${i}">Request changes</button>${(x.changes || []).length ? `<span class="hint">Changes requested ${dt(x.changes[x.changes.length - 1].at)}</span>` : ''}</div>` : '<span class="hint">Our team is preparing your quotation.</span>'}</div></div>`).join('')}</div>`
       : `<div class="card">No quotations yet. Build a tour and press <b>Request a quotation</b>, and it will appear here.</div>`}`;
 }
 function showMyQuote(i, j) {
@@ -2665,6 +2930,7 @@ function editAgain(i) {
   sel.order = orderOf(sel);
   if (sel.country) sel.market = marketOf(sel.country);
   addonPick.clear(); ADDONS.flatMap(g => g.items).forEach(a => { if ((s.addons || []).includes(a.name) || (src.addons || []).includes(a.id)) addonPick.add(a.id); }); sel.addons = [...addonPick];
+  { const o = (s.addons || []).find(x => /^Other: /.test(x)); document.getElementById('f-addon-other').value = o ? o.slice(7) : ''; }
   Object.keys(dayReq).forEach(k => delete dayReq[k]); Object.assign(dayReq, JSON.parse(JSON.stringify(s.dayRequests || {})));
   roomPick = (s.rooms || []).length ? s.rooms.map(r => ({ ...r })) : null;
   const setChk = (id, vals) => document.querySelectorAll(`#${id} input[type=checkbox]`).forEach(c => { c.checked = vals.includes(c.value); });
@@ -2682,6 +2948,7 @@ function editAgain(i) {
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-mysent]'); if (a) { showSent(+a.dataset.mysent); return; }
   const b = e.target.closest('[data-myedit]'); if (b) { editAgain(+b.dataset.myedit); return; }
+  const c = e.target.closest('[data-mychg]'); if (c) { showChange(+c.dataset.mychg); return; }
   if (e.target.closest('#revise-x')) { REVISE = ''; reviseBar(); }
 });
 function hideQuote() { document.getElementById('qv').hidden = true; document.body.classList.remove('qv-on'); }
@@ -2715,6 +2982,277 @@ document.getElementById('side-next').addEventListener('click', () => {
   if (sideI < SIDE_STEPS.length - 1) sideGo(sideI + 1, true);
   else { const it = document.getElementById('itin-card'); it.style.scrollMarginTop = '84px'; it.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
 });
+// ---- phone layout: Plan (group, hotels, style, meals, add-ons) / Itinerary / Request tabs and a bottom action bar.
+// Anything that scrolls to a box on another tab (the guide, "Done: see the itinerary", request errors) switches to that tab first.
+const MT = { plan: 'Next: Hotels', hotels: 'Next: Itinerary', itin: 'Next: Notes', notes: 'Next: Request', req: '' }, MT_HINT = { plan: 'Set up your tour, then choose your hotels', hotels: 'Hotels are quoted separately', itin: 'Edit any day, then add any notes', notes: 'Anything else we should know?', req: '' }, MT_ORDER = ['plan', 'hotels', 'itin', 'notes', 'req'];
+let mtNow = 'plan';
+function mtGo(t, scroll) {
+  mtNow = MT[t] !== undefined ? t : 'plan';
+  document.body.classList.remove('mt-plan', 'mt-itin', 'mt-hotels', 'mt-notes', 'mt-req'); document.body.classList.add('mt-' + mtNow);
+  document.querySelectorAll('#mtabs [data-mt]').forEach(b => { const on = b.dataset.mt === mtNow; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  document.getElementById('mbar-go').textContent = MT[mtNow]; document.getElementById('mbar-t').textContent = MT_HINT[mtNow];
+  document.body.classList.toggle('mbar-on', sideNarrow() && (mtNow === 'itin' || mtNow === 'hotels' || mtNow === 'notes'));
+  if (scroll && sideNarrow()) { const y = document.querySelector('main.wrap').getBoundingClientRect().top + scrollY - document.getElementById('mtabs').offsetHeight - 8; if (scrollY > y || mtNow !== 'plan') scrollTo({ top: Math.max(0, mtNow === 'plan' ? 0 : y), behavior: 'instant' }); }
+}
+function mtOf(el) {
+  if (el.closest('#hotels')) return 'hotels';
+  if (el.closest('.side') || el.closest('.intro')) return 'plan';
+  if (el.closest('#itin-card') || el.closest('.incl') || el.closest('.note-card')) return 'itin';
+  if (el.closest('#ask > .form') || el.closest('#ask > h2') || el.closest('#ask > p.contact')) return 'notes';
+  if (el.closest('#ask') || el.closest('#quote-card') || el.closest('#slab-card')) return 'req';
+  return '';
+}
+function mtReveal(el) { // show the tab that holds el, if el is hidden only because it is on another tab
+  if (!el || !sideNarrow() || el.getClientRects().length || !el.closest('main.wrap, .intro')) return;
+  const t = mtOf(el); if (t && t !== mtNow) mtGo(t);
+}
+const mtScroll = Element.prototype.scrollIntoView;
+Element.prototype.scrollIntoView = function (...a) { mtReveal(this); return mtScroll.apply(this, a); };
+document.getElementById('mtabs').addEventListener('click', e => { const b = e.target.closest('[data-mt]'); if (b) mtGo(b.dataset.mt, true); });
+document.getElementById('mbar-go').addEventListener('click', () => mtGo(MT_ORDER[Math.min(MT_ORDER.indexOf(mtNow) + 1, MT_ORDER.length - 1)], true));
+(function mtSum() { // the tour summary in the tab bar follows the summary line of the desktop price bar
+  const src = document.getElementById('mini-t'), put = () => { document.getElementById('mtabs-sum').textContent = src.textContent; };
+  put(); new MutationObserver(put).observe(src, { childList: true, characterData: true, subtree: true });
+})();
+mtGo('plan');
+addEventListener('resize', () => document.body.classList.toggle('mbar-on', sideNarrow() && (mtNow === 'itin' || mtNow === 'hotels' || mtNow === 'notes')));
+// ---- phone: the Plan steps ask one thing at a time. Tapping a single choice (season, style, vehicle, theme, country, date)
+// moves on by itself; for numbers, multi-choice and lists the Next button moves on. The 5 step buttons jump to a step's first question.
+const QS = [
+  { el: '.trip > .field:nth-of-type(1)', step: 0, t: 'How many travelers?', s: 'FOC guests travel free of charge.' },
+  { el: '#country-box', field: true, step: 0, auto: 'country', t: 'Where are your guests from?' },
+  { el: '.trip .dp-wrap', step: 0, auto: 'date', t: 'When are you traveling?', s: 'Pick the season, or your arrival date if you know it.', pull: '#opts > .field:nth-of-type(1)' }, // the season sits above the date on this screen
+  { el: '.trip > .field:nth-of-type(4)', step: 0, t: 'Which cities, and how many nights?' },
+  { el: '#opts > .field:nth-of-type(2)', step: 2, t: 'Tour style and theme', with: ['#veh-field', '#opts > .field:nth-of-type(4)'] }, // style, vehicle (when offered) and theme on one screen
+  { el: '#opts > .field:nth-of-type(5)', step: 2, t: 'Need extra luggage space?', skip: () => document.getElementById('lug-on').disabled }, // not asked when a luggage van is already included,
+  { el: '.meals-box > .field', step: 3, t: 'Add meals?', s: 'Pick lunch, dinner, both or neither.' },
+  { el: '.side > .addons', step: 4, t: 'Any add-on experiences?' },
+];
+QS.forEach(q => { let n = document.querySelector(q.el); if (n && q.field) n = n.closest('.field'); q.n = n; if (!n) return; n.classList.add('q');
+  q.w = (q.with || []).map(s => document.querySelector(s)).filter(Boolean); q.w.forEach(x => x.classList.add('q')); // shown together with n
+  if (q.pull) { q.pn = document.querySelector(q.pull); if (q.pn) { q.ph = document.createComment('q-pull'); q.pn.before(q.ph); } } // moved into n on a phone, back on a computer
+  if (q.t) n.insertAdjacentHTML('afterbegin', `<div class="q-title" role="heading" aria-level="2">${q.t}</div>${q.s ? `<span class="q-sub">${q.s}</span>` : ''}`); });
+const qNodes = x => [x.n, ...(x.w || [])].filter(Boolean);
+const qPull = on => QS.forEach(x => { if (!x.pn) return; if (on) (x.n.querySelector('.q-sub') || x.n.querySelector('.q-title')).after(x.pn); else x.ph.after(x.pn); });
+let qI = 0;
+const qMode = () => sideNarrow();
+const qUsable = i => { const q = QS[i]; return q && q.n && !q.n.hidden && !(q.skip && q.skip()); };
+const qFind = (i, d) => { while (i >= 0 && i < QS.length && !qUsable(i)) i += d; return i; };
+const sideGoStep = sideGo;
+function qGo(i, scroll) {
+  const d = i < qI ? -1 : 1, j = qFind(i, d); if (j < 0 || j >= QS.length) return;
+  const back = j < qI; qI = j; const q = QS[qI]; if (qI > 0) document.body.classList.add('q-started');
+  sideGoStep(q.step);
+  QS.forEach(x => qNodes(x).forEach(n => { n.classList.toggle('q-on', x === q); n.classList.toggle('from-left', x === q && back); }));
+  const usable = QS.map((_, k) => qUsable(k)), pos = usable.slice(0, qI + 1).filter(Boolean).length, all = usable.filter(Boolean).length;
+  document.getElementById('q-prog-i').style.width = Math.round(pos / all * 100) + '%';
+  document.getElementById('q-count').innerHTML = `<b>${SIDE_NAMES[q.step]}</b><span>Step ${q.step + 1} of ${SIDE_NAMES.length}</span>`;
+  const last = qFind(qI + 1, 1) >= QS.length;
+  document.getElementById('side-prev').hidden = qFind(qI - 1, -1) < 0;
+  document.getElementById('side-next').textContent = last ? 'Next: Hotels' : 'Next';
+  if (scroll && qMode()) { const s = document.getElementById('side'); if (s.getBoundingClientRect().top < 60 || s.getBoundingClientRect().top > innerHeight * .5) s.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+  if (q.auto === 'date' && !document.getElementById('f-dates').value) setTimeout(() => { const dp = document.getElementById('dp'); if (dp.hidden && q.n.classList.contains('q-on')) document.getElementById('f-date-show').click(); }, 0);
+}
+const qNext = () => { const j = qFind(qI + 1, 1); if (j >= QS.length) mtGo('hotels', true); else qGo(j, true); }; // after the last question: the Hotels tab
+// the step buttons, the guide and "back to the start" all call sideGo(step): on a phone that opens the step's first question
+sideGo = function (i, scroll) { if (!qMode()) return sideGoStep(i, scroll); const k = QS.findIndex((q, n) => q.step === i && qUsable(n)); if (k >= 0) { qI = k; qGo(k, scroll); } else sideGoStep(i, scroll); };
+(function qInit() {
+  const side = document.getElementById('side'), nav = document.getElementById('side-steps');
+  nav.insertAdjacentHTML('afterend', '<div class="q-prog" aria-hidden="true"><i id="q-prog-i"></i></div><div class="q-count" id="q-count"></div>');
+  side.addEventListener('click', e => { // Back / Next go question by question (runs before the step-by-step handlers)
+    if (!qMode()) return;
+    const b = e.target.closest('#side-next, #side-prev'); if (!b) return;
+    e.stopImmediatePropagation(); e.stopPropagation();
+    if (b.id === 'side-prev') qGo(qFind(qI - 1, -1), true); else qNext();
+  }, true);
+  const autoNext = (q, ok) => { if (!qMode() || QS[qI] !== q) return; setTimeout(() => { if (QS[qI] === q && ok()) qNext(); }, 320); };
+  side.addEventListener('click', e => { // a single choice: show it picked for a moment, then the next question
+    const q = QS[qI]; if (!q || q.auto !== 'opt' || !q.n.contains(e.target)) return;
+    const b = e.target.closest('.seg[data-key] .opt'); if (b && !b.disabled) autoNext(q, () => true);
+  });
+  side.addEventListener('click', e => { const q = QS[qI]; if (q && q.auto === 'date' && e.target.closest('#dp button[data-d]')) autoNext(q, () => !!document.getElementById('f-dates').value); }, true);
+  side.addEventListener('mousedown', e => { const q = QS[qI]; if (q && q.auto === 'country' && e.target.closest('#country-list li[data-c]')) autoNext(q, () => !!document.getElementById('country').value); }, true);
+  document.getElementById('country').addEventListener('keydown', e => { const q = QS[qI]; if (e.key === 'Enter' && q && q.auto === 'country') autoNext(q, () => document.getElementById('country-list').hidden && !!document.getElementById('country').value); });
+  const mode = () => { document.body.classList.toggle('q-mode', qMode()); qPull(qMode()); if (qMode()) qGo(qI); else { QS.forEach(x => qNodes(x).forEach(n => n.classList.remove('q-on'))); sideGoStep(sideI); } };
+  mode(); let wasQ = qMode(); addEventListener('resize', () => { if (qMode() !== wasQ) { wasQ = qMode(); mode(); } });
+})();
+// ---- phone itinerary: each day folds to one line (tap to open), D1 D2 … chips jump to a day, and the day's changes
+// (another tour, add a place, a tour on a travel day) show only after "Edit day". The days are redrawn on every change,
+// so which day is open or being edited is kept here by its position and put back after each redraw.
+(function itPhone() {
+  const daysEl = document.getElementById('days'); if (!daysEl) return;
+  const IT_C = { seoul: '#7a5bb5', jeju: '#2e9b6b', busan: '#2f6fb5' };
+  const open = new Set(); let editing = -1, busy = false;
+  const strip = document.createElement('nav'); strip.className = 'it-days'; strip.setAttribute('aria-label', 'Days'); daysEl.before(strip);
+  function deco() {
+    if (busy) return; busy = true;
+    const arts = [...daysEl.querySelectorAll(':scope > .day')], ld = typeof lastDays !== 'undefined' && lastDays ? lastDays : [];
+    arts.forEach((a, i) => {
+      a.dataset.it = i; a.classList.toggle('open', open.has(i)); a.classList.toggle('editing', editing === i);
+      if (!a.querySelector('.it-edit')) a.querySelector('.dbody').insertAdjacentHTML('beforeend', '<button type="button" class="it-edit">Edit day</button>');
+      a.querySelector('.it-edit').textContent = editing === i ? 'Done' : 'Edit day';
+      if (editing === i || !sideNarrow()) { // (a computer: always, shown on hover) ▲ ▼ to move a place, ✕ to take it out (tour days), and a way to bring removed places back
+        const lis = [...a.querySelectorAll('.stops > li[data-k]')], tour = !a.classList.contains('move');
+        lis.forEach((li, n) => { if (li.querySelector('.it-sc')) return; li.insertAdjacentHTML('beforeend', `<span class="it-sc"><button type="button" data-mv="-1" aria-label="Move up"${n ? '' : ' disabled'}>▲</button><button type="button" data-mv="1" aria-label="Move down"${n < lis.length - 1 ? '' : ' disabled'}>▼</button>${tour && lis.length > 1 ? '<button type="button" data-rm="1" aria-label="Remove this place">✕</button>' : ''}</span>`); });
+      }
+      const ul = a.querySelector('.stops'), rs = (ld[i] && ld[i].removedStops) || [];
+      if (ul) ul.querySelectorAll(':scope > .it-off').forEach(x => x.remove()); // redrawn each time, so the ↺ follows Edit day
+      if (ul && rs.length) rs.forEach(({ key, at }) => { const li = document.createElement('li'); li.className = 'it-off'; li.dataset.off = encodeURIComponent(key);
+        li.innerHTML = `${esc(pretty(key))}${editing === i || !sideNarrow() ? '<span class="it-sc"><button type="button" data-rs="1" aria-label="Put this place back">↺</button></span>' : ''}`; ul.insertBefore(li, ul.children[at] || null); });
+    });
+    strip.innerHTML = arts.map((a, i) => { const r = (ld[i] && ld[i].region) || ''; return `<button type="button" data-itj="${i}" style="--itc:${IT_C[r] || 'var(--line)'}" class="${open.has(i) ? 'on' : ''}">D${i + 1}<small>${r ? r[0].toUpperCase() + r.slice(1, 5) : ''}</small></button>`; }).join('');
+    strip.style.top = (document.getElementById('mtabs').offsetHeight || 0) + 'px';
+    busy = false;
+  }
+  new MutationObserver(() => deco()).observe(daysEl, { childList: true });
+  daysEl.addEventListener('click', e => {
+    const a = e.target.closest('#days > .day'); if (!a) return; const i = +a.dataset.it;
+    if (sideNarrow() && e.target.closest('.it-edit')) { editing = editing === i ? -1 : i; open.add(i); deco(); return; }
+    const sc = e.target.closest('.it-sc button'); if (sc) {
+      const dk = a.dataset.dk ? decodeURIComponent(a.dataset.dk) : (a.classList.contains('move') && lastDays[i] ? moveDk(lastDays[i]) : ''); if (!dk) return; // travel days keep their order under mv:<from>><to>
+      const keys = [...a.querySelectorAll('.stops > li[data-k]')].map(x => decodeURIComponent(x.dataset.k));
+      if (sc.dataset.rs) { const k0 = decodeURIComponent(sc.closest('li').dataset.off); sel.stopOff = { ...(sel.stopOff || {}), [dk]: ((sel.stopOff || {})[dk] || []).filter(x => x !== k0) }; if (!sel.stopOff[dk].length) delete sel.stopOff[dk]; render(); return; } // ↺ puts a struck place back
+      const k = decodeURIComponent(sc.closest('li').dataset.k);
+      if (sc.dataset.rm) { if (keys.length < 2) return; sel.stopOff = { ...(sel.stopOff || {}), [dk]: [...((sel.stopOff || {})[dk] || []), k] }; render(); return; }
+      const j = keys.indexOf(k), t2 = j + +sc.dataset.mv; if (j < 0 || t2 < 0 || t2 >= keys.length) return;
+      [keys[j], keys[t2]] = [keys[t2], keys[j]]; sel.stopOrd = { ...(sel.stopOrd || {}), [dk]: keys }; render(); return;
+    }
+    if (!sideNarrow()) return; // folding is for phones only
+    if (e.target.closest('input, select, textarea, button, label, a') || (editing === i && e.target.closest('.stops'))) return; // a change inside the day, not a fold
+    if (editing === i) return;
+    open.has(i) ? open.delete(i) : open.add(i); deco();
+  });
+  strip.addEventListener('click', e => {
+    const b = e.target.closest('[data-itj]'); if (!b) return; const i = +b.dataset.itj;
+    if (sideNarrow() && open.has(i)) { open.delete(i); if (editing === i) editing = -1; deco(); return; } // tapping an open day's chip again folds it
+    open.add(i); deco();
+    const a = daysEl.querySelector(`:scope > .day[data-it="${i}"]`); if (!a) return;
+    const y = a.getBoundingClientRect().top + scrollY - (sideNarrow() ? (document.getElementById('mtabs').offsetHeight || 0) + strip.offsetHeight + 8 : 72); // a computer: room for the price bar at the top
+    scrollTo({ top: y, behavior: 'smooth' }); a.classList.remove('it-flash'); void a.offsetWidth; a.classList.add('it-flash');
+  });
+  deco();
+})();
+// ---- phone Request tab: "Review your tour" lists what the buyer chose, each line with Edit (back to that question or tab),
+// and the request button sits fixed at the bottom. The summary card stays as it is on a computer.
+(function mrPhone() {
+  const res = document.querySelector('.wrap > .results'); if (!res) return;
+  const box = document.createElement('section'); box.id = 'mreview'; box.className = 'card'; res.prepend(box);
+  const esc2 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  function draw() {
+    if (!sideNarrow()) return;
+    const ld = typeof lastDays !== 'undefined' && lastDays ? lastDays : [], a = typeof arrival === 'function' ? arrival() : null;
+    const title = (document.getElementById('q-title').textContent || '').split(' · '), cats = [...document.querySelectorAll('#f-hotel input:checked')].map(x => x.value === 'own' ? 'On our own (no hotel needed)' : x.value);
+    const hpref = hotelOwn() ? '' : (document.getElementById('f-hotel-pref').value || '').trim(), rooms = hotelOwn() ? '' : roomsNow().filter(r => r.qty > 0).map(r => `${r.qty} ${r.type}`).join(' · ') + (hpref ? ` · Preferred: ${hpref}` : ''), foc = focOf(sel), notes = (document.getElementById('f-notes').value || '').trim();
+    const adds = pickedAddonNames(), guided = ld.filter(d => d.kind === 'tour').length;
+    const rows = [ // the order the buyer filled them in: Plan questions, then the Hotels, Itinerary and Notes tabs
+      ['Group', `${sel.pax} traveler${sel.pax > 1 ? 's' : ''}${foc ? ` + ${foc} FOC` : ''}`, guestsLabel() ? `From ${guestsLabel()}` : '', 'q:.trip > .field:nth-of-type(1)'],
+      ['When', a ? `Arrive ${fmtDate(a)}` : `${SEASON_NAME[sel.season]}`, a ? '' : 'Arrival date to be advised', 'q:.trip .dp-wrap'],
+      ['Trip', title[0] || '', title.slice(1).join(' · '), 'q:.trip > .field:nth-of-type(4)'],
+      ['Style', `${TIER_NAME[sel.tier]} · ${CONCEPT_NAME[sel.concept]}`, '', 'q:#opts > .field:nth-of-type(2)'],
+      ['Meals', sel.meals.length ? sel.meals.map(m => m[0].toUpperCase() + m.slice(1)).join(' + ') : 'Not included', '', 'q:.meals-box > .field'],
+      ['Add-ons', adds.length ? adds.join(', ') : 'None', '', 'q:.side > .addons'],
+      ['Hotels', cats.length ? cats.join(' / ') : 'Category to be advised', rooms, 'hotels'],
+      ['Itinerary', `${ld.length} days · ${guided} guided`, '', 'itin'],
+      ['Notes', notes ? (notes.length > 90 ? notes.slice(0, 90) + '…' : notes) : 'None', '', 'notes'],
+    ];
+    box.innerHTML = `<div class="q-title" role="heading" aria-level="2">Review your tour</div><span class="q-sub">Check the details, then request your quotation.</span>
+      <dl class="mr-rows">${rows.map(([k, v, s, go]) => `<div class="mr-row"><dt>${k}</dt><dd>${esc2(v)}${s ? `<small>${esc2(s)}</small>` : ''}</dd><button type="button" data-mr="${go}" aria-label="Edit ${k}">Edit</button></div>`).join('')}</dl>
+      <p class="mr-foot">You will see the land fee for this tour straight away. Hotel options and rates follow by email.</p>`;
+  }
+  box.addEventListener('click', e => { const b = e.target.closest('[data-mr]'); if (!b) return; const go = b.dataset.mr; // Edit: straight to that question (or tab)
+    if (go.startsWith('q:')) { mtGo('plan', true); const k = QS.findIndex(q => q.el === go.slice(2)); if (k >= 0) qGo(k, true); } else mtGo(go, true); });
+  const mt1 = mtGo; mtGo = function (t, s) { mt1(t, s); if (mtNow === 'req') draw(); };
+  new MutationObserver(() => { if (mtNow === 'req') draw(); }).observe(document.getElementById('mini-t'), { childList: true, characterData: true, subtree: true });
+  setTimeout(() => { try { TOUR.forEach(s => { if (s.el === '#quote-card') Object.defineProperty(s, 'el', { get: () => sideNarrow() ? '#mreview' : '#quote-card' }); }); } catch (e) {} }, 0); // the guide's "Your tour at a glance" step points here on a phone
+  draw();
+})();
+{ const nc = document.querySelector('.note-card'), rm = document.getElementById('remarks'); // the notes card's lines join the Remarks list
+  if (nc && rm) { [...nc.children].forEach(ch => { const li = document.createElement('li'); li.append(ch); rm.append(li); }); nc.remove(); } }
+// ---- sign-up phone: the calling code is its own list (follows the country picked above until changed by hand),
+// the number box takes digits only; #g-phone keeps "+82 1012345678" for the request
+function gPhoneSync() {
+  const s = document.getElementById('g-dial'), n = document.getElementById('g-phone-num'), o = s.selectedOptions[0];
+  [...s.options].forEach(x => { if (x.value) x.textContent = x === o ? '+' + DIAL[x.value] : x.dataset.full; }); // closed: just the code
+  document.getElementById('g-phone').value = s.value && n.value ? `+${DIAL[s.value]} ${n.value}` : n.value;
+}
+(function gPhoneInit() {
+  const s = document.getElementById('g-dial'), n = document.getElementById('g-phone-num'); if (!s || !n) return;
+  s.insertAdjacentHTML('beforeend', G_C.filter(([, c]) => DIAL[c]).map(([name, c]) => `<option value="${c}" data-full="${name} +${DIAL[c]}">${name} +${DIAL[c]}</option>`).join(''));
+  const full = () => [...s.options].forEach(x => { if (x.value) x.textContent = x.dataset.full; }); // open: names to find the country
+  s.addEventListener('focus', full); s.addEventListener('mousedown', full);
+  s.addEventListener('change', () => { s.dataset.touched = '1'; gPhoneSync(); }); s.addEventListener('blur', gPhoneSync);
+  n.addEventListener('input', () => { const d = n.value.replace(/\D/g, ''); if (d !== n.value) n.value = d; gPhoneSync(); });
+  const cHid = document.getElementById('g-country'); if (cHid && cHid.value) gDial(cHid.value);
+})();
+// ---- phone sign-up: the form asks one thing at a time (name, work email, country and phone, PIN) with Back / Next;
+// a computer still shows the whole form. Next checks only what that step needs.
+(function gsSteps() {
+  const up = document.getElementById('g-up'); if (!up) return;
+  const T = ['', 'What’s your name?', 'Your work email', 'Where are you based?', 'Set a 4-digit PIN'];
+  const tag = (el, n) => { if (el) el.dataset.gs = n; };
+  tag(up.querySelector('.g-two'), 1);
+  tag(up.querySelector('label[for="g-email-id"]'), 2); tag(up.querySelector('.g-mail'), 2);
+  tag(up.querySelector('label[for="g-country-in"]'), 3); tag(document.getElementById('g-country-box'), 3); tag(up.querySelector('.g-phone-row') && up.querySelector('.g-phone-row').closest('label'), 3);
+  tag(document.getElementById('g-pw') && document.getElementById('g-pw').closest('label'), 4); tag(document.getElementById('g-pw2') && document.getElementById('g-pw2').closest('label'), 4);
+  up.insertAdjacentHTML('afterbegin', '<div class="gs-head" aria-live="polite"></div>');
+  document.getElementById('g-signup').insertAdjacentHTML('beforebegin', '<div class="gs-nav"><button type="button" class="btn ghost" id="gs-back">Back</button><button type="button" class="btn" id="gs-next">Next</button></div>');
+  const val = id => ((document.getElementById(id) || {}).value || '').trim();
+  const need = { 1: () => val('g-first') ? '' : 'Please enter your first name.', 2: () => val('g-email-id') && val('g-email-dom').includes('.') ? '' : 'Please enter your work email.', 3: () => val('g-country') ? '' : 'Please choose your country from the list.' };
+  let step = 1;
+  function go(n) {
+    step = Math.max(1, Math.min(4, n)); up.dataset.step = step;
+    up.querySelector('.gs-head').innerHTML = `<small>Step ${step} of 4</small>${T[step]}`;
+    const first = up.querySelector(`[data-gs="${step}"] input:not([type=hidden])`); if (first && sideNarrow()) setTimeout(() => first.focus(), 50);
+  }
+  document.getElementById('gs-next').addEventListener('click', () => { const m = need[step] && need[step](); if (m) { gateMsg(m); return; } gateMsg(''); go(step + 1); });
+  document.getElementById('gs-back').addEventListener('click', () => { gateMsg(''); go(step - 1); });
+  up.addEventListener('keydown', e => { if (e.key !== 'Enter' || !up.classList.contains('gs') || step === 4 || e.target.closest('#g-country-box')) return; e.preventDefault(); document.getElementById('gs-next').click(); });
+  const mode = () => { const on = sideNarrow(), nav = up.querySelector('.gs-nav'), btn = document.getElementById('g-signup'); up.classList.toggle('gs', on); if (on) nav.append(btn); else nav.after(btn); }; // Sign up sits next to Back on a phone
+  new MutationObserver(() => { if (!up.hidden) { mode(); go(1); } }).observe(up, { attributes: true, attributeFilter: ['hidden'] });
+  addEventListener('resize', mode); mode(); go(1);
+})();
+// ---- hotels "On our own": the buyer books their own hotels. It cannot be picked with 3★/4★/5★, hides the rooms,
+// and the request goes without hotel and rooms, with a line at the top of the notes so the team sees it
+function hotelOwn() { return !!document.querySelector('#f-hotel input[value="own"]:checked'); } // a declaration, so the Request review above can use it
+document.getElementById('f-hotel').addEventListener('change', e => {
+  const t = e.target; if (!t.matches('input[type=checkbox]') || !t.checked) { document.getElementById('hotels').classList.toggle('h-own-on', hotelOwn()); return; }
+  document.querySelectorAll('#f-hotel input[type=checkbox]').forEach(x => { if (x !== t && (t.value === 'own' || x.value === 'own')) x.checked = false; });
+  document.getElementById('hotels').classList.toggle('h-own-on', hotelOwn()); updateRequest();
+});
+requestPayload = (orig => () => { const p = orig(); if (hotelOwn()) { p.hotel = []; p.rooms = []; p.notes = 'Hotels: not needed, the client books their own.' + (p.notes ? '\n' + p.notes : ''); }
+  else { const hp = (document.getElementById('f-hotel-pref').value || '').trim(); if (hp) p.notes = 'Preferred hotels: ' + hp + (p.notes ? '\n' + p.notes : ''); } return p; })(requestPayload);
+document.getElementById('f-hotel-pref').addEventListener('input', () => updateRequest());
+// ---- My quotations → Request changes: on a quotation we sent, the buyer writes what to change (a note for the whole tour
+// and/or one per day). It goes to the same request for our team (/api/changes); no new request is made.
+function showChange(i) {
+  const x = (MY && MY.items || [])[i]; if (!x) return;
+  const q = (x.quotes || []).slice(-1)[0] || {}, days = (q.itinerary || (x.sent && x.sent.itinerary) || []).filter(d => d && d.day);
+  const dd = iso => iso ? new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
+  const qv = document.getElementById('qv');
+  qv.innerHTML = `<div class="qv-bar"><button type="button" class="btn ghost" id="chg-back">← My quotations</button></div>
+    <div class="card chg-form"><div class="qv-ref">${esc(x.id)}${q.no ? ' · Quotation ' + esc(q.no) : ''}</div><h2 style="margin:4px 0 0">Request changes</h2>
+    <p class="q-note" style="margin:6px 0 0">Tell us what you would like to change. Our team will update this quotation and send you a new version.</p>
+    <label class="chg-l">For the whole tour<textarea id="chg-general" rows="3" maxlength="1500" placeholder="e.g. 5★ hotels in Seoul, one free afternoon, a later arrival date"></textarea></label>
+    ${days.length ? `<div class="chg-days"><div class="label">Day by day <span class="hint">(optional)</span></div>${days.map(d => `<label class="chg-d"><span><b>Day ${d.day}</b>${d.date ? ' · ' + dd(d.date) : ''} · ${esc(d.title || '')}</span><input data-chgday="${d.day}" maxlength="400" placeholder="What should change on this day?"></label>`).join('')}</div>` : ''}
+    <div class="chg-a"><button type="button" class="btn" id="chg-send">Send to our team</button><span class="status" id="chg-msg" role="status"></span></div></div>`;
+  qv.hidden = false; document.body.classList.add('qv-on'); window.scrollTo(0, 0);
+  document.getElementById('chg-back').onclick = () => showMy();
+  document.getElementById('chg-send').onclick = async () => {
+    const btn = document.getElementById('chg-send'), msg = document.getElementById('chg-msg');
+    const general = document.getElementById('chg-general').value.trim(), dayNotes = [...qv.querySelectorAll('[data-chgday]')].map(n => ({ day: +n.dataset.chgday, text: n.value.trim() })).filter(n => n.text);
+    if (!general && !dayNotes.length) { msg.textContent = 'Please tell us what you would like to change.'; return; }
+    btn.disabled = true; btn.textContent = 'Sending…'; msg.textContent = '';
+    try {
+      if (!window.HK_PREVIEW) {
+        const r = await hkFetch('/api/changes', 'POST', { auth: authOf(), id: x.id, quoteNo: q.no || '', general, days: dayNotes }), d = await r.json().catch(() => ({}));
+        if (r.status === 401) { BUYER = null; TOKEN = ''; showGate('in'); gateMsg('Please log in again.'); return; }
+        if (!r.ok) throw new Error(d.error || 'Sorry, your changes could not be sent.');
+      }
+      qv.querySelector('.chg-form').innerHTML = `<h2 style="margin:0">Thank you</h2><p class="q-note">We have your changes${q.no ? ' to quotation ' + esc(q.no) : ''}. Our team will update it and send you a new version in My quotations.</p><button type="button" class="btn" id="chg-done-b">Back to My quotations</button>`;
+      document.getElementById('chg-done-b').onclick = () => showMy();
+    } catch (e) { btn.disabled = false; btn.textContent = 'Send to our team'; msg.textContent = e.message; }
+  };
+}
 // ---- "How it works": a short guide shown on the first visit only (remembered in this browser); the header button replays it
 const TOUR_KEY = 'hk-guide-seen';
 const TOUR = [
@@ -2727,7 +3265,7 @@ const TOUR = [
 let tourI = -1, tourEls = null;
 function tourEnd() {
   if (!tourEls) return; Object.values(tourEls).forEach(n => n.remove()); tourEls = null; tourI = -1;
-  if (sideNarrow()) sideGo(0);
+  if (sideNarrow()) { sideGo(0); mtGo('plan'); }
   try { localStorage.setItem(TOUR_KEY, '1'); } catch {}
   window.removeEventListener('resize', tourPlace); window.removeEventListener('scroll', tourPlace);
 }
@@ -2748,7 +3286,7 @@ function tourPlace() {
 function tourShow(i) {
   tourI = i; const st = TOUR[i];
   const si = SIDE_STEPS.indexOf(st.el); if (si >= 0 && sideNarrow()) sideGo(si);
-  const el = document.querySelector(st.el);
+  const el = document.querySelector(st.el); mtReveal(el);
   if (!el) { if (i + 1 < TOUR.length) tourShow(i + 1); else tourEnd(); return; }
   const last = i === TOUR.length - 1;
   tourEls.pop.innerHTML = `<h3>${st.t}</h3><p>${st.pm && sideNarrow() ? st.pm : st.p}</p><div class="tg-foot"><span class="tg-dots">${TOUR.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</span>${last ? '' : '<button type="button" class="tg-skip" data-tg="skip">Skip</button>'}${i ? '<button type="button" class="btn ghost" data-tg="back">Back</button>' : ''}<button type="button" class="btn" data-tg="next">${last ? 'Start designing' : 'Next'}</button></div>`;
