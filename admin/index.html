@@ -1877,7 +1877,7 @@ async function open(id) {
   await loadDirectory();
   const r = current, o = r.options;
   $('dst').value = r.status; fillStaff(); $('das').value = r.assignee || '';
-  $('reply').href = `mailto:${encodeURIComponent(r.contact.email)}?cc=contact@hakeemtravel.com&subject=${encodeURIComponent(`Your Korea tour quotation – ${r.trip.nights}N${r.trip.days}D – ${o.pax} pax`)}&body=${encodeURIComponent([`Dear ${r.contact.name || 'Sir/Madam'},`, '', 'Thank you for your request.', '', ...((r.quotes || []).length ? [`Your quotation ${r.quotes[r.quotes.length - 1].no} is ready. Please sign in and open "My quotations" to view or download it as a PDF:`, 'https://www.hakeemtravel.com/tour-builder', ''] : []), '', 'Best regards,', ...(mailName() ? [mailName()] : []), 'Hakeem Travel Korea'].join('\n'))}`;
+  $('reply').href = `mailto:${encodeURIComponent(r.contact.email)}?cc=contact@hakeemtravel.com&subject=${encodeURIComponent(`Your Korea tour quotation – ${r.trip.nights}N${r.trip.days}D – ${o.pax} pax`)}&body=${encodeURIComponent([`Dear ${r.contact.name || 'Sir/Madam'},`, '', 'Thank you for your request.', '', ...((r.quotes || []).length ? [`Your quotation ${r.quotes[r.quotes.length - 1].no} is ready. Please sign in and open "My quotations" to view or download it as a PDF:`, 'https://www.hakeemtravel.com/tour-builder', ''] : []), '', 'Best regards,', ...(staffEn(mailName()) ? [staffEn(mailName())] : []), 'Hakeem Travel Korea'].join('\n'))}`;
   const line = (k, v) => v ? `<div><b>${k}</b>${v}</div>` : '';
   $('sheet').innerHTML = `
     <h2>${esc(r.contact.company || r.contact.name)}</h2>
@@ -2005,8 +2005,15 @@ $('mailconn').addEventListener('click', () => openMailConn());
 // mails to buyers are English only (2026-12-11): Korean hotel names become their English names, the Korean part of a name (Talia Kim 김채민) is dropped,
 // and anything Korean that is left is flagged and blocks sending until it is rewritten
 const KO_RE = /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF]/, BUYER_MAIL = ['quote', 'invoice', 'voucher', 'reply'];
+// staff names in English for buyer mails (signature "김채민" -> "Talia Kim"); a name not listed falls back to the staff email's first part (talia -> Talia)
+const STAFF_EN = { '김채민': 'Talia Kim', '노경민': 'Kyung Min Ro', '하이디': 'Haidy Mohamed', '에합': 'Ehab Kim' };
+const staffEn = n => { n = String(n || '').trim(); if (!n) return ''; for (const [k, v] of Object.entries(STAFF_EN)) if (n.includes(k)) return v;
+  if (!KO_RE.test(n)) return n; const lat = n.replace(/[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF]+/g, '').trim(); if (lat) return lat;
+  const id = ME && ME.email ? ME.email.split('@')[0].split(/[._-]/)[0] : ''; return id ? id[0].toUpperCase() + id.slice(1) : ''; };
 function enOnly(t) {
-  t = String(t || '').replace(/[\uAC00-\uD7AF][\uAC00-\uD7AF0-9A-Za-z &·\-]*[\uAC00-\uD7AF0-9A-Za-z]|[\uAC00-\uD7AF]/g, m => { const en = typeof hotelEn === 'function' ? hotelEn(m.trim()) : m; return en && en !== m.trim() && !KO_RE.test(en) ? en : m; });
+  t = String(t || '');
+  for (const [k, v] of Object.entries(STAFF_EN)) t = t.replace(new RegExp(`([A-Za-z][A-Za-z .'-]*\\s+)?${k}`, 'g'), v); // "Talia Kim 김채민" or "김채민" -> "Talia Kim"
+  t = t.replace(/[\uAC00-\uD7AF][\uAC00-\uD7AF0-9A-Za-z &·\-]*[\uAC00-\uD7AF0-9A-Za-z]|[\uAC00-\uD7AF]/g, m => { const en = typeof hotelEn === 'function' ? hotelEn(m.trim()) : m; return en && en !== m.trim() && !KO_RE.test(en) ? en : m; });
   return t.replace(/([A-Za-z][A-Za-z .'-]*?)\s+[\uAC00-\uD7AF]{2,4}(?=\s*($|\n|,|·))/gm, '$1'); // "Talia Kim 김채민" -> "Talia Kim"
 }
 const koLeft = t => (String(t || '').match(/[^\s,.:;()·]*[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF][^\s,.:;()·]*/g) || []).filter((v, i, a) => a.indexOf(v) === i);
@@ -2481,7 +2488,7 @@ function buyerMail(withHotel) {
     if (wf.hotelNote) lines.push('', wf.hotelNote);
   }
   if (L.note) lines.push('', L.note);
-  lines.push('', 'Itinerary:', ...r.itinerary.map(d => `Day ${d.day}: ${d.title}`), '', 'The detailed quotation is attached as a PDF.', '', 'Best regards,', ...(mailName() ? [mailName()] : []), 'Hakeem Travel Korea');
+  lines.push('', 'Itinerary:', ...r.itinerary.map(d => `Day ${d.day}: ${d.title}`), '', 'The detailed quotation is attached as a PDF.', '', 'Best regards,', ...(staffEn(mailName()) ? [staffEn(mailName())] : []), 'Hakeem Travel Korea');
   return `mailto:${encodeURIComponent(r.contact.email)}?cc=contact@hakeemtravel.com&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join('\n'))}`;
 }
 
@@ -4275,7 +4282,7 @@ function invoiceMail(v) {
   const body = [`Dear ${v.billTo.atten || r.contact.name},`, '', 'Thank you for confirming your booking with Hakeem Travel Korea.', 'Please find our invoice attached as a PDF.', '',
     `Invoice # : ${v.no}${v.rev ? ' (R' + v.rev + ')' : ''}`, `Amount : US$ ${amt2(t.grand)}`, `Payment due by : ${invDate(v.due)}`,
     `Travel dates : ${r.trip.arrival ? `${enDate(r.trip.arrival)} – ${enDate(r.trip.departure)}` : 'to be confirmed'}`, '', 'Remittance advice:', ...invBank().map(([k, x]) => `${k} : ${x}`), '',
-    'Kindly share the remittance slip once the payment is made.', '', 'Best regards,', ...(mailName() ? [mailName()] : []), 'Hakeem Travel Korea'].join('\n');
+    'Kindly share the remittance slip once the payment is made.', '', 'Best regards,', ...(staffEn(mailName()) ? [staffEn(mailName())] : []), 'Hakeem Travel Korea'].join('\n');
   return `mailto:${encodeURIComponent(r.contact.email)}?cc=contact@hakeemtravel.com&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 const invRefresh = () => { if ($('inv-prev')) $('inv-prev').innerHTML = invoiceHTML(wf.invoice); if ($('i-mail')) $('i-mail').href = invoiceMail(wf.invoice); if ($('i-msg')) $('i-msg').textContent = '저장 안 됨'; };
@@ -4443,7 +4450,7 @@ function voucherMail(v) {
   const r = current;
   const subject = `Confirmation Voucher – ${v.no} – Korea ${r.trip.nights}N${r.trip.days}D – ${v.pax} – Hakeem Travel Korea`;
   const body = [`Dear ${r.contact.name},`, '', 'Thank you for booking with Hakeem Travel Korea.', 'Please find the confirmation voucher and itinerary attached as a PDF.', '',
-    `Confirmation No. : ${v.no}`, `Dates : ${v.dates}`, `PAX : ${v.pax}`, '', 'Emergency contact in Korea:', ...String(v.emergency || '').split('\n'), '', 'We look forward to welcoming your guests in Korea.', '', 'Best regards,', ...(mailName() ? [mailName()] : []), 'Hakeem Travel Korea'].join('\n');
+    `Confirmation No. : ${v.no}`, `Dates : ${v.dates}`, `PAX : ${v.pax}`, '', 'Emergency contact in Korea:', ...String(v.emergency || '').split('\n'), '', 'We look forward to welcoming your guests in Korea.', '', 'Best regards,', ...(staffEn(mailName()) ? [staffEn(mailName())] : []), 'Hakeem Travel Korea'].join('\n');
   return `mailto:${encodeURIComponent(r.contact.email)}?cc=contact@hakeemtravel.com&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 const vouRefresh = () => { if ($('vou-prev')) $('vou-prev').innerHTML = voucherHTML(wf.voucher, true); if ($('v-mail')) $('v-mail').href = voucherMail(wf.voucher); if ($('v-msg')) $('v-msg').textContent = '저장 안 됨'; };
@@ -4789,7 +4796,7 @@ document.addEventListener('change', async e => {
       `Please find attached our ${M.what} for your Korea trip${t.arrival ? ` (${enDate(t.arrival)} – ${enDate(t.departure)})` : ''}, ${t.nights}N${t.days}D${t.cities ? ', ' + t.cities : ''}.`, '',
       `${M.label}: ${usd(pp)} per person, based on ${pax} paying guests${foc}.`, ...(mode === 'land' ? ['Hotel accommodation is not included and can be quoted separately.'] : []),
       '', 'All prices are subject to availability at the time of booking.', 'Please let us know if you would like any changes.', '',
-      'Best regards,', ...(mailName() ? [mailName()] : []), 'Hakeem Travel Korea'].join('\n'));
+      'Best regards,', ...(staffEn(mailName()) ? [staffEn(mailName())] : []), 'Hakeem Travel Korea'].join('\n'));
     qm.style.color = '#0c6b60'; qm.textContent = `첨부됨: ${filename} · 제목·본문을 새로 채웠어요`;
   } catch (err) { m._autoAtt = null; qm.style.color = '#b42318'; qm.textContent = KERR(err); sel.value = ''; }
   finally { sel.disabled = false; if (sb) sb.disabled = false; }
