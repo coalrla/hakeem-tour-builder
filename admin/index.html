@@ -2319,7 +2319,7 @@ function hotelTotals() {
   groups.sort((a, b) => first(a) < first(b) ? -1 : first(a) > first(b) ? 1 : 0);
   if (groups.every(g => g.list.length < 2)) return { ...priced(groups.flatMap(g => g.list.flatMap(c => c.cards))), landTotal, options: null };
   const combos = groups.reduce((acc, g) => acc.flatMap(a => g.list.map((c, i) => [...a, [i, c]])), [[]]);
-  const short = n => String(n || '').replace(/\s*(hotel|호텔)\s*/gi, ' ').trim().split(/\s+/).slice(0, 2).join(' ');
+  const short = n => String(typeof hotelEn === 'function' ? hotelEn(n) : n || '').replace(/\s*(hotel|호텔)\s*/gi, ' ').trim().split(/\s+/).slice(0, 3).join(' '); // English names: these labels go into buyer mails and PDFs
   let options = combos.map(a => ({ key: a.map(x => x[0]).join('-'), label: a.filter((x, k) => groups[k].list.length > 1).map(x => short(x[1].name)).join(' · ') || 'Hotels', ...priced(a.flatMap(x => x[1].cards)) }));
   if (options.length > 24) { const so = [...options].sort((a, b) => a.pp - b.pp); options = [so[0], so[so.length - 1]]; } // too many to list: cheapest and dearest
   // confirmed hotel per city (wf.hotelPickCity = { city: hotel name key }); a city with no pick yet takes its first hotel
@@ -2456,7 +2456,13 @@ function buyerMail(withHotel) {
     `Land fee: ${money(L.perPerson)} per person (total ${money(L.perPerson * L.pax)})`];
   if (withHotel) {
     lines.push('', 'Hotels:');
-    (t.options || [t]).forEach(o => {
+    if (t.options) { // choices by city (2026-12-11): each city's hotels once, in English, then the lowest and highest total
+      const pc = wf.hotelPickCity || {};
+      hotelCities().forEach(c => { lines.push('', `${c.city} (${c.nights} nights)${c.hotels.length > 1 ? ' – please choose one:' : ''}`);
+        c.hotels.forEach((h, i) => lines.push(`- ${c.hotels.length > 1 ? `Option ${i + 1}: ` : ''}${h.name}${h.star ? ` ${h.star}*` : ''}, ${h.rooms}, ${money(h.perPerson)} per person for ${h.nights} nights${c.hotels.length > 1 && pc[c.cityKey] === String(h.key || '') ? ' (confirmed)' : ''}`)); });
+      const pp = t.options.map(o => o.pp), lo = Math.min(...pp), hi = Math.max(...pp);
+      lines.push('', `Hotel cost: ${money(lo)} – ${money(hi)} per person, depending on the hotels you choose`, `Total package: ${money(L.perPerson + lo)} – ${money(L.perPerson + hi)} per person`);
+    } else (t.options || [t]).forEach(o => {
       if (t.options) lines.push('', `${o.label}:`);
       o.offered.forEach(h => lines.push(`- ${CITY_EN[h.city]}: ${hotelEn(h.name)}, ${roomsEn(h)}, ${hN(h)} nights${h.breakfast ? ', breakfast included' : ''}`));
       lines.push(`Hotel cost: ${money(o.pp)} per person (total ${money(o.total)})`, `Total package${t.options ? ' (' + o.label + ')' : ''}: ${money(L.perPerson + o.pp)} per person (total ${money(t.landTotal + o.total)})`);
