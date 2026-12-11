@@ -4524,7 +4524,7 @@ function hotelRateEstimate(city, star, checkIn, checkOut) {
   }
   return n ? Math.round(sum / n * 1.1 / 1000) * 1000 : null; // +10% tax and service, rounded to ₩1,000
 }
-const starOf = h => { const x = dirHotel(h.name); const m = String((x && x.star) || '').match(/[345]/) || String((current && current.hotel || []).join(' ')).match(/[345]/); return m ? +m[0] : null; };
+const starOf = h => { if (/^[345]$/.test(String(h.star || ''))) return +h.star; const x = dirHotel(h.name); const m = String((x && x.star) || '').match(/[345]/) || String((current && current.hotel || []).join(' ')).match(/[345]/); return m ? +m[0] : null; };
 function hotelInfo(h) {
   const x = dirHotel(h.name);
   const est = hotelRateEstimate(h.city, starOf(h), h.checkIn, h.checkOut);
