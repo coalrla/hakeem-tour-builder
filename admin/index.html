@@ -2357,7 +2357,7 @@ function drawWorkflow() {
         <label>Status<select data-f="status">${[['todo', 'To ask'], ['asked', 'Asked'], ['ok', 'Available'], ['no', 'Not available']].map(([v, l]) => `<option value="${v}"${h.status === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
         <div class="hbtn"><span class="hask"><button class="btn ghost sm" data-ask="${i}" title="호텔 문의 메일">문의 메일 작성</button><button class="btn ghost sm" data-askcopy="${i}" title="받는 사람·참조·제목·본문을 클립보드로 복사">내용 복사</button></span><button class="btn ghost sm" data-del="${i}" title="이 호텔 삭제">✕</button></div>
       </div>
-      ${h.ci2 ? `<div class="hl2 hl2r h2nd"><span class="hcall">2nd Call</span><label>Check-in<input data-f="ci2" type="date" value="${h.ci2}"></label><label>Check-out<input data-f="co2" type="date" value="${h.co2 || ''}"></label><span class="hint">${nightsBetween(h.ci2, h.co2)}박 · 같은 호텔로 함께 문의</span><button class="btn ghost sm" data-split="${i}" title="2nd Call을 다른 호텔로 따로 문의 (일정 순서대로 호텔 카드가 하나 더 생김)">2nd Call 분리</button></div>` : ''}
+      ${h.ci2 ? `<div class="hl2 hl2r h2nd"><span class="hcall">2nd Call</span><label>Check-in<input data-f="ci2" type="date" value="${h.ci2}"></label><label>Check-out<input data-f="co2" type="date" value="${h.co2 || ''}"></label><span class="hint h2note">2nd Call ${h.ci2 ? fmt(h.ci2) : ''}–${h.co2 ? fmt(h.co2) : ''} (${nightsBetween(h.ci2, h.co2)}박)도 이 호텔로 함께 문의</span></div>` : ''}
     </div>
     <div class="hsec sell"><div class="hs-h">Rates <span>호텔 회신 → Net (세금·봉사료·조식 포함) → Sell</span></div>
       <div class="hbase"><label>세금·봉사료<select data-f="tax">${opt(TAXL, h.tax || 'incl')}</select></label>
