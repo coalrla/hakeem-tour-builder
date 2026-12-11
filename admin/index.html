@@ -2278,6 +2278,9 @@ function hotelTotals() {
     let c = g.list.find(x => x.key === key); if (!c) g.list.push(c = { key, name: h.name, cards: [], sigs: [] });
     if (!c.sigs.includes(sig)) { c.sigs.push(sig); c.cards.push(h); }
   }
+  // cities in trip order (earliest check-in first), not in the order the hotel cards were added
+  const first = g => g.list.flatMap(c => c.cards.flatMap(h => [h.checkIn, h.ci2])).filter(Boolean).sort()[0] || '9999';
+  groups.sort((a, b) => first(a) < first(b) ? -1 : first(a) > first(b) ? 1 : 0);
   if (groups.every(g => g.list.length < 2)) return { ...priced(groups.flatMap(g => g.list.flatMap(c => c.cards))), landTotal, options: null };
   const combos = groups.reduce((acc, g) => acc.flatMap(a => g.list.map((c, i) => [...a, [i, c]])), [[]]);
   const short = n => String(n || '').replace(/\s*(hotel|호텔)\s*/gi, ' ').trim().split(/\s+/).slice(0, 2).join(' ');
