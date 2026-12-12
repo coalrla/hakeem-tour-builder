@@ -746,6 +746,31 @@ body.qv-on main, body.qv-on .intro, body.qv-on .mini { display: none !important;
 .prof .prof-act { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
 .prof-msg { font-size: .85rem; } .prof-msg.ok { color: var(--ok, #0c6b60); } .prof-msg.err { color: #b42318; }
 .card.prof + .card.prof { margin-top: 14px; }
+/* VIP Private request (2026-12-11) */
+.vip-link { color: var(--gold) !important; font-weight: 700; }
+.vip-tag { display: inline-block; margin-left: 6px; padding: 1px 9px; border-radius: 999px; background: var(--gold-soft); color: var(--gold); border: 1px solid var(--gold); font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; vertical-align: middle; }
+.vip-hero { border: 1.5px solid var(--gold); background: linear-gradient(135deg, var(--gold-soft), var(--card)); }
+.vip-hero .qv-ref { color: var(--gold); letter-spacing: .12em; text-transform: uppercase; }
+.prof textarea, .prof select { font: inherit; font-weight: 400; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: inherit; }
+.prof textarea { min-height: 90px; resize: vertical; }
+.vip-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.vip-chips label { flex-direction: row !important; align-items: center; gap: 6px !important; font-weight: 500 !important; border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px; cursor: pointer; }
+.vip-chips label:has(input:checked) { border-color: var(--gold); background: var(--gold-soft); }
+.vip-chips input { margin: 0; }
+.vip-sec { margin: 18px 0 8px; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.vip-price { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--gold-soft); }
+.vip-price b { font-family: var(--font-display); font-size: 1.25rem; color: var(--gold); }
+.vip-sum { display: grid; grid-template-columns: minmax(130px, auto) 1fr; gap: 8px 16px; margin: 12px 0 0; }
+.vip-sum dt { color: var(--muted); font-size: .85rem; } .vip-sum dd { margin: 0; white-space: pre-wrap; }
+.g-vip { margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; background: var(--gold-soft); color: var(--ink); border: 1px solid var(--gold); font-size: .88rem; }
+.g-vip[hidden] { display: none; }
+.vip-chat .vc-head { display: grid; gap: 4px; margin-bottom: 10px; } .vip-chat .vc-head b { font-family: var(--font-display); font-size: 1.15rem; color: var(--gold); }
+.vc-log { display: flex; flex-direction: column; gap: 8px; max-height: 380px; min-height: 120px; overflow-y: auto; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+.vc-m { max-width: 82%; padding: 9px 13px; border-radius: 14px; white-space: pre-wrap; line-height: 1.45; font-size: .95rem; }
+.vc-m.them { align-self: flex-start; background: var(--card); border: 1px solid var(--gold); border-bottom-left-radius: 4px; }
+.vc-m.me { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+.vc-in { display: flex; gap: 8px; align-items: flex-end; margin-top: 10px; } .vc-in textarea { flex: 1; min-height: 48px; }
+.vc-foot { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-top: 6px; }
 .qv-head { display: grid; grid-template-columns: 1fr auto; gap: 18px; align-items: start; }
 @media (max-width: 620px) { .qv-head { grid-template-columns: 1fr; } }
 .qv-head h2 { font-family: var(--font-display); font-weight: 400; font-size: 1.7rem; margin: 2px 0 4px; }
@@ -806,6 +831,7 @@ html.tall-frame .itin-map { position: static; }
   <img src="logo.png" alt="Hakeem Travel Korea" class="g-logo">
   <h2 id="g-title">Design your Korea tour</h2>
   <p class="g-sub">For travel agencies and tour operators.</p>
+  <p class="g-vip" id="g-vip" hidden></p>
   <div id="g-up" class="g-form" hidden>
     <div class="g-two"><label>First name<input id="g-first" autocomplete="given-name"></label><label>Last name<input id="g-last" autocomplete="family-name"></label></div><input type="hidden" id="g-name">
     <label for="g-email-id">Email</label><div class="g-mail"><input id="g-email-id" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="name"><span>@</span><input id="g-email-dom" autocapitalize="off" spellcheck="false" placeholder="company.com" list="g-mail-doms"></div><datalist id="g-mail-doms"><option value="gmail.com"><option value="outlook.com"><option value="hotmail.com"><option value="yahoo.com"><option value="icloud.com"></datalist><input type="hidden" id="g-email">
@@ -2612,13 +2638,14 @@ function onAuth(fresh) {
   document.getElementById('gate').hidden = true; document.body.classList.remove('gated');
   const acct = document.getElementById('acct');
   document.getElementById('auth-btns').hidden = true;
-  acct.hidden = false; acct.innerHTML = `<span>${esc(BUYER.name)} · <b>${esc(BUYER.code)}</b></span> <button type="button" class="linkbtn" id="acct-my">My quotations<span id="acct-my-n"></span></button> <button type="button" class="linkbtn" id="acct-prof">My profile</button> <button type="button" class="linkbtn" id="acct-out">Sign out</button>`;
+  acct.hidden = false; acct.innerHTML = `<span>${esc(BUYER.name)} · <b>${esc(BUYER.code)}</b></span> ${BUYER.vip ? '<button type="button" class="linkbtn vip-link" id="acct-vip">✦ Private request</button> ' : ''}<button type="button" class="linkbtn" id="acct-my">My quotations<span id="acct-my-n"></span></button> <button type="button" class="linkbtn" id="acct-prof">My profile</button> <button type="button" class="linkbtn" id="acct-out">Sign out</button>`;
   myCount();
   const fill = (id, v) => { const el = document.getElementById(id); if (el && !el.value && v) el.value = v; };
   if (BUYER.country && !sel.country && COUNTRIES.some(c => c[1] === BUYER.country)) { sel.country = BUYER.country; sel.market = marketOf(BUYER.country); if (typeof cIn !== 'undefined') cIn.value = cName(BUYER.country); syncButtons(); }
   if (fresh) gateWelcome();
   render();
   if (pendingReq) { pendingReq = false; doRequest(document.querySelector('[data-req]')); }
+  vipAfterAuth();
 }
 function gateWelcome() {
   const w = document.getElementById('welcome');
@@ -2641,12 +2668,12 @@ document.getElementById('gate').addEventListener('click', async e => {
   if (b.dataset.g) { showGate(b.dataset.g); gateMsg(''); return; }
   const v = id => document.getElementById(id).value.trim();
   if (b.id === 'g-signup') {
-    const body = { email: v('g-email'), name: v('g-name'), company: companyOf(v('g-email'), v('g-name')), country: v('g-country'), phone: phoneVal(), password: document.getElementById('g-pw').value, website: v('g-website') };
+    const body = { email: v('g-email'), name: v('g-name'), company: companyOf(v('g-email'), v('g-name')), country: v('g-country'), phone: phoneVal(), password: document.getElementById('g-pw').value, website: v('g-website'), ...(VIP_INVITE ? { invite: VIP_INVITE } : {}) };
     if (!body.name || !body.country || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)) return gateMsg('Please fill in your first and last name, country and a valid email.');
     if (!/^\d{4}$/.test(body.password)) return gateMsg('Please choose a 4-digit PIN.');
     if (body.password !== document.getElementById('g-pw2').value) return gateMsg('The two PINs do not match.');
     b.disabled = true; gateMsg('Creating your access code…', true);
-    try { const r = await gateCall('/api/signup', body); BUYER = r.buyer; TOKEN = r.token || ''; onAuth(true); } catch (err) { gateMsg(err.message); } finally { b.disabled = false; }
+    try { const r = await gateCall('/api/signup', body); BUYER = r.buyer; TOKEN = r.token || ''; if (VIP_INVITE && !(BUYER && BUYER.vip)) vipClear(); onAuth(true); if (r.inviteError) vipBar(esc(r.inviteError)); } catch (err) { gateMsg(err.message); } finally { b.disabled = false; }
   }
   if (b.id === 'g-r-send') {
     const email = v('g-r-email');
@@ -2865,8 +2892,9 @@ async function showMy() {
   const items = MY.items || [];
   qv.innerHTML = `<div class="qv-bar"><button type="button" class="btn ghost" id="qv-back">← Back to the tour builder</button></div>
     <div class="card"><div class="qv-ref">${esc(BUYER.company || '')} · ${esc(BUYER.code)}</div><h2 style="margin:4px 0 0">My quotations</h2><p class="q-note" style="margin:6px 0 0">Your requests, and every quotation our tour team has prepared for you. Open one to view or save it as a PDF.</p></div>
-    ${items.length ? `<div class="my-list">${items.map((x, i) => `<div class="card my-item"><div><h3>${esc(x.trip ? `${x.trip.nights}N${x.trip.days}D · ${x.trip.cities}` : x.id)}</h3>
+    ${items.length ? `<div class="my-list">${items.map((x, i) => `<div class="card my-item"><div><h3>${esc(x.trip ? `${x.trip.nights}N${x.trip.days}D · ${x.trip.cities}` : x.id)}${x.vip ? '<span class="vip-tag">Private</span>' : ''}</h3>
       <span class="hint">${esc(x.id)} · ${x.source === 'staff' ? 'Prepared by our team' : 'Requested ' + dt(x.createdAt)}${x.pax ? ` · ${x.pax} guests` : ''}${x.trip && x.trip.arrival ? ' · arriving ' + dt(x.trip.arrival) : ''} · <b>${esc(x.status)}</b></span>
+      ${x.vip ? `<div class="my-sent"><button type="button" class="linkbtn" data-myvip="${i}">View my private request</button>${(x.quotes || []).length ? '' : ` <span class="hint">· ${x.vip.estimate ? 'Estimated from US$ ' + Number(x.vip.estimate).toLocaleString('en-US') + ' per guest (land only)' : 'Price on request'}</span>`}</div>` : ''}
       ${x.price && !(x.quotes || []).length ? `<span class="hint">Land fee shown when you requested: US$ ${Number(x.price).toLocaleString('en-US')} per person</span>` : ''}</div>
       ${x.sent ? `<div class="my-sent"><button type="button" class="linkbtn" data-mysent="${i}">View my request</button> · <button type="button" class="linkbtn" data-myedit="${i}">Edit and request again</button>${x.revisionOf ? ` <span class="hint">· updated from ${esc(x.revisionOf)}</span>` : ''}</div>` : ''}
       <div class="my-q">${(x.quotes || []).length ? x.quotes.map((q, j) => `<button type="button" class="btn${j === x.quotes.length - 1 ? '' : ' ghost'}" data-myq="${i}|${j}" title="Quotation sent by Hakeem Travel${q.by ? ' (' + esc(q.by) + ')' : ''}">Quotation ${esc(q.no)} from Hakeem · ${dt(q.sentAt)}</button>`).join('') + `<div class="my-chg"><button type="button" class="btn ghost" data-mychg="${i}">Request changes</button>${(x.changes || []).length ? `<span class="hint">Changes requested ${dt(x.changes[x.changes.length - 1].at)}</span>` : ''}</div>` : '<span class="hint">Our team is preparing your quotation.</span>'}</div></div>`).join('')}</div>`
@@ -3060,9 +3088,173 @@ document.addEventListener('click', e => {
   if (b.id === 'qv-back') { hideQuote(); document.querySelector('.quote').scrollIntoView(); }
   if (b.id === 'qv-pdf') { try { window.print(); } catch {} }
 });
+// ---- VIP Private request (2026-12-11): buyers our team marked as VIP, or who opened an invite link (?vip=CODE), see
+// "Private request" in the header. They send a brief (dates, guests, destinations, hotels, vehicle, experiences, notes);
+// our team designs the tour and the quotation arrives in My quotations. Price on request (our team can switch on an estimate).
+var VIP_KEY = 'hk_vip_invite', VIP_INVITE = '';
+try { const u = new URL(location.href), c = (u.searchParams.get('vip') || '').trim(); if (/^[A-Za-z0-9_-]{6,40}$/.test(c)) { VIP_INVITE = c; sessionStorage.setItem(VIP_KEY, c); u.searchParams.delete('vip'); history.replaceState(null, '', u.pathname + u.search + u.hash); } else VIP_INVITE = sessionStorage.getItem(VIP_KEY) || ''; } catch {}
+const VIP_CITIES = ['Seoul', 'Busan', 'Jeju', 'Gyeongju', 'Gangneung', 'Jeonju', 'Yeosu', 'Not sure yet'];
+const VIP_HOTELS = ['5-star luxury', '5-star', 'Boutique / design hotel', 'Specific hotels'];
+const VIP_VEHICLES = [['sclass', 'Mercedes S-Class VVIP sedan', 'Up to 3 guests'], ['sprinter', 'Mercedes Sprinter VVIP van', 'Up to 7 guests'], ['g90', 'Genesis G90 luxury sedan', 'Up to 3 guests'], ['best', 'Best option for our group', 'Our team will advise']];
+const VIP_EXTRAS = ['Private guide all days', 'Michelin-star dining', 'K-beauty & spa', 'Personal shopping', 'Golf', 'Helicopter or yacht', 'Health check-up', 'Private cooking class', 'K-pop & entertainment', 'Photographer'];
+const VIP_DIET = ['Halal', 'Vegetarian', 'Vegan', 'Jain', 'Non-vegetarian'];
+function vipClear() { VIP_INVITE = ''; try { sessionStorage.removeItem(VIP_KEY); } catch {} }
+async function vipCall(body) {
+  if (window.HK_PREVIEW) { if (body.op === 'claim') return { ok: true, buyer: { ...BUYER, vip: true }, token: TOKEN }; if (body.op === 'request') return { ok: true, id: 'PREVIEW', estimate: null }; if (body.op === 'config') return { ok: true, showEstimate: false }; if (body.op === 'chat') return { ok: true, reply: 'Thank you. In this preview the concierge does not answer; on the live site it replies and fills in the request below.', brief: null, ready: false }; return { ok: true, valid: true }; }
+  const r = await hkFetch('/api/vip', 'POST', { ...body, auth: authOf() }), d = await r.json().catch(() => ({}));
+  if (r.status === 401 && /log in/i.test(d.error || '')) throw Object.assign(new Error(d.error), { relog: true });
+  if (!r.ok) throw new Error(d.error || 'Something went wrong. Please try again.');
+  return d;
+}
+const vipBar = t => { const w = document.getElementById('welcome'); w.hidden = false; w.innerHTML = `${t} <button type="button" class="linkbtn" id="welcome-x">Close</button>`; };
+// after log-in or sign-up: an invite link opened in this browser makes the account VIP, then the private request opens
+async function vipAfterAuth() {
+  if (!BUYER) return;
+  if (!VIP_INVITE) return;
+  if (BUYER.vip) { vipClear(); showVip(); return; }
+  try { const r = await vipCall({ op: 'claim', code: VIP_INVITE }); vipClear(); BUYER = r.buyer; TOKEN = r.token || TOKEN; onAuth(false); showVip(); }
+  catch (e) { vipClear(); vipBar(esc(e.message)); }
+}
+// invite link opened without a log-in: check it, then offer sign-up (or log-in for an existing account)
+async function vipInviteStart() {
+  if (!VIP_INVITE || BUYER) return;
+  let ok = false; try { ok = (await vipCall({ op: 'invite', code: VIP_INVITE })).valid; } catch {}
+  if (!ok) { vipClear(); vipBar('This invitation link is no longer valid. Please ask your Hakeem Travel contact for a new one.'); return; }
+  const n = document.getElementById('g-vip'); n.hidden = false;
+  n.innerHTML = '<b>You are invited to Hakeem Private.</b> Sign up to send a private request, and our team will design your journey. Already have an account? Log in and the invitation is added to it.';
+  showGate('up');
+}
+function showVip() {
+  if (!BUYER || !BUYER.vip) return;
+  const qv = document.getElementById('qv'), chips = (name, list, type) => `<div class="vip-chips">${list.map(x => `<label><input type="${type || 'checkbox'}" name="${name}" value="${esc(x)}"> ${esc(x)}</label>`).join('')}</div>`;
+  const today = new Date().toISOString().slice(0, 10);
+  qv.innerHTML = `<div class="qv-bar"><button type="button" class="btn ghost" id="qv-back">← Back to the tour builder</button></div>
+    <div class="card prof vip-hero"><div class="qv-ref">Hakeem Private · ${esc(BUYER.code)}</div><h2 style="margin:4px 0 0">Private request</h2>
+      <p class="q-note" style="margin:6px 0 0">Tell us about your guests and what matters to them. Our team designs the journey by hand, chooses the hotels and vehicles, and sends the quotation to My quotations. The tour builder stays open for your other groups.</p>
+      <div class="vip-price"><b>Price on request</b><span class="hint">Every private journey is quoted individually.</span></div></div>
+    <div class="card prof vip-chat"><div class="vc-head"><b>Hakeem Concierge</b><span class="hint">Tell our concierge about the trip in your own words. It asks what it needs and fills in the request below; you check it and press Send.</span></div>
+      <div class="vc-log" id="vc-log" aria-live="polite"></div>
+      <div class="vc-in"><textarea id="vc-text" rows="2" maxlength="2000" placeholder="e.g. A honeymoon couple, 7 nights in late April, Seoul and Jeju, love food and spas"></textarea><button type="button" class="btn" id="vc-send">Send</button></div>
+      <div class="vc-foot"><span class="prof-msg" id="vc-msg"></span><button type="button" class="linkbtn" id="vc-reset">Start over</button></div></div>
+    <div class="card prof"><form id="vp-form" onsubmit="return false">
+      <div class="vip-sec">Dates and guests</div>
+      <div class="prof-grid">
+        <label><span>Arrival date <span class="hint">(if known)</span></span><input id="vp-arrival" type="date" min="${today}"></label>
+        <label>Nights in Korea<input id="vp-nights" type="number" min="1" max="60" value="5"></label>
+        <label>Number of guests<input id="vp-pax" type="number" min="1" max="84" value="2"></label>
+        <label><span>Children and ages <span class="hint">(optional)</span></span><input id="vp-children" maxlength="120" placeholder="e.g. 2 children, 8 and 12"></label>
+      </div>
+      <div class="vip-sec">Destinations</div>${chips('vp-city', VIP_CITIES)}
+      <label style="margin-top:10px"><span>Route or order <span class="hint">(optional)</span></span><input id="vp-route" maxlength="400" placeholder="e.g. Seoul 4 nights, then Jeju 3 nights"></label>
+      <div class="vip-sec">Hotels</div>
+      <div class="prof-grid">
+        <label>Hotel style<select id="vp-hotel"><option value="">Please choose</option>${VIP_HOTELS.map(x => `<option>${esc(x)}</option>`).join('')}</select></label>
+        <label><span>Preferred hotels <span class="hint">(optional)</span></span><input id="vp-hotels" maxlength="400" placeholder="e.g. Signiel Seoul, Four Seasons"></label>
+        <label><span>Rooms <span class="hint">(optional)</span></span><input id="vp-rooms" maxlength="200" placeholder="e.g. 1 suite + 1 twin"></label>
+      </div>
+      <div class="vip-sec">Vehicle and guide</div>
+      <div class="vip-chips">${VIP_VEHICLES.map(([k, l, h], i) => `<label><input type="radio" name="vp-veh" value="${k}"${i === 3 ? ' checked' : ''}> ${esc(l)} <span class="hint">· ${esc(h)}</span></label>`).join('')}</div>
+      <label style="margin-top:10px"><span>Guide language <span class="hint">(optional)</span></span><input id="vp-guide" maxlength="80" placeholder="e.g. English, Arabic"></label>
+      <div class="vip-sec">Experiences</div>${chips('vp-extra', VIP_EXTRAS)}
+      <label style="margin-top:10px"><span>Other experiences <span class="hint">(optional)</span></span><input id="vp-extra-other" maxlength="400"></label>
+      <div class="vip-sec">Dietary needs</div>${chips('vp-diet', VIP_DIET)}
+      <label style="margin-top:10px"><span>Other dietary needs <span class="hint">(optional)</span></span><input id="vp-diet-other" maxlength="120"></label>
+      <div class="vip-sec">Anything else</div>
+      <div class="prof-grid"><label><span>Budget per guest <span class="hint">(optional)</span></span><input id="vp-budget" maxlength="120" placeholder="e.g. around US$ 8,000 excluding flights"></label></div>
+      <label style="margin-top:10px">Notes for our team<textarea id="vp-notes" maxlength="3000" placeholder="Occasion, interests, pace, anything we should know"></textarea></label>
+      <input id="vp-website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px">
+      <div class="prof-act"><button type="button" class="btn" id="vp-send">Send private request</button><span class="prof-msg" id="vp-msg"></span></div>
+    </form></div>`;
+  qv.hidden = false; document.body.classList.add('qv-on'); window.scrollTo(0, 0);
+  vcLoad(); vcDraw();
+}
+// concierge chat: the conversation stays in this browser tab until the request is sent (or Start over)
+const VC_HELLO = 'Welcome to Hakeem Concierge. Who is travelling, and what kind of Korea journey do they have in mind?';
+let VC = [];
+const vcKey = () => 'hk_vc_' + (BUYER ? BUYER.code : '');
+function vcLoad() { try { VC = JSON.parse(sessionStorage.getItem(vcKey()) || '[]'); } catch { VC = []; } if (!VC.length) VC = [{ role: 'assistant', text: VC_HELLO }]; }
+function vcSave(v) { if (v) VC = v; try { sessionStorage.setItem(vcKey(), JSON.stringify(VC)); } catch {} }
+function vcDraw() {
+  const log = document.getElementById('vc-log'); if (!log) return;
+  log.innerHTML = VC.map(m => `<div class="vc-m ${m.role === 'user' ? 'me' : 'them'}">${esc(m.text)}</div>`).join('');
+  log.scrollTop = log.scrollHeight;
+}
+// the concierge's brief fills the form; empty answers never clear what is already there
+function vcFill(b) {
+  if (!b) return;
+  const f = document.getElementById('vp-form'); if (!f) return;
+  const set = (id, v) => { if (v !== undefined && v !== null && String(v).trim()) document.getElementById(id).value = v; };
+  const tick = (name, list) => { if (!list || !list.length) return; f.querySelectorAll(`input[name="${name}"]`).forEach(x => { x.checked = list.includes(x.value); }); };
+  set('vp-arrival', b.arrival); if (b.nightsKnown) set('vp-nights', b.nights); if (b.paxKnown) set('vp-pax', b.pax);
+  ['children:vp-children', 'route:vp-route', 'hotelNames:vp-hotels', 'rooms:vp-rooms', 'guide:vp-guide', 'dietOther:vp-diet-other', 'budget:vp-budget', 'notes:vp-notes'].forEach(x => { const [k, id] = x.split(':'); set(id, b[k]); });
+  if (b.hotel) document.getElementById('vp-hotel').value = b.hotel;
+  tick('vp-city', b.cities); tick('vp-diet', b.diet);
+  if (b.vehicle) { const r = f.querySelector(`input[name="vp-veh"][value="${CSS.escape(b.vehicle)}"]`); if (r) r.checked = true; }
+  const ex = b.extras || [], known = ex.filter(x => VIP_EXTRAS.includes(x)), other = [...ex.filter(x => !VIP_EXTRAS.includes(x)), b.extraOther].filter(Boolean).join(', ');
+  tick('vp-extra', known); set('vp-extra-other', other);
+}
+async function vcSend() {
+  const ta = document.getElementById('vc-text'), m = document.getElementById('vc-msg'), btn = document.getElementById('vc-send'), t = ta.value.trim();
+  if (!t || btn.disabled) return;
+  VC.push({ role: 'user', text: t }); vcSave(); ta.value = ''; vcDraw();
+  btn.disabled = true; m.className = 'prof-msg ok'; m.textContent = 'Our concierge is writing…';
+  try {
+    const d = await vipCall({ op: 'chat', messages: VC });
+    VC.push({ role: 'assistant', text: d.reply || '' }); vcSave(); vcDraw(); vcFill(d.brief);
+    if (d.ready) { m.className = 'prof-msg ok'; m.innerHTML = 'Your request is filled in below. <button type="button" class="linkbtn" id="vc-review">Review and send</button>'; } else m.textContent = '';
+  } catch (e) { VC.pop(); vcSave(); vcDraw(); ta.value = t; m.className = 'prof-msg err'; m.textContent = e.message; if (e.relog) { BUYER = null; TOKEN = ''; showGate('in'); } }
+  finally { btn.disabled = false; ta.focus(); }
+}
+document.addEventListener('click', e => {
+  if (e.target.id === 'vc-send') vcSend();
+  if (e.target.id === 'vc-review') document.getElementById('vp-form').scrollIntoView({ behavior: 'smooth' });
+  if (e.target.id === 'vc-reset') { vcSave([{ role: 'assistant', text: VC_HELLO }]); vcDraw(); document.getElementById('vc-msg').textContent = ''; }
+});
+document.addEventListener('keydown', e => { if (e.target.id === 'vc-text' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); vcSend(); } });
+function vipBrief() {
+  const v = id => document.getElementById(id).value.trim(), all = n => [...document.querySelectorAll(`#vp-form input[name="${n}"]:checked`)].map(x => x.value);
+  return { arrival: v('vp-arrival'), nights: +v('vp-nights') || 0, pax: +v('vp-pax') || 0, children: v('vp-children'), cities: all('vp-city'), route: v('vp-route'),
+    hotel: v('vp-hotel'), hotelNames: v('vp-hotels'), rooms: v('vp-rooms'), vehicle: all('vp-veh')[0] || 'best', guide: v('vp-guide'),
+    extras: all('vp-extra'), extraOther: v('vp-extra-other'), diet: all('vp-diet'), dietOther: v('vp-diet-other'), budget: v('vp-budget'), notes: v('vp-notes') };
+}
+document.addEventListener('click', async e => {
+  if (e.target.closest('#acct-vip')) { showVip(); return; }
+  if (e.target.closest('#vp-my')) { showMy(); return; }
+  const mv = e.target.closest('[data-myvip]'); if (mv) { showMyVip(+mv.dataset.myvip); return; }
+  if (e.target.id !== 'vp-send') return;
+  const b = e.target, m = document.getElementById('vp-msg'), brief = vipBrief(), err = t => { m.className = 'prof-msg err'; m.textContent = t; };
+  if (!brief.cities.length) return err('Please choose at least one destination (or "Not sure yet").');
+  if (!(brief.nights >= 1 && brief.nights <= 60)) return err('Please enter the number of nights (1 to 60).');
+  if (!(brief.pax >= 1 && brief.pax <= 84)) return err('Please enter the number of guests (1 to 84).');
+  b.disabled = true; m.className = 'prof-msg ok'; m.textContent = 'Sending…';
+  try {
+    const d = await vipCall({ op: 'request', brief, chat: VC, website: document.getElementById('vp-website').value }); vcSave([]);
+    const qv = document.getElementById('qv'), usd = n => 'US$ ' + Number(n).toLocaleString('en-US');
+    qv.innerHTML = `<div class="qv-bar"><button type="button" class="btn ghost" id="qv-back">← Back to the tour builder</button></div>
+      <div class="card prof vip-hero"><div class="qv-ref">Hakeem Private · ${esc(d.id || '')}</div><h2 style="margin:4px 0 0">Thank you</h2>
+        <p class="q-note" style="margin:6px 0 0">Your private request is with our team. We will design the journey and send your quotation to My quotations; we may contact you first if we have questions.</p>
+        <div class="vip-price">${d.estimate ? `<span class="hint">Estimated land arrangements</span><b>from ${usd(d.estimate)}</b><span class="hint">per guest, before hotels and special experiences. Your quotation may differ.</span>` : '<b>Price on request</b><span class="hint">Your quotation will show the full price.</span>'}</div>
+        <div class="prof-act"><button type="button" class="btn" id="vp-my">My quotations</button></div></div>`;
+    window.scrollTo(0, 0); myCount();
+  } catch (x) { err(x.message); if (x.relog) { BUYER = null; TOKEN = ''; showGate('in'); } } finally { b.disabled = false; }
+});
+// My quotations → the private request as sent
+function showMyVip(i) {
+  const x = MY.items[i], v = x && x.vip; if (!v) return;
+  const dt = iso => iso ? new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  const row = (k, val) => val && String(val).trim() ? `<dt>${k}</dt><dd>${esc(String(val))}</dd>` : '';
+  document.getElementById('qv').innerHTML = `<div class="qv-bar"><button type="button" class="btn ghost" id="my-back">← My quotations</button></div>
+    <div class="card prof vip-hero"><div class="qv-ref">Hakeem Private · ${esc(x.id)}</div><h2 style="margin:4px 0 0">My private request</h2>
+      <dl class="vip-sum">${row('Arrival', dt(v.arrival) || 'Not fixed yet')}${row('Nights', v.nights)}${row('Guests', v.pax)}${row('Children', v.children)}${row('Destinations', (v.cities || []).join(', '))}${row('Route', v.route)}
+      ${row('Hotel style', v.hotel)}${row('Preferred hotels', v.hotelNames)}${row('Rooms', v.rooms)}${row('Vehicle', v.vehicle)}${row('Guide language', v.guide)}
+      ${row('Experiences', [...(v.extras || []), v.extraOther].filter(Boolean).join(', '))}${row('Dietary needs', [...(v.diet || []), v.dietOther].filter(Boolean).join(', '))}${row('Budget per guest', v.budget)}${row('Notes', v.notes)}</dl>
+      <div class="vip-price">${v.estimate ? `<span class="hint">Estimated land arrangements</span><b>from US$ ${Number(v.estimate).toLocaleString('en-US')}</b><span class="hint">per guest, before hotels and special experiences.</span>` : '<b>Price on request</b>'}</div></div>`;
+  window.scrollTo(0, 0);
+}
 (async function initGate() {
   let a = null; try { a = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null'); } catch {}
   if (a && a.email && a.token) { try { const r = await gateCall('/api/login', a); BUYER = r.buyer; TOKEN = r.token || ''; onAuth(false); return; } catch {} }
+  vipInviteStart(); // an invite link opened before log-in
   // not logged in: the page stays open; the login opens from the header buttons or from "Request a quotation"
 })();
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.getElementById('gate').hidden) hideGate(); });
