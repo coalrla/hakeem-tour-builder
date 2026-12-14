@@ -1048,7 +1048,7 @@ footer { max-width: 1240px; margin: 0 auto; padding: 8px 20px 36px; font-size: .
 .md-days li span { display: grid; }
 .md-days li b { font-size: .86rem; }
 .md-days li small { font-size: .75rem; color: var(--muted); }
-.map-box { height: 400px; border-radius: 12px; overflow: hidden; background: #eef0ee; z-index: 0; }
+.map-box { height: 360px; border-radius: 12px; overflow: hidden; background: #eef0ee; z-index: 0; }
 .map-box .leaflet-tile-pane { filter: grayscale(.9) sepia(.12) brightness(1.04) contrast(.92); }
 :root[data-theme="dark"] .map-box .leaflet-tile-pane { filter: invert(.9) hue-rotate(180deg) grayscale(.85) brightness(.95) contrast(.9); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .map-box .leaflet-tile-pane { filter: invert(.9) hue-rotate(180deg) grayscale(.85) brightness(.95) contrast(.9); } }
@@ -1069,6 +1069,11 @@ footer { max-width: 1240px; margin: 0 auto; padding: 8px 20px 36px; font-size: .
 .md-stops li:hover .gm, .md-stops li .gm:focus-visible { opacity: 1; color: var(--accent); }
 .md-stats .gm-day { margin-left: auto; color: var(--accent); font-weight: 700; text-decoration: none; }
 .md-stats .gm-day:hover { text-decoration: underline; }
+.md-hero { position: relative; margin: 0 0 2px; border-radius: 12px; overflow: hidden; aspect-ratio: 5 / 2; background: var(--paper); }
+.md-hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.md-hero figcaption { position: absolute; inset: auto 0 0 0; display: flex; justify-content: space-between; align-items: end; gap: 8px; padding: 22px 10px 7px; background: linear-gradient(transparent, rgba(10, 16, 26, .72)); color: #fff; font-weight: 700; font-size: .86rem; }
+.md-hero small { font-weight: 500; font-size: .62rem; opacity: .85; white-space: nowrap; }
+.md-days li img { flex: none; width: 52px; height: 40px; object-fit: cover; border-radius: 6px; }
 .md-nav { display: flex; justify-content: space-between; align-items: center; }
 .md-nav .up { color: var(--muted); font-weight: 600; }
 .md-nav button { border: 0; background: none; color: var(--accent); font: inherit; font-size: .8rem; font-weight: 700; padding: 6px 2px; cursor: pointer; }
@@ -2567,13 +2572,14 @@ function renderDays(days) {
 // Leaflet is served from this site (vendor/leaflet) and loaded the first time a map is shown. Tiles: OpenStreetMap, toned down in CSS so the route stands out.
 // The big map shows one region at a time (Seoul, Busan, Jeju tabs; "Whole trip" for all of Korea), each day in its own colour. Picking a day (chip,
 // Map button, or scrolling to it) lights that day's route with numbered, named stops and fades the rest. Pointing at a place in the list lifts its pin. Flights and train rides are drawn as arcs.
-let GEO = {};
+let GEO = {}, PHOTO = {}; // PHOTO = { KEY: { u, t, c } }: sight photos from the Korea Tourism Organization (rates page), shown with their source
 const MAP_C = { seoul: '#7a5bb5', seoul2: '#7a5bb5', jeju: '#2e9b6b', busan: '#2f6fb5' };
 const POINT_NAME = { ICN: 'Incheon International Airport', GMP: 'Gimpo Airport', SEL_STN: 'Seoul Station', PUS: 'Gimhae International Airport', BUS_STN: 'Busan Station', CJU: 'Jeju International Airport' };
 const mapOpen = new Set(); // days whose small map is open, by position (the days are redrawn on every change); phones only
 let mapSel = -1;           // the day lit on the big map, -1 = none (a whole region, or the whole trip)
 let mapSeg = 0;            // the region shown (see mapSegs), -1 = the whole trip
 let mapPinned = false;     // a day or region picked by hand: scrolling does not change it
+const photoOf = k => { const p = k && PHOTO[k]; return p && typeof p.u === 'string' && /^https:\/\/tong\.visitkorea\.or\.kr\//.test(p.u) ? p.u : ''; };
 const geoOf = k => { const g = GEO[k]; return Array.isArray(g) && g.length === 2 && isFinite(g[0]) && isFinite(g[1]) ? [+g[0], +g[1]] : null; };
 // a day's places in order: tour days = the sights; transfer days = places before leaving, the airports or stations, places after arriving
 function dayPts(d) {
@@ -2624,6 +2630,7 @@ function addPins(L, layer, pins) {
     const p = g[0], mk = L.marker(p.ll, { icon: p.dot ? dotIcon(L, p.color) : pinIcon(L, p.pt ? (p.pt === 'air' ? '✈' : '🚆') : p.label, p.color, p.pt, p.cls), keyboard: false, zIndexOffset: p.dot ? -500 : 0 })
       .bindTooltip(g.map(x => esc(x.tip)).join('<br>'), p.name ? { permanent: true, direction: 'right', offset: [12, 0], className: 'hk-lbl' } : { direction: 'top', offset: [0, -10] }).addTo(layer);
     if (p.onClick) mk.on('click', p.onClick);
+    if (p.name && p.k) mk.on('mouseover', () => mapHover(p.k, true)).on('mouseout', () => mapHover(p.k, false)).on('click', () => mapHover(p.k, true));
     g.forEach(x => x.k && out.push([x.k, mk]));
   });
   return out;
@@ -2709,13 +2716,13 @@ function mapPanel(days, per, segs) {
   if (mapSel < 0) {
     const km = seg.days.reduce((s, i) => s + driveKm(per[i]), 0);
     card.innerHTML = `<div class="md-h" style="--c:${MAP_C[seg.region] || '#555'}"><b>${esc(seg.city)}</b><span>${dayRange(seg)}</span></div>
-      <ol class="md-days">${seg.days.filter(i => per[i].length).map(i => `<li data-mpick="${i}" style="--c:${dayColor(segs, i)}"><i>${i + 1}</i><span><b>${esc(days[i].title)}</b><small>${per[i].filter(p => !p.pt).map(p => esc(p.name)).join(' · ')}</small></span></li>`).join('')}</ol>
-      ${km ? `<div class="md-stats"><span><b>≈ ${km} km</b> in your private vehicle in ${esc(seg.city)}</span></div>` : ''}`;
+      <ol class="md-days">${seg.days.filter(i => per[i].length).map(i => `<li data-mpick="${i}" style="--c:${dayColor(segs, i)}"><i>${i + 1}</i>${(k => k ? `<img src="${esc(photoOf(k.k))}" alt="" loading="lazy">` : '')(per[i].find(p => photoOf(p.k)))}<span><b>${esc(days[i].title)}</b><small>${per[i].filter(p => !p.pt).map(p => esc(p.name)).join(' · ')}</small></span></li>`).join('')}</ol>
+      ${km ? `<div class="md-stats"><span><b>≈ ${km} km</b> in your private vehicle in ${esc(seg.city)}</span></div>` : ''}${seg.days.some(i => per[i].some(p => photoOf(p.k))) ? '<p class="md-tip">Photos: Korea Tourism Organization</p>' : ''}`;
     return;
   }
-  const d = days[mapSel], P = per[mapSel], km = driveKm(P), color = dayColor(segs, mapSel);
+  const d = days[mapSel], P = per[mapSel], km = driveKm(P), color = dayColor(segs, mapSel), hero = P.find(p => photoOf(p.k));
   let n = 0;
-  card.innerHTML = `<div class="md-h" style="--c:${color}"><b>Day ${mapSel + 1}</b><span>${esc(d.title)}</span></div>
+  card.innerHTML = `${hero ? `<figure class="md-hero"><img src="${esc(photoOf(hero.k))}" alt="${esc(hero.name)}" id="md-hero-img"><figcaption><span id="md-hero-name">${esc(hero.name)}</span><small>Photo: Korea Tourism Organization</small></figcaption></figure>` : ''}<div class="md-h" style="--c:${color}"><b>Day ${mapSel + 1}</b><span>${esc(d.title)}</span></div>
     <ol class="md-stops">${P.map(p => `<li class="${p.pt ? 'pt' : ''}"${p.k ? ` data-mk="${encodeURIComponent(p.k)}"` : ''}><i style="--c:${color}">${p.pt ? (p.pt === 'air' ? '✈' : '🚆') : ++n}</i><span>${esc(p.name)}</span><a class="gm" href="${gmPlace(p)}" target="_blank" rel="noopener" aria-label="${esc(p.name)} in Google Maps" title="Open in Google Maps">↗</a></li>`).join('')}</ol>
     <div class="md-stats">${km ? `<span><b>≈ ${km} km</b> by private vehicle</span>` : ''}${P.length > 1 ? `<a class="gm-day" href="${gmDay(P)}" target="_blank" rel="noopener">Open this day in Google Maps ↗</a>` : ''}</div>
     <div class="md-nav"><button type="button" data-mstep="-1"${mapSel <= 0 ? ' disabled' : ''}>‹ Day ${mapSel}</button><button type="button" data-mseg="${mapSeg}" class="up">All of ${esc(seg.city)}</button><button type="button" data-mstep="1"${mapSel >= days.length - 1 ? ' disabled' : ''}>Day ${mapSel + 2} ›</button></div>`;
@@ -2734,7 +2741,10 @@ function mapPick(i, byHand, seg) {
   document.querySelectorAll('#days > .day').forEach((a, n) => a.classList.toggle('map-on', n === mapSel));
 }
 // lift a place's pin while it is pointed at, in the list or in the card
-function mapHover(k, on) { mapPins.forEach(([key, mk]) => { if (key === k) { const el = mk.getElement(); if (el) el.classList.toggle('lift', on); mk.setZIndexOffset(on ? 1000 : 0); } }); }
+function mapHover(k, on) {
+  const im = document.getElementById('md-hero-img'), u = photoOf(k);
+  if (im && on && u && im.getAttribute('src') !== u) { im.src = u; const nm = document.getElementById('md-hero-name'), P = lastDays && mapSel >= 0 ? dayPts(lastDays[mapSel]) : [], p = P.find(x => x.k === k); if (nm && p) nm.textContent = p.name; }
+  mapPins.forEach(([key, mk]) => { if (key === k) { const el = mk.getElement(); if (el) el.classList.toggle('lift', on); mk.setZIndexOffset(on ? 1000 : 0); } }); }
 // scrolling the itinerary lights the day in view (computers only: on phones the map sits above the days). A day or city picked by hand stays until the next pick.
 function mapWatch() {
   if (mapSpy) mapSpy.disconnect();
@@ -2786,7 +2796,7 @@ function mapFull(on) {
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('itin-map').classList.contains('full')) mapFull(false); });
 // saved locations, read once; the maps appear when they arrive
-hkFetch('/api/geo').then(r => r.ok ? r.json() : null).then(j => { const g = j && (j.geo || (j.data && j.data.geo)); if (g && typeof g === 'object') { GEO = g; if (lastDays) renderDays(lastDays); } }).catch(() => {});
+hkFetch('/api/geo').then(r => r.ok ? r.json() : null).then(j => { const g = j && (j.geo || (j.data && j.data.geo)); if (g && typeof g === 'object') { GEO = g; const ph = j.photos || (j.data && j.data.photos); if (ph && typeof ph === 'object') PHOTO = ph; if (lastDays) renderDays(lastDays); } }).catch(() => {});
 
 function requestText(days, q) {
   const v = id => document.getElementById(id).value.trim();
