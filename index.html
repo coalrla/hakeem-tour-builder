@@ -3682,7 +3682,7 @@ const VIP_VEHICLES = [['sclass', 'Mercedes S-Class VVIP sedan', 'Up to 3 guests'
 let VIP_EXP = [['Private guide all days', ['English-speaking', 'Arabic-speaking', 'Spanish-speaking', 'Same guide throughout']], ['Michelin-star dining', ['Korean fine dining', 'Temple food', 'Halal fine dining', "Chef's table", 'Private room']],
   ['K-beauty & spa', ['Cosmetics shopping', 'Skin clinic', 'Personal colour analysis', 'Hair & make-up', 'Luxury spa', 'Hanbang (Korean medicine) spa']], ['Personal shopping', ['Luxury department stores', 'Korean designers', 'Duty-free', 'Personal shopper']],
   ['Golf', ['Premium golf club', 'Caddie & lessons', 'Seaside course in Jeju']], ['Ski & snow', ['Ski lessons', 'Private ski instructor', 'Snow sledding', 'Equipment & clothing rental']], ['Private jet', ['Domestic flights', 'Helicopter tour']],
-  ['Health check-up', ['Comprehensive check-up', 'Dental', 'Dermatology', 'Interpreter at the hospital']]].map(([name, subs]) => ({ name, subs }));
+  ['Health check-up', ['Comprehensive check-up', 'Dental', 'Dermatology', 'Interpreter at the hospital']], ['Adventure & outdoor', ['Paragliding', 'Yacht cruise', 'Scuba diving & snorkelling', 'Surfing', 'Horse riding', 'Guided hiking (Hallasan, Bukhansan)']]].map(([name, subs]) => ({ name, subs }));
 let VIP_EXTRAS = VIP_EXP.map(x => x.name), VIP_EXP_OK = false;
 const VP_SUB = {}; // experience name → options picked under it
 const vpSubsOf = n => (VIP_EXP.find(x => x.name === n) || {}).subs || [];
