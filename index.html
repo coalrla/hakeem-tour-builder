@@ -3512,9 +3512,8 @@ function vpWizDraw() {
     ['Who is travelling?', 'Choose the trip that fits best, and the number of guests.', `<div class="vw-cards">${VP_OCC.map(([t, d]) => card('occ', t, d, occ === t)).join('')}</div>
       <input class="vw-text" id="vw-occ-other" maxlength="120" value="${esc(VP_OCC_TXT)}" placeholder="e.g. A 60th birthday celebration with the whole family" aria-label="Describe the trip"${occ === 'Something else' ? '' : ' hidden'}>
       <div class="vw-row"><div><span class="vw-lab">Guests in total</span>${step('pax', pax, 1, 84)}</div><div><span class="vw-lab">Of whom children</span>${step('kids', kids, 0, Math.max(0, pax - 1))}</div></div>`],
-    ['When, and for how long?', 'Click the first day of the tour, then the last day. Or pick the number of nights.', `<div class="vw-when"><div class="vw-cal" id="vw-cal">${vpCal()}</div>
-      <div><span class="vw-lab" style="margin-top:0">Nights in Korea</span><div class="vw-chips">${[3, 4, 5, 7, 10, 14].map(n => chip('nights', String(n), nights === n)).join('')}</div>
-      <div class="vw-row" style="margin-top:12px">${step('nightsx', nights, 1, 60)}</div>
+    ['When, and for how long?', 'Click the first day of the tour, then the last day. Or set the number of nights.', `<div class="vw-when"><div class="vw-cal" id="vw-cal">${vpCal()}</div>
+      <div><span class="vw-lab" style="margin-top:0">Nights in Korea</span><div class="vw-row" style="margin-top:8px">${step('nightsx', nights, 1, 60)}</div>
       <span class="vw-lab">No dates yet?</span>${chip('nodate', 'Dates not fixed yet', !fEl('vp-arrival').value)}
       <p class="vw-stay" id="vw-stay">${vpStay()}</p></div></div>`],
     ['Where would they like to go?', 'Pick one or more, or write your own. Not sure? Our concierge can suggest a route.', `<div class="vw-chips">${VIP_CITIES.map(c => chip('city', c, fChecked('vp-city').includes(c))).join('')}</div>
