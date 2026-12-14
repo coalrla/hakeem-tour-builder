@@ -935,27 +935,27 @@ body.vip-on .btn.ghost.vp-plain { color: var(--ink); border-color: var(--line); 
 .vp-rows dd { transition: color .3s ease; }
 @media (prefers-reduced-motion: reduce) { .vw-body, .vw-body *, .vp-wiz, .vp-chat, .vp-dock, .vc-row, .vp-panel, .vp-sheet, .vp-sheet-in { animation: none !important; } .vw-steps b, .vw-card::after { transition: none; } }
 /* invitation welcome: opening an invite link before log-in shows this before the sign-up form */
-.vw { position: fixed; inset: 0; z-index: 110; overflow: auto; display: flex; align-items: flex-start; justify-content: center; padding: 24px 16px; background: radial-gradient(120% 120% at 80% 0%, #2a3d57 0%, #14243b 50%, #09121e 100%); color: #f4ecdc; }
+.vw { position: fixed; inset: 0; z-index: 110; overflow: auto; display: flex; align-items: flex-start; justify-content: center; padding: 24px 16px; background: radial-gradient(120% 120% at 80% 0%, #fffdf8 0%, #f7f1e6 55%, #efe6d6 100%); color: #14243b; }
 .vw[hidden] { display: none; }
-.vw-in { position: relative; margin: auto 0; width: min(760px, 100%); text-align: center; padding: 48px 36px 40px; border: 1px solid rgba(214,178,106,.4); border-radius: 20px; }
-.vw-in::before { content: ""; position: absolute; inset: 8px; border: 1px solid rgba(214,178,106,.18); border-radius: 14px; pointer-events: none; }
-.vw-logo { width: 150px; height: auto; filter: brightness(0) invert(1); opacity: .9; }
-.vw-kicker { margin-top: 26px; font-size: .74rem; letter-spacing: .38em; text-transform: uppercase; color: #d6b26a; }
-.vw h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(2rem, 5vw, 3.1rem); margin: 10px 0 12px; color: #fff; }
-.vw-lead { max-width: 62ch; margin: 0 auto; color: #d7dde6; line-height: 1.65; text-wrap: balance; }
-.vw-rule { width: 64px; height: 1px; background: #d6b26a; margin: 28px auto; border: 0; }
+.vw-in { position: relative; margin: auto 0; width: min(760px, 100%); text-align: center; padding: 48px 36px 40px; border: 1px solid rgba(199,151,61,.45); border-radius: 20px; background: rgba(255,255,255,.72); box-shadow: 0 30px 80px -40px rgba(20,36,59,.28); }
+.vw-in::before { content: ""; position: absolute; inset: 8px; border: 1px solid rgba(199,151,61,.2); border-radius: 14px; pointer-events: none; }
+.vw-logo { width: 150px; height: auto; filter: brightness(0); opacity: .85; }
+.vw-kicker { margin-top: 26px; font-size: .74rem; letter-spacing: .38em; text-transform: uppercase; color: #a87b2f; }
+.vw h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(2rem, 5vw, 3.1rem); margin: 10px 0 12px; color: #14243b; }
+.vw-lead { max-width: 62ch; margin: 0 auto; color: #4a5566; line-height: 1.65; text-wrap: balance; }
+.vw-rule { width: 64px; height: 1px; background: #c7973d; margin: 28px auto; border: 0; }
 .vw-pillars { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px 32px; text-align: left; }
 .vw-pillars div { border-top: 1px solid rgba(214,178,106,.4); padding-top: 14px; }
-.vw-pillars b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 1.1rem; color: #fff; margin-bottom: 6px; }
-.vw-pillars span { font-size: .88rem; color: #b9c4d2; line-height: 1.55; }
+.vw-pillars b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 1.1rem; color: #14243b; margin-bottom: 6px; }
+.vw-pillars span { font-size: .88rem; color: #5d6878; line-height: 1.55; }
 @media (max-width: 640px) { .vw-pillars { grid-template-columns: 1fr; } .vw-in { padding: 36px 20px 30px; } }
 .vw-act { margin-top: 34px; display: grid; justify-items: center; gap: 12px; }
 .vw-act .btn { min-width: 240px; justify-content: center; background: linear-gradient(135deg, #f1d79a, #c7973d); color: #14243b; border: 0; font-weight: 700; }
-.vw-act .linkbtn { color: #d6b26a; padding: 0; }
-.vw-note { margin-top: 22px; font-size: .78rem; color: #8e9db0; }
+.vw-act .linkbtn { color: #8a6424; padding: 0; }
+.vw-note { margin-top: 22px; font-size: .78rem; color: #7a8594; }
 /* invitation welcome motion (2026-12-14): a slow gold glow behind, the frame settles, then logo, title, text, line, points and button appear one after another */
 .vw { isolation: isolate; }
-.vw::before { content: ""; position: fixed; inset: -20%; z-index: -1; pointer-events: none; background: radial-gradient(40% 35% at 30% 30%, rgba(214,178,106,.16), transparent 70%), radial-gradient(35% 30% at 75% 70%, rgba(120,150,200,.12), transparent 70%); animation: vwGlow 18s ease-in-out infinite alternate; }
+.vw::before { content: ""; position: fixed; inset: -20%; z-index: -1; pointer-events: none; background: radial-gradient(40% 35% at 30% 30%, rgba(214,178,106,.22), transparent 70%), radial-gradient(35% 30% at 75% 70%, rgba(199,151,61,.12), transparent 70%); animation: vwGlow 18s ease-in-out infinite alternate; }
 @keyframes vwGlow { from { transform: translate3d(-3%, -2%, 0) scale(1); } to { transform: translate3d(3%, 2%, 0) scale(1.08); } }
 .vw:not([hidden]) .vw-in { animation: vwFrame 1.1s cubic-bezier(.22, .8, .24, 1) both; }
 @keyframes vwFrame { from { opacity: 0; transform: scale(.975); border-color: transparent; } to { opacity: 1; transform: none; } }
@@ -969,7 +969,7 @@ body.vip-on .btn.ghost.vp-plain { color: var(--ink); border-color: var(--line); 
 .vw:not([hidden]) .vw-pillars > div { animation: vwUp .9s cubic-bezier(.22, .8, .24, 1) both; }
 .vw:not([hidden]) .vw-pillars > div:nth-child(1) { animation-delay: 1.55s; } .vw:not([hidden]) .vw-pillars > div:nth-child(2) { animation-delay: 1.7s; } .vw:not([hidden]) .vw-pillars > div:nth-child(3) { animation-delay: 1.85s; } .vw:not([hidden]) .vw-pillars > div:nth-child(4) { animation-delay: 2s; }
 .vw-pillars > div { border-top: 0 !important; position: relative; }
-.vw-pillars > div::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: rgba(214,178,106,.45); transform-origin: left; }
+.vw-pillars > div::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: rgba(199,151,61,.45); transform-origin: left; }
 .vw:not([hidden]) .vw-pillars > div::before { animation: vwDraw 1s cubic-bezier(.22, .8, .24, 1) both; animation-delay: inherit; }
 .vw:not([hidden]) .vw-act { animation-delay: 2.15s; }
 .vw:not([hidden]) .vw-note { animation-delay: 2.4s; animation-name: vwFadeOnly; }
@@ -978,7 +978,7 @@ body.vip-on .btn.ghost.vp-plain { color: var(--ink); border-color: var(--line); 
 @keyframes vwShine { 0% { left: -60%; } 18%, 100% { left: 130%; } }
 @keyframes vwUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes vwSoft { from { opacity: 0; transform: translateY(10px); filter: blur(6px); } to { opacity: 1; transform: none; filter: blur(0); } }
-@keyframes vwLogo { from { opacity: 0; transform: translateY(10px); filter: brightness(0) invert(1) blur(6px); } to { opacity: .9; transform: none; filter: brightness(0) invert(1) blur(0); } }
+@keyframes vwLogo { from { opacity: 0; transform: translateY(10px); filter: brightness(0) blur(6px); } to { opacity: .85; transform: none; filter: brightness(0) blur(0); } }
 @keyframes vwTrack { from { opacity: 0; letter-spacing: .7em; } to { opacity: 1; letter-spacing: .38em; } }
 @keyframes vwDraw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes vwFadeOnly { from { opacity: 0; } to { opacity: 1; } }
