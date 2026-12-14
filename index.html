@@ -694,6 +694,11 @@ body.gated, body.vw-open { overflow: hidden; }
 .day .bl { margin: 10px 0 4px; font-size: .92rem; line-height: 1.55; }
 .day ul.stops { margin: 10px 0 0 4px; padding: 2px 0 2px 0; gap: 0; border-left: 2px solid var(--line); }
 .day ul.stops li { padding: 5px 0 5px 18px; font-size: .96rem; line-height: 1.45; }
+/* a place in the itinerary is a link to it on the map (2026-12-14) */
+#days li[data-sk] { cursor: pointer; border-radius: 6px; transition: background .15s; }
+#days li[data-sk]:hover { background: var(--gold-soft, rgba(199, 151, 61, .12)); }
+#days li[data-sk].sk-on { background: var(--gold-soft, rgba(199, 151, 61, .16)); font-weight: 600; }
+#map-day .md-stops li.on span { font-weight: 700; }
 .day ul.stops li::before { left: -5px; top: calc(5px + .5em); width: 8px; height: 8px; box-shadow: 0 0 0 2px var(--card); }
 .day.move ul.stops li::before { box-shadow: 0 0 0 2px var(--paper); }
 .day ul.stops li.theme, .day ul.stops li.seasonal { margin: 2px 0 2px 8px; padding: 4px 8px 4px 14px; }
@@ -1062,7 +1067,7 @@ footer { max-width: 1240px; margin: 0 auto; padding: 8px 20px 36px; font-size: .
 .map-day .md-tip { margin: 0; font-size: .75rem; color: var(--muted); }
 .md-stops { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; counter-reset: none; }
 .md-stops li { display: flex; align-items: center; gap: 9px; padding: 4px 6px; border-radius: 8px; }
-.md-stops li[data-mk]:hover { background: var(--accent-soft); }
+.md-stops li[data-mk]:hover { background: var(--accent-soft); } .md-stops li[data-mk] { cursor: pointer; }
 .md-stops li i { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--c); color: #fff; font: 400 .78rem/1 var(--font-display); font-style: normal; }
 .md-stops li.pt i { background: var(--card); border: 1.5px solid var(--c); color: var(--ink); font-size: .72rem; }
 .md-stops li span { flex: 1; }
@@ -2548,7 +2553,7 @@ function moveLines(d) {
   const I = moveItems(d);
   if (!I.some(x => x.add)) return I.map(x => `<li>${x.html}</li>`);
   const head = d.moveTitle ? `<li class="mv-t">Tour: ${d.moveTitle}</li>` : '', fa = I.findIndex(x => x.add);
-  return I.map((x, j) => (j === fa ? head : '') + `<li${x.cls ? ` class="${x.cls}"` : ''} draggable="true" data-k="${encodeURIComponent(x.k)}" title="Drag to change the order">${x.html}</li>`);
+  return I.map((x, j) => (j === fa ? head : '') + `<li${x.cls ? ` class="${x.cls}"` : ''} draggable="true" data-k="${encodeURIComponent(x.k)}"${x.add ? ` data-sk="${encodeURIComponent(x.k)}"` : ''} title="Drag to change the order">${x.html}</li>`);
 }
 function movePanel(d) {
   if (!d.moveKey) return '';
@@ -2575,7 +2580,7 @@ function renderDays(days) {
   document.getElementById('days').innerHTML = days.map((d, i) => {
     const tag = d.kind === 'tour' ? (d.themeDay ? `<span class="tag theme">${CONCEPT_NAME[sel.concept]} day</span>` : d.seasonDay ? `<span class="tag season">${SEASON_NAME[sel.season].split(' ')[0]} special</span>` : '<span class="tag tour">Guided</span>') + (d.outOfSeoul ? '<span class="tag out">Out of Seoul</span>' : '') + (d.sic ? '<span class="tag out">DMZ: SIC</span>' : '') : d.kind === 'free' ? '<span class="tag free">Free</span>' : '<span class="tag move">Transfer</span>';
     const items = d.kind === 'tour'
-      ? d.stops.map(s => `<li class="${[s.theme && 'theme', s.seasonal && 'seasonal'].filter(Boolean).join(' ')}"${d.stops.length > 1 ? ` draggable="true" data-k="${encodeURIComponent(s.key)}" title="Drag to change the order"` : ''}>${pretty(s.key)}${s.theme && !d.themeDay ? `<span class="tt">${CONCEPT_NAME[sel.concept]}</span>` : ''}${s.seasonal && !d.seasonDay ? `<span class="st">${SEASON_NAME[sel.season].split(' ')[0]}</span>` : ''}${s.note ? `<em>${s.note}</em>` : ''}</li>`).join('')
+      ? d.stops.map(s => `<li class="${[s.theme && 'theme', s.seasonal && 'seasonal'].filter(Boolean).join(' ')}" data-sk="${encodeURIComponent(s.key)}"${d.stops.length > 1 ? ` draggable="true" data-k="${encodeURIComponent(s.key)}" title="Drag to change the order"` : ''}>${pretty(s.key)}${s.theme && !d.themeDay ? `<span class="tt">${CONCEPT_NAME[sel.concept]}</span>` : ''}${s.seasonal && !d.seasonDay ? `<span class="st">${SEASON_NAME[sel.season].split(' ')[0]}</span>` : ''}${s.note ? `<em>${s.note}</em>` : ''}</li>`).join('')
       : moveLines(d).join('');
     const dd = dayDate(i), ctl = [swapSelect(d, days), movePanel(d)].join('');
     return `<article class="day${d.kind !== 'tour' ? ' move' : ''}"${d.kind === 'tour' ? ` data-dk="${encodeURIComponent(d.slot || 't:' + d.title)}"` : d.moveKey && (d.adds || []).length ? ` data-dk="${encodeURIComponent(moveDk(d))}"` : ''}><div class="dn">Day<b>${i + 1}</b>${dd ? `<span class="dd">${dd}</span>` : ''}</div><div class="dbody">
@@ -2828,6 +2833,28 @@ function mapPlace() {
 }
 { const mq = matchMedia('(min-width: 1700px)'); mq.addEventListener ? mq.addEventListener('change', mapPlace) : mq.addListener(mapPlace); }
 const mapWide = () => !!document.querySelector('main.wrap.map-out'); // the map is beside the days (rail): the Map button shows the day there
+// a place in the itinerary: the map beside it follows (that day, the place in the middle, its photo)
+function mapFocus(i, k) {
+  if (!routeMap || !lastDays) return;
+  const p = dayPts(lastDays[i]).find(x => x.k === k); if (!p) return;
+  mapPick(i, true); routeMap.stop();
+  routeMap.flyTo(p.ll, Math.max(routeMap.getZoom(), 14), { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : .6 });
+  mapPins.forEach(([, mk]) => { const el = mk.getElement(); if (el) el.classList.remove('lift'); });
+  mapHover(k, true);
+  document.querySelectorAll('#map-day .md-stops li').forEach(li => li.classList.toggle('on', li.dataset.mk === encodeURIComponent(k)));
+  document.querySelectorAll('#days li.sk-on').forEach(li => li.classList.remove('sk-on'));
+  const box = document.getElementById('itin-map');
+  if (!mapWide() && box) { const r = box.getBoundingClientRect(); if (r.bottom < 60 || r.top > innerHeight - 60) box.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+}
+document.addEventListener('click', e => { // a place in the card under the map
+  const li = e.target.closest && e.target.closest('#map-day li[data-mk]'); if (!li || e.target.closest('a, button') || mapSel < 0) return;
+  mapFocus(mapSel, decodeURIComponent(li.dataset.mk));
+});
+document.getElementById('days').addEventListener('click', e => {
+  const li = e.target.closest('li[data-sk]'); if (!li || e.target.closest('button, a, input, select')) return;
+  const all = [...document.querySelectorAll('#days > .day')], i = all.indexOf(li.closest('.day')); if (i < 0) return;
+  mapFocus(i, decodeURIComponent(li.dataset.sk)); li.classList.add('sk-on');
+});
 document.getElementById('days').addEventListener('click', async e => {
   const b = e.target.closest('[data-dmap]'); if (!b) return;
   const i = +b.dataset.dmap;
