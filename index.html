@@ -771,62 +771,94 @@ body.qv-on main, body.qv-on .intro, body.qv-on .mini { display: none !important;
 .vc-m.me { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
 .vc-in { display: flex; gap: 8px; align-items: flex-end; margin-top: 10px; } .vc-in textarea { flex: 1; min-height: 48px; }
 .vc-foot { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-top: 6px; }
-/* Hakeem Private space and invitation welcome (2026-12-14): the private request opens as its own space, apart from the tour builder */
-body.vip-on { background: #f6f2ea; } body.vip-on .top, body.vip-on .welcome, body.vip-on .revise { display: none !important; }
-:root[data-theme="dark"] body.vip-on { background: #0c131b; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body.vip-on { background: #0c131b; } }
-body.vip-on .qv { max-width: 1120px; grid-template-columns: minmax(0, 1fr); }
-.vp-top { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; padding: 6px 0 2px; }
-.vp-mark { font-family: var(--font-display); font-size: 1.05rem; letter-spacing: .32em; text-transform: uppercase; color: var(--gold); }
-.vp-mark small { display: block; font-family: var(--font-body); font-size: .62rem; letter-spacing: .28em; color: var(--muted); }
-.vp-top .sp { flex: 1; } .vp-top .linkbtn { padding: 0; text-decoration: none; color: var(--ink); font-weight: 600; font-size: .9rem; } .vp-top .linkbtn:hover { color: var(--gold); }
-.vp-hero { position: relative; overflow: hidden; border-radius: 18px; padding: 34px 34px 30px; color: #f4ecdc; background: radial-gradient(120% 140% at 100% 0%, #2a3d57 0%, #14243b 55%, #0d1828 100%); box-shadow: 0 18px 40px rgba(13,24,40,.18); }
-.vp-hero::after { content: ""; position: absolute; inset: 10px; border: 1px solid rgba(214,178,106,.35); border-radius: 12px; pointer-events: none; }
-.vp-hero .vp-kicker { font-size: .72rem; letter-spacing: .3em; text-transform: uppercase; color: #d6b26a; }
-.vp-hero h2 { font-family: var(--font-display); font-weight: 400; font-size: clamp(1.8rem, 3.6vw, 2.6rem); margin: 8px 0 8px; color: #fff; }
-.vp-hero p { margin: 0; max-width: 62ch; color: #d7dde6; line-height: 1.6; }
-.vp-hero .vp-ref { margin-top: 16px; font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: #9fb0c4; }
-.vp-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(280px, 1fr); gap: 18px; align-items: start; }
-@media (max-width: 560px) { .vp-top .vp-mark { flex-basis: 100%; } .vp-top .sp { display: none; } .vp-rows div { grid-template-columns: 96px 1fr; } }
-@media (max-width: 860px) { .vp-grid { grid-template-columns: minmax(0, 1fr); } .vp-hero { padding: 26px 22px 24px; } }
-.vp-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px; }
-.vp-chat { border-color: rgba(168,122,36,.45); }
-.vp-chat .vc-head { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; }
-.vc-mono { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-display); font-size: 1.3rem; color: #14243b; background: linear-gradient(135deg, #f1d79a, #c7973d); box-shadow: 0 0 0 3px var(--card), 0 0 0 4px rgba(168,122,36,.5); }
-.vp-chat .vc-head b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 1.25rem; color: var(--ink); }
-.vp-chat .vc-head span { font-size: .82rem; color: var(--muted); } .vp-chat .vc-head span i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #2e9e6a; margin-right: 6px; vertical-align: 1px; }
-.vp-chat .vc-log { max-height: 460px; min-height: 260px; background: #faf8f3; border-color: var(--line); padding: 16px; gap: 10px; }
-.vp-chat .vc-m.them { border-color: rgba(168,122,36,.55); }
-.vp-chat .vc-m.me { background: #14243b; color: #fff; }
-.vp-chat #vc-send { background: #14243b; border-color: #14243b; } .vp-chat #vc-reset { color: var(--muted); }
-:root[data-theme="dark"] .vp-chat .vc-log { background: var(--paper); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .vp-chat .vc-log { background: var(--paper); } }
-.vc-mono { font-size: 1.45rem !important; }
-:root[data-theme="dark"] .vp-chat .vc-m.me { background: #2a3d57; }
-.vc-typing { display: inline-flex; gap: 4px; align-items: center; } .vc-typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); opacity: .35; animation: vcdot 1.2s infinite; }
+/* Hakeem Private space (2026-12-14): its own space apart from the tour builder, laid out like an AI chat app.
+   Empty: a greeting and one large composer in the middle. Talking: the conversation in a centred column, the composer pinned
+   at the bottom, and "Your private request" in a side panel (a bottom sheet on phones). The full form opens as a sheet. */
+body.vip-on { background: var(--vp-bg); } body.vip-on .top, body.vip-on .welcome, body.vip-on .revise, body.vip-on footer { display: none !important; }
+:root { --vp-bg: #faf8f4; --vp-soft: #f1ede5; --vp-navy: #14243b; }
+:root[data-theme="dark"] { --vp-bg: #0f1720; --vp-soft: #1b2733; --vp-navy: #2a3d57; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --vp-bg: #0f1720; --vp-soft: #1b2733; --vp-navy: #2a3d57; } }
+body.vip-on .qv { max-width: none; margin: 0; padding: 0; display: block; }
+.vp-top { position: sticky; top: 0; z-index: 20; display: flex; gap: 6px 16px; align-items: center; padding: 12px 20px; background: var(--vp-bg); border-bottom: 1px solid var(--line); }
+.vp-mark { font-family: var(--font-display); font-size: 1.12rem; color: var(--ink); display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.vp-mark small { font-family: var(--font-body); font-size: .72rem; color: var(--gold); border: 1px solid var(--gold); border-radius: 999px; padding: 1px 8px; }
+.vp-top .sp { flex: 1; }
+.vp-top .linkbtn { padding: 8px 4px; text-decoration: none; color: var(--muted); font-weight: 600; font-size: .9rem; } .vp-top .linkbtn:hover { color: var(--ink); }
+.vp-tog { white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 7px 14px; font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; min-height: 38px; }
+.vp-tog em { font-style: normal; font-size: .75rem; color: var(--gold); }
+.vp-shell { display: grid; grid-template-columns: minmax(0, 1fr); min-height: calc(100vh - 63px); }
+.vp-shell.vp-open { grid-template-columns: minmax(0, 1fr) 380px; }
+.vp-main { display: flex; flex-direction: column; min-height: calc(100vh - 63px); }
+.vp-col { width: min(760px, 100%); margin: 0 auto; padding: 0 20px; }
+.vp-empty { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 6vh 20px 4vh; }
+.vp-empty[hidden] { display: none; }
+.vp-empty h2 { font-family: var(--font-display); font-weight: 400; font-size: clamp(2rem, 4.4vw, 2.9rem); line-height: 1.1; margin: 18px 0 10px; }
+.vp-empty p { margin: 0 auto 26px; max-width: 54ch; color: var(--muted); }
+#vc-slot-a { width: min(720px, 100%); text-align: left; }
+.vc-mono { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-display); font-size: 1.15rem; color: #14243b; background: linear-gradient(135deg, #f1d79a, #c7973d); }
+.vp-empty .vc-mono { width: 52px; height: 52px; font-size: 1.7rem; }
+.vp-chat { flex: 1; padding: 28px 0 8px; } .vp-chat[hidden] { display: none; }
+.vp-chat .vc-log { display: flex; flex-direction: column; gap: 22px; border: 0; background: none; max-height: none; min-height: 0; overflow: visible; padding: 0; border-radius: 0; }
+.vc-row { display: flex; gap: 14px; align-items: flex-start; }
+.vc-row .vc-t { white-space: pre-wrap; line-height: 1.65; padding-top: 4px; overflow-wrap: anywhere; }
+.vc-row.me { justify-content: flex-end; }
+.vc-row.me .vc-t { max-width: 80%; background: var(--vp-soft); border-radius: 20px; padding: 10px 16px; }
+.vc-typing { display: inline-flex; gap: 5px; align-items: center; padding-top: 14px; } .vc-typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); opacity: .35; animation: vcdot 1.2s infinite; }
 .vc-typing i:nth-child(2) { animation-delay: .2s; } .vc-typing i:nth-child(3) { animation-delay: .4s; }
 @keyframes vcdot { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) { .vc-typing i { animation: none; opacity: .7; } }
-.vc-starts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .vc-starts[hidden] { display: none; }
-.vc-starts button { border: 1px solid rgba(168,122,36,.5); background: var(--card); color: var(--ink); border-radius: 999px; padding: 7px 14px; font: inherit; font-size: .86rem; cursor: pointer; }
-.vc-starts button:hover { background: var(--gold-soft); }
-.vp-sum-card { position: sticky; top: 16px; }
-.vp-sum-card h3 { margin: 0 0 4px; font-family: var(--font-display); font-weight: 400; font-size: 1.25rem; }
-.vp-sum-card .hint { display: block; }
-.vp-rows { margin: 14px 0 0; display: grid; gap: 0; }
-.vp-rows div { display: grid; grid-template-columns: 112px 1fr; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: .9rem; }
-.vp-rows dt { color: var(--muted); font-size: .8rem; letter-spacing: .04em; } .vp-rows dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; } .vp-rows dd.tbd { color: var(--muted); font-style: italic; }
-.vp-sum-card .vip-price { margin-top: 14px; }
-.vp-sum-act { display: grid; gap: 8px; margin-top: 16px; } .vp-sum-act .btn { width: 100%; justify-content: center; }
-.vp-form > summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; font-family: var(--font-display); font-size: 1.15rem; }
-.vp-form > summary::-webkit-details-marker { display: none; } .vp-form > summary::after { content: "+"; font-family: var(--font-body); font-size: 1.4rem; color: var(--gold); } .vp-form[open] > summary::after { content: "–"; }
-.vp-form > summary span { font-family: var(--font-body); font-size: .82rem; color: var(--muted); margin-left: auto; }
-.vp-hero .vp-next { margin: 20px 0 0; font-size: .95rem; padding: 0; list-style: none; display: grid; gap: 12px; counter-reset: vpn; }
-.vp-next li { display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start; color: #d7dde6; }
-.vp-next li::before { counter-increment: vpn; content: counter(vpn); width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; border: 1px solid #d6b26a; color: #d6b26a; font-family: var(--font-display); }
-.vp-hero .vp-next b { color: #fff; font-weight: 600; display: block; margin-bottom: 2px; }
-.vp-hero .prof-act { margin-top: 22px; display: flex; gap: 10px; flex-wrap: wrap; }
-.vp-hero .btn.ghost { color: #f4ecdc; border-color: rgba(244,236,220,.5); background: transparent; }
+.vc-ready { margin: 4px 0 0 48px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .vc-ready[hidden] { display: none; }
+.vc-ready button { border: 1px solid var(--gold); background: var(--gold-soft); color: var(--ink); border-radius: 999px; padding: 8px 16px; font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; }
+.vp-dock { position: sticky; bottom: 0; padding: 10px 0 14px; background: linear-gradient(to bottom, transparent, var(--vp-bg) 30%); } .vp-dock[hidden] { display: none; }
+.vc-box { background: var(--card); border: 1px solid var(--line); border-radius: 26px; padding: 14px 14px 10px 20px; box-shadow: 0 6px 24px rgba(20,36,59,.08); }
+.vc-box:focus-within { border-color: var(--gold); }
+.vc-box textarea { display: block; width: 100%; border: 0; outline: 0; resize: none; background: transparent; color: var(--ink); font: inherit; font-size: 16px; line-height: 1.5; min-height: 28px !important; height: 28px; max-height: 220px; padding: 0; box-shadow: none; border-radius: 0; }
+.vc-bar { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.vc-bar .vc-who { font-size: .78rem; color: var(--muted); } .vc-bar .sp { flex: 1; }
+.vc-go { width: 40px; height: 40px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--vp-navy); color: #fff; cursor: pointer; }
+.vc-go:disabled { opacity: .35; cursor: default; } .vc-go svg { width: 18px; height: 18px; }
+.vc-starts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; width: min(720px, 100%); }
+.vc-starts button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 9px 16px; font: inherit; font-size: .88rem; cursor: pointer; min-height: 40px; }
+.vc-starts button:hover { border-color: var(--gold); background: var(--gold-soft); }
+.vc-fine { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin-top: 8px; font-size: .76rem; color: var(--muted); text-align: center; }
+.vc-fine .linkbtn { font-size: .76rem; color: var(--muted); padding: 0; font-weight: 600; }
+.vc-err { color: #b42318; font-size: .85rem; text-align: center; margin-top: 6px; } .vc-err:empty { display: none; }
+.vp-panel { border-left: 1px solid var(--line); background: var(--card); position: sticky; top: 63px; height: calc(100vh - 63px); overflow-y: auto; padding: 22px 22px 28px; }
+.vp-panel[hidden] { display: none; }
+.vp-panel h3 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 1.3rem; }
+.vp-panel-h { display: flex; align-items: center; gap: 10px; } .vp-panel-h .sp { flex: 1; }
+.vp-x { border: 0; background: none; font-size: 1.5rem; line-height: 1; color: var(--muted); cursor: pointer; width: 40px; height: 40px; }
+.vp-prog { margin-top: 12px; font-size: .82rem; color: var(--muted); } .vp-prog div { height: 4px; border-radius: 4px; background: var(--vp-soft); margin-top: 6px; overflow: hidden; } .vp-prog i { display: block; height: 100%; background: linear-gradient(90deg, #f1d79a, #c7973d); transition: width .3s; }
+.vp-rows { margin: 12px 0 0; }
+.vp-rows div { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: .9rem; }
+.vp-rows dt { color: var(--muted); font-size: .8rem; } .vp-rows dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; } .vp-rows dd.tbd { color: var(--muted); }
+.vp-panel .vip-price { margin-top: 14px; }
+.vp-act { display: grid; gap: 8px; margin-top: 16px; } .vp-act .btn { width: 100%; text-align: center; }
+.btn.vp-gold { background: linear-gradient(135deg, #f1d79a, #c7973d); color: #14243b; border: 0; font-weight: 700; text-align: center; }
+body.vip-on .btn.ghost.vp-plain { color: var(--ink); border-color: var(--line); }
+.vp-back { display: none; }
+@media (max-width: 900px) {
+  .vp-shell.vp-open { grid-template-columns: minmax(0, 1fr); }
+  .vp-panel { position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 60; height: auto; max-height: 82vh; border: 0; border-radius: 20px 20px 0 0; box-shadow: 0 -10px 40px rgba(0,0,0,.25); padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+  .vp-back { display: block; position: fixed; inset: 0; z-index: 55; background: rgba(15,23,32,.45); } .vp-back[hidden] { display: none; }
+  .vp-top { padding: 10px 14px; gap: 6px 10px; } .vp-top .vp-hide-s { display: none; } .vp-mark small { display: none; } #vp-exit { font-size: 1.2rem; }
+}
+.vp-sheet { position: fixed; inset: 0; z-index: 70; background: rgba(15,23,32,.5); display: flex; justify-content: center; align-items: flex-start; overflow-y: auto; padding: 4vh 12px 0; }
+.vp-sheet[hidden] { display: none; }
+.vp-sheet-in { margin-bottom: 4vh; width: min(760px, 100%); background: var(--card); border-radius: 20px; padding: 22px 24px 0; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+.vp-sheet-in .prof-act { position: sticky; bottom: 0; background: var(--card); padding: 14px 0 18px; border-top: 1px solid var(--line); margin-top: 18px; }
+.vp-done { display: block; width: min(760px, 100%); margin: 0 auto; padding: 8vh 20px; }
+.vp-done .vc-mono { width: 52px; height: 52px; font-size: 1.7rem; }
+.vp-done h2 { font-family: var(--font-display); font-weight: 400; font-size: clamp(2rem, 4.4vw, 2.8rem); margin: 18px 0 8px; }
+.vp-done > p { color: var(--muted); margin: 0; max-width: 60ch; }
+.vp-done .vp-next { margin: 26px 0 0; padding: 0; list-style: none !important; display: grid !important; gap: 14px !important; counter-reset: vpn; font-size: .95rem !important; }
+.vp-next li { display: grid; grid-template-columns: 34px 1fr; gap: 14px; align-items: start; }
+.vp-next li::before { counter-increment: vpn; content: counter(vpn); width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--gold); color: var(--gold); font-family: var(--font-display); }
+.vp-next b { display: block; color: var(--ink); }
+.vp-next span { color: var(--muted); }
+.vp-done .vip-price { margin-top: 24px; }
+.vp-done .prof-act { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 10px; }
+.vp-done .vp-ref { margin-top: 18px; font-size: .8rem; color: var(--muted); }
 /* invitation welcome: opening an invite link before log-in shows this before the sign-up form */
 .vw { position: fixed; inset: 0; z-index: 110; overflow: auto; display: flex; align-items: center; justify-content: center; padding: 24px 16px; background: radial-gradient(120% 120% at 80% 0%, #2a3d57 0%, #14243b 50%, #09121e 100%); color: #f4ecdc; }
 .vw[hidden] { display: none; }
@@ -846,8 +878,6 @@ body.vip-on .qv { max-width: 1120px; grid-template-columns: minmax(0, 1fr); }
 .vw-act .btn { min-width: 240px; justify-content: center; background: linear-gradient(135deg, #f1d79a, #c7973d); color: #14243b; border: 0; font-weight: 700; }
 .vw-act .linkbtn { color: #d6b26a; padding: 0; }
 .vw-note { margin-top: 22px; font-size: .78rem; color: #8e9db0; }
-.btn.vp-gold { background: linear-gradient(135deg, #f1d79a, #c7973d); color: #14243b; border: 0; font-weight: 700; text-align: center; }
-body.vip-on .vp-card .btn.ghost { color: var(--ink); border-color: var(--line); text-align: center; }
 .qv-head { display: grid; grid-template-columns: 1fr auto; gap: 18px; align-items: start; }
 @media (max-width: 620px) { .qv-head { grid-template-columns: 1fr; } }
 .qv-head h2 { font-family: var(--font-display); font-weight: 400; font-size: 1.7rem; margin: 2px 0 4px; }
@@ -3220,9 +3250,11 @@ document.addEventListener('click', e => {
   document.getElementById('vw').hidden = true; showGate(e.target.id === 'vw-accept' ? 'up' : 'in');
 });
 function vipHash(on) { try { if (on && location.hash !== '#private') history.replaceState(null, '', location.pathname + location.search + '#private'); else if (!on && location.hash === '#private') history.replaceState(null, '', location.pathname + location.search); } catch {} }
-const vipTop = () => `<div class="vp-top"><div class="vp-mark">Hakeem Private<small>Hakeem Travel Korea</small></div><span class="sp"></span><button type="button" class="linkbtn" id="vp-my-top">My quotations</button><button type="button" class="linkbtn" id="vp-exit">Tour builder →</button></div>`;
+const vipFirst = () => String((BUYER && BUYER.name) || '').trim().split(/\s+/)[0];
+const vipTop = t => `<div class="vp-top"><div class="vp-mark">Hakeem Private<small>By invitation</small></div><span class="sp"></span>${t ? `<button type="button" class="vp-tog" id="vp-tog" aria-controls="vp-panel">Your request <em id="vp-tog-n"></em></button>` : ''}<button type="button" class="linkbtn vp-hide-s" id="vp-my-top">My quotations</button><button type="button" class="linkbtn" id="vp-exit"><span class="vp-hide-s">Tour builder </span>→</button></div>`;
 const VIP_VEH_LABEL = Object.fromEntries(VIP_VEHICLES.map(([k, l]) => [k, l]));
-// the request summary beside the chat: what the concierge (or the buyer) has filled in so far
+const VC_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+// the request panel: what the concierge (or the buyer) has filled in so far
 function vipSumDraw() {
   const el = document.getElementById('vp-rows'); if (!el || !document.getElementById('vp-form')) return;
   const b = vipBrief(), dt = iso => iso ? new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
@@ -3230,31 +3262,51 @@ function vipSumDraw() {
     ['Destinations', [b.cities.join(', '), b.route].filter(Boolean).join('\n')], ['Hotels', [b.hotel, b.hotelNames, b.rooms].filter(Boolean).join(' · ')], ['Vehicle', VIP_VEH_LABEL[b.vehicle] || ''],
     ['Guide', b.guide], ['Experiences', [...b.extras, b.extraOther].filter(Boolean).join(', ')], ['Dining', [...b.diet, b.dietOther].filter(Boolean).join(', ')], ['Budget', b.budget], ['Notes', b.notes]];
   el.innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd${v ? '' : ' class="tbd"'}>${esc(v || 'To be discussed')}</dd></div>`).join('');
+  const n = rows.filter(r => r[1]).length, p = document.getElementById('vp-prog'), t = document.getElementById('vp-tog-n');
+  if (p) p.innerHTML = `${n} of ${rows.length} details<div><i style="width:${Math.round(n / rows.length * 100)}%"></i></div>`;
+  if (t) t.textContent = `${n}/${rows.length}`;
 }
-document.addEventListener('input', e => { if (e.target.closest && e.target.closest('#vp-form')) vipSumDraw(); });
+document.addEventListener('input', e => { if (e.target.closest && e.target.closest('#vp-form')) vipSumDraw(); if (e.target.id === 'vc-text') vcGrow(e.target); });
 document.addEventListener('change', e => { if (e.target.closest && e.target.closest('#vp-form')) vipSumDraw(); });
+function vcGrow(ta) { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 220) + 'px'; const g = document.getElementById('vc-send'); if (g && !VC_BUSY) g.disabled = !ta.value.trim(); }
+// panel: open beside the chat on wide screens once the conversation starts; on phones a bottom sheet opened from "Your request"
+let VP_PANEL = false, VP_USER = null;
+function vpPanel(open) {
+  const wide = matchMedia('(min-width: 901px)').matches, pn = document.getElementById('vp-panel'); if (!pn) return;
+  if (open === undefined) open = VP_USER !== null ? VP_USER : wide && VC.length > 1; else VP_USER = open; // only a click on the toggle is remembered
+  VP_PANEL = open; pn.hidden = !open; document.getElementById('vp-shell').classList.toggle('vp-open', open && wide);
+  document.getElementById('vp-back').hidden = !(open && !wide);
+  const tg = document.getElementById('vp-tog'); if (tg) tg.setAttribute('aria-expanded', String(open));
+}
+function vpSheet(open) { const s = document.getElementById('vp-sheet'); s.hidden = !open; if (open) s.scrollTop = 0; }
 function showVip(o) {
   if (!BUYER || !BUYER.vip) return;
   o = o || {};
   const qv = document.getElementById('qv'), chips = (name, list, type) => `<div class="vip-chips">${list.map(x => `<label><input type="${type || 'checkbox'}" name="${name}" value="${esc(x)}"> ${esc(x)}</label>`).join('')}</div>`;
-  const today = new Date().toISOString().slice(0, 10), first = String(BUYER.name || '').trim().split(/\s+/)[0];
-  qv.innerHTML = `${vipTop()}
-    <div class="vp-hero"><div class="vp-kicker">${o.fresh ? 'Your invitation is accepted' : 'By invitation'}</div>
-      <h2>${o.fresh ? 'Welcome to Hakeem Private' : `Welcome back${first ? ', ' + esc(first) : ''}`}</h2>
-      <p>Tell us about your guests and what matters to them. Our team designs the journey by hand, chooses the hotels and vehicles, and sends the quotation to My quotations. For anything else, write to us at <a href="mailto:contact@hakeemtravel.com" style="color:#f1d79a">contact@hakeemtravel.com</a>.</p>
-      <div class="vp-ref">${esc(BUYER.company || BUYER.name || '')} · ${esc(BUYER.code)}</div></div>
-    <div class="vp-grid">
-      <div class="vp-card vp-chat vip-chat"><div class="vc-head"><span class="vc-mono" aria-hidden="true">H</span><div><b>Hakeem Concierge</b><span><i></i>Tell me about the trip in your own words. I fill in your request as we talk.</span></div></div>
-        <div class="vc-log" id="vc-log" aria-live="polite"></div>
-        <div class="vc-starts" id="vc-starts">${VC_STARTS.map(([l]) => `<button type="button" data-vcs="${esc(l)}">${esc(l)}</button>`).join('')}</div>
-        <div class="vc-in"><textarea id="vc-text" rows="2" maxlength="2000" placeholder="e.g. A honeymoon couple, 7 nights in late April, Seoul and Jeju, love food and spas"></textarea><button type="button" class="btn" id="vc-send">Send</button></div>
-        <div class="vc-foot"><span class="prof-msg" id="vc-msg"></span><button type="button" class="linkbtn" id="vc-reset">Start over</button></div></div>
-      <aside class="vp-card vp-sum-card" aria-label="Your private request"><h3>Your private request</h3><span class="hint">Filled in from your conversation. Check it, then send it to our team.</span>
-        <dl class="vp-rows" id="vp-rows"></dl>
-        <div class="vip-price"><b>Price on request</b><span class="hint">Every private journey is quoted individually.</span></div>
-        <div class="vp-sum-act"><button type="button" class="btn vp-gold" id="vp-send2">Send private request</button><button type="button" class="btn ghost" id="vp-edit">Edit details</button><span class="prof-msg" id="vp-msg2"></span></div></aside>
+  const today = new Date().toISOString().slice(0, 10), first = vipFirst(), h = new Date().getHours();
+  const hello = o.fresh ? 'Welcome to Hakeem Private' : `${h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'}${first ? ', ' + esc(first) : ''}`;
+  const box = `<div class="vc-box"><textarea id="vc-text" rows="1" maxlength="2000" aria-label="Message Hakeem Concierge" placeholder="Describe the trip: who is travelling, when, and what they love"></textarea>
+    <div class="vc-bar"><span class="vc-who">Hakeem Concierge</span><span class="sp"></span><button type="button" class="vc-go" id="vc-send" aria-label="Send" disabled>${VC_ICON}</button></div></div>`;
+  VP_PANEL = false; VP_USER = null;
+  qv.innerHTML = `${vipTop(true)}
+    <div class="vp-shell" id="vp-shell"><div class="vp-main">
+      <div class="vp-empty" id="vp-empty"><span class="vc-mono" aria-hidden="true">H</span><h2>${hello}</h2>
+        <p>Tell Hakeem Concierge about your guests and the journey they have in mind. It prepares your private request as you talk, and our team designs the trip by hand.</p>
+        <div id="vc-slot-a">${box}</div>
+        <div class="vc-starts" id="vc-starts">${VC_STARTS.map(([l]) => `<button type="button" data-vcs="${esc(l)}">${esc(l)}</button>`).join('')}</div></div>
+      <div class="vp-chat" id="vp-chat" hidden><div class="vp-col"><div class="vc-log" id="vc-log" aria-live="polite"></div>
+        <div class="vc-ready" id="vc-ready" hidden><button type="button" id="vc-review">Review your request</button><button type="button" id="vp-send3">Send it to our team</button></div></div></div>
+      <div class="vp-dock" id="vp-dock" hidden><div class="vp-col" id="vc-slot-b"></div></div>
+      <div class="vp-col"><div class="vc-err" id="vc-msg"></div><div class="vc-fine"><span>Hakeem Concierge is an AI assistant. Our team reviews every request and replies from contact@hakeemtravel.com.</span><button type="button" class="linkbtn" id="vc-reset">Start over</button></div></div>
     </div>
-    <details class="vp-card vp-form" id="vp-details"><summary>All request details<span>Dates, hotels, vehicle, experiences</span></summary>
+    <div class="vp-back" id="vp-back" hidden></div>
+    <aside class="vp-panel" id="vp-panel" hidden aria-label="Your private request"><div class="vp-panel-h"><h3>Your private request</h3><span class="sp"></span><button type="button" class="vp-x" id="vp-x" aria-label="Close">×</button></div>
+      <div class="vp-prog" id="vp-prog"></div>
+      <dl class="vp-rows" id="vp-rows"></dl>
+      <div class="vip-price"><b>Price on request</b><span class="hint">Every private journey is quoted individually.</span></div>
+      <div class="vp-act"><button type="button" class="btn vp-gold" id="vp-send2">Send private request</button><button type="button" class="btn ghost vp-plain" id="vp-edit">Edit details</button><span class="prof-msg" id="vp-msg2"></span></div></aside>
+    </div>
+    <div class="vp-sheet" id="vp-sheet" hidden role="dialog" aria-modal="true" aria-label="Request details"><div class="vp-sheet-in prof"><div class="vp-panel-h"><h3>Request details</h3><span class="sp"></span><button type="button" class="vp-x" id="vp-sheet-x" aria-label="Close">×</button></div>
     <form id="vp-form" onsubmit="return false">
       <div class="vip-sec">Dates and guests</div>
       <div class="prof-grid">
@@ -3282,8 +3334,8 @@ function showVip(o) {
       <div class="prof-grid"><label><span>Budget per guest <span class="hint">(optional)</span></span><input id="vp-budget" maxlength="120" placeholder="e.g. around US$ 8,000 excluding flights"></label></div>
       <label style="margin-top:10px">Notes for our team<textarea id="vp-notes" maxlength="3000" placeholder="Occasion, interests, pace, anything we should know"></textarea></label>
       <input id="vp-website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px">
-      <div class="prof-act"><button type="button" class="btn vp-gold" id="vp-send">Send private request</button><span class="prof-msg" id="vp-msg"></span></div>
-    </form></details>`;
+      <div class="prof-act"><button type="button" class="btn vp-gold" id="vp-send">Send private request</button><button type="button" class="btn ghost vp-plain" id="vp-sheet-done">Done</button><span class="prof-msg" id="vp-msg"></span></div>
+    </form></div></div>`;
   qv.hidden = false; document.body.classList.add('qv-on', 'vip-on'); vipHash(true); window.scrollTo(0, 0);
   vcLoad(); vcDraw(); vipSumDraw();
 }
@@ -3296,9 +3348,15 @@ function vcLoad() { try { VC = JSON.parse(sessionStorage.getItem(vcKey()) || '[]
 function vcSave(v) { if (v) VC = v; try { sessionStorage.setItem(vcKey(), JSON.stringify(VC)); } catch {} }
 function vcDraw() {
   const log = document.getElementById('vc-log'); if (!log) return;
-  log.innerHTML = VC.map(m => `<div class="vc-m ${m.role === 'user' ? 'me' : 'them'}">${esc(m.text)}</div>`).join('') + (VC_BUSY ? '<div class="vc-m them" aria-label="Our concierge is writing"><span class="vc-typing"><i></i><i></i><i></i></span></div>' : '');
-  log.scrollTop = log.scrollHeight;
-  const st = document.getElementById('vc-starts'); if (st) st.hidden = VC.length > 1;
+  const talking = VC.length > 1 || VC_BUSY, box = document.querySelector('.vc-box'), slot = document.getElementById(talking ? 'vc-slot-b' : 'vc-slot-a');
+  if (box && box.parentNode !== slot) slot.appendChild(box);
+  document.getElementById('vp-empty').hidden = talking; document.getElementById('vp-chat').hidden = !talking; document.getElementById('vp-dock').hidden = !talking;
+  const mono = '<span class="vc-mono" aria-hidden="true">H</span>';
+  log.innerHTML = VC.map(m => m.role === 'user' ? `<div class="vc-row me"><div class="vc-t">${esc(m.text)}</div></div>` : `<div class="vc-row">${mono}<div class="vc-t">${esc(m.text)}</div></div>`).join('')
+    + (VC_BUSY ? `<div class="vc-row" aria-label="Hakeem Concierge is writing">${mono}<span class="vc-typing"><i></i><i></i><i></i></span></div>` : '');
+  if (talking) { const last = log.lastElementChild; if (last) last.scrollIntoView({ block: 'nearest' }); }
+  const g = document.getElementById('vc-send'), ta = document.getElementById('vc-text'); if (g && ta) g.disabled = VC_BUSY || !ta.value.trim();
+  vpPanel();
 }
 // the concierge's brief fills the form; empty answers never clear what is already there
 function vcFill(b) {
@@ -3315,27 +3373,34 @@ function vcFill(b) {
   tick('vp-extra', known); set('vp-extra-other', other);
 }
 async function vcSend() {
-  const ta = document.getElementById('vc-text'), m = document.getElementById('vc-msg'), btn = document.getElementById('vc-send'), t = ta.value.trim();
-  if (!t || btn.disabled) return;
-  VC.push({ role: 'user', text: t }); vcSave(); ta.value = ''; vcDraw();
-  btn.disabled = true; m.textContent = ''; VC_BUSY = true; vcDraw();
+  const ta = document.getElementById('vc-text'), m = document.getElementById('vc-msg'), t = ta.value.trim();
+  if (!t || VC_BUSY) return;
+  VC.push({ role: 'user', text: t }); vcSave(); ta.value = ''; vcGrow(ta);
+  m.textContent = ''; VC_BUSY = true; document.getElementById('vc-ready').hidden = true; vcDraw(); window.scrollTo(0, document.body.scrollHeight);
   try {
     const d = await vipCall({ op: 'chat', messages: VC });
     VC_BUSY = false; VC.push({ role: 'assistant', text: d.reply || '' }); vcSave(); vcDraw(); vcFill(d.brief); vipSumDraw();
-    if (d.ready) { m.className = 'prof-msg ok'; m.innerHTML = 'Your request is ready to check. <button type="button" class="linkbtn" id="vc-review">Review and send</button>'; } else m.textContent = '';
-  } catch (e) { VC_BUSY = false; VC.pop(); vcSave(); vcDraw(); ta.value = t; m.className = 'prof-msg err'; m.textContent = e.message; if (e.relog) { BUYER = null; TOKEN = ''; showGate('in'); } }
-  finally { btn.disabled = false; ta.focus(); }
+    document.getElementById('vc-ready').hidden = !d.ready;
+  } catch (e) { VC_BUSY = false; VC.pop(); vcSave(); vcDraw(); ta.value = t; vcGrow(ta); m.textContent = e.message; if (e.relog) { BUYER = null; TOKEN = ''; showGate('in'); } }
+  finally { const g = document.getElementById('vc-send'); if (g) g.disabled = !ta.value.trim(); ta.focus(); }
 }
 document.addEventListener('click', e => {
-  if (e.target.id === 'vc-send') vcSend();
-  if (e.target.id === 'vc-review') document.querySelector('.vp-sum-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  if (e.target.id === 'vc-reset') { vcSave([{ role: 'assistant', text: VC_HELLO }]); vcDraw(); document.getElementById('vc-msg').textContent = ''; }
-  const vs = e.target.closest('[data-vcs]'); if (vs) { const ta = document.getElementById('vc-text'), x = VC_STARTS.find(y => y[0] === vs.dataset.vcs); if (x) { ta.value = x[1]; ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } }
-  if (e.target.id === 'vp-edit') { const d = document.getElementById('vp-details'); d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  if (e.target.closest('#vc-send')) vcSend();
+  if (e.target.id === 'vc-review' || e.target.closest('#vp-tog')) vpPanel(e.target.id === 'vc-review' ? true : !VP_PANEL);
+  if (e.target.id === 'vp-x' || e.target.id === 'vp-back') vpPanel(false);
+  if (e.target.id === 'vp-send3') document.getElementById('vp-send2').click();
+  if (e.target.id === 'vc-reset') { vcSave([{ role: 'assistant', text: VC_HELLO }]); VP_USER = null; vcDraw(); document.getElementById('vc-msg').textContent = ''; document.getElementById('vc-ready').hidden = true; }
+  const vs = e.target.closest('[data-vcs]'); if (vs) { const ta = document.getElementById('vc-text'), x = VC_STARTS.find(y => y[0] === vs.dataset.vcs); if (x) { ta.value = x[1]; vcGrow(ta); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } }
+  if (e.target.id === 'vp-edit') vpSheet(true);
+  if (e.target.id === 'vp-sheet-x' || e.target.id === 'vp-sheet' || e.target.id === 'vp-sheet-done') vpSheet(false);
   if (e.target.id === 'vp-exit') { hideQuote(); window.scrollTo(0, 0); }
   if (e.target.id === 'vp-my-top') showMy();
 });
-document.addEventListener('keydown', e => { if (e.target.id === 'vc-text' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); vcSend(); } });
+document.addEventListener('keydown', e => {
+  if (e.target.id === 'vc-text' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); vcSend(); }
+  if (e.key === 'Escape' && document.body.classList.contains('vip-on')) { const s = document.getElementById('vp-sheet'); if (s && !s.hidden) vpSheet(false); else if (VP_PANEL && !matchMedia('(min-width: 901px)').matches) vpPanel(false); }
+});
+addEventListener('resize', () => { if (document.body.classList.contains('vip-on') && document.getElementById('vp-panel')) vpPanel(); });
 function vipBrief() {
   const v = id => document.getElementById(id).value.trim(), all = n => [...document.querySelectorAll(`#vp-form input[name="${n}"]:checked`)].map(x => x.value);
   return { arrival: v('vp-arrival'), nights: +v('vp-nights') || 0, pax: +v('vp-pax') || 0, children: v('vp-children'), cities: all('vp-city'), route: v('vp-route'),
@@ -3347,22 +3412,22 @@ document.addEventListener('click', async e => {
   if (e.target.closest('#vp-my')) { showMy(); return; }
   const mv = e.target.closest('[data-myvip]'); if (mv) { showMyVip(+mv.dataset.myvip); return; }
   if (e.target.id !== 'vp-send' && e.target.id !== 'vp-send2') return;
-  const b = e.target, m = document.getElementById(b.id === 'vp-send2' ? 'vp-msg2' : 'vp-msg'), brief = vipBrief(), err = t => { m.className = 'prof-msg err'; m.textContent = t; if (b.id === 'vp-send2') document.getElementById('vp-details').open = true; };
+  const b = e.target, m = document.getElementById(b.id === 'vp-send2' ? 'vp-msg2' : 'vp-msg'), brief = vipBrief(), err = t => { m.className = 'prof-msg err'; m.textContent = t; if (b.id === 'vp-send2') { vpSheet(true); const mm = document.getElementById('vp-msg'); mm.className = 'prof-msg err'; mm.textContent = t; } };
   if (!brief.cities.length) return err('Please choose at least one destination (or "Not sure yet").');
   if (!(brief.nights >= 1 && brief.nights <= 60)) return err('Please enter the number of nights (1 to 60).');
   if (!(brief.pax >= 1 && brief.pax <= 84)) return err('Please enter the number of guests (1 to 84).');
   b.disabled = true; m.className = 'prof-msg ok'; m.textContent = 'Sending…';
   try {
     const d = await vipCall({ op: 'request', brief, chat: VC, website: document.getElementById('vp-website').value }); vcSave([]);
-    const qv = document.getElementById('qv'), usd = n => 'US$ ' + Number(n).toLocaleString('en-US');
-    qv.innerHTML = `${vipTop()}
-      <div class="vp-hero"><div class="vp-kicker">Private request received</div><h2>Thank you${BUYER.name ? ', ' + esc(String(BUYER.name).trim().split(/\s+/)[0]) : ''}</h2>
-        <p>Your private request is with our team, together with your conversation with Hakeem Concierge. Our team replies from <b>contact@hakeemtravel.com</b>.</p>
-        <ol class="vp-next"><li><div><b>We read your request</b>Our team goes through every detail and writes to you from contact@hakeemtravel.com if we have questions.</div></li>
-          <li><div><b>We design the journey</b>Days, hotels, vehicles and experiences are planned by hand for your guests.</div></li>
-          <li><div><b>Your quotation arrives</b>It appears in My quotations, where you can view it, save it as a PDF or ask for changes.</div></li></ol>
-        <div class="vip-price" style="margin-top:20px;background:rgba(214,178,106,.12);color:#f4ecdc">${d.estimate ? `<span class="hint" style="color:#b9c4d2">Estimated land arrangements</span><b style="color:#f1d79a">from ${usd(d.estimate)}</b><span class="hint" style="color:#b9c4d2">per guest, before hotels and special experiences. Your quotation may differ.</span>` : '<b style="color:#f1d79a">Price on request</b><span class="hint" style="color:#b9c4d2">Your quotation will show the full price.</span>'}</div>
-        <div class="prof-act"><button type="button" class="btn vp-gold" id="vp-my">My quotations</button><button type="button" class="btn ghost" id="vp-exit">Back to the tour builder</button></div>
+    const qv = document.getElementById('qv'), usd = n => 'US$ ' + Number(n).toLocaleString('en-US'), first = vipFirst();
+    qv.innerHTML = `${vipTop(false)}
+      <div class="vp-done"><span class="vc-mono" aria-hidden="true">H</span><h2>Thank you${first ? ', ' + esc(first) : ''}</h2>
+        <p>Your private request is with our team, together with your conversation with Hakeem Concierge. We reply from <b>contact@hakeemtravel.com</b>.</p>
+        <ol class="vp-next"><li><div><b>We read your request</b><span>Our team goes through every detail and writes to you from contact@hakeemtravel.com if we have questions.</span></div></li>
+          <li><div><b>We design the journey</b><span>Days, hotels, vehicles and experiences are planned by hand for your guests.</span></div></li>
+          <li><div><b>Your quotation arrives</b><span>It appears in My quotations, where you can view it, save it as a PDF or ask for changes.</span></div></li></ol>
+        <div class="vip-price">${d.estimate ? `<span class="hint">Estimated land arrangements</span><b>from ${usd(d.estimate)}</b><span class="hint">per guest, before hotels and special experiences. Your quotation may differ.</span>` : '<b>Price on request</b><span class="hint">Your quotation will show the full price.</span>'}</div>
+        <div class="prof-act"><button type="button" class="btn vp-gold" id="vp-my">My quotations</button><button type="button" class="btn ghost vp-plain" id="vp-exit">Back to the tour builder</button></div>
         <div class="vp-ref">Request ${esc(d.id || '')}</div></div>`;
     window.scrollTo(0, 0); myCount();
   } catch (x) { err(x.message); if (x.relog) { BUYER = null; TOKEN = ''; showGate('in'); } } finally { b.disabled = false; }
