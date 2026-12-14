@@ -34,8 +34,9 @@ header .sp { flex: 1; }
 #rates input.geo.bad { border-color: #b42318; background: #fdecea; }
 #rates input.pk-d { width: 150px; text-align: left; } #rates input.pk-l { width: 100%; min-width: 220px; text-align: left; } #rates input.pk-l.bad { border-color: #b42318; background: #fdecea; }
 #rates tr.pk-past td { opacity: .5; }
-.bdp-g button { position: relative; } .bdp-g button.peak::after { content: ""; position: absolute; left: 50%; bottom: 3px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: #e64980; } .bdp-g button.peak.on::after { background: #fff; }
-.bdp-pk { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); font-size: .74rem; line-height: 1.45; color: var(--muted); } .bdp-pk i { display: inline-block; width: 7px; height: 7px; margin-right: 4px; border-radius: 50%; background: #e64980; }
+.pk-holiday { --peak: #f08c00; } .pk-event { --peak: #4263eb; }
+.bdp-g button { position: relative; } .bdp-g button.peak::after { content: ""; position: absolute; left: 50%; bottom: 3px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--peak, #e64980); } .bdp-g button.peak.on::after { background: #fff; }
+.bdp-pk { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); font-size: .74rem; line-height: 1.45; color: var(--muted); } .bdp-pk i { display: inline-block; width: 7px; height: 7px; margin-right: 4px; border-radius: 50%; background: var(--peak, #e64980); } .bdp-pk span { display: block; }
 #rates .geo-ck { font-size: .7rem; color: #b42318; font-weight: 700; margin-left: 4px; }
 #rates .geo-a { font-size: .72rem; margin-left: 4px; }
 #rates .ph-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 12px; }
@@ -3225,15 +3226,16 @@ async function openRates() {
   staff = settings.staff || []; rDraft = JSON.parse(JSON.stringify(settings.rates || {})); cDraft = { ...(settings.customSights || {}) }; iDraft = JSON.parse(JSON.stringify(settings.sightInfo || {})); geoDraft = JSON.parse(JSON.stringify(settings.geo || {})); photoDraft = JSON.parse(JSON.stringify(settings.photos || {})); pkDraft = JSON.parse(JSON.stringify(settings.peak || [])); phPick = null; gSug.clear(); bRatesOK = false; drawRates();
 }
 let cDraft = {}, iDraft = {}, geoDraft = {};
-// ---- peak dates (2026-12-14): settings.peak = [{ from, to, label }]. The buyer page's calendars (builder and VIP request) and this page's builder calendar
-// mark these days with a pink dot and list the month's periods as "Great time to visit"; a stay that touches one gets "<name> (<dates>): hotels sell out fast, so book early." label goes to buyers: English only.
+// ---- peak dates (2026-12-14): settings.peak = [{ from, to, label, kind }]. kind (season | holiday | event) picks the buyer wording and dot colour. The buyer page's calendars (builder and VIP request) and this page's builder calendar
+// mark these days with a dot coloured by kind and list the month's periods; a stay that touches one gets a line in the kind's wording (index.html PK_KIND). label goes to buyers: English only.
 let pkDraft = [];
 const PK_KO = /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/;
+const PK_KINDS = [['season', '추천 시즌 (Great time to visit)'], ['holiday', '한국 연휴 (비싸고 붐빔)'], ['event', '큰 행사']];
 const pkToday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 function pkCard() {
   const t = pkToday();
-  return `<div class="card" id="pk-card"><h3>피크 날짜</h3><div class="sub">바이어 페이지 날짜 캘린더(일반·VIP)와 admin 빌더 캘린더에 분홍 점으로 표시. 바이어에게는 "Great time to visit"(한국 방문하기 좋은 시즌)로 보이고, 고른 일정이 걸치면 "Cherry blossom season (1–21 Apr): hotels sell out fast, so book early." 안내가 나옵니다. 이름은 바이어에게 보이니 <b>영어로</b> 적어 주세요. 지난 기간은 흐리게 보입니다</div>
-    <table><tr><th>시작</th><th>끝</th><th>바이어에게 보이는 이름 (영어)</th><th></th></tr>${pkDraft.map((p, i) => `<tr${p.to && p.to < t ? ' class="pk-past"' : ''}><td><input type="date" class="pk-d" data-pk="${i}" data-pf="from" value="${esc(p.from || '')}"></td><td><input type="date" class="pk-d" data-pk="${i}" data-pf="to" value="${esc(p.to || '')}"></td><td><input class="pk-l${PK_KO.test(p.label || '') ? ' bad' : ''}" data-pk="${i}" data-pf="label" maxlength="60" placeholder="예: Cherry blossom season" value="${esc(p.label || '')}"></td><td><button type="button" class="btn ghost" data-pkdel="${i}">삭제</button></td></tr>`).join('') || '<tr><td colspan="4">피크 날짜 없음</td></tr>'}</table>
+  return `<div class="card" id="pk-card"><h3>피크 날짜</h3><div class="sub">바이어 페이지 날짜 캘린더(일반·VIP)와 admin 빌더 캘린더에 점으로 표시. 종류마다 바이어 문구가 다릅니다. 추천 시즌(분홍): "Great time to visit", 일정이 걸치면 "Great timing: …! Book early, hotels sell out fast." / 한국 연휴(주황): "Chuseok (14–16 Sep): Korean holiday, hotels sell out fast and cost more. Book early." / 큰 행사(파랑): "…: big event, hotels sell out fast. Book early." 이름은 바이어에게 보이니 <b>영어로</b> 적어 주세요. 지난 기간은 흐리게 보입니다</div>
+    <table><tr><th>시작</th><th>끝</th><th>종류</th><th>바이어에게 보이는 이름 (영어)</th><th></th></tr>${pkDraft.map((p, i) => `<tr${p.to && p.to < t ? ' class="pk-past"' : ''}><td><input type="date" class="pk-d" data-pk="${i}" data-pf="from" value="${esc(p.from || '')}"></td><td><input type="date" class="pk-d" data-pk="${i}" data-pf="to" value="${esc(p.to || '')}"></td><td><select data-pk="${i}" data-pf="kind">${PK_KINDS.map(([k, n]) => `<option value="${k}"${(p.kind || 'season') === k ? ' selected' : ''}>${n}</option>`).join('')}</select></td><td><input class="pk-l${PK_KO.test(p.label || '') ? ' bad' : ''}" data-pk="${i}" data-pf="label" maxlength="60" placeholder="예: Cherry blossom season" value="${esc(p.label || '')}"></td><td><button type="button" class="btn ghost" data-pkdel="${i}">삭제</button></td></tr>`).join('') || '<tr><td colspan="5">피크 날짜 없음</td></tr>'}</table>
     <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn ghost" id="pk-add">+ 피크 기간 추가</button>${(settings.peakDefault || []).length ? '<button type="button" class="btn ghost" id="pk-def">2027 초안 다시 넣기</button>' : ''}</div></div>`;
 }
 // 단가 관리 (prices) and 장소 관리 (place facts: Korean name, region, booking, closed days, map location, photo) share one settings record and one save; rView picks the page
@@ -3506,7 +3508,7 @@ $('rates').addEventListener('change', e => { const el = e.target; if (el.tagName
 $('rates').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.psub) { pSub = b.dataset.psub; phPick = null; drawRates(); return; }
-  if (b.id === 'pk-add') { pkDraft.push({ from: '', to: '', label: '' }); drawRates(); const ins = document.querySelectorAll(`[data-pk="${pkDraft.length - 1}"]`); if (ins[0]) ins[0].focus(); $('r-msg').textContent = '저장 안 됨'; return; }
+  if (b.id === 'pk-add') { pkDraft.push({ from: '', to: '', label: '', kind: 'season' }); drawRates(); const ins = document.querySelectorAll(`[data-pk="${pkDraft.length - 1}"]`); if (ins[0]) ins[0].focus(); $('r-msg').textContent = '저장 안 됨'; return; }
   if (b.dataset.pkdel !== undefined) { pkDraft.splice(+b.dataset.pkdel, 1); drawRates(); $('r-msg').textContent = '저장 안 됨'; return; }
   if (b.id === 'pk-def') { const have = new Set(pkDraft.map(p => p.from + '|' + p.to)); let n = 0; for (const p of settings.peakDefault || []) if (!have.has(p.from + '|' + p.to)) { pkDraft.push({ ...p }); n++; } pkDraft.sort((a, c) => (a.from || '9') < (c.from || '9') ? -1 : 1); drawRates(); $('r-msg').textContent = n ? `${n}개 넣음 · 저장 안 됨` : '이미 모두 있음'; return; }
   if (b.id === 'g-fill') { let n = 0; for (const [k, v] of Object.entries(GEO_SUGGEST)) if (!geoDraft[k] && (k in settings.defaults.sights || k in cDraft || GEO_POINTS.some(p => p[0] === k))) { geoDraft[k] = [v[0], v[1]]; gSug.add(k); n++; }
@@ -4475,9 +4477,9 @@ function bDpDraw() {
   const v = bDpView, y = v.getFullYear(), m = v.getMonth(), first = new Date(y, m, 1).getDay(), n = new Date(y, m + 1, 0).getDate();
   const iso = d => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`, today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
   let h = `<div class="bdp-h"><button type="button" data-bdp="-1" aria-label="이전 달">‹</button><b>${y}년 ${m + 1}월</b><button type="button" data-bdp="1" aria-label="다음 달">›</button></div><div class="bdp-g">${'일월화수목금토'.split('').map((w, i) => `<span class="w${i === 0 ? ' sun' : i === 6 ? ' sat' : ''}">${w}</span>`).join('')}${'<span></span>'.repeat(first)}`;
-  const PK = (settings && settings.peak) || [], pkOn = x => PK.find(p => x >= p.from && x <= p.to), ym = `${y}-${String(m + 1).padStart(2, '0')}`, pkM = PK.filter(p => p.from <= ym + '-31' && p.to >= ym + '-01');
-  for (let d = 1; d <= n; d++) { const x = iso(d), wd = (first + d - 1) % 7, pk = pkOn(x); h += `<button type="button" data-bdpd="${x}"${pk ? ` title="피크: ${esc(pk.label || 'Peak')}"` : ''} class="${[x === bArrival ? 'on' : '', x === today ? 'today' : '', wd === 0 ? 'sun' : wd === 6 ? 'sat' : '', pk ? 'peak' : ''].filter(Boolean).join(' ')}">${d}</button>`; }
-  el.innerHTML = h + `</div>${pkM.length ? `<div class="bdp-pk"><i></i>피크: ${pkM.map(p => `${esc(p.label || 'Peak')} (${+p.from.slice(5, 7)}/${+p.from.slice(8)}–${+p.to.slice(5, 7)}/${+p.to.slice(8)})`).join(' · ')}</div>` : ''}<div class="bdp-f"><button type="button" data-bdp="clear">지우기</button><button type="button" data-bdp="today">오늘</button></div>`;
+  const PK = (settings && settings.peak) || [], pkK = p => ['season', 'holiday', 'event'].includes(p.kind) ? p.kind : 'season', pkOn = x => PK.find(p => x >= p.from && x <= p.to), ym = `${y}-${String(m + 1).padStart(2, '0')}`, pkM = PK.filter(p => p.from <= ym + '-31' && p.to >= ym + '-01');
+  for (let d = 1; d <= n; d++) { const x = iso(d), wd = (first + d - 1) % 7, pk = pkOn(x); h += `<button type="button" data-bdpd="${x}"${pk ? ` title="피크: ${esc(pk.label || 'Peak')}"` : ''} class="${[x === bArrival ? 'on' : '', x === today ? 'today' : '', wd === 0 ? 'sun' : wd === 6 ? 'sat' : '', pk ? 'peak pk-' + pkK(pk) : ''].filter(Boolean).join(' ')}">${d}</button>`; }
+  el.innerHTML = h + `</div>${pkM.length ? `<div class="bdp-pk">${pkM.map(p => `<span class="pk-${pkK(p)}"><i></i>${{ season: '추천 시즌', holiday: '한국 연휴', event: '큰 행사' }[pkK(p)]}: ${esc(p.label || 'Peak')} (${+p.from.slice(5, 7)}/${+p.from.slice(8)}–${+p.to.slice(5, 7)}/${+p.to.slice(8)})</span>`).join('')}</div>` : ''}<div class="bdp-f"><button type="button" data-bdp="clear">지우기</button><button type="button" data-bdp="today">오늘</button></div>`;
 }
 bOn('click', e => {
   const b = e.target.closest('[data-bdp], [data-bdpd]'); if (!b) return;
