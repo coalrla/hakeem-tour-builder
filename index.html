@@ -3537,7 +3537,7 @@ try { const u = new URL(location.href), c = (u.searchParams.get('vip') || '').tr
 const VIP_CITIES = ['Seoul', 'Busan', 'Jeju', 'Gyeongju', 'Gangneung', 'Jeonju', 'Yeosu', 'Not sure yet'];
 const VIP_HOTELS = ['5-star luxury', '5-star', 'Boutique / design hotel', 'Specific hotels'];
 const VIP_VEHICLES = [['sclass', 'Mercedes S-Class VVIP sedan', 'Up to 3 guests'], ['sprinter', 'Mercedes Sprinter VVIP van', 'Up to 7 guests'], ['g90', 'Genesis G90 luxury sedan', 'Up to 3 guests'], ['best', 'Best option for our group', 'Our team will advise']];
-const VIP_EXTRAS = ['Private guide all days', 'Michelin-star dining', 'K-beauty & spa', 'Personal shopping', 'Golf', 'Ski & snow', 'Private jet', 'Helicopter or yacht', 'Health check-up', 'Private cooking class', 'K-pop & entertainment', 'Photographer'];
+const VIP_EXTRAS = ['Private guide all days', 'Michelin-star dining', 'K-beauty & spa', 'Personal shopping', 'Golf', 'Ski & snow', 'Private jet', 'Health check-up'];
 const VIP_DIET = ['Halal', 'Vegetarian', 'Vegan', 'Jain', 'Non-vegetarian'];
 function vipClear() { VIP_INVITE = ''; try { sessionStorage.removeItem(VIP_KEY); } catch {} }
 async function vipCall(body) {
