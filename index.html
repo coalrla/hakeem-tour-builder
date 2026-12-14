@@ -906,6 +906,8 @@ body.vip-on .btn.ghost.vp-plain { color: var(--ink); border-color: var(--line); 
 @media (max-width: 560px) { .vw-cards { grid-template-columns: 1fr 1fr; gap: 8px; } .vw-card { padding: 14px 12px 12px; } .vw-card span { font-size: .78rem; } .vp-wiz { padding-top: 3vh; } } .vw-nav .btn.ghost { color: var(--ink); border-color: var(--line); }
 .vw-skip { display: block; margin: 16px auto 0; color: var(--muted); font-size: .85rem; }
 .vw-err { color: #b42318; font-size: .88rem; margin-top: 12px; } .vw-err:empty { display: none; }
+.vw-text { display: block; width: 100%; margin-top: 12px; border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; font: inherit; font-size: 16px; background: var(--card); color: var(--ink); min-height: 48px; transition: border-color .2s, box-shadow .2s; }
+.vw-text:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-soft); }
 /* motion: steps slide and fade, picks ease in, the chat rises in (all off with reduced motion) */
 .vw-steps i { position: relative; overflow: hidden; background: var(--vp-soft) !important; } .vw-steps b { position: absolute; inset: 0 auto 0 0; width: 0; background: linear-gradient(90deg, #f1d79a, #c7973d); border-radius: 4px; transition: width .5s cubic-bezier(.22, .8, .24, 1); }
 .vw-body { will-change: transform, opacity; } .vw-body h2:focus { outline: none; }
@@ -3337,7 +3339,7 @@ function vipSumDraw() {
   if (p) p.innerHTML = `${n} of ${rows.length} details<div><i style="width:${Math.round(n / rows.length * 100)}%"></i></div>`;
   if (t) t.textContent = `${n}/${rows.length}`;
 }
-document.addEventListener('input', e => { if (e.target.closest && e.target.closest('#vp-form')) vipSumDraw(); if (e.target.id === 'vc-text') vcGrow(e.target); });
+document.addEventListener('input', e => { if (e.target.id === 'vw-extra-other' || e.target.id === 'vw-diet-other') { fEl(e.target.id === 'vw-extra-other' ? 'vp-extra-other' : 'vp-diet-other').value = e.target.value; vipSumDraw(); } if (e.target.closest && e.target.closest('#vp-form')) vipSumDraw(); if (e.target.id === 'vc-text') vcGrow(e.target); });
 document.addEventListener('change', e => { if (e.target.closest && e.target.closest('#vp-form')) vipSumDraw(); });
 function vcGrow(ta) { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 220) + 'px'; const g = document.getElementById('vc-send'); if (g && !VC_BUSY) g.disabled = !ta.value.trim(); }
 // panel: open beside the chat on wide screens once the conversation starts; on phones a bottom sheet opened from "Your request"
@@ -3470,8 +3472,10 @@ function vpWizDraw() {
     ['Where would they like to go?', 'Pick one or more. Not sure? Our concierge can suggest a route.', `<div class="vw-chips">${VIP_CITIES.map(c => chip('city', c, fChecked('vp-city').includes(c))).join('')}</div>`],
     ['Which hotels suit them?', '', `<div class="vw-cards">${VIP_HOTELS.map(h => card('hotel', h, VP_HOTEL_D[h], fEl('vp-hotel').value === h)).join('')}</div>`],
     ['How should they travel?', 'One private vehicle for the whole journey.', `<div class="vw-cards">${VIP_VEHICLES.map(([k, l, h]) => card('veh:' + k, l, h, (fChecked('vp-veh')[0] || 'best') === k)).join('')}</div>`],
-    ['What would make it special?', 'Optional. Pick anything that appeals; our concierge will refine it with you.', `<div class="vw-chips">${VIP_EXTRAS.map(x => chip('extra', x, fChecked('vp-extra').includes(x))).join('')}</div>
-      <span class="vw-lab">Dietary needs</span><div class="vw-chips">${VIP_DIET.map(x => chip('diet', x, fChecked('vp-diet').includes(x))).join('')}</div>`]
+    ['What would make it special?', 'Optional. Pick anything that appeals, or add your own; our concierge will refine it with you.', `<div class="vw-chips">${VIP_EXTRAS.map(x => chip('extra', x, fChecked('vp-extra').includes(x))).join('')}</div>
+      <input class="vw-text" id="vw-extra-other" maxlength="400" value="${esc(fEl('vp-extra-other').value)}" placeholder="Anything else? e.g. a private gallery visit, a surprise birthday dinner" aria-label="Other experiences">
+      <span class="vw-lab">Dietary needs</span><div class="vw-chips">${VIP_DIET.map(x => chip('diet', x, fChecked('vp-diet').includes(x))).join('')}</div>
+      <input class="vw-text" id="vw-diet-other" maxlength="120" value="${esc(fEl('vp-diet-other').value)}" placeholder="Other dietary needs or allergies, e.g. no shellfish" aria-label="Other dietary needs">`]
   ][i];
   const body = `<h2>${S[0]}</h2>${S[1] ? `<p class="vw-sub">${S[1]}</p>` : '<p class="vw-sub"></p>'}${S[2]}
     <div class="vw-err" id="vw-err"></div>
@@ -3501,7 +3505,7 @@ function vpWizSummary() {
   const b = vipBrief(), dt = b.arrival ? new Date(b.arrival + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
   return ['Here is what we have chosen so far.', VP_OCC_ON && VP_OCC_ON !== 'Something else' ? `Trip: ${VP_OCC_ON}.` : '', `Guests: ${b.pax}${b.children ? ` (${b.children})` : ''}.`,
     `${dt ? `Arrival: ${dt}, ` : 'Dates not fixed yet, '}${b.nights} night${b.nights > 1 ? 's' : ''}.`, `Destinations: ${b.cities.join(', ')}.`, b.hotel ? `Hotels: ${b.hotel}.` : '',
-    `Vehicle: ${VIP_VEH_LABEL[b.vehicle] || 'Best option for our group'}.`, b.extras.length ? `Experiences: ${b.extras.join(', ')}.` : '', b.diet.length ? `Dietary needs: ${b.diet.join(', ')}.` : ''].filter(Boolean).join('\n');
+    `Vehicle: ${VIP_VEH_LABEL[b.vehicle] || 'Best option for our group'}.`, [...b.extras, b.extraOther].filter(Boolean).length ? `Experiences: ${[...b.extras, b.extraOther].filter(Boolean).join(', ')}.` : '', [...b.diet, b.dietOther].filter(Boolean).length ? `Dietary needs: ${[...b.diet, b.dietOther].filter(Boolean).join(', ')}.` : ''].filter(Boolean).join('\n');
 }
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-vw]'); if (!t || !fEl('vp-wiz')) return;
