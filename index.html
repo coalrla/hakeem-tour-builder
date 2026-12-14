@@ -907,6 +907,7 @@ body.vip-on .btn.ghost.vp-plain { color: var(--ink); border-color: var(--line); 
 .vw-skip { display: block; margin: 16px auto 0; color: var(--muted); font-size: .85rem; }
 .vw-err { color: #b42318; font-size: .88rem; margin-top: 12px; } .vw-err:empty { display: none; }
 .vw-text { display: block; width: 100%; margin-top: 12px; border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; font: inherit; font-size: 16px; background: var(--card); color: var(--ink); min-height: 48px; transition: border-color .2s, box-shadow .2s; }
+.vw-text[hidden] { display: none; } #vw-occ-other:not([hidden]) { animation: vwRise .35s cubic-bezier(.22, .8, .24, 1) both; }
 .vw-text:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-soft); }
 /* motion: steps slide and fade, picks ease in, the chat rises in (all off with reduced motion) */
 .vw-steps i { position: relative; overflow: hidden; background: var(--vp-soft) !important; } .vw-steps b { position: absolute; inset: 0 auto 0 0; width: 0; background: linear-gradient(90deg, #f1d79a, #c7973d); border-radius: 4px; transition: width .5s cubic-bezier(.22, .8, .24, 1); }
@@ -3373,7 +3374,7 @@ function vipSumDraw() {
   if (p) p.innerHTML = `${n} of ${rows.length} details<div><i style="width:${Math.round(n / rows.length * 100)}%"></i></div>`;
   if (t) t.textContent = `${n}/${rows.length}`;
 }
-document.addEventListener('input', e => { if (e.target.id === 'vw-extra-other' || e.target.id === 'vw-diet-other') { fEl(e.target.id === 'vw-extra-other' ? 'vp-extra-other' : 'vp-diet-other').value = e.target.value; vipSumDraw(); } if (e.target.closest && e.target.closest('#vp-form')) vipSumDraw(); if (e.target.id === 'vc-text') vcGrow(e.target); });
+document.addEventListener('input', e => { if (e.target.id === 'vw-occ-other') { VP_OCC_TXT = e.target.value; vpOccNote(); vipSumDraw(); } if (e.target.id === 'vw-extra-other' || e.target.id === 'vw-diet-other') { fEl(e.target.id === 'vw-extra-other' ? 'vp-extra-other' : 'vp-diet-other').value = e.target.value; vipSumDraw(); } if (e.target.closest && e.target.closest('#vp-form')) vipSumDraw(); if (e.target.id === 'vc-text') vcGrow(e.target); });
 document.addEventListener('change', e => { if (e.target.closest && e.target.closest('#vp-form')) vipSumDraw(); });
 function vcGrow(ta) { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 220) + 'px'; const g = document.getElementById('vc-send'); if (g && !VC_BUSY) g.disabled = !ta.value.trim(); }
 // panel: open beside the chat on wide screens once the conversation starts; on phones a bottom sheet opened from "Your request"
@@ -3394,7 +3395,7 @@ function showVip(o) {
   const hello = o.fresh ? 'Welcome to Hakeem Private' : `${h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'}${first ? ', ' + esc(first) : ''}`;
   const box = `<div class="vc-box"><textarea id="vc-text" rows="1" maxlength="2000" aria-label="Message Hakeem Concierge" placeholder="Describe the trip: who is travelling, when, and what they love"></textarea>
     <div class="vc-bar"><span class="vc-who">Hakeem Concierge</span><span class="sp"></span><button type="button" class="vc-go" id="vc-send" aria-label="Send" disabled>${VC_ICON}</button></div></div>`;
-  VP_CAL = ''; VP_PANEL = false; VP_USER = null; VP_WIZ = 0; VP_SKIP = false; VP_OCC_ON = ''; VP_DRAWN = -1; VP_DIR = 0; VP_MOVING = false; VC_SEEN = 0;
+  VP_CAL = ''; VP_PANEL = false; VP_USER = null; VP_WIZ = 0; VP_SKIP = false; VP_OCC_ON = ''; VP_OCC_TXT = ''; VP_DRAWN = -1; VP_DIR = 0; VP_MOVING = false; VC_SEEN = 0;
   qv.innerHTML = `${vipTop(true)}
     <div class="vp-shell" id="vp-shell"><div class="vp-main">
       <div class="vp-wiz" id="vp-wiz"></div>
@@ -3449,10 +3450,10 @@ function showVip(o) {
 }
 // ---- click-through steps (2026-12-14): the agent first picks the basics with clicks (they fill the request form), then
 // Hakeem Concierge continues from a summary of the picks and asks only for what is still open.
-const VP_OCC = [['Honeymoon couple', 'A romantic journey for two'], ['Family with children', 'Comfortable pace, kid-friendly days'], ['Friends or small group', 'Shared adventures and dining'], ['Executive or VIP guests', 'Discreet, seamless service'], ['Something else', 'Tell our concierge later']];
+const VP_OCC = [['Honeymoon couple', 'A romantic journey for two'], ['Family with children', 'Comfortable pace, kid-friendly days'], ['Friends or small group', 'Shared adventures and dining'], ['Executive or VIP guests', 'Discreet, seamless service'], ['Something else', 'Describe it in your own words']];
 const VP_HOTEL_D = { '5-star luxury': 'Flagship luxury hotels and suites', '5-star': 'Excellent five-star hotels', 'Boutique / design hotel': 'Smaller, characterful stays', 'Specific hotels': 'You have hotels in mind' };
 const VP_WIZ_N = 6, VC_AFTER = 'Welcome to Hakeem Concierge. Please share the choices you made, and I will ask about anything still open.';
-let VP_WIZ = 0, VP_SKIP = false, VP_OCC_ON = '', VP_DRAWN = -1, VP_DIR = 0, VP_MOVING = false;
+let VP_OCC_TXT = '', VP_WIZ = 0, VP_SKIP = false, VP_OCC_ON = '', VP_DRAWN = -1, VP_DIR = 0, VP_MOVING = false;
 const vpCalm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // move between steps: the current step eases out, the next one slides in
 function vpGo(dir) {
@@ -3488,6 +3489,8 @@ function vpStay() {
   const [a, b, c] = arr.split('-').map(Number), f = d => d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   return `Arrive ${f(new Date(a, b - 1, c))} · Depart ${f(new Date(a, b - 1, c + n))} · ${n} night${n > 1 ? 's' : ''}`;
 }
+function vpOccLabel() { return VP_OCC_ON === 'Something else' ? VP_OCC_TXT.trim() : VP_OCC_ON; }
+function vpOccNote() { const n = fEl('vp-notes'), rest = n.value.replace(/^Occasion: .*\n?/, ''), o = vpOccLabel(); n.value = (o ? `Occasion: ${o}\n` : '') + rest; }
 function vpKids() { const m = /^(\d+) child/.exec(fEl('vp-children').value); return m ? +m[1] : 0; }
 function vpWizDraw() {
   const w = fEl('vp-wiz'); if (!w) return;
@@ -3497,6 +3500,7 @@ function vpWizDraw() {
   const step = (k, v, min, max) => `<span class="vw-step"><button type="button" data-vw="${k}" data-v="-1" aria-label="Fewer"${v <= min ? ' disabled' : ''}>−</button><b>${v}</b><button type="button" data-vw="${k}" data-v="1" aria-label="More"${v >= max ? ' disabled' : ''}>+</button></span>`;
   const S = [
     ['Who is travelling?', 'Choose the trip that fits best, and the number of guests.', `<div class="vw-cards">${VP_OCC.map(([t, d]) => card('occ', t, d, occ === t)).join('')}</div>
+      <input class="vw-text" id="vw-occ-other" maxlength="120" value="${esc(VP_OCC_TXT)}" placeholder="e.g. A 60th birthday celebration with the whole family" aria-label="Describe the trip"${occ === 'Something else' ? '' : ' hidden'}>
       <div class="vw-row"><div><span class="vw-lab">Guests in total</span>${step('pax', pax, 1, 84)}</div><div><span class="vw-lab">Of whom children</span>${step('kids', kids, 0, Math.max(0, pax - 1))}</div></div>`],
     ['When, and for how long?', 'Pick the arrival day. The stay shows on the calendar as you choose the nights.', `<div class="vw-when"><div class="vw-cal" id="vw-cal">${vpCal()}</div>
       <div><span class="vw-lab" style="margin-top:0">Nights in Korea</span><div class="vw-chips">${[3, 4, 5, 7, 10, 14].map(n => chip('nights', String(n), nights === n)).join('')}</div>
@@ -3532,19 +3536,20 @@ function vpWizDraw() {
   const o = [...nb.querySelectorAll('[data-vw]')].filter(x => !x.closest('#vw-cal')), n = t.querySelectorAll('[data-vw]');
   if (o.length !== n.length) { nb.innerHTML = body; return; }
   o.forEach((x, j) => { x.className = n[j].className; x.disabled = n[j].disabled; const a = n[j].getAttribute('aria-pressed'); if (a !== null) x.setAttribute('aria-pressed', a); });
+  const oo = fEl('vw-occ-other'), to = t.querySelector('#vw-occ-other'); if (oo && to) { const show = !to.hidden; if (oo.hidden === show) { oo.hidden = !show; if (show) oo.focus(); } }
   const ob = nb.querySelectorAll('.vw-step b'), tb = t.querySelectorAll('.vw-step b'); ob.forEach((x, j) => { if (tb[j]) x.textContent = tb[j].textContent; });
 }
 // the picks as one message, so the concierge starts from them
 function vpWizSummary() {
   const b = vipBrief(), dt = b.arrival ? new Date(b.arrival + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
-  return ['Here is what we have chosen so far.', VP_OCC_ON && VP_OCC_ON !== 'Something else' ? `Trip: ${VP_OCC_ON}.` : '', `Guests: ${b.pax}${b.children ? ` (${b.children})` : ''}.`,
+  return ['Here is what we have chosen so far.', vpOccLabel() ? `Trip: ${vpOccLabel()}.` : '', `Guests: ${b.pax}${b.children ? ` (${b.children})` : ''}.`,
     `${dt ? `Arrival: ${dt}, ` : 'Dates not fixed yet, '}${b.nights} night${b.nights > 1 ? 's' : ''}.`, `Destinations: ${b.cities.join(', ')}.`, b.hotel ? `Hotels: ${b.hotel}.` : '',
     `Vehicle: ${VIP_VEH_LABEL[b.vehicle] || 'Best option for our group'}.`, [...b.extras, b.extraOther].filter(Boolean).length ? `Experiences: ${[...b.extras, b.extraOther].filter(Boolean).join(', ')}.` : '', [...b.diet, b.dietOther].filter(Boolean).length ? `Dietary needs: ${[...b.diet, b.dietOther].filter(Boolean).join(', ')}.` : ''].filter(Boolean).join('\n');
 }
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-vw]'); if (!t || !fEl('vp-wiz')) return;
   const k = t.dataset.vw, v = t.dataset.v, err = fEl('vw-err');
-  if (k === 'occ') { VP_OCC_ON = VP_OCC_ON === v ? '' : v; const n = fEl('vp-notes'), rest = n.value.replace(/^Occasion: .*\n?/, ''); n.value = (VP_OCC_ON ? `Occasion: ${VP_OCC_ON}\n` : '') + rest; if (/Family/.test(v) && !vpKids() && +fEl('vp-pax').value < 3) fEl('vp-pax').value = 3; if (/Honeymoon/.test(v)) { fEl('vp-pax').value = 2; fEl('vp-children').value = ''; } }
+  if (k === 'occ') { VP_OCC_ON = VP_OCC_ON === v ? '' : v; vpOccNote(); if (/Family/.test(v) && !vpKids() && +fEl('vp-pax').value < 3) fEl('vp-pax').value = 3; if (/Honeymoon/.test(v)) { fEl('vp-pax').value = 2; fEl('vp-children').value = ''; } }
   if (k === 'pax') { const p = Math.min(84, Math.max(1, (+fEl('vp-pax').value || 1) + +v)); fEl('vp-pax').value = p; if (vpKids() > p - 1) fEl('vp-children').value = p > 1 ? `${p - 1} child${p > 2 ? 'ren' : ''}` : ''; }
   if (k === 'kids') { const c = Math.max(0, vpKids() + +v); fEl('vp-children').value = c ? `${c} child${c > 1 ? 'ren' : ''}` : ''; }
   if (k === 'nodate') { fEl('vp-arrival').value = ''; }
