@@ -850,6 +850,11 @@ footer { max-width: 1240px; margin: 0 auto; padding: 8px 20px 36px; font-size: .
 .md-stops li[data-mk]:hover { background: var(--accent-soft); }
 .md-stops li i { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--c); color: #fff; font: 400 .78rem/1 var(--font-display); font-style: normal; }
 .md-stops li.pt i { background: var(--card); border: 1.5px solid var(--c); color: var(--ink); font-size: .72rem; }
+.md-stops li span { flex: 1; }
+.md-stops li .gm { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; color: var(--muted); text-decoration: none; font-size: .85rem; opacity: .55; }
+.md-stops li:hover .gm, .md-stops li .gm:focus-visible { opacity: 1; color: var(--accent); }
+.md-stats .gm-day { margin-left: auto; color: var(--accent); font-weight: 700; text-decoration: none; }
+.md-stats .gm-day:hover { text-decoration: underline; }
 .md-nav { display: flex; justify-content: space-between; align-items: center; }
 .md-nav .up { color: var(--muted); font-weight: 600; }
 .md-nav button { border: 0; background: none; color: var(--accent); font: inherit; font-size: .8rem; font-weight: 700; padding: 6px 2px; cursor: pointer; }
@@ -2483,10 +2488,13 @@ function mapPanel(days, per, segs) {
   const d = days[mapSel], P = per[mapSel], km = driveKm(P), color = dayColor(segs, mapSel);
   let n = 0;
   card.innerHTML = `<div class="md-h" style="--c:${color}"><b>Day ${mapSel + 1}</b><span>${esc(d.title)}</span></div>
-    <ol class="md-stops">${P.map(p => `<li class="${p.pt ? 'pt' : ''}"${p.k ? ` data-mk="${encodeURIComponent(p.k)}"` : ''}><i style="--c:${color}">${p.pt ? (p.pt === 'air' ? '✈' : '🚆') : ++n}</i>${esc(p.name)}</li>`).join('')}</ol>
-    ${km ? `<div class="md-stats"><span><b>≈ ${km} km</b> by private vehicle</span></div>` : ''}
+    <ol class="md-stops">${P.map(p => `<li class="${p.pt ? 'pt' : ''}"${p.k ? ` data-mk="${encodeURIComponent(p.k)}"` : ''}><i style="--c:${color}">${p.pt ? (p.pt === 'air' ? '✈' : '🚆') : ++n}</i><span>${esc(p.name)}</span><a class="gm" href="${gmPlace(p)}" target="_blank" rel="noopener" aria-label="${esc(p.name)} in Google Maps" title="Open in Google Maps">↗</a></li>`).join('')}</ol>
+    <div class="md-stats">${km ? `<span><b>≈ ${km} km</b> by private vehicle</span>` : ''}${P.length > 1 ? `<a class="gm-day" href="${gmDay(P)}" target="_blank" rel="noopener">Open this day in Google Maps ↗</a>` : ''}</div>
     <div class="md-nav"><button type="button" data-mstep="-1"${mapSel <= 0 ? ' disabled' : ''}>‹ Day ${mapSel}</button><button type="button" data-mseg="${mapSeg}" class="up">All of ${esc(seg.city)}</button><button type="button" data-mstep="1"${mapSel >= days.length - 1 ? ' disabled' : ''}>Day ${mapSel + 2} ›</button></div>`;
 }
+// Google Maps links (no key needed): a place, and a day's places in order
+const gmPlace = p => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent((p.pt ? p.name : p.name + ', Korea'));
+const gmDay = P => { const ll = p => p.ll.join(','), mid = P.slice(1, -1).slice(0, 8); return `https://www.google.com/maps/dir/?api=1&origin=${ll(P[0])}&destination=${ll(P[P.length - 1])}${mid.length ? '&waypoints=' + encodeURIComponent(mid.map(ll).join('|')) : ''}`; };
 // show a day (i >= 0), or a region's overview (seg given, i = -1)
 function mapPick(i, byHand, seg) {
   if (!lastDays) return;
