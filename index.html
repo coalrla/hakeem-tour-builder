@@ -771,6 +771,83 @@ body.qv-on main, body.qv-on .intro, body.qv-on .mini { display: none !important;
 .vc-m.me { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
 .vc-in { display: flex; gap: 8px; align-items: flex-end; margin-top: 10px; } .vc-in textarea { flex: 1; min-height: 48px; }
 .vc-foot { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-top: 6px; }
+/* Hakeem Private space and invitation welcome (2026-12-14): the private request opens as its own space, apart from the tour builder */
+body.vip-on { background: #f6f2ea; } body.vip-on .top, body.vip-on .welcome, body.vip-on .revise { display: none !important; }
+:root[data-theme="dark"] body.vip-on { background: #0c131b; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body.vip-on { background: #0c131b; } }
+body.vip-on .qv { max-width: 1120px; grid-template-columns: minmax(0, 1fr); }
+.vp-top { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; padding: 6px 0 2px; }
+.vp-mark { font-family: var(--font-display); font-size: 1.05rem; letter-spacing: .32em; text-transform: uppercase; color: var(--gold); }
+.vp-mark small { display: block; font-family: var(--font-body); font-size: .62rem; letter-spacing: .28em; color: var(--muted); }
+.vp-top .sp { flex: 1; } .vp-top .linkbtn { padding: 0; text-decoration: none; color: var(--ink); font-weight: 600; font-size: .9rem; } .vp-top .linkbtn:hover { color: var(--gold); }
+.vp-hero { position: relative; overflow: hidden; border-radius: 18px; padding: 34px 34px 30px; color: #f4ecdc; background: radial-gradient(120% 140% at 100% 0%, #2a3d57 0%, #14243b 55%, #0d1828 100%); box-shadow: 0 18px 40px rgba(13,24,40,.18); }
+.vp-hero::after { content: ""; position: absolute; inset: 10px; border: 1px solid rgba(214,178,106,.35); border-radius: 12px; pointer-events: none; }
+.vp-hero .vp-kicker { font-size: .72rem; letter-spacing: .3em; text-transform: uppercase; color: #d6b26a; }
+.vp-hero h2 { font-family: var(--font-display); font-weight: 400; font-size: clamp(1.8rem, 3.6vw, 2.6rem); margin: 8px 0 8px; color: #fff; }
+.vp-hero p { margin: 0; max-width: 62ch; color: #d7dde6; line-height: 1.6; }
+.vp-hero .vp-ref { margin-top: 16px; font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: #9fb0c4; }
+.vp-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(280px, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 560px) { .vp-top .vp-mark { flex-basis: 100%; } .vp-top .sp { display: none; } .vp-rows div { grid-template-columns: 96px 1fr; } }
+@media (max-width: 860px) { .vp-grid { grid-template-columns: minmax(0, 1fr); } .vp-hero { padding: 26px 22px 24px; } }
+.vp-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px; }
+.vp-chat { border-color: rgba(168,122,36,.45); }
+.vp-chat .vc-head { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; }
+.vc-mono { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-display); font-size: 1.3rem; color: #14243b; background: linear-gradient(135deg, #f1d79a, #c7973d); box-shadow: 0 0 0 3px var(--card), 0 0 0 4px rgba(168,122,36,.5); }
+.vp-chat .vc-head b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 1.25rem; color: var(--ink); }
+.vp-chat .vc-head span { font-size: .82rem; color: var(--muted); } .vp-chat .vc-head span i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #2e9e6a; margin-right: 6px; vertical-align: 1px; }
+.vp-chat .vc-log { max-height: 460px; min-height: 260px; background: #faf8f3; border-color: var(--line); padding: 16px; gap: 10px; }
+.vp-chat .vc-m.them { border-color: rgba(168,122,36,.55); }
+.vp-chat .vc-m.me { background: #14243b; color: #fff; }
+.vp-chat #vc-send { background: #14243b; border-color: #14243b; } .vp-chat #vc-reset { color: var(--muted); }
+:root[data-theme="dark"] .vp-chat .vc-log { background: var(--paper); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .vp-chat .vc-log { background: var(--paper); } }
+.vc-mono { font-size: 1.45rem !important; }
+:root[data-theme="dark"] .vp-chat .vc-m.me { background: #2a3d57; }
+.vc-typing { display: inline-flex; gap: 4px; align-items: center; } .vc-typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); opacity: .35; animation: vcdot 1.2s infinite; }
+.vc-typing i:nth-child(2) { animation-delay: .2s; } .vc-typing i:nth-child(3) { animation-delay: .4s; }
+@keyframes vcdot { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .vc-typing i { animation: none; opacity: .7; } }
+.vc-starts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .vc-starts[hidden] { display: none; }
+.vc-starts button { border: 1px solid rgba(168,122,36,.5); background: var(--card); color: var(--ink); border-radius: 999px; padding: 7px 14px; font: inherit; font-size: .86rem; cursor: pointer; }
+.vc-starts button:hover { background: var(--gold-soft); }
+.vp-sum-card { position: sticky; top: 16px; }
+.vp-sum-card h3 { margin: 0 0 4px; font-family: var(--font-display); font-weight: 400; font-size: 1.25rem; }
+.vp-sum-card .hint { display: block; }
+.vp-rows { margin: 14px 0 0; display: grid; gap: 0; }
+.vp-rows div { display: grid; grid-template-columns: 112px 1fr; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: .9rem; }
+.vp-rows dt { color: var(--muted); font-size: .8rem; letter-spacing: .04em; } .vp-rows dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; } .vp-rows dd.tbd { color: var(--muted); font-style: italic; }
+.vp-sum-card .vip-price { margin-top: 14px; }
+.vp-sum-act { display: grid; gap: 8px; margin-top: 16px; } .vp-sum-act .btn { width: 100%; justify-content: center; }
+.vp-form > summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; font-family: var(--font-display); font-size: 1.15rem; }
+.vp-form > summary::-webkit-details-marker { display: none; } .vp-form > summary::after { content: "+"; font-family: var(--font-body); font-size: 1.4rem; color: var(--gold); } .vp-form[open] > summary::after { content: "–"; }
+.vp-form > summary span { font-family: var(--font-body); font-size: .82rem; color: var(--muted); margin-left: auto; }
+.vp-hero .vp-next { margin: 20px 0 0; font-size: .95rem; padding: 0; list-style: none; display: grid; gap: 12px; counter-reset: vpn; }
+.vp-next li { display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start; color: #d7dde6; }
+.vp-next li::before { counter-increment: vpn; content: counter(vpn); width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; border: 1px solid #d6b26a; color: #d6b26a; font-family: var(--font-display); }
+.vp-hero .vp-next b { color: #fff; font-weight: 600; display: block; margin-bottom: 2px; }
+.vp-hero .prof-act { margin-top: 22px; display: flex; gap: 10px; flex-wrap: wrap; }
+.vp-hero .btn.ghost { color: #f4ecdc; border-color: rgba(244,236,220,.5); background: transparent; }
+/* invitation welcome: opening an invite link before log-in shows this before the sign-up form */
+.vw { position: fixed; inset: 0; z-index: 110; overflow: auto; display: flex; align-items: center; justify-content: center; padding: 24px 16px; background: radial-gradient(120% 120% at 80% 0%, #2a3d57 0%, #14243b 50%, #09121e 100%); color: #f4ecdc; }
+.vw[hidden] { display: none; }
+.vw-in { position: relative; width: min(760px, 100%); text-align: center; padding: 48px 36px 40px; border: 1px solid rgba(214,178,106,.4); border-radius: 20px; }
+.vw-in::before { content: ""; position: absolute; inset: 8px; border: 1px solid rgba(214,178,106,.18); border-radius: 14px; pointer-events: none; }
+.vw-logo { width: 150px; height: auto; filter: brightness(0) invert(1); opacity: .9; }
+.vw-kicker { margin-top: 26px; font-size: .74rem; letter-spacing: .38em; text-transform: uppercase; color: #d6b26a; }
+.vw h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(2rem, 5vw, 3.1rem); margin: 10px 0 12px; color: #fff; }
+.vw-lead { max-width: 54ch; margin: 0 auto; color: #d7dde6; line-height: 1.65; }
+.vw-rule { width: 64px; height: 1px; background: #d6b26a; margin: 28px auto; border: 0; }
+.vw-pillars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; text-align: left; }
+.vw-pillars div { border-top: 1px solid rgba(214,178,106,.4); padding-top: 14px; }
+.vw-pillars b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 1.1rem; color: #fff; margin-bottom: 6px; }
+.vw-pillars span { font-size: .88rem; color: #b9c4d2; line-height: 1.55; }
+@media (max-width: 640px) { .vw-pillars { grid-template-columns: 1fr; } .vw-in { padding: 36px 20px 30px; } }
+.vw-act { margin-top: 34px; display: grid; justify-items: center; gap: 12px; }
+.vw-act .btn { min-width: 240px; justify-content: center; background: linear-gradient(135deg, #f1d79a, #c7973d); color: #14243b; border: 0; font-weight: 700; }
+.vw-act .linkbtn { color: #d6b26a; padding: 0; }
+.vw-note { margin-top: 22px; font-size: .78rem; color: #8e9db0; }
+.btn.vp-gold { background: linear-gradient(135deg, #f1d79a, #c7973d); color: #14243b; border: 0; font-weight: 700; text-align: center; }
+body.vip-on .vp-card .btn.ghost { color: var(--ink); border-color: var(--line); text-align: center; }
 .qv-head { display: grid; grid-template-columns: 1fr auto; gap: 18px; align-items: start; }
 @media (max-width: 620px) { .qv-head { grid-template-columns: 1fr; } }
 .qv-head h2 { font-family: var(--font-display); font-weight: 400; font-size: 1.7rem; margin: 2px 0 4px; }
@@ -862,6 +939,20 @@ html.tall-frame .itin-map { position: static; }
     <p class="g-note"><button type="button" class="linkbtn" data-g="in">Back to log in</button></p>
   </div>
   <div class="g-msg" id="g-msg" aria-live="polite"></div>
+</div></div>
+<div class="vw" id="vw" hidden role="dialog" aria-modal="true" aria-labelledby="vw-title"><div class="vw-in">
+  <img src="logo.png" alt="Hakeem Travel Korea" class="vw-logo">
+  <div class="vw-kicker">Hakeem Private · By invitation</div>
+  <h1 id="vw-title">You are invited</h1>
+  <p class="vw-lead">Hakeem Travel Korea has invited you to Hakeem Private, our service for private, high-end journeys in Korea. Tell us about your guests, and our team designs the journey for them by hand.</p>
+  <hr class="vw-rule">
+  <div class="vw-pillars">
+    <div><b>A concierge who listens</b><span>Describe the trip in your own words. Hakeem Concierge asks what it needs and prepares the request with you.</span></div>
+    <div><b>Designed by hand</b><span>Our team plans every day and chooses the hotels, guides and experiences for your group.</span></div>
+    <div><b>Travel in comfort</b><span>Mercedes S-Class and Sprinter VVIP vehicles, or a Genesis G90, chosen for your party.</span></div>
+  </div>
+  <div class="vw-act"><button type="button" class="btn" id="vw-accept">Accept invitation</button><button type="button" class="linkbtn" id="vw-login">I already have an account</button></div>
+  <p class="vw-note">This invitation is personal and can be used once. Questions? Write to contact@hakeemtravel.com.</p>
 </div></div>
 <header class="top">
   <div class="top-in">
@@ -2638,7 +2729,7 @@ function onAuth(fresh) {
   document.getElementById('gate').hidden = true; document.body.classList.remove('gated');
   const acct = document.getElementById('acct');
   document.getElementById('auth-btns').hidden = true;
-  acct.hidden = false; acct.innerHTML = `<span>${esc(BUYER.name)} · <b>${esc(BUYER.code)}</b></span> ${BUYER.vip ? '<button type="button" class="linkbtn vip-link" id="acct-vip">✦ Private request</button> ' : ''}<button type="button" class="linkbtn" id="acct-my">My quotations<span id="acct-my-n"></span></button> <button type="button" class="linkbtn" id="acct-prof">My profile</button> <button type="button" class="linkbtn" id="acct-out">Sign out</button>`;
+  acct.hidden = false; acct.innerHTML = `<span>${esc(BUYER.name)} · <b>${esc(BUYER.code)}</b></span> ${BUYER.vip ? '<button type="button" class="linkbtn vip-link" id="acct-vip">✦ Hakeem Private</button> ' : ''}<button type="button" class="linkbtn" id="acct-my">My quotations<span id="acct-my-n"></span></button> <button type="button" class="linkbtn" id="acct-prof">My profile</button> <button type="button" class="linkbtn" id="acct-out">Sign out</button>`;
   myCount();
   const fill = (id, v) => { const el = document.getElementById(id); if (el && !el.value && v) el.value = v; };
   if (BUYER.country && !sel.country && COUNTRIES.some(c => c[1] === BUYER.country)) { sel.country = BUYER.country; sel.market = marketOf(BUYER.country); if (typeof cIn !== 'undefined') cIn.value = cName(BUYER.country); syncButtons(); }
@@ -2884,7 +2975,7 @@ async function myCount() {
   try { MY = await myLoad(); const n = MY.items.reduce((a, x) => a + (x.quotes || []).length, 0), el = document.getElementById('acct-my-n'); if (el) el.innerHTML = n ? `<span class="my-badge">${n}</span>` : ''; } catch {}
 }
 async function showMy() {
-  const qv = document.getElementById('qv');
+  const qv = document.getElementById('qv'); document.body.classList.remove('vip-on'); vipHash(false);
   qv.innerHTML = `<div class="qv-bar"><button type="button" class="btn ghost" id="qv-back">← Back to the tour builder</button></div><div class="card">Loading your quotations…</div>`;
   qv.hidden = false; document.body.classList.add('qv-on'); window.scrollTo(0, 0);
   try { MY = await myLoad(); } catch (e) { qv.querySelector('.card').textContent = e.message; if (e.relog) { BUYER = null; TOKEN = ''; showGate('in'); } return; }
@@ -3081,7 +3172,7 @@ document.addEventListener('click', e => {
   const c = e.target.closest('[data-mychg]'); if (c) { showChange(+c.dataset.mychg); return; }
   if (e.target.closest('#revise-x')) { REVISE = ''; reviseBar(); }
 });
-function hideQuote() { document.getElementById('qv').hidden = true; document.body.classList.remove('qv-on'); }
+function hideQuote() { document.getElementById('qv').hidden = true; document.body.classList.remove('qv-on', 'vip-on'); vipHash(false); }
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.hasAttribute('data-req') || b.id === 'send-btn') doRequest(b);
@@ -3100,7 +3191,7 @@ const VIP_EXTRAS = ['Private guide all days', 'Michelin-star dining', 'K-beauty 
 const VIP_DIET = ['Halal', 'Vegetarian', 'Vegan', 'Jain', 'Non-vegetarian'];
 function vipClear() { VIP_INVITE = ''; try { sessionStorage.removeItem(VIP_KEY); } catch {} }
 async function vipCall(body) {
-  if (window.HK_PREVIEW) { if (body.op === 'claim') return { ok: true, buyer: { ...BUYER, vip: true }, token: TOKEN }; if (body.op === 'request') return { ok: true, id: 'PREVIEW', estimate: null }; if (body.op === 'config') return { ok: true, showEstimate: false }; if (body.op === 'chat') return { ok: true, reply: 'Thank you. In this preview the concierge does not answer; on the live site it replies and fills in the request below.', brief: null, ready: false }; return { ok: true, valid: true }; }
+  if (window.HK_PREVIEW) { if (body.op === 'claim') return { ok: true, buyer: { ...BUYER, vip: true }, token: TOKEN }; if (body.op === 'request') return { ok: true, id: 'PREVIEW', estimate: null }; if (body.op === 'config') return { ok: true, showEstimate: false }; if (body.op === 'chat') return { ok: true, reply: 'Thank you. In this preview the concierge does not answer; on the live site it replies and fills in your request as you talk.', brief: null, ready: false }; return { ok: true, valid: true }; }
   const r = await hkFetch('/api/vip', 'POST', { ...body, auth: authOf() }), d = await r.json().catch(() => ({}));
   if (r.status === 401 && /log in/i.test(d.error || '')) throw Object.assign(new Error(d.error), { relog: true });
   if (!r.ok) throw new Error(d.error || 'Something went wrong. Please try again.');
@@ -3110,9 +3201,9 @@ const vipBar = t => { const w = document.getElementById('welcome'); w.hidden = f
 // after log-in or sign-up: an invite link opened in this browser makes the account VIP, then the private request opens
 async function vipAfterAuth() {
   if (!BUYER) return;
-  if (!VIP_INVITE) return;
+  if (!VIP_INVITE) { if (BUYER.vip && /^#private$/.test(location.hash)) showVip(); return; } // a bookmarked Hakeem Private link
   if (BUYER.vip) { vipClear(); showVip(); return; }
-  try { const r = await vipCall({ op: 'claim', code: VIP_INVITE }); vipClear(); BUYER = r.buyer; TOKEN = r.token || TOKEN; onAuth(false); showVip(); }
+  try { const r = await vipCall({ op: 'claim', code: VIP_INVITE }); vipClear(); BUYER = r.buyer; TOKEN = r.token || TOKEN; onAuth(false); showVip({ fresh: true }); }
   catch (e) { vipClear(); vipBar(esc(e.message)); }
 }
 // invite link opened without a log-in: check it, then offer sign-up (or log-in for an existing account)
@@ -3121,22 +3212,50 @@ async function vipInviteStart() {
   let ok = false; try { ok = (await vipCall({ op: 'invite', code: VIP_INVITE })).valid; } catch {}
   if (!ok) { vipClear(); vipBar('This invitation link is no longer valid. Please ask your Hakeem Travel contact for a new one.'); return; }
   const n = document.getElementById('g-vip'); n.hidden = false;
-  n.innerHTML = '<b>You are invited to Hakeem Private.</b> Sign up to send a private request, and our team will design your journey. Already have an account? Log in and the invitation is added to it.';
-  showGate('up');
+  n.innerHTML = '<b>Your Hakeem Private invitation</b> Create your account below. Already have one? Log in and the invitation is added to it.';
+  document.getElementById('vw').hidden = false; document.body.classList.add('gated');
 }
-function showVip() {
+document.addEventListener('click', e => {
+  if (e.target.id !== 'vw-accept' && e.target.id !== 'vw-login') return;
+  document.getElementById('vw').hidden = true; showGate(e.target.id === 'vw-accept' ? 'up' : 'in');
+});
+function vipHash(on) { try { if (on && location.hash !== '#private') history.replaceState(null, '', location.pathname + location.search + '#private'); else if (!on && location.hash === '#private') history.replaceState(null, '', location.pathname + location.search); } catch {} }
+const vipTop = () => `<div class="vp-top"><div class="vp-mark">Hakeem Private<small>Hakeem Travel Korea</small></div><span class="sp"></span><button type="button" class="linkbtn" id="vp-my-top">My quotations</button><button type="button" class="linkbtn" id="vp-exit">Tour builder →</button></div>`;
+const VIP_VEH_LABEL = Object.fromEntries(VIP_VEHICLES.map(([k, l]) => [k, l]));
+// the request summary beside the chat: what the concierge (or the buyer) has filled in so far
+function vipSumDraw() {
+  const el = document.getElementById('vp-rows'); if (!el || !document.getElementById('vp-form')) return;
+  const b = vipBrief(), dt = iso => iso ? new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  const rows = [['Arrival', dt(b.arrival)], ['Stay', b.nights ? `${b.nights} night${b.nights > 1 ? 's' : ''}` : ''], ['Guests', b.pax ? `${b.pax}${b.children ? ' · ' + b.children : ''}` : ''],
+    ['Destinations', [b.cities.join(', '), b.route].filter(Boolean).join('\n')], ['Hotels', [b.hotel, b.hotelNames, b.rooms].filter(Boolean).join(' · ')], ['Vehicle', VIP_VEH_LABEL[b.vehicle] || ''],
+    ['Guide', b.guide], ['Experiences', [...b.extras, b.extraOther].filter(Boolean).join(', ')], ['Dining', [...b.diet, b.dietOther].filter(Boolean).join(', ')], ['Budget', b.budget], ['Notes', b.notes]];
+  el.innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd${v ? '' : ' class="tbd"'}>${esc(v || 'To be discussed')}</dd></div>`).join('');
+}
+document.addEventListener('input', e => { if (e.target.closest && e.target.closest('#vp-form')) vipSumDraw(); });
+document.addEventListener('change', e => { if (e.target.closest && e.target.closest('#vp-form')) vipSumDraw(); });
+function showVip(o) {
   if (!BUYER || !BUYER.vip) return;
+  o = o || {};
   const qv = document.getElementById('qv'), chips = (name, list, type) => `<div class="vip-chips">${list.map(x => `<label><input type="${type || 'checkbox'}" name="${name}" value="${esc(x)}"> ${esc(x)}</label>`).join('')}</div>`;
-  const today = new Date().toISOString().slice(0, 10);
-  qv.innerHTML = `<div class="qv-bar"><button type="button" class="btn ghost" id="qv-back">← Back to the tour builder</button></div>
-    <div class="card prof vip-hero"><div class="qv-ref">Hakeem Private · ${esc(BUYER.code)}</div><h2 style="margin:4px 0 0">Private request</h2>
-      <p class="q-note" style="margin:6px 0 0">Tell us about your guests and what matters to them. Our team designs the journey by hand, chooses the hotels and vehicles, and sends the quotation to My quotations. The tour builder stays open for your other groups.</p>
-      <div class="vip-price"><b>Price on request</b><span class="hint">Every private journey is quoted individually.</span></div></div>
-    <div class="card prof vip-chat"><div class="vc-head"><b>Hakeem Concierge</b><span class="hint">Tell our concierge about the trip in your own words. It asks what it needs and fills in the request below; you check it and press Send.</span></div>
-      <div class="vc-log" id="vc-log" aria-live="polite"></div>
-      <div class="vc-in"><textarea id="vc-text" rows="2" maxlength="2000" placeholder="e.g. A honeymoon couple, 7 nights in late April, Seoul and Jeju, love food and spas"></textarea><button type="button" class="btn" id="vc-send">Send</button></div>
-      <div class="vc-foot"><span class="prof-msg" id="vc-msg"></span><button type="button" class="linkbtn" id="vc-reset">Start over</button></div></div>
-    <div class="card prof"><form id="vp-form" onsubmit="return false">
+  const today = new Date().toISOString().slice(0, 10), first = String(BUYER.name || '').trim().split(/\s+/)[0];
+  qv.innerHTML = `${vipTop()}
+    <div class="vp-hero"><div class="vp-kicker">${o.fresh ? 'Your invitation is accepted' : 'By invitation'}</div>
+      <h2>${o.fresh ? 'Welcome to Hakeem Private' : `Welcome back${first ? ', ' + esc(first) : ''}`}</h2>
+      <p>Tell us about your guests and what matters to them. Our team designs the journey by hand, chooses the hotels and vehicles, and sends the quotation to My quotations. For anything else, write to us at <a href="mailto:contact@hakeemtravel.com" style="color:#f1d79a">contact@hakeemtravel.com</a>.</p>
+      <div class="vp-ref">${esc(BUYER.company || BUYER.name || '')} · ${esc(BUYER.code)}</div></div>
+    <div class="vp-grid">
+      <div class="vp-card vp-chat vip-chat"><div class="vc-head"><span class="vc-mono" aria-hidden="true">H</span><div><b>Hakeem Concierge</b><span><i></i>Tell me about the trip in your own words. I fill in your request as we talk.</span></div></div>
+        <div class="vc-log" id="vc-log" aria-live="polite"></div>
+        <div class="vc-starts" id="vc-starts">${VC_STARTS.map(([l]) => `<button type="button" data-vcs="${esc(l)}">${esc(l)}</button>`).join('')}</div>
+        <div class="vc-in"><textarea id="vc-text" rows="2" maxlength="2000" placeholder="e.g. A honeymoon couple, 7 nights in late April, Seoul and Jeju, love food and spas"></textarea><button type="button" class="btn" id="vc-send">Send</button></div>
+        <div class="vc-foot"><span class="prof-msg" id="vc-msg"></span><button type="button" class="linkbtn" id="vc-reset">Start over</button></div></div>
+      <aside class="vp-card vp-sum-card" aria-label="Your private request"><h3>Your private request</h3><span class="hint">Filled in from your conversation. Check it, then send it to our team.</span>
+        <dl class="vp-rows" id="vp-rows"></dl>
+        <div class="vip-price"><b>Price on request</b><span class="hint">Every private journey is quoted individually.</span></div>
+        <div class="vp-sum-act"><button type="button" class="btn vp-gold" id="vp-send2">Send private request</button><button type="button" class="btn ghost" id="vp-edit">Edit details</button><span class="prof-msg" id="vp-msg2"></span></div></aside>
+    </div>
+    <details class="vp-card vp-form" id="vp-details"><summary>All request details<span>Dates, hotels, vehicle, experiences</span></summary>
+    <form id="vp-form" onsubmit="return false">
       <div class="vip-sec">Dates and guests</div>
       <div class="prof-grid">
         <label><span>Arrival date <span class="hint">(if known)</span></span><input id="vp-arrival" type="date" min="${today}"></label>
@@ -3163,21 +3282,23 @@ function showVip() {
       <div class="prof-grid"><label><span>Budget per guest <span class="hint">(optional)</span></span><input id="vp-budget" maxlength="120" placeholder="e.g. around US$ 8,000 excluding flights"></label></div>
       <label style="margin-top:10px">Notes for our team<textarea id="vp-notes" maxlength="3000" placeholder="Occasion, interests, pace, anything we should know"></textarea></label>
       <input id="vp-website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px">
-      <div class="prof-act"><button type="button" class="btn" id="vp-send">Send private request</button><span class="prof-msg" id="vp-msg"></span></div>
-    </form></div>`;
-  qv.hidden = false; document.body.classList.add('qv-on'); window.scrollTo(0, 0);
-  vcLoad(); vcDraw();
+      <div class="prof-act"><button type="button" class="btn vp-gold" id="vp-send">Send private request</button><span class="prof-msg" id="vp-msg"></span></div>
+    </form></details>`;
+  qv.hidden = false; document.body.classList.add('qv-on', 'vip-on'); vipHash(true); window.scrollTo(0, 0);
+  vcLoad(); vcDraw(); vipSumDraw();
 }
 // concierge chat: the conversation stays in this browser tab until the request is sent (or Start over)
 const VC_HELLO = 'Welcome to Hakeem Concierge. Who is travelling, and what kind of Korea journey do they have in mind?';
-let VC = [];
+let VC = [], VC_BUSY = false;
+const VC_STARTS = [['Honeymoon', 'A honeymoon couple, '], ['Family with children', 'A family with children aged '], ['Food and wellness', 'A small group who love fine dining and spas, '], ['First time in Korea', 'First time in Korea for our guests, ']];
 const vcKey = () => 'hk_vc_' + (BUYER ? BUYER.code : '');
 function vcLoad() { try { VC = JSON.parse(sessionStorage.getItem(vcKey()) || '[]'); } catch { VC = []; } if (!VC.length) VC = [{ role: 'assistant', text: VC_HELLO }]; }
 function vcSave(v) { if (v) VC = v; try { sessionStorage.setItem(vcKey(), JSON.stringify(VC)); } catch {} }
 function vcDraw() {
   const log = document.getElementById('vc-log'); if (!log) return;
-  log.innerHTML = VC.map(m => `<div class="vc-m ${m.role === 'user' ? 'me' : 'them'}">${esc(m.text)}</div>`).join('');
+  log.innerHTML = VC.map(m => `<div class="vc-m ${m.role === 'user' ? 'me' : 'them'}">${esc(m.text)}</div>`).join('') + (VC_BUSY ? '<div class="vc-m them" aria-label="Our concierge is writing"><span class="vc-typing"><i></i><i></i><i></i></span></div>' : '');
   log.scrollTop = log.scrollHeight;
+  const st = document.getElementById('vc-starts'); if (st) st.hidden = VC.length > 1;
 }
 // the concierge's brief fills the form; empty answers never clear what is already there
 function vcFill(b) {
@@ -3197,18 +3318,22 @@ async function vcSend() {
   const ta = document.getElementById('vc-text'), m = document.getElementById('vc-msg'), btn = document.getElementById('vc-send'), t = ta.value.trim();
   if (!t || btn.disabled) return;
   VC.push({ role: 'user', text: t }); vcSave(); ta.value = ''; vcDraw();
-  btn.disabled = true; m.className = 'prof-msg ok'; m.textContent = 'Our concierge is writing…';
+  btn.disabled = true; m.textContent = ''; VC_BUSY = true; vcDraw();
   try {
     const d = await vipCall({ op: 'chat', messages: VC });
-    VC.push({ role: 'assistant', text: d.reply || '' }); vcSave(); vcDraw(); vcFill(d.brief);
-    if (d.ready) { m.className = 'prof-msg ok'; m.innerHTML = 'Your request is filled in below. <button type="button" class="linkbtn" id="vc-review">Review and send</button>'; } else m.textContent = '';
-  } catch (e) { VC.pop(); vcSave(); vcDraw(); ta.value = t; m.className = 'prof-msg err'; m.textContent = e.message; if (e.relog) { BUYER = null; TOKEN = ''; showGate('in'); } }
+    VC_BUSY = false; VC.push({ role: 'assistant', text: d.reply || '' }); vcSave(); vcDraw(); vcFill(d.brief); vipSumDraw();
+    if (d.ready) { m.className = 'prof-msg ok'; m.innerHTML = 'Your request is ready to check. <button type="button" class="linkbtn" id="vc-review">Review and send</button>'; } else m.textContent = '';
+  } catch (e) { VC_BUSY = false; VC.pop(); vcSave(); vcDraw(); ta.value = t; m.className = 'prof-msg err'; m.textContent = e.message; if (e.relog) { BUYER = null; TOKEN = ''; showGate('in'); } }
   finally { btn.disabled = false; ta.focus(); }
 }
 document.addEventListener('click', e => {
   if (e.target.id === 'vc-send') vcSend();
-  if (e.target.id === 'vc-review') document.getElementById('vp-form').scrollIntoView({ behavior: 'smooth' });
+  if (e.target.id === 'vc-review') document.querySelector('.vp-sum-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
   if (e.target.id === 'vc-reset') { vcSave([{ role: 'assistant', text: VC_HELLO }]); vcDraw(); document.getElementById('vc-msg').textContent = ''; }
+  const vs = e.target.closest('[data-vcs]'); if (vs) { const ta = document.getElementById('vc-text'), x = VC_STARTS.find(y => y[0] === vs.dataset.vcs); if (x) { ta.value = x[1]; ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } }
+  if (e.target.id === 'vp-edit') { const d = document.getElementById('vp-details'); d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  if (e.target.id === 'vp-exit') { hideQuote(); window.scrollTo(0, 0); }
+  if (e.target.id === 'vp-my-top') showMy();
 });
 document.addEventListener('keydown', e => { if (e.target.id === 'vc-text' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); vcSend(); } });
 function vipBrief() {
@@ -3221,8 +3346,8 @@ document.addEventListener('click', async e => {
   if (e.target.closest('#acct-vip')) { showVip(); return; }
   if (e.target.closest('#vp-my')) { showMy(); return; }
   const mv = e.target.closest('[data-myvip]'); if (mv) { showMyVip(+mv.dataset.myvip); return; }
-  if (e.target.id !== 'vp-send') return;
-  const b = e.target, m = document.getElementById('vp-msg'), brief = vipBrief(), err = t => { m.className = 'prof-msg err'; m.textContent = t; };
+  if (e.target.id !== 'vp-send' && e.target.id !== 'vp-send2') return;
+  const b = e.target, m = document.getElementById(b.id === 'vp-send2' ? 'vp-msg2' : 'vp-msg'), brief = vipBrief(), err = t => { m.className = 'prof-msg err'; m.textContent = t; if (b.id === 'vp-send2') document.getElementById('vp-details').open = true; };
   if (!brief.cities.length) return err('Please choose at least one destination (or "Not sure yet").');
   if (!(brief.nights >= 1 && brief.nights <= 60)) return err('Please enter the number of nights (1 to 60).');
   if (!(brief.pax >= 1 && brief.pax <= 84)) return err('Please enter the number of guests (1 to 84).');
@@ -3230,11 +3355,15 @@ document.addEventListener('click', async e => {
   try {
     const d = await vipCall({ op: 'request', brief, chat: VC, website: document.getElementById('vp-website').value }); vcSave([]);
     const qv = document.getElementById('qv'), usd = n => 'US$ ' + Number(n).toLocaleString('en-US');
-    qv.innerHTML = `<div class="qv-bar"><button type="button" class="btn ghost" id="qv-back">← Back to the tour builder</button></div>
-      <div class="card prof vip-hero"><div class="qv-ref">Hakeem Private · ${esc(d.id || '')}</div><h2 style="margin:4px 0 0">Thank you</h2>
-        <p class="q-note" style="margin:6px 0 0">Your private request is with our team. We will design the journey and send your quotation to My quotations; we may contact you first if we have questions.</p>
-        <div class="vip-price">${d.estimate ? `<span class="hint">Estimated land arrangements</span><b>from ${usd(d.estimate)}</b><span class="hint">per guest, before hotels and special experiences. Your quotation may differ.</span>` : '<b>Price on request</b><span class="hint">Your quotation will show the full price.</span>'}</div>
-        <div class="prof-act"><button type="button" class="btn" id="vp-my">My quotations</button></div></div>`;
+    qv.innerHTML = `${vipTop()}
+      <div class="vp-hero"><div class="vp-kicker">Private request received</div><h2>Thank you${BUYER.name ? ', ' + esc(String(BUYER.name).trim().split(/\s+/)[0]) : ''}</h2>
+        <p>Your private request is with our team, together with your conversation with Hakeem Concierge. Our team replies from <b>contact@hakeemtravel.com</b>.</p>
+        <ol class="vp-next"><li><div><b>We read your request</b>Our team goes through every detail and writes to you from contact@hakeemtravel.com if we have questions.</div></li>
+          <li><div><b>We design the journey</b>Days, hotels, vehicles and experiences are planned by hand for your guests.</div></li>
+          <li><div><b>Your quotation arrives</b>It appears in My quotations, where you can view it, save it as a PDF or ask for changes.</div></li></ol>
+        <div class="vip-price" style="margin-top:20px;background:rgba(214,178,106,.12);color:#f4ecdc">${d.estimate ? `<span class="hint" style="color:#b9c4d2">Estimated land arrangements</span><b style="color:#f1d79a">from ${usd(d.estimate)}</b><span class="hint" style="color:#b9c4d2">per guest, before hotels and special experiences. Your quotation may differ.</span>` : '<b style="color:#f1d79a">Price on request</b><span class="hint" style="color:#b9c4d2">Your quotation will show the full price.</span>'}</div>
+        <div class="prof-act"><button type="button" class="btn vp-gold" id="vp-my">My quotations</button><button type="button" class="btn ghost" id="vp-exit">Back to the tour builder</button></div>
+        <div class="vp-ref">Request ${esc(d.id || '')}</div></div>`;
     window.scrollTo(0, 0); myCount();
   } catch (x) { err(x.message); if (x.relog) { BUYER = null; TOKEN = ''; showGate('in'); } } finally { b.disabled = false; }
 });
@@ -3602,7 +3731,7 @@ function tourStart() {
 }
 document.getElementById('tour-btn').addEventListener('click', tourStart);
 document.addEventListener('keydown', e => { if (!tourEls) return; if (e.key === 'Escape') tourEnd(); if (e.key === 'ArrowRight' && tourI + 1 < TOUR.length) tourShow(tourI + 1); if (e.key === 'ArrowLeft' && tourI > 0) tourShow(tourI - 1); });
-setTimeout(() => { let seen = false; try { seen = !!localStorage.getItem(TOUR_KEY); } catch {} if (!seen && document.getElementById('gate').hidden) tourStart(); }, 700);
+setTimeout(() => { let seen = false; try { seen = !!localStorage.getItem(TOUR_KEY); } catch {} if (!seen && document.getElementById('gate').hidden && document.getElementById('vw').hidden && !document.body.classList.contains('vip-on')) tourStart(); }, 700);
 </script>
 </body>
 </html>
