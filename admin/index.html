@@ -34,8 +34,8 @@ header .sp { flex: 1; }
 #rates input.geo.bad { border-color: #b42318; background: #fdecea; }
 #rates input.pk-d { width: 150px; text-align: left; } #rates input.pk-l { width: 100%; min-width: 220px; text-align: left; } #rates input.pk-l.bad { border-color: #b42318; background: #fdecea; }
 #rates tr.pk-past td { opacity: .5; }
-.bdp-g button { position: relative; } .bdp-g button.peak::after { content: ""; position: absolute; left: 50%; bottom: 3px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: #e8590c; } .bdp-g button.peak.on::after { background: #fff; }
-.bdp-pk { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); font-size: .74rem; line-height: 1.45; color: var(--muted); } .bdp-pk i { display: inline-block; width: 7px; height: 7px; margin-right: 4px; border-radius: 50%; background: #e8590c; }
+.bdp-g button { position: relative; } .bdp-g button.peak::after { content: ""; position: absolute; left: 50%; bottom: 3px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: #e64980; } .bdp-g button.peak.on::after { background: #fff; }
+.bdp-pk { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); font-size: .74rem; line-height: 1.45; color: var(--muted); } .bdp-pk i { display: inline-block; width: 7px; height: 7px; margin-right: 4px; border-radius: 50%; background: #e64980; }
 #rates .geo-ck { font-size: .7rem; color: #b42318; font-weight: 700; margin-left: 4px; }
 #rates .geo-a { font-size: .72rem; margin-left: 4px; }
 #rates .ph-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 12px; }
@@ -3226,13 +3226,13 @@ async function openRates() {
 }
 let cDraft = {}, iDraft = {}, geoDraft = {};
 // ---- peak dates (2026-12-14): settings.peak = [{ from, to, label }]. The buyer page's calendars (builder and VIP request) and this page's builder calendar
-// mark these days with an orange dot and list the month's periods; a stay that touches one gets "hotels fill early and rates are higher". label goes to buyers: English only.
+// mark these days with a pink dot and list the month's periods as "Great time to visit"; a stay that touches one gets "Great timing! … one of the best times to visit Korea". label goes to buyers: English only.
 let pkDraft = [];
 const PK_KO = /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/;
 const pkToday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 function pkCard() {
   const t = pkToday();
-  return `<div class="card" id="pk-card"><h3>피크 날짜</h3><div class="sub">바이어 페이지 날짜 캘린더(일반·VIP)와 admin 빌더 캘린더에 주황 점으로 표시. 바이어가 고른 일정이 걸치면 "Hotels fill early and rates are higher" 안내가 나옵니다. 이름은 바이어에게 보이니 <b>영어로</b> 적어 주세요. 지난 기간은 흐리게 보입니다</div>
+  return `<div class="card" id="pk-card"><h3>피크 날짜</h3><div class="sub">바이어 페이지 날짜 캘린더(일반·VIP)와 admin 빌더 캘린더에 분홍 점으로 표시. 바이어에게는 "Great time to visit"(한국 방문하기 좋은 시즌)로 보이고, 고른 일정이 걸치면 "Great timing! … one of the best times to visit Korea" 안내가 나옵니다. 이름은 바이어에게 보이니 <b>영어로</b> 적어 주세요. 지난 기간은 흐리게 보입니다</div>
     <table><tr><th>시작</th><th>끝</th><th>바이어에게 보이는 이름 (영어)</th><th></th></tr>${pkDraft.map((p, i) => `<tr${p.to && p.to < t ? ' class="pk-past"' : ''}><td><input type="date" class="pk-d" data-pk="${i}" data-pf="from" value="${esc(p.from || '')}"></td><td><input type="date" class="pk-d" data-pk="${i}" data-pf="to" value="${esc(p.to || '')}"></td><td><input class="pk-l${PK_KO.test(p.label || '') ? ' bad' : ''}" data-pk="${i}" data-pf="label" maxlength="60" placeholder="예: Cherry blossom season" value="${esc(p.label || '')}"></td><td><button type="button" class="btn ghost" data-pkdel="${i}">삭제</button></td></tr>`).join('') || '<tr><td colspan="4">피크 날짜 없음</td></tr>'}</table>
     <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn ghost" id="pk-add">+ 피크 기간 추가</button>${(settings.peakDefault || []).length ? '<button type="button" class="btn ghost" id="pk-def">2027 초안 다시 넣기</button>' : ''}</div></div>`;
 }

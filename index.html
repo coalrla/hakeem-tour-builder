@@ -671,16 +671,16 @@ body.gated, body.vw-open { overflow: hidden; }
 .dp-g button.soon { color: #d32f2f; background: rgba(211, 47, 47, .08); }
 .dp-g button.soon.on { background: #d32f2f; color: #fff; }
 #date-hint.late { color: #d32f2f; font-weight: 600; }
-/* peak dates (staff set them on the admin rates page): a small orange dot under the day, the month's peak periods under the calendar */
+/* peak dates (staff set them on the admin rates page), shown to buyers as special seasons: a small pink dot under the day, the month's seasons under the calendar */
 .dp-g button { position: relative; }
-.dp-g button.peak::after, .vw-day.peak::before { content: ""; position: absolute; left: 50%; bottom: 3px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--peak, #e8590c); }
+.dp-g button.peak::after, .vw-day.peak::before { content: ""; position: absolute; left: 50%; bottom: 3px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--peak, #e64980); }
 .dp-g button.peak.on::after { background: #fff; }
 .vw-day.peak::before { bottom: auto; top: 5px; }
 .vw-day.peak.on::before { background: #fff; }
 .pk-list { margin: 8px 2px 0; padding: 8px 0 0; border-top: 1px solid var(--line); font-size: .76rem; line-height: 1.45; color: var(--muted); }
 .pk-list b { color: var(--ink); font-weight: 600; }
-.pk-list i { display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: var(--peak, #e8590c); vertical-align: 1px; }
-#date-hint .pk-note, .vw-stay .pk-note { display: block; color: #b54708; font-weight: 500; }
+.pk-list i { display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: var(--peak, #e64980); vertical-align: 1px; }
+#date-hint .pk-note, .vw-stay .pk-note { display: block; color: #a61e4d; font-weight: 500; }
 .date-in.late { border-color: #d32f2f; color: #d32f2f; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .btn { border: 1px solid var(--accent); background: var(--accent); color: #fff; padding: 11px 18px; border-radius: 10px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block; }
@@ -2927,14 +2927,14 @@ function peakSpan(p) { // '1–21 Apr', '24 Dec – 2 Jan', '15 Sep'
   if (p.from === p.to) return `${d1} ${PK_MON[m1 - 1]}`;
   return y1 === y2 && m1 === m2 ? `${d1}–${d2} ${PK_MON[m1 - 1]}` : `${d1} ${PK_MON[m1 - 1]} – ${d2} ${PK_MON[m2 - 1]}`;
 }
-const peakName = p => p.label || 'Peak season';
+const peakName = p => p.label || 'Special season';
 // the month's peak periods, under a calendar (ym = 'YYYY-MM')
 function peakList(ym) {
   const ps = peakIn(ym + '-01', ym + '-31'); if (!ps.length) return '';
-  return `<div class="pk-list"><i aria-hidden="true"></i><b>Peak dates</b>: ${ps.map(p => `${esc(peakName(p))} (${peakSpan(p)})`).join(' · ')}. Hotels fill early and rates are higher.</div>`;
+  return `<div class="pk-list"><i aria-hidden="true"></i><b>Great time to visit</b>: ${ps.map(p => `${esc(peakName(p))} (${peakSpan(p)})`).join(' · ')}. Hotels book up fast in this season, so plan early.</div>`;
 }
 // a line for the chosen stay (arrival..departure, ISO), or ''
-function peakNote(a, b) { const ps = peakIn(a, b); return ps.length ? `Your dates fall in ${ps.map(p => `${peakName(p)} (${peakSpan(p)})`).join(' and ')}: hotels fill early and rates are higher, so please book early.` : ''; }
+function peakNote(a, b) { const ps = peakIn(a, b); return ps.length ? `Great timing! Your trip falls in ${ps.map(p => `${peakName(p)} (${peakSpan(p)})`).join(' and ')}, one of the best times to visit Korea. Hotels book up fast in this season, so send your request soon and we'll secure the best hotels for you before they sell out.` : ''; }
 const isoOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 hkFetch('/api/calendar').then(r => r.ok ? r.json() : null).then(j => { const v = j && (j.peak || (j.data && j.data.peak)); if (!Array.isArray(v)) return;
   PEAK = v.filter(p => p && /^\d{4}-\d{2}-\d{2}$/.test(p.from) && /^\d{4}-\d{2}-\d{2}$/.test(p.to)).map(p => ({ from: p.from, to: p.to, label: String(p.label || '').replace(/[<>]/g, '') }));
@@ -3044,7 +3044,7 @@ document.getElementById('addons').addEventListener('change', e => { const id = e
     h += '<span></span>'.repeat(first);
     for (let d = 1; d <= n; d++) {
       const dt = new Date(y, m, d), pk = peakOn(iso(dt)), cls = [cur && +cur === +dt ? 'on' : '', +dt === +today ? 'today' : '', dt >= earliest && dt < soonEnd ? 'soon' : '', pk ? 'peak' : ''].filter(Boolean).join(' ');
-      h += `<button type="button" data-d="${iso(dt)}"${cls ? ` class="${cls}"` : ''}${pk ? ` title="Peak: ${esc(peakName(pk))}"` : ''}${dt < earliest ? ' disabled' : ''}>${d}</button>`;
+      h += `<button type="button" data-d="${iso(dt)}"${cls ? ` class="${cls}"` : ''}${pk ? ` title="Great time to visit: ${esc(peakName(pk))}"` : ''}${dt < earliest ? ' disabled' : ''}>${d}</button>`;
     }
     dp.innerHTML = h + '</div>' + peakList(`${y}-${String(m + 1).padStart(2, '0')}`);
   }
@@ -3850,7 +3850,7 @@ function vpCal() {
   const cells = []; for (let k = 0; k < lead; k++) cells.push('<span></span>');
   for (let d = 1; d <= days; d++) {
     const iso = `${VP_CAL}-${String(d).padStart(2, '0')}`, past = iso < today, pk = peakOn(iso), cls = ['vw-day', iso === arr ? 'on' : '', end && iso > arr && iso < end ? 'in' : '', iso === end ? 'end' : '', iso === today ? 'now' : '', pk ? 'peak' : ''].filter(Boolean).join(' ');
-    cells.push(`<button type="button" class="${cls}" data-vw="day" data-v="${iso}"${past ? ' disabled' : ''} aria-pressed="${iso === arr}"${pk ? ` title="Peak: ${esc(peakName(pk))}"` : ''} aria-label="${new Date(y, m - 1, d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${pk ? `, peak: ${esc(peakName(pk))}` : ''}">${d}</button>`);
+    cells.push(`<button type="button" class="${cls}" data-vw="day" data-v="${iso}"${past ? ' disabled' : ''} aria-pressed="${iso === arr}"${pk ? ` title="Great time to visit: ${esc(peakName(pk))}"` : ''} aria-label="${new Date(y, m - 1, d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${pk ? `, great time to visit: ${esc(peakName(pk))}` : ''}">${d}</button>`);
   }
   return `<div class="vw-cal-h"><button type="button" class="vw-cal-nav" data-vw="calm" data-v="-1" aria-label="Previous month"${VP_CAL <= minM ? ' disabled' : ''}>‹</button><b>${first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</b><button type="button" class="vw-cal-nav" data-vw="calm" data-v="1" aria-label="Next month"${VP_CAL >= maxM ? ' disabled' : ''}>›</button></div>
     <div class="vw-cal-w" aria-hidden="true">${['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(x => `<span>${x}</span>`).join('')}</div><div class="vw-cal-g">${cells.join('')}</div>${peakList(VP_CAL)}`;
