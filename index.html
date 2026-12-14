@@ -703,6 +703,7 @@ body.gated, body.vw-open { overflow: hidden; }
 .dtop { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px 14px; flex-wrap: wrap; }
 .dtop .swap { margin-left: auto; }
 .dtop .mv { margin-left: auto; }
+.swap { max-width: 100%; min-width: 0; } .swap select { flex: 0 1 230px; } /* the Change box never sticks out of a narrow day card (map beside the days) */
 .dctl .lotte-opt, .dctl .meal-opt { margin: 0; }
 .dctl .req-add { flex: 1 1 100%; margin-top: 0; max-width: 520px; min-width: 0; box-sizing: border-box; }
 .dctl { min-width: 0; }
@@ -1021,9 +1022,9 @@ footer { max-width: 1240px; margin: 0 auto; padding: 8px 20px 36px; font-size: .
 /* ---- itinerary map (2026-12-11, redesigned 2026-12-14): whole route beside the days (computer) or above them (phone), and a small map per day on phones.
    Leaflet + OpenStreetMap tiles, toned down so the route stands out; places get their location from the rates page (/api/geo). Places without one are left off the map only.
    Region tabs, day chips and the card under the map follow the itinerary: a region = its days, a day = its stops in order, Whole trip = all of Korea. ⤢ opens a large map. */
-.itin-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: start; }
+.itin-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; } /* the days always keep the full width: the map sits above them, or outside the box (map rail) */
 .itin-grid.no-map { grid-template-columns: minmax(0, 1fr); }
-.itin-map { position: sticky; top: 16px; display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); box-shadow: 0 10px 30px -18px rgba(20, 36, 59, .35); }
+.itin-map { position: static; order: -1; display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); box-shadow: 0 10px 30px -18px rgba(20, 36, 59, .35); }
 .itin-map[hidden] { display: none; }
 .itin-map .map-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-family: var(--font-display); font-size: 1.05rem; color: var(--ink); }
 .itin-map .map-h small { display: block; font-family: var(--font-body); font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
@@ -1104,9 +1105,24 @@ footer { max-width: 1240px; margin: 0 auto; padding: 8px 20px 36px; font-size: .
 .itin-map.full .map-note { grid-column: 2; }
 body.map-full-on { overflow: hidden; }
 @media (max-width: 700px) { .itin-map.full { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto auto; } .itin-map.full .map-box { grid-row: 3; } .itin-map.full .map-day { grid-row: 4; max-height: 34vh; } .itin-map.full .map-note { grid-column: 1; } }
-@media (max-width: 1100px) { .itin-grid { grid-template-columns: minmax(0, 1fr); } .itin-map:not(.full) { position: static; order: -1; } .itin-map:not(.full) .map-box { height: 300px; } }
+/* map above the days (inside the box): on computers the map and its card sit side by side; phones stack them */
+@media (min-width: 901px) {
+  .itin-grid > .itin-map:not(.full) { grid-template-columns: minmax(0, 1fr) 300px; align-items: start; }
+  .itin-grid > .itin-map:not(.full) > .map-h, .itin-grid > .itin-map:not(.full) > .map-chips, .itin-grid > .itin-map:not(.full) > .map-note { grid-column: 1 / -1; }
+  .itin-grid > .itin-map:not(.full) .map-box { height: 340px; }
+  .itin-grid > .itin-map:not(.full) .map-day { max-height: 340px; overflow: auto; }
+}
+@media (max-width: 900px) { .itin-map:not(.full) .map-box { height: 300px; } }
 @media (max-width: 900px) { #days > .day:not(.open) .dmap-btn, #days > .day:not(.open) .dmap { display: none !important; } }
 html.tall-frame .itin-map:not(.full) { position: static; }
+/* very wide screens (mapPlace, 1700px and wider): the map floats in the empty space at the right of the page, beside the itinerary box and level
+   with its top, and stays in view while the days scroll. The page keeps its layout; it only moves a little to the left to make room. */
+@media (min-width: 1700px) {
+  .wrap.map-out { position: relative; margin-left: max(0px, calc((100vw - 1240px - 424px) / 2)); margin-right: auto; }
+  #map-rail { position: absolute; left: calc(100% + 4px); width: 400px; top: var(--rail-top, 0px); bottom: 20px; }
+  #map-rail > .itin-map:not(.full) { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow: auto; scrollbar-width: thin; }
+  #map-rail .map-box { height: min(48vh, 480px); }
+}
 @media print { .itin-map, .dmap, .dmap-btn { display: none !important; } .itin-grid { display: block; } }
 </style>
 </head>
@@ -2613,8 +2629,36 @@ const legsOf = P => P.slice(1).map((p, n) => ({ a: P[n], b: p, far: !!(P[n].pt &
 const driveKm = P => Math.round(legsOf(P).filter(l => !l.far).reduce((s, l) => s + kmOf(l.a.ll, l.b.ll), 0) * 1.3); // roads are about a third longer than straight lines
 const pinIcon = (L, label, color, pt, cls) => L.divIcon({ className: 'hk-pin' + (pt ? ' pt' : '') + (cls ? ' ' + cls : ''), html: `<span style="--c:${color}">${label}</span>`, iconSize: [26, 26], iconAnchor: [13, 13] });
 const dotIcon = (L, color) => L.divIcon({ className: 'hk-dot', html: `<span style="--c:${color}"></span>`, iconSize: [10, 10], iconAnchor: [5, 5] });
-// map tiles; a page can swap this out (the design preview draws its own land instead)
-let mapTiles = (L, m) => L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(m);
+// map tiles, with place names in English (2026-12-14): OpenFreeMap's Positron map (free, commercial use allowed, no key) drawn by MapLibre
+// (vendor/maplibre), labels set to name:en, then the romanised name. If MapLibre or the map style cannot load, plain OpenStreetMap tiles (local names).
+// A page can swap this out (the design preview draws its own land instead).
+const OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+const osmTiles = (L, m) => L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: OSM_ATTR }).addTo(m);
+let MLF = null;
+const mapLibre = () => MLF || (MLF = new Promise(ok => {
+  const base = 'vendor/maplibre/', c = document.createElement('link'); c.rel = 'stylesheet'; c.href = base + 'maplibre-gl.css'; document.head.appendChild(c);
+  const add = (f, next) => { const s = document.createElement('script'); s.src = base + f; s.onload = next; s.onerror = () => ok(false); document.head.appendChild(s); };
+  add('maplibre-gl.js', () => add('leaflet-maplibre-gl.js', () => ok(!!(window.maplibregl && window.L && L.maplibreGL))));
+  setTimeout(() => ok(false), 15000);
+}));
+const EN_NAME = ['coalesce', ['get', 'name:en'], ['get', 'name_en'], ['get', 'name:latin'], ['get', 'name']];
+let mapTiles = (L, m) => {
+  let fell = false; const fall = () => { if (fell) return; fell = true; osmTiles(L, m); };
+  mapLibre().then(ok => {
+    if (!ok) return fall();
+    try {
+      const gl = L.maplibreGL({ style: 'https://tiles.openfreemap.org/styles/positron' }).addTo(m);
+      const attr = '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> Data from ' + OSM_ATTR;
+      if (m.attributionControl) m.attributionControl.addAttribution(attr);
+      const mm = gl.getMaplibreMap();
+      let shown = false;
+      mm.once('styledata', () => { shown = true; });
+      mm.once('load', () => { (mm.getStyle().layers || []).forEach(l => { if (l.type === 'symbol' && l.layout && l.layout['text-field']) try { mm.setLayoutProperty(l.id, 'text-field', EN_NAME); } catch {} }); });
+      const drop = () => { if (shown) return; try { m.removeLayer(gl); if (m.attributionControl) m.attributionControl.removeAttribution(attr); } catch {} fall(); };
+      mm.on('error', drop); setTimeout(drop, 12000);
+    } catch { fall(); }
+  });
+};
 function baseMap(L, el) {
   const m = L.map(el, { scrollWheelZoom: false, attributionControl: true, zoomSnap: .25 });
   mapTiles(L, m);
@@ -2644,9 +2688,9 @@ let routeMap = null, routeLayer = null, mapPins = [], mapL = null, mapSpy = null
 async function drawMaps(days) {
   const box = document.getElementById('itin-map'), grid = document.getElementById('itin-grid');
   const any = (days || []).some(d => dayPts(d).length);
-  if (box) { box.hidden = !any; grid.classList.toggle('no-map', !any); }
+  if (box) { box.hidden = !any; mapPlace(); }
   if (!any) return;
-  let L; try { L = await leaflet(); } catch { if (box) { box.hidden = true; grid.classList.add('no-map'); } return; }
+  let L; try { L = await leaflet(); } catch { if (box) { box.hidden = true; mapPlace(); } return; }
   if (days !== lastDays) return; // redrawn meanwhile
   mapL = L;
   if (!routeMap) { routeMap = baseMap(L, document.getElementById('route-map')); routeLayer = L.layerGroup().addTo(routeMap); }
@@ -2746,10 +2790,10 @@ function mapHover(k, on) {
   const im = document.getElementById('md-hero-img'), u = photoOf(k);
   if (im && on && u && im.getAttribute('src') !== u) { im.src = u; const nm = document.getElementById('md-hero-name'), P = lastDays && mapSel >= 0 ? dayPts(lastDays[mapSel]) : [], p = P.find(x => x.k === k); if (nm && p) nm.textContent = p.name; }
   mapPins.forEach(([key, mk]) => { if (key === k) { const el = mk.getElement(); if (el) el.classList.toggle('lift', on); mk.setZIndexOffset(on ? 1000 : 0); } }); }
-// scrolling the itinerary lights the day in view (computers only: on phones the map sits above the days). A day or city picked by hand stays until the next pick.
+// scrolling the itinerary lights the day in view (only when the map is beside the days, in the rail). A day or city picked by hand stays until the next pick.
 function mapWatch() {
   if (mapSpy) mapSpy.disconnect();
-  if (!window.IntersectionObserver || matchMedia('(max-width: 1100px)').matches) return;
+  if (!window.IntersectionObserver || !mapWide()) return;
   const seen = new Map();
   mapSpy = new IntersectionObserver(es => {
     es.forEach(e => seen.set(e.target, e.isIntersecting));
@@ -2767,7 +2811,23 @@ function drawDayMap(L, days, i) {
   let n = 0; addPins(L, m, P.map(p => ({ ll: p.ll, label: String(p.pt ? '' : ++n), color, pt: p.pt, tip: p.pt ? p.name : `${n}. ${p.name}` })));
   m.hkFit = () => P.length === 1 ? m.setView(P[0].ll, 13) : m.fitBounds(L.latLngBounds(P.map(p => p.ll)), { padding: [22, 22], maxZoom: 14 }); m.hkFit();
 }
-const mapWide = () => !matchMedia('(max-width: 1100px)').matches;
+// very wide screens: the map leaves the itinerary box for a rail in the empty space at the right of the page, level with the box; otherwise inside the box
+let mapRailRO = null;
+function mapPlace() {
+  const box = document.getElementById('itin-map'), grid = document.getElementById('itin-grid'), wrap = document.querySelector('main.wrap'), card = document.getElementById('itin-card'); if (!box || !grid || !wrap) return;
+  const out = matchMedia('(min-width: 1700px)').matches && !document.documentElement.classList.contains('tall-frame');
+  let rail = document.getElementById('map-rail');
+  if (out && !rail) { rail = document.createElement('div'); rail.id = 'map-rail'; wrap.appendChild(rail); }
+  if (out && box.parentElement !== rail) rail.appendChild(box); else if (!out && box.parentElement !== grid) grid.appendChild(box);
+  if (rail) rail.hidden = !out || box.hidden;
+  wrap.classList.toggle('map-out', out && !box.hidden); grid.classList.toggle('no-map', out || box.hidden);
+  const top = () => { if (card && rail) rail.style.setProperty('--rail-top', Math.max(0, card.getBoundingClientRect().top - wrap.getBoundingClientRect().top) + 'px'); };
+  top();
+  if (out && !mapRailRO && window.ResizeObserver) { mapRailRO = new ResizeObserver(top); mapRailRO.observe(wrap); }
+  if (routeMap) mapWatch();
+}
+{ const mq = matchMedia('(min-width: 1700px)'); mq.addEventListener ? mq.addEventListener('change', mapPlace) : mq.addListener(mapPlace); }
+const mapWide = () => !!document.querySelector('main.wrap.map-out'); // the map is beside the days (rail): the Map button shows the day there
 document.getElementById('days').addEventListener('click', async e => {
   const b = e.target.closest('[data-dmap]'); if (!b) return;
   const i = +b.dataset.dmap;
