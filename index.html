@@ -1022,9 +1022,9 @@ footer { max-width: 1240px; margin: 0 auto; padding: 8px 20px 36px; font-size: .
 /* ---- itinerary map (2026-12-11, redesigned 2026-12-14): whole route beside the days (computer) or above them (phone), and a small map per day on phones.
    Leaflet + OpenStreetMap tiles, toned down so the route stands out; places get their location from the rates page (/api/geo). Places without one are left off the map only.
    Region tabs, day chips and the card under the map follow the itinerary: a region = its days, a day = its stops in order, Whole trip = all of Korea. ⤢ opens a large map. */
-.itin-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: start; }
+.itin-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; } /* the days always keep the full width: the map sits above them, or outside the box (map rail) */
 .itin-grid.no-map { grid-template-columns: minmax(0, 1fr); }
-.itin-map { position: sticky; top: 16px; display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); box-shadow: 0 10px 30px -18px rgba(20, 36, 59, .35); }
+.itin-map { position: static; order: -1; display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); box-shadow: 0 10px 30px -18px rgba(20, 36, 59, .35); }
 .itin-map[hidden] { display: none; }
 .itin-map .map-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-family: var(--font-display); font-size: 1.05rem; color: var(--ink); }
 .itin-map .map-h small { display: block; font-family: var(--font-body); font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
@@ -1105,7 +1105,14 @@ footer { max-width: 1240px; margin: 0 auto; padding: 8px 20px 36px; font-size: .
 .itin-map.full .map-note { grid-column: 2; }
 body.map-full-on { overflow: hidden; }
 @media (max-width: 700px) { .itin-map.full { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto auto; } .itin-map.full .map-box { grid-row: 3; } .itin-map.full .map-day { grid-row: 4; max-height: 34vh; } .itin-map.full .map-note { grid-column: 1; } }
-@media (max-width: 1100px) { .itin-grid { grid-template-columns: minmax(0, 1fr); } .itin-map:not(.full) { position: static; order: -1; } .itin-map:not(.full) .map-box { height: 300px; } }
+/* map above the days (inside the box): on computers the map and its card sit side by side; phones stack them */
+@media (min-width: 901px) {
+  .itin-grid > .itin-map:not(.full) { grid-template-columns: minmax(0, 1fr) 300px; align-items: start; }
+  .itin-grid > .itin-map:not(.full) > .map-h, .itin-grid > .itin-map:not(.full) > .map-chips, .itin-grid > .itin-map:not(.full) > .map-note { grid-column: 1 / -1; }
+  .itin-grid > .itin-map:not(.full) .map-box { height: 340px; }
+  .itin-grid > .itin-map:not(.full) .map-day { max-height: 340px; overflow: auto; }
+}
+@media (max-width: 900px) { .itin-map:not(.full) .map-box { height: 300px; } }
 @media (max-width: 900px) { #days > .day:not(.open) .dmap-btn, #days > .day:not(.open) .dmap { display: none !important; } }
 html.tall-frame .itin-map:not(.full) { position: static; }
 /* very wide screens (mapPlace, 1700px and wider): the map floats in the empty space at the right of the page, beside the itinerary box and level
@@ -2782,10 +2789,10 @@ function mapHover(k, on) {
   const im = document.getElementById('md-hero-img'), u = photoOf(k);
   if (im && on && u && im.getAttribute('src') !== u) { im.src = u; const nm = document.getElementById('md-hero-name'), P = lastDays && mapSel >= 0 ? dayPts(lastDays[mapSel]) : [], p = P.find(x => x.k === k); if (nm && p) nm.textContent = p.name; }
   mapPins.forEach(([key, mk]) => { if (key === k) { const el = mk.getElement(); if (el) el.classList.toggle('lift', on); mk.setZIndexOffset(on ? 1000 : 0); } }); }
-// scrolling the itinerary lights the day in view (computers only: on phones the map sits above the days). A day or city picked by hand stays until the next pick.
+// scrolling the itinerary lights the day in view (only when the map is beside the days, in the rail). A day or city picked by hand stays until the next pick.
 function mapWatch() {
   if (mapSpy) mapSpy.disconnect();
-  if (!window.IntersectionObserver || matchMedia('(max-width: 1100px)').matches) return;
+  if (!window.IntersectionObserver || !mapWide()) return;
   const seen = new Map();
   mapSpy = new IntersectionObserver(es => {
     es.forEach(e => seen.set(e.target, e.isIntersecting));
@@ -2816,9 +2823,10 @@ function mapPlace() {
   const top = () => { if (card && rail) rail.style.setProperty('--rail-top', Math.max(0, card.getBoundingClientRect().top - wrap.getBoundingClientRect().top) + 'px'); };
   top();
   if (out && !mapRailRO && window.ResizeObserver) { mapRailRO = new ResizeObserver(top); mapRailRO.observe(wrap); }
+  if (routeMap) mapWatch();
 }
 { const mq = matchMedia('(min-width: 1700px)'); mq.addEventListener ? mq.addEventListener('change', mapPlace) : mq.addListener(mapPlace); }
-const mapWide = () => !matchMedia('(max-width: 1100px)').matches;
+const mapWide = () => !!document.querySelector('main.wrap.map-out'); // the map is beside the days (rail): the Map button shows the day there
 document.getElementById('days').addEventListener('click', async e => {
   const b = e.target.closest('[data-dmap]'); if (!b) return;
   const i = +b.dataset.dmap;
