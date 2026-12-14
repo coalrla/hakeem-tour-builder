@@ -879,6 +879,28 @@ body.vip-on .btn.ghost.vp-plain { color: var(--ink); border-color: var(--line); 
 .vw-step { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 999px; background: var(--card); }
 .vw-step button { width: 44px; height: 44px; border: 0; background: none; font-size: 1.3rem; color: var(--ink); cursor: pointer; border-radius: 50%; } .vw-step button:disabled { opacity: .3; }
 .vw-step b { min-width: 36px; text-align: center; font-size: 1.05rem; }
+.vw-when { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 28px; align-items: start; }
+@media (max-width: 680px) { .vw-when { grid-template-columns: minmax(0, 1fr); } }
+.vw-cal { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 16px 14px 14px; box-shadow: 0 6px 24px rgba(20,36,59,.06); }
+.vw-cal-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.vw-cal-h b { font-family: var(--font-display); font-weight: 400; font-size: 1.2rem; }
+.vw-cal-nav { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 1.3rem; line-height: 1; cursor: pointer; transition: background-color .2s, border-color .2s; }
+.vw-cal-nav:hover:not(:disabled) { border-color: var(--gold); background: var(--gold-soft); } .vw-cal-nav:disabled { opacity: .3; cursor: default; }
+.vw-cal-w, .vw-cal-g { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.vw-cal-w span { text-align: center; font-size: .72rem; color: var(--muted); padding: 4px 0 8px; letter-spacing: .04em; }
+.vw-cal-g { row-gap: 4px; }
+.vw-day { position: relative; aspect-ratio: 1; min-height: 40px; border: 0; background: none; color: var(--ink); font: inherit; font-size: .92rem; cursor: pointer; border-radius: 50%; transition: background-color .2s, color .2s; }
+.vw-day:hover:not(:disabled):not(.on) { background: var(--vp-soft); }
+.vw-day:disabled { color: var(--muted); opacity: .35; cursor: default; }
+.vw-day.now::after { content: ""; position: absolute; left: 50%; bottom: 5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--gold); }
+.vw-day.in { background: var(--gold-soft); border-radius: 0; }
+.vw-day.on { background: var(--vp-navy); color: #fff; font-weight: 600; animation: vwPop .3s cubic-bezier(.3, 1.6, .5, 1); }
+.vw-day.end { box-shadow: inset 0 0 0 1.5px var(--gold); color: var(--ink); font-weight: 600; background: var(--gold-soft); }
+.vw-day.end::before { content: "Out"; position: absolute; left: 0; right: 0; top: -2px; font-size: .55rem; color: var(--gold); letter-spacing: .04em; }
+@keyframes vwPop { from { transform: scale(.7); } to { transform: none; } }
+.vw-slide-f .vw-cal-g { animation: vwInF .3s cubic-bezier(.22, .8, .24, 1) both; } .vw-slide-b .vw-cal-g { animation: vwInB .3s cubic-bezier(.22, .8, .24, 1) both; }
+.vw-stay { margin: 18px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--gold-soft); color: var(--ink); font-size: .9rem; } .vw-stay:empty { display: none; }
+@media (prefers-reduced-motion: reduce) { .vw-day.on, .vw-slide-f .vw-cal-g, .vw-slide-b .vw-cal-g { animation: none; } }
 .vw-date { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 16px; background: var(--card); color: var(--ink); min-height: 44px; }
 .vw-nav { display: flex; align-items: center; gap: 10px; margin-top: 30px; } .vw-nav .sp { flex: 1; }
 .vw-nav .btn { min-width: 120px; text-align: center; } .vw-nav .btn:not(.ghost):not(.vp-gold) { background: var(--vp-navy); border-color: var(--vp-navy); }
@@ -3337,7 +3359,7 @@ function showVip(o) {
   const hello = o.fresh ? 'Welcome to Hakeem Private' : `${h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'}${first ? ', ' + esc(first) : ''}`;
   const box = `<div class="vc-box"><textarea id="vc-text" rows="1" maxlength="2000" aria-label="Message Hakeem Concierge" placeholder="Describe the trip: who is travelling, when, and what they love"></textarea>
     <div class="vc-bar"><span class="vc-who">Hakeem Concierge</span><span class="sp"></span><button type="button" class="vc-go" id="vc-send" aria-label="Send" disabled>${VC_ICON}</button></div></div>`;
-  VP_PANEL = false; VP_USER = null; VP_WIZ = 0; VP_SKIP = false; VP_OCC_ON = ''; VP_DRAWN = -1; VP_DIR = 0; VP_MOVING = false; VC_SEEN = 0;
+  VP_CAL = ''; VP_PANEL = false; VP_USER = null; VP_WIZ = 0; VP_SKIP = false; VP_OCC_ON = ''; VP_DRAWN = -1; VP_DIR = 0; VP_MOVING = false; VC_SEEN = 0;
   qv.innerHTML = `${vipTop(true)}
     <div class="vp-shell" id="vp-shell"><div class="vp-main">
       <div class="vp-wiz" id="vp-wiz"></div>
@@ -3407,6 +3429,30 @@ function vpGo(dir) {
 const fEl = id => document.getElementById(id);
 const fChecked = n => [...document.querySelectorAll(`#vp-form input[name="${n}"]:checked`)].map(x => x.value);
 function fTick(n, v, on) { const x = document.querySelector(`#vp-form input[name="${n}"][value="${CSS.escape(v)}"]`); if (x) x.checked = on === undefined ? !x.checked : on; }
+// arrival calendar: one month at a time, past days off, the stay (arrival to departure) shaded in gold
+let VP_CAL = '';
+const vpYmd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const vpToday = () => vpYmd(new Date());
+function vpMonth(ym, add) { const [y, m] = ym.split('-').map(Number), d = new Date(y, m - 1 + add, 1); return vpYmd(d).slice(0, 7); }
+function vpCal() {
+  const arr = fEl('vp-arrival').value, nights = +fEl('vp-nights').value || 0, today = vpToday(), minM = today.slice(0, 7), maxM = vpMonth(minM, 24);
+  if (!VP_CAL) VP_CAL = (arr || today).slice(0, 7);
+  if (VP_CAL < minM) VP_CAL = minM; if (VP_CAL > maxM) VP_CAL = maxM;
+  const [y, m] = VP_CAL.split('-').map(Number), first = new Date(y, m - 1, 1), lead = (first.getDay() + 6) % 7, days = new Date(y, m, 0).getDate();
+  let end = ''; if (arr && nights) { const [a, b, c] = arr.split('-').map(Number); end = vpYmd(new Date(a, b - 1, c + nights)); }
+  const cells = []; for (let k = 0; k < lead; k++) cells.push('<span></span>');
+  for (let d = 1; d <= days; d++) {
+    const iso = `${VP_CAL}-${String(d).padStart(2, '0')}`, past = iso < today, cls = ['vw-day', iso === arr ? 'on' : '', end && iso > arr && iso < end ? 'in' : '', iso === end ? 'end' : '', iso === today ? 'now' : ''].filter(Boolean).join(' ');
+    cells.push(`<button type="button" class="${cls}" data-vw="day" data-v="${iso}"${past ? ' disabled' : ''} aria-pressed="${iso === arr}" aria-label="${new Date(y, m - 1, d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}">${d}</button>`);
+  }
+  return `<div class="vw-cal-h"><button type="button" class="vw-cal-nav" data-vw="calm" data-v="-1" aria-label="Previous month"${VP_CAL <= minM ? ' disabled' : ''}>‹</button><b>${first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</b><button type="button" class="vw-cal-nav" data-vw="calm" data-v="1" aria-label="Next month"${VP_CAL >= maxM ? ' disabled' : ''}>›</button></div>
+    <div class="vw-cal-w" aria-hidden="true">${['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(x => `<span>${x}</span>`).join('')}</div><div class="vw-cal-g">${cells.join('')}</div>`;
+}
+function vpStay() {
+  const arr = fEl('vp-arrival').value, n = +fEl('vp-nights').value || 0; if (!arr) return n ? `${n} night${n > 1 ? 's' : ''}, dates to be confirmed` : '';
+  const [a, b, c] = arr.split('-').map(Number), f = d => d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  return `Arrive ${f(new Date(a, b - 1, c))} · Depart ${f(new Date(a, b - 1, c + n))} · ${n} night${n > 1 ? 's' : ''}`;
+}
 function vpKids() { const m = /^(\d+) child/.exec(fEl('vp-children').value); return m ? +m[1] : 0; }
 function vpWizDraw() {
   const w = fEl('vp-wiz'); if (!w) return;
@@ -3417,8 +3463,11 @@ function vpWizDraw() {
   const S = [
     ['Who is travelling?', 'Choose the trip that fits best, and the number of guests.', `<div class="vw-cards">${VP_OCC.map(([t, d]) => card('occ', t, d, occ === t)).join('')}</div>
       <div class="vw-row"><div><span class="vw-lab">Guests in total</span>${step('pax', pax, 1, 84)}</div><div><span class="vw-lab">Of whom children</span>${step('kids', kids, 0, Math.max(0, pax - 1))}</div></div>`],
-    ['When, and for how long?', 'An exact date helps us check availability; it can change later.', `<span class="vw-lab">Arrival date</span><div class="vw-row" style="margin-top:0"><input type="date" class="vw-date" id="vw-date" min="${new Date().toISOString().slice(0, 10)}" value="${esc(fEl('vp-arrival').value)}" aria-label="Arrival date">${chip('nodate', 'Not fixed yet', !fEl('vp-arrival').value)}</div>
-      <span class="vw-lab">Nights in Korea</span><div class="vw-row" style="margin-top:0"><div class="vw-chips">${[3, 4, 5, 7, 10, 14].map(n => chip('nights', String(n), nights === n)).join('')}</div>${step('nightsx', nights, 1, 60)}</div>`],
+    ['When, and for how long?', 'Pick the arrival day. The stay shows on the calendar as you choose the nights.', `<div class="vw-when"><div class="vw-cal" id="vw-cal">${vpCal()}</div>
+      <div><span class="vw-lab" style="margin-top:0">Nights in Korea</span><div class="vw-chips">${[3, 4, 5, 7, 10, 14].map(n => chip('nights', String(n), nights === n)).join('')}</div>
+      <div class="vw-row" style="margin-top:12px">${step('nightsx', nights, 1, 60)}</div>
+      <span class="vw-lab">No dates yet?</span>${chip('nodate', 'Dates not fixed yet', !fEl('vp-arrival').value)}
+      <p class="vw-stay" id="vw-stay">${vpStay()}</p></div></div>`],
     ['Where would they like to go?', 'Pick one or more. Not sure? Our concierge can suggest a route.', `<div class="vw-chips">${VIP_CITIES.map(c => chip('city', c, fChecked('vp-city').includes(c))).join('')}</div>`],
     ['Which hotels suit them?', '', `<div class="vw-cards">${VIP_HOTELS.map(h => card('hotel', h, VP_HOTEL_D[h], fEl('vp-hotel').value === h)).join('')}</div>`],
     ['How should they travel?', 'One private vehicle for the whole journey.', `<div class="vw-cards">${VIP_VEHICLES.map(([k, l, h]) => card('veh:' + k, l, h, (fChecked('vp-veh')[0] || 'best') === k)).join('')}</div>`],
@@ -3442,11 +3491,11 @@ function vpWizDraw() {
   }
   // same step: update the picks in place, so nothing flashes and the selection eases in
   const t = document.createElement('div'); t.innerHTML = body;
-  const o = nb.querySelectorAll('[data-vw]'), n = t.querySelectorAll('[data-vw]');
+  const cal = fEl('vw-cal'), tc = t.querySelector('#vw-cal'); if (cal && tc) { cal.innerHTML = tc.innerHTML; tc.remove(); const st = fEl('vw-stay'), ts = t.querySelector('#vw-stay'); if (st && ts) st.textContent = ts.textContent; }
+  const o = [...nb.querySelectorAll('[data-vw]')].filter(x => !x.closest('#vw-cal')), n = t.querySelectorAll('[data-vw]');
   if (o.length !== n.length) { nb.innerHTML = body; return; }
   o.forEach((x, j) => { x.className = n[j].className; x.disabled = n[j].disabled; const a = n[j].getAttribute('aria-pressed'); if (a !== null) x.setAttribute('aria-pressed', a); });
   const ob = nb.querySelectorAll('.vw-step b'), tb = t.querySelectorAll('.vw-step b'); ob.forEach((x, j) => { if (tb[j]) x.textContent = tb[j].textContent; });
-  const d = fEl('vw-date'), td = t.querySelector('#vw-date'); if (d && td && document.activeElement !== d) d.value = td.value;
 }
 // the picks as one message, so the concierge starts from them
 function vpWizSummary() {
@@ -3455,7 +3504,6 @@ function vpWizSummary() {
     `${dt ? `Arrival: ${dt}, ` : 'Dates not fixed yet, '}${b.nights} night${b.nights > 1 ? 's' : ''}.`, `Destinations: ${b.cities.join(', ')}.`, b.hotel ? `Hotels: ${b.hotel}.` : '',
     `Vehicle: ${VIP_VEH_LABEL[b.vehicle] || 'Best option for our group'}.`, b.extras.length ? `Experiences: ${b.extras.join(', ')}.` : '', b.diet.length ? `Dietary needs: ${b.diet.join(', ')}.` : ''].filter(Boolean).join('\n');
 }
-document.addEventListener('change', e => { if (e.target.id === 'vw-date') { fEl('vp-arrival').value = e.target.value; vipSumDraw(); vpWizDraw(); } });
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-vw]'); if (!t || !fEl('vp-wiz')) return;
   const k = t.dataset.vw, v = t.dataset.v, err = fEl('vw-err');
@@ -3463,6 +3511,8 @@ document.addEventListener('click', e => {
   if (k === 'pax') { const p = Math.min(84, Math.max(1, (+fEl('vp-pax').value || 1) + +v)); fEl('vp-pax').value = p; if (vpKids() > p - 1) fEl('vp-children').value = p > 1 ? `${p - 1} child${p > 2 ? 'ren' : ''}` : ''; }
   if (k === 'kids') { const c = Math.max(0, vpKids() + +v); fEl('vp-children').value = c ? `${c} child${c > 1 ? 'ren' : ''}` : ''; }
   if (k === 'nodate') { fEl('vp-arrival').value = ''; }
+  if (k === 'day') { fEl('vp-arrival').value = v; VP_CAL = v.slice(0, 7); }
+  if (k === 'calm') { VP_CAL = vpMonth(VP_CAL, +v); const c = fEl('vw-cal'); c.innerHTML = vpCal(); c.classList.remove('vw-slide-f', 'vw-slide-b'); void c.offsetWidth; c.classList.add(+v < 0 ? 'vw-slide-b' : 'vw-slide-f'); return; }
   if (k === 'nights') fEl('vp-nights').value = v;
   if (k === 'nightsx') fEl('vp-nights').value = Math.min(60, Math.max(1, (+fEl('vp-nights').value || 1) + +v));
   if (k === 'city') { if (v === 'Not sure yet') VIP_CITIES.forEach(c => fTick('vp-city', c, c === v ? !fChecked('vp-city').includes(v) : false)); else { fTick('vp-city', 'Not sure yet', false); fTick('vp-city', v); } }
