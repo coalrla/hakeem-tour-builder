@@ -446,7 +446,7 @@ html.tall-frame .side .panel { overflow: visible !important; max-height: none !i
 .price .tot { font-size: 1.2rem; font-weight: 800; color: var(--brand); margin-top: 6px; font-variant-numeric: tabular-nums; }
 .gate { position: fixed; inset: 0; z-index: 100; background: rgba(15, 23, 32, .55); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 16px; overflow: auto; }
 .gate[hidden] { display: none; }
-body.gated { overflow: hidden; }
+body.gated, body.vw-open { overflow: hidden; }
 .g-card { background: var(--card); color: var(--ink); border-radius: 16px; padding: 26px 26px 20px; width: min(440px, 100%); box-shadow: 0 20px 60px rgba(0,0,0,.25); }
 .g-logo { height: 54px; width: auto; display: block; margin-bottom: 8px; }
 .g-card h2 { font-family: var(--font-display); font-weight: 400; margin: 0; font-size: 1.6rem; }
@@ -935,27 +935,27 @@ body.vip-on .btn.ghost.vp-plain { color: var(--ink); border-color: var(--line); 
 .vp-rows dd { transition: color .3s ease; }
 @media (prefers-reduced-motion: reduce) { .vw-body, .vw-body *, .vp-wiz, .vp-chat, .vp-dock, .vc-row, .vp-panel, .vp-sheet, .vp-sheet-in { animation: none !important; } .vw-steps b, .vw-card::after { transition: none; } }
 /* invitation welcome: opening an invite link before log-in shows this before the sign-up form */
-.vw { position: fixed; inset: 0; z-index: 110; overflow: auto; display: flex; align-items: center; justify-content: center; padding: 24px 16px; background: radial-gradient(120% 120% at 80% 0%, #2a3d57 0%, #14243b 50%, #09121e 100%); color: #f4ecdc; }
+.vw { position: fixed; inset: 0; z-index: 110; overflow: auto; display: flex; align-items: flex-start; justify-content: center; padding: 24px 16px; background: radial-gradient(120% 120% at 80% 0%, #fffdf8 0%, #f7f1e6 55%, #efe6d6 100%); color: #14243b; }
 .vw[hidden] { display: none; }
-.vw-in { position: relative; width: min(760px, 100%); text-align: center; padding: 48px 36px 40px; border: 1px solid rgba(214,178,106,.4); border-radius: 20px; }
-.vw-in::before { content: ""; position: absolute; inset: 8px; border: 1px solid rgba(214,178,106,.18); border-radius: 14px; pointer-events: none; }
-.vw-logo { width: 150px; height: auto; filter: brightness(0) invert(1); opacity: .9; }
-.vw-kicker { margin-top: 26px; font-size: .74rem; letter-spacing: .38em; text-transform: uppercase; color: #d6b26a; }
-.vw h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(2rem, 5vw, 3.1rem); margin: 10px 0 12px; color: #fff; }
-.vw-lead { max-width: 62ch; margin: 0 auto; color: #d7dde6; line-height: 1.65; text-wrap: balance; }
-.vw-rule { width: 64px; height: 1px; background: #d6b26a; margin: 28px auto; border: 0; }
-.vw-pillars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; text-align: left; }
+.vw-in { position: relative; margin: auto 0; width: min(760px, 100%); text-align: center; padding: 48px 36px 40px; border: 1px solid rgba(199,151,61,.45); border-radius: 20px; background: rgba(255,255,255,.72); box-shadow: 0 30px 80px -40px rgba(20,36,59,.28); }
+.vw-in::before { content: ""; position: absolute; inset: 8px; border: 1px solid rgba(199,151,61,.2); border-radius: 14px; pointer-events: none; }
+.vw-logo { width: 150px; height: auto; filter: brightness(0); opacity: .85; }
+.vw-kicker { margin-top: 26px; font-size: .74rem; letter-spacing: .38em; text-transform: uppercase; color: #a87b2f; }
+.vw h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(2rem, 5vw, 3.1rem); margin: 10px 0 12px; color: #14243b; }
+.vw-lead { max-width: 62ch; margin: 0 auto; color: #4a5566; line-height: 1.65; text-wrap: balance; }
+.vw-rule { width: 64px; height: 1px; background: #c7973d; margin: 28px auto; border: 0; }
+.vw-pillars { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px 32px; text-align: left; }
 .vw-pillars div { border-top: 1px solid rgba(214,178,106,.4); padding-top: 14px; }
-.vw-pillars b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 1.1rem; color: #fff; margin-bottom: 6px; }
-.vw-pillars span { font-size: .88rem; color: #b9c4d2; line-height: 1.55; }
+.vw-pillars b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 1.1rem; color: #14243b; margin-bottom: 6px; }
+.vw-pillars span { font-size: .88rem; color: #5d6878; line-height: 1.55; }
 @media (max-width: 640px) { .vw-pillars { grid-template-columns: 1fr; } .vw-in { padding: 36px 20px 30px; } }
 .vw-act { margin-top: 34px; display: grid; justify-items: center; gap: 12px; }
 .vw-act .btn { min-width: 240px; justify-content: center; background: linear-gradient(135deg, #f1d79a, #c7973d); color: #14243b; border: 0; font-weight: 700; }
-.vw-act .linkbtn { color: #d6b26a; padding: 0; }
-.vw-note { margin-top: 22px; font-size: .78rem; color: #8e9db0; }
+.vw-act .linkbtn { color: #8a6424; padding: 0; }
+.vw-note { margin-top: 22px; font-size: .78rem; color: #7a8594; }
 /* invitation welcome motion (2026-12-14): a slow gold glow behind, the frame settles, then logo, title, text, line, points and button appear one after another */
 .vw { isolation: isolate; }
-.vw::before { content: ""; position: fixed; inset: -20%; z-index: -1; pointer-events: none; background: radial-gradient(40% 35% at 30% 30%, rgba(214,178,106,.16), transparent 70%), radial-gradient(35% 30% at 75% 70%, rgba(120,150,200,.12), transparent 70%); animation: vwGlow 18s ease-in-out infinite alternate; }
+.vw::before { content: ""; position: fixed; inset: -20%; z-index: -1; pointer-events: none; background: radial-gradient(40% 35% at 30% 30%, rgba(214,178,106,.22), transparent 70%), radial-gradient(35% 30% at 75% 70%, rgba(199,151,61,.12), transparent 70%); animation: vwGlow 18s ease-in-out infinite alternate; }
 @keyframes vwGlow { from { transform: translate3d(-3%, -2%, 0) scale(1); } to { transform: translate3d(3%, 2%, 0) scale(1.08); } }
 .vw:not([hidden]) .vw-in { animation: vwFrame 1.1s cubic-bezier(.22, .8, .24, 1) both; }
 @keyframes vwFrame { from { opacity: 0; transform: scale(.975); border-color: transparent; } to { opacity: 1; transform: none; } }
@@ -967,9 +967,9 @@ body.vip-on .btn.ghost.vp-plain { color: var(--ink); border-color: var(--line); 
 .vw:not([hidden]) .vw-rule { animation: vwDraw .9s cubic-bezier(.22, .8, .24, 1) 1.35s both; }
 .vw:not([hidden]) .vw-pillars { animation: none; }
 .vw:not([hidden]) .vw-pillars > div { animation: vwUp .9s cubic-bezier(.22, .8, .24, 1) both; }
-.vw:not([hidden]) .vw-pillars > div:nth-child(1) { animation-delay: 1.55s; } .vw:not([hidden]) .vw-pillars > div:nth-child(2) { animation-delay: 1.7s; } .vw:not([hidden]) .vw-pillars > div:nth-child(3) { animation-delay: 1.85s; }
+.vw:not([hidden]) .vw-pillars > div:nth-child(1) { animation-delay: 1.55s; } .vw:not([hidden]) .vw-pillars > div:nth-child(2) { animation-delay: 1.7s; } .vw:not([hidden]) .vw-pillars > div:nth-child(3) { animation-delay: 1.85s; } .vw:not([hidden]) .vw-pillars > div:nth-child(4) { animation-delay: 2s; }
 .vw-pillars > div { border-top: 0 !important; position: relative; }
-.vw-pillars > div::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: rgba(214,178,106,.45); transform-origin: left; }
+.vw-pillars > div::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: rgba(199,151,61,.45); transform-origin: left; }
 .vw:not([hidden]) .vw-pillars > div::before { animation: vwDraw 1s cubic-bezier(.22, .8, .24, 1) both; animation-delay: inherit; }
 .vw:not([hidden]) .vw-act { animation-delay: 2.15s; }
 .vw:not([hidden]) .vw-note { animation-delay: 2.4s; animation-name: vwFadeOnly; }
@@ -978,7 +978,7 @@ body.vip-on .btn.ghost.vp-plain { color: var(--ink); border-color: var(--line); 
 @keyframes vwShine { 0% { left: -60%; } 18%, 100% { left: 130%; } }
 @keyframes vwUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes vwSoft { from { opacity: 0; transform: translateY(10px); filter: blur(6px); } to { opacity: 1; transform: none; filter: blur(0); } }
-@keyframes vwLogo { from { opacity: 0; transform: translateY(10px); filter: brightness(0) invert(1) blur(6px); } to { opacity: .9; transform: none; filter: brightness(0) invert(1) blur(0); } }
+@keyframes vwLogo { from { opacity: 0; transform: translateY(10px); filter: brightness(0) blur(6px); } to { opacity: .85; transform: none; filter: brightness(0) blur(0); } }
 @keyframes vwTrack { from { opacity: 0; letter-spacing: .7em; } to { opacity: 1; letter-spacing: .38em; } }
 @keyframes vwDraw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes vwFadeOnly { from { opacity: 0; } to { opacity: 1; } }
@@ -1150,17 +1150,18 @@ html.tall-frame .itin-map:not(.full) { position: static; }
 </div></div>
 <div class="vw" id="vw" hidden role="dialog" aria-modal="true" aria-labelledby="vw-title"><div class="vw-in">
   <img src="logo.png" alt="Hakeem Travel Korea" class="vw-logo">
-  <div class="vw-kicker">Hakeem Private · By invitation</div>
+  <div class="vw-kicker" id="vw-kicker">Hakeem Private · By invitation</div>
   <h1 id="vw-title">You are invited</h1>
-  <p class="vw-lead">Hakeem Travel Korea has invited you to Hakeem Private, our service for private, high-end journeys in Korea.<br>Tell us about your guests, and our team designs the journey for them by hand.</p>
+  <p class="vw-lead" id="vw-lead">Hakeem Travel Korea has invited you to Hakeem Private, our service for private, high-end journeys in Korea.<br>Tell us about your guests, and our team designs the journey for them by hand.</p>
   <hr class="vw-rule">
   <div class="vw-pillars">
+    <div><b>Your dedicated tour operator</b><span>A Hakeem tour operator is assigned to your request and replies with priority, within 24 hours on working days, from contact@hakeemtravel.com.</span></div>
     <div><b>A concierge who listens</b><span>Describe the trip in your own words. Hakeem Concierge asks what it needs and prepares the request with you.</span></div>
     <div><b>Tailored to your guests</b><span>No fixed packages. Every day, hotel, guide and experience is chosen around your guests: their pace, their tastes, their occasion.</span></div>
     <div><b>Travel in comfort</b><span>Mercedes S-Class and Sprinter VVIP vehicles, or a Genesis G90, chosen for your party.</span></div>
   </div>
-  <div class="vw-act"><button type="button" class="btn" id="vw-accept">Accept invitation</button><button type="button" class="linkbtn" id="vw-login">I already have an account</button></div>
-  <p class="vw-note">This invitation is personal and can be used once. Questions? Write to contact@hakeemtravel.com.</p>
+  <div class="vw-act" id="vw-act"><button type="button" class="btn" id="vw-accept">Accept invitation</button><button type="button" class="linkbtn" id="vw-login">I already have an account</button></div>
+  <p class="vw-note" id="vw-note">This invitation is personal and can be used once. Questions? Write to contact@hakeemtravel.com.</p>
 </div></div>
 <header class="top">
   <div class="top-in">
@@ -3546,7 +3547,7 @@ try { const u = new URL(location.href), c = (u.searchParams.get('vip') || '').tr
 const VIP_CITIES = ['Seoul', 'Busan', 'Jeju', 'Gyeongju', 'Gangneung', 'Jeonju', 'Yeosu', 'Not sure yet'];
 const VIP_HOTELS = ['5-star luxury', '5-star', 'Boutique / design hotel', 'Specific hotels'];
 const VIP_VEHICLES = [['sclass', 'Mercedes S-Class VVIP sedan', 'Up to 3 guests'], ['sprinter', 'Mercedes Sprinter VVIP van', 'Up to 7 guests'], ['g90', 'Genesis G90 luxury sedan', 'Up to 3 guests'], ['best', 'Best option for our group', 'Our team will advise']];
-const VIP_EXTRAS = ['Private guide all days', 'Michelin-star dining', 'K-beauty & spa', 'Personal shopping', 'Golf', 'Helicopter or yacht', 'Health check-up', 'Private cooking class', 'K-pop & entertainment', 'Photographer'];
+const VIP_EXTRAS = ['Private guide all days', 'Michelin-star dining', 'K-beauty & spa', 'Personal shopping', 'Golf', 'Ski & snow', 'Private jet', 'Health check-up'];
 const VIP_DIET = ['Halal', 'Vegetarian', 'Vegan', 'Jain', 'Non-vegetarian'];
 function vipClear() { VIP_INVITE = ''; try { sessionStorage.removeItem(VIP_KEY); } catch {} }
 async function vipCall(body) {
@@ -3560,7 +3561,7 @@ const vipBar = t => { const w = document.getElementById('welcome'); w.hidden = f
 // after log-in or sign-up: an invite link opened in this browser makes the account VIP, then the private request opens
 async function vipAfterAuth() {
   if (!BUYER) return;
-  if (!VIP_INVITE) { if (BUYER.vip && /^#private$/.test(location.hash)) showVip(); return; } // a bookmarked Hakeem Private link
+  if (!VIP_INVITE) { if (BUYER.vip && /^#private$/.test(location.hash)) vipWelcomeBack(); return; } // a bookmarked Hakeem Private link
   if (BUYER.vip) { vipClear(); showVip(); return; }
   try { const r = await vipCall({ op: 'claim', code: VIP_INVITE }); vipClear(); BUYER = r.buyer; TOKEN = r.token || TOKEN; onAuth(false); showVip({ fresh: true }); }
   catch (e) { vipClear(); vipBar(esc(e.message)); }
@@ -3574,6 +3575,30 @@ async function vipInviteStart() {
   n.innerHTML = '<b>Your Hakeem Private invitation</b> Create your account below. Already have one? Log in and the invitation is added to it.';
   document.getElementById('vw').hidden = false; document.body.classList.add('gated');
 }
+// a buyer who already has Hakeem Private sees the welcome page again each time they open it, in a welcome-back version
+const VW_FIRST = {};
+function vipWelcomeBack() {
+  const vw = document.getElementById('vw'), ids = ['vw-kicker', 'vw-title', 'vw-lead', 'vw-act', 'vw-note'], first = vipFirst();
+  ids.forEach(id => { if (!(id in VW_FIRST)) VW_FIRST[id] = document.getElementById(id).innerHTML; });
+  document.getElementById('vw-kicker').textContent = 'Hakeem Private · Members';
+  document.getElementById('vw-title').textContent = first ? `Welcome back, ${first}` : 'Welcome back';
+  document.getElementById('vw-lead').innerHTML = 'Your private concierge for high-end journeys in Korea.<br>Tell us about your next guests, and our team designs the journey for them by hand.';
+  document.getElementById('vw-act').innerHTML = '<button type="button" class="btn" id="vw-enter">Plan a private journey</button><button type="button" class="linkbtn" id="vw-close">Back to the tour builder</button>';
+  document.getElementById('vw-note').textContent = 'Questions? Write to contact@hakeemtravel.com.';
+  vw.dataset.mode = 'back'; vw.hidden = false; document.body.classList.add('vw-open');
+  setTimeout(() => { const b = document.getElementById('vw-enter'); if (b) b.focus({ preventScroll: true }); }, 50);
+}
+function vipWelcomeReset() { Object.keys(VW_FIRST).forEach(id => { document.getElementById(id).innerHTML = VW_FIRST[id]; }); delete document.getElementById('vw').dataset.mode; }
+function vipWelcomeBye(then) {
+  const vw = document.getElementById('vw'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (vw.classList.contains('vw-bye')) return; vw.classList.add('vw-bye');
+  setTimeout(() => { vw.hidden = true; vw.classList.remove('vw-bye'); document.body.classList.remove('vw-open'); if (vw.dataset.mode) vipWelcomeReset(); then(); }, calm ? 0 : 450);
+}
+document.addEventListener('click', e => {
+  if (e.target.id === 'vw-enter') { vipWelcomeBye(() => showVip()); return; }
+  if (e.target.id === 'vw-close') { vipWelcomeBye(() => {}); return; }
+});
+document.addEventListener('keydown', e => { const vw = document.getElementById('vw'); if (e.key === 'Escape' && vw && !vw.hidden && vw.dataset.mode === 'back') vipWelcomeBye(() => {}); });
 document.addEventListener('click', e => {
   if (e.target.id !== 'vw-accept' && e.target.id !== 'vw-login') return;
   const vw = document.getElementById('vw'), tab = e.target.id === 'vw-accept' ? 'up' : 'in', calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -3673,7 +3698,7 @@ function showVip(o) {
 }
 // ---- click-through steps (2026-12-14): the agent first picks the basics with clicks (they fill the request form), then
 // Hakeem Concierge continues from a summary of the picks and asks only for what is still open.
-const VP_OCC = [['Honeymoon couple', 'A romantic journey for two'], ['Family with children', 'Comfortable pace, kid-friendly days'], ['Friends or small group', 'Shared adventures and dining'], ['Executive or VIP guests', 'Discreet, seamless service'], ['Something else', 'Describe it in your own words']];
+const VP_OCC = [['Executive or VIP guests', 'Discreet, seamless service'], ['Family with children', 'Comfortable pace, kid-friendly days'], ['Friends or small group', 'Shared adventures and dining'], ['Honeymoon couple', 'A romantic journey for two'], ['Something else', 'Describe it in your own words']];
 const VP_HOTEL_D = { '5-star luxury': 'Flagship luxury hotels and suites', '5-star': 'Excellent five-star hotels', 'Boutique / design hotel': 'Smaller, characterful stays', 'Specific hotels': 'You have hotels in mind' };
 const VP_WIZ_N = 6, VC_AFTER = 'Welcome to Hakeem Concierge. Please share the choices you made, and I will ask about anything still open.';
 let VP_OWNH = false, VP_VEHO = false, VP_VEHO_TXT = '', VP_OCC_TXT = '', VP_WIZ = 0, VP_SKIP = false, VP_OCC_ON = '', VP_DRAWN = -1, VP_DIR = 0, VP_MOVING = false;
@@ -3873,7 +3898,7 @@ document.addEventListener('click', e => {
   const vs = e.target.closest('[data-vcs]'); if (vs) { const ta = document.getElementById('vc-text'), x = VC_STARTS.find(y => y[0] === vs.dataset.vcs); if (x) { ta.value = x[1]; vcGrow(ta); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } }
   if (e.target.id === 'vp-edit') vpSheet(true);
   if (e.target.id === 'vp-sheet-x' || e.target.id === 'vp-sheet' || e.target.id === 'vp-sheet-done') vpSheet(false);
-  if (e.target.id === 'vp-exit') { hideQuote(); window.scrollTo(0, 0); }
+  if (e.target.closest('#vp-exit')) { hideQuote(); window.scrollTo(0, 0); }
   if (e.target.id === 'vp-my-top') showMy();
 });
 document.addEventListener('keydown', e => {
@@ -3888,7 +3913,7 @@ function vipBrief() {
     extras: all('vp-extra'), extraOther: v('vp-extra-other'), diet: all('vp-diet'), dietOther: v('vp-diet-other'), budget: v('vp-budget'), notes: v('vp-notes') };
 }
 document.addEventListener('click', async e => {
-  if (e.target.closest('#acct-vip')) { showVip(); return; }
+  if (e.target.closest('#acct-vip')) { vipWelcomeBack(); return; }
   if (e.target.closest('#vp-my')) { showMy(); return; }
   const mv = e.target.closest('[data-myvip]'); if (mv) { showMyVip(+mv.dataset.myvip); return; }
   if (e.target.id !== 'vp-send' && e.target.id !== 'vp-send2') return;
@@ -3903,7 +3928,7 @@ document.addEventListener('click', async e => {
     qv.innerHTML = `${vipTop(false)}
       <div class="vp-done"><span class="vc-mono" aria-hidden="true">H</span><h2>Thank you${first ? ', ' + esc(first) : ''}</h2>
         <p>Your private request is with our team, together with your conversation with Hakeem Concierge. We reply from <b>contact@hakeemtravel.com</b>.</p>
-        <ol class="vp-next"><li><div><b>We read your request</b><span>Our team goes through every detail and writes to you from contact@hakeemtravel.com if we have questions.</span></div></li>
+        <ol class="vp-next"><li><div><b>Your tour operator contacts you</b><span>A dedicated Hakeem tour operator takes your request with priority and writes to you within 24 hours on working days, from contact@hakeemtravel.com.</span></div></li>
           <li><div><b>We design the journey</b><span>Days, hotels, vehicles and experiences are planned by hand for your guests.</span></div></li>
           <li><div><b>Your quotation arrives</b><span>It appears in My quotations, where you can view it, save it as a PDF or ask for changes.</span></div></li></ol>
         <div class="vip-price">${d.estimate ? `<span class="hint">Estimated land arrangements</span><b>from ${usd(d.estimate)}</b><span class="hint">per guest, before hotels and special experiences. Your quotation may differ.</span>` : '<b>Price on request</b><span class="hint">Your quotation will show the full price.</span>'}</div>
