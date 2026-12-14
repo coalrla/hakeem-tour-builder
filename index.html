@@ -2935,7 +2935,7 @@ function peakList(ym) {
   return `<div class="pk-list"><i aria-hidden="true"></i><b>Great time to visit</b>: ${ps.map(p => `${esc(peakName(p))} (${peakSpan(p)})`).join(' · ')}. Book early!</div>`;
 }
 // a line for the chosen stay (arrival..departure, ISO), or ''
-function peakNote(a, b) { const ps = peakIn(a, b); return ps.length ? `Great timing: ${ps.map(p => `${peakName(p)} (${peakSpan(p)})`).join(' & ')}! Hotels sell out fast, so book early.` : ''; }
+function peakNote(a, b) { const ps = peakIn(a, b); return ps.length ? `${ps.map(p => `${peakName(p)} (${peakSpan(p)})`).join(' & ')}: hotels sell out fast, so book early.` : ''; }
 const isoOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 hkFetch('/api/calendar').then(r => r.ok ? r.json() : null).then(j => { const v = j && (j.peak || (j.data && j.data.peak)); if (!Array.isArray(v)) return;
   PEAK = v.filter(p => p && /^\d{4}-\d{2}-\d{2}$/.test(p.from) && /^\d{4}-\d{2}-\d{2}$/.test(p.to)).map(p => ({ from: p.from, to: p.to, label: String(p.label || '').replace(/[<>]/g, '') }));
