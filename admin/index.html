@@ -32,6 +32,10 @@ header .sp { flex: 1; }
 #rates input.geo { width: 170px; text-align: left; font-variant-numeric: tabular-nums; }
 #rates input.geo.sug { border-color: #e0a32a; background: #fff4dc; }
 #rates input.geo.bad { border-color: #b42318; background: #fdecea; }
+#rates input.pk-d { width: 150px; text-align: left; } #rates input.pk-l { width: 100%; min-width: 220px; text-align: left; } #rates input.pk-l.bad { border-color: #b42318; background: #fdecea; }
+#rates tr.pk-past td { opacity: .5; }
+.bdp-g button { position: relative; } .bdp-g button.peak::after { content: ""; position: absolute; left: 50%; bottom: 3px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: #e8590c; } .bdp-g button.peak.on::after { background: #fff; }
+.bdp-pk { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); font-size: .74rem; line-height: 1.45; color: var(--muted); } .bdp-pk i { display: inline-block; width: 7px; height: 7px; margin-right: 4px; border-radius: 50%; background: #e8590c; }
 #rates .geo-ck { font-size: .7rem; color: #b42318; font-weight: 700; margin-left: 4px; }
 #rates .geo-a { font-size: .72rem; margin-left: 4px; }
 #rates .ph-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 12px; }
@@ -3218,9 +3222,20 @@ function showTab(tab) {
 }
 async function openRates() {
   try { settings = await api('/api/admin/settings'); } catch (e) { $('rates').innerHTML = `<div class="card">${KERR(e)}</div>`; return; }
-  staff = settings.staff || []; rDraft = JSON.parse(JSON.stringify(settings.rates || {})); cDraft = { ...(settings.customSights || {}) }; iDraft = JSON.parse(JSON.stringify(settings.sightInfo || {})); geoDraft = JSON.parse(JSON.stringify(settings.geo || {})); photoDraft = JSON.parse(JSON.stringify(settings.photos || {})); phPick = null; gSug.clear(); bRatesOK = false; drawRates();
+  staff = settings.staff || []; rDraft = JSON.parse(JSON.stringify(settings.rates || {})); cDraft = { ...(settings.customSights || {}) }; iDraft = JSON.parse(JSON.stringify(settings.sightInfo || {})); geoDraft = JSON.parse(JSON.stringify(settings.geo || {})); photoDraft = JSON.parse(JSON.stringify(settings.photos || {})); pkDraft = JSON.parse(JSON.stringify(settings.peak || [])); phPick = null; gSug.clear(); bRatesOK = false; drawRates();
 }
 let cDraft = {}, iDraft = {}, geoDraft = {};
+// ---- peak dates (2026-12-14): settings.peak = [{ from, to, label }]. The buyer page's calendars (builder and VIP request) and this page's builder calendar
+// mark these days with an orange dot and list the month's periods; a stay that touches one gets "hotels fill early and rates are higher". label goes to buyers: English only.
+let pkDraft = [];
+const PK_KO = /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/;
+const pkToday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+function pkCard() {
+  const t = pkToday();
+  return `<div class="card" id="pk-card"><h3>피크 날짜</h3><div class="sub">바이어 페이지 날짜 캘린더(일반·VIP)와 admin 빌더 캘린더에 주황 점으로 표시. 바이어가 고른 일정이 걸치면 "Hotels fill early and rates are higher" 안내가 나옵니다. 이름은 바이어에게 보이니 <b>영어로</b> 적어 주세요. 지난 기간은 흐리게 보입니다</div>
+    <table><tr><th>시작</th><th>끝</th><th>바이어에게 보이는 이름 (영어)</th><th></th></tr>${pkDraft.map((p, i) => `<tr${p.to && p.to < t ? ' class="pk-past"' : ''}><td><input type="date" class="pk-d" data-pk="${i}" data-pf="from" value="${esc(p.from || '')}"></td><td><input type="date" class="pk-d" data-pk="${i}" data-pf="to" value="${esc(p.to || '')}"></td><td><input class="pk-l${PK_KO.test(p.label || '') ? ' bad' : ''}" data-pk="${i}" data-pf="label" maxlength="60" placeholder="예: Cherry blossom season" value="${esc(p.label || '')}"></td><td><button type="button" class="btn ghost" data-pkdel="${i}">삭제</button></td></tr>`).join('') || '<tr><td colspan="4">피크 날짜 없음</td></tr>'}</table>
+    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn ghost" id="pk-add">+ 피크 기간 추가</button>${(settings.peakDefault || []).length ? '<button type="button" class="btn ghost" id="pk-def">2027 초안 다시 넣기</button>' : ''}</div></div>`;
+}
 // 단가 관리 (prices) and 장소 관리 (place facts: Korean name, region, booking, closed days, map location, photo) share one settings record and one save; rView picks the page
 let rView = 'rates', pSub = 'info'; // pSub: 장소 관리 sub-tab (info, geo, photo)
 // ---- sight photos (2026-12-14): settings.photos = { KEY: { u, t, c } | { off: true } } from the Korea Tourism Organization (TourAPI, free; key in Wix secret KTO_API_KEY).
@@ -3443,7 +3458,7 @@ function drawRates() {
   <div class="rbar"><button class="btn" id="r-save">저장</button><span class="saved" id="r-msg">${settings.rates && settings.rates.updatedAt ? '마지막 저장 ' + fmtT(settings.rates.updatedAt) : ''}</span></div>`;
     return;
   }
-  $('rates').innerHTML = `
+  $('rates').innerHTML = pkCard() + `
   <div class="card"><h3>기본</h3><div class="sub">환율과 생수·티슈 (1인·1투어일 기준, 가이드 포함 인원)</div>
     <div class="rgrid"><label>환율 (₩/US$)${rIn(['fx'], '')}</label><label>생수 1병${rIn(['water'])}</label><label>티슈${rIn(['tissue'])}</label><label>가이드 식대 (가이드 1명 · 가이드 투어 1일)${rIn(['guideMeal'])}</label><label title="바이어가 반일(오전 투어 + 오후 자유 등)을 고른 날: 종일 차량·가이드 비용의 몇 %를 받을지">반일 투어 차량·가이드 (종일 대비 %)${rIn(['halfTour'], '')}</label></div></div>
   <div class="card"><h3>차량 · 가이드 · 짐차</h3><div class="sub">원화. 픽업·샌딩은 편도 1회, 투어는 1일. 스타리아 투어일은 드라이빙가이드라 가이드비 없음. 짐차는 1회 (도착·출국 2회)</div>
@@ -3478,6 +3493,8 @@ $('rates').addEventListener('input', e => {
     if (!t) { delete geoDraft[k]; el.classList.remove('bad'); } else if (g) { geoDraft[k] = g; el.classList.remove('bad'); } else el.classList.add('bad');
     $('r-msg').textContent = '저장 안 됨'; return; }
   if (el.dataset.si) { const k = el.dataset.si, f = el.dataset.sf; iDraft[k] = { ...iVal(k), [f]: f === 'rsv' ? el.value === '1' : el.value.trim() }; $('r-msg').textContent = '저장 안 됨'; return; }
+  if (el.dataset.pk !== undefined) { const p = pkDraft[+el.dataset.pk]; if (!p) return; p[el.dataset.pf] = el.value;
+    if (el.dataset.pf === 'label') el.classList.toggle('bad', PK_KO.test(el.value)); $('r-msg').textContent = '저장 안 됨'; return; }
   if (!el.dataset.rp) return;
   const path = el.dataset.rp.split('.').map(k => /^\d+$/.test(k) ? +k : k), d = dVal(path);
   let o = rDraft; for (let i = 0; i < path.length - 1; i++) { const k = path[i]; if (o[k] == null) o[k] = typeof path[i + 1] === 'number' ? [] : {}; o = o[k]; }
@@ -3489,6 +3506,9 @@ $('rates').addEventListener('change', e => { const el = e.target; if (el.tagName
 $('rates').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.psub) { pSub = b.dataset.psub; phPick = null; drawRates(); return; }
+  if (b.id === 'pk-add') { pkDraft.push({ from: '', to: '', label: '' }); drawRates(); const ins = document.querySelectorAll(`[data-pk="${pkDraft.length - 1}"]`); if (ins[0]) ins[0].focus(); $('r-msg').textContent = '저장 안 됨'; return; }
+  if (b.dataset.pkdel !== undefined) { pkDraft.splice(+b.dataset.pkdel, 1); drawRates(); $('r-msg').textContent = '저장 안 됨'; return; }
+  if (b.id === 'pk-def') { const have = new Set(pkDraft.map(p => p.from + '|' + p.to)); let n = 0; for (const p of settings.peakDefault || []) if (!have.has(p.from + '|' + p.to)) { pkDraft.push({ ...p }); n++; } pkDraft.sort((a, c) => (a.from || '9') < (c.from || '9') ? -1 : 1); drawRates(); $('r-msg').textContent = n ? `${n}개 넣음 · 저장 안 됨` : '이미 모두 있음'; return; }
   if (b.id === 'g-fill') { let n = 0; for (const [k, v] of Object.entries(GEO_SUGGEST)) if (!geoDraft[k] && (k in settings.defaults.sights || k in cDraft || GEO_POINTS.some(p => p[0] === k))) { geoDraft[k] = [v[0], v[1]]; gSug.add(k); n++; }
     drawRates(); $('r-msg').textContent = n ? `제안 좌표 ${n}곳 채움 · 확인 후 저장` : '빈 칸 없음'; return; }
   if (b.id === 'g-map') { geoMap(); return; }
@@ -3515,8 +3535,12 @@ $('rates').addEventListener('click', async e => {
   if (b.dataset.phoff) { photoDraft[b.dataset.phoff] = { off: true }; drawRates(); $('r-msg').textContent = '저장 안 됨'; return; }
   if (b.dataset.phon) { delete photoDraft[b.dataset.phon]; drawRates(); $('r-msg').textContent = '저장 안 됨 · 저장 후 자동 채우기를 누르면 다시 찾습니다'; return; }
   if (b.id === 'r-save' || (b.id === 'r-reset' && Date.now() - rResetArmed < 4000)) {
-    const body = { rates: b.id === 'r-reset' ? {} : rDraft, staff: $('r-staff') ? $('r-staff').value.split('\n').map(s => s.trim()).filter(Boolean) : staff, customSights: cDraft, sightInfo: iDraft, geo: geoDraft, photos: photoDraft };
-    try { settings = await api('/api/admin/settings', { method: 'POST', body: JSON.stringify(body) }); staff = settings.staff || []; rDraft = JSON.parse(JSON.stringify(settings.rates || {})); cDraft = { ...(settings.customSights || {}) }; iDraft = JSON.parse(JSON.stringify(settings.sightInfo || {})); geoDraft = JSON.parse(JSON.stringify(settings.geo || {})); photoDraft = JSON.parse(JSON.stringify(settings.photos || {})); phPick = null; gSug.clear(); SIGHT_INFO_OVR = settings.sightInfo || {}; bRatesOK = false; drawRates(); $('r-msg').textContent = b.id === 'r-reset' ? '기본값으로 되돌림' : '저장 완료 · 이후 견적에 적용'; fillStaff(); }
+    if (b.id === 'r-save') { const bad = pkDraft.find(p => PK_KO.test(p.label || '')), half = pkDraft.find(p => !p.from !== !p.to || (!p.from && p.label));
+      if (bad) { $('r-msg').textContent = `피크 날짜 이름은 영어로 적어 주세요 (바이어에게 보임): ${bad.label}`; return; }
+      if (half) { $('r-msg').textContent = '피크 날짜: 시작일과 끝 날짜를 모두 넣어 주세요'; return; } }
+    pkDraft = pkDraft.filter(p => p.from && p.to);
+    const body = { rates: b.id === 'r-reset' ? {} : rDraft, staff: $('r-staff') ? $('r-staff').value.split('\n').map(s => s.trim()).filter(Boolean) : staff, customSights: cDraft, sightInfo: iDraft, geo: geoDraft, photos: photoDraft, peak: pkDraft };
+    try { settings = await api('/api/admin/settings', { method: 'POST', body: JSON.stringify(body) }); staff = settings.staff || []; rDraft = JSON.parse(JSON.stringify(settings.rates || {})); cDraft = { ...(settings.customSights || {}) }; iDraft = JSON.parse(JSON.stringify(settings.sightInfo || {})); geoDraft = JSON.parse(JSON.stringify(settings.geo || {})); photoDraft = JSON.parse(JSON.stringify(settings.photos || {})); pkDraft = JSON.parse(JSON.stringify(settings.peak || [])); phPick = null; gSug.clear(); SIGHT_INFO_OVR = settings.sightInfo || {}; bRatesOK = false; drawRates(); $('r-msg').textContent = b.id === 'r-reset' ? '기본값으로 되돌림' : '저장 완료 · 이후 견적에 적용'; fillStaff(); }
     catch (err) { $('r-msg').textContent = KERR(err); }
     return;
   }
@@ -4451,8 +4475,9 @@ function bDpDraw() {
   const v = bDpView, y = v.getFullYear(), m = v.getMonth(), first = new Date(y, m, 1).getDay(), n = new Date(y, m + 1, 0).getDate();
   const iso = d => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`, today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
   let h = `<div class="bdp-h"><button type="button" data-bdp="-1" aria-label="이전 달">‹</button><b>${y}년 ${m + 1}월</b><button type="button" data-bdp="1" aria-label="다음 달">›</button></div><div class="bdp-g">${'일월화수목금토'.split('').map((w, i) => `<span class="w${i === 0 ? ' sun' : i === 6 ? ' sat' : ''}">${w}</span>`).join('')}${'<span></span>'.repeat(first)}`;
-  for (let d = 1; d <= n; d++) { const x = iso(d), wd = (first + d - 1) % 7; h += `<button type="button" data-bdpd="${x}" class="${[x === bArrival ? 'on' : '', x === today ? 'today' : '', wd === 0 ? 'sun' : wd === 6 ? 'sat' : ''].filter(Boolean).join(' ')}">${d}</button>`; }
-  el.innerHTML = h + `</div><div class="bdp-f"><button type="button" data-bdp="clear">지우기</button><button type="button" data-bdp="today">오늘</button></div>`;
+  const PK = (settings && settings.peak) || [], pkOn = x => PK.find(p => x >= p.from && x <= p.to), ym = `${y}-${String(m + 1).padStart(2, '0')}`, pkM = PK.filter(p => p.from <= ym + '-31' && p.to >= ym + '-01');
+  for (let d = 1; d <= n; d++) { const x = iso(d), wd = (first + d - 1) % 7, pk = pkOn(x); h += `<button type="button" data-bdpd="${x}"${pk ? ` title="피크: ${esc(pk.label || 'Peak')}"` : ''} class="${[x === bArrival ? 'on' : '', x === today ? 'today' : '', wd === 0 ? 'sun' : wd === 6 ? 'sat' : '', pk ? 'peak' : ''].filter(Boolean).join(' ')}">${d}</button>`; }
+  el.innerHTML = h + `</div>${pkM.length ? `<div class="bdp-pk"><i></i>피크: ${pkM.map(p => `${esc(p.label || 'Peak')} (${+p.from.slice(5, 7)}/${+p.from.slice(8)}–${+p.to.slice(5, 7)}/${+p.to.slice(8)})`).join(' · ')}</div>` : ''}<div class="bdp-f"><button type="button" data-bdp="clear">지우기</button><button type="button" data-bdp="today">오늘</button></div>`;
 }
 bOn('click', e => {
   const b = e.target.closest('[data-bdp], [data-bdpd]'); if (!b) return;
