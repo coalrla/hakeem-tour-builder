@@ -446,7 +446,7 @@ html.tall-frame .side .panel { overflow: visible !important; max-height: none !i
 .price .tot { font-size: 1.2rem; font-weight: 800; color: var(--brand); margin-top: 6px; font-variant-numeric: tabular-nums; }
 .gate { position: fixed; inset: 0; z-index: 100; background: rgba(15, 23, 32, .55); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 16px; overflow: auto; }
 .gate[hidden] { display: none; }
-body.gated { overflow: hidden; }
+body.gated, body.vw-open { overflow: hidden; }
 .g-card { background: var(--card); color: var(--ink); border-radius: 16px; padding: 26px 26px 20px; width: min(440px, 100%); box-shadow: 0 20px 60px rgba(0,0,0,.25); }
 .g-logo { height: 54px; width: auto; display: block; margin-bottom: 8px; }
 .g-card h2 { font-family: var(--font-display); font-weight: 400; margin: 0; font-size: 1.6rem; }
@@ -703,6 +703,7 @@ body.gated { overflow: hidden; }
 .dtop { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px 14px; flex-wrap: wrap; }
 .dtop .swap { margin-left: auto; }
 .dtop .mv { margin-left: auto; }
+.swap { max-width: 100%; min-width: 0; } .swap select { flex: 0 1 230px; } /* the Change box never sticks out of a narrow day card (map beside the days) */
 .dctl .lotte-opt, .dctl .meal-opt { margin: 0; }
 .dctl .req-add { flex: 1 1 100%; margin-top: 0; max-width: 520px; min-width: 0; box-sizing: border-box; }
 .dctl { min-width: 0; }
@@ -935,27 +936,27 @@ body.vip-on .btn.ghost.vp-plain { color: var(--ink); border-color: var(--line); 
 .vp-rows dd { transition: color .3s ease; }
 @media (prefers-reduced-motion: reduce) { .vw-body, .vw-body *, .vp-wiz, .vp-chat, .vp-dock, .vc-row, .vp-panel, .vp-sheet, .vp-sheet-in { animation: none !important; } .vw-steps b, .vw-card::after { transition: none; } }
 /* invitation welcome: opening an invite link before log-in shows this before the sign-up form */
-.vw { position: fixed; inset: 0; z-index: 110; overflow: auto; display: flex; align-items: center; justify-content: center; padding: 24px 16px; background: radial-gradient(120% 120% at 80% 0%, #2a3d57 0%, #14243b 50%, #09121e 100%); color: #f4ecdc; }
+.vw { position: fixed; inset: 0; z-index: 110; overflow: auto; display: flex; align-items: flex-start; justify-content: center; padding: 24px 16px; background: radial-gradient(120% 120% at 80% 0%, #fffdf8 0%, #f7f1e6 55%, #efe6d6 100%); color: #14243b; }
 .vw[hidden] { display: none; }
-.vw-in { position: relative; width: min(760px, 100%); text-align: center; padding: 48px 36px 40px; border: 1px solid rgba(214,178,106,.4); border-radius: 20px; }
-.vw-in::before { content: ""; position: absolute; inset: 8px; border: 1px solid rgba(214,178,106,.18); border-radius: 14px; pointer-events: none; }
-.vw-logo { width: 150px; height: auto; filter: brightness(0) invert(1); opacity: .9; }
-.vw-kicker { margin-top: 26px; font-size: .74rem; letter-spacing: .38em; text-transform: uppercase; color: #d6b26a; }
-.vw h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(2rem, 5vw, 3.1rem); margin: 10px 0 12px; color: #fff; }
-.vw-lead { max-width: 62ch; margin: 0 auto; color: #d7dde6; line-height: 1.65; text-wrap: balance; }
-.vw-rule { width: 64px; height: 1px; background: #d6b26a; margin: 28px auto; border: 0; }
-.vw-pillars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; text-align: left; }
+.vw-in { position: relative; margin: auto 0; width: min(760px, 100%); text-align: center; padding: 48px 36px 40px; border: 1px solid rgba(199,151,61,.45); border-radius: 20px; background: rgba(255,255,255,.72); box-shadow: 0 30px 80px -40px rgba(20,36,59,.28); }
+.vw-in::before { content: ""; position: absolute; inset: 8px; border: 1px solid rgba(199,151,61,.2); border-radius: 14px; pointer-events: none; }
+.vw-logo { width: 150px; height: auto; filter: brightness(0); opacity: .85; }
+.vw-kicker { margin-top: 26px; font-size: .74rem; letter-spacing: .38em; text-transform: uppercase; color: #a87b2f; }
+.vw h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(2rem, 5vw, 3.1rem); margin: 10px 0 12px; color: #14243b; }
+.vw-lead { max-width: 62ch; margin: 0 auto; color: #4a5566; line-height: 1.65; text-wrap: balance; }
+.vw-rule { width: 64px; height: 1px; background: #c7973d; margin: 28px auto; border: 0; }
+.vw-pillars { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px 32px; text-align: left; }
 .vw-pillars div { border-top: 1px solid rgba(214,178,106,.4); padding-top: 14px; }
-.vw-pillars b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 1.1rem; color: #fff; margin-bottom: 6px; }
-.vw-pillars span { font-size: .88rem; color: #b9c4d2; line-height: 1.55; }
+.vw-pillars b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 1.1rem; color: #14243b; margin-bottom: 6px; }
+.vw-pillars span { font-size: .88rem; color: #5d6878; line-height: 1.55; }
 @media (max-width: 640px) { .vw-pillars { grid-template-columns: 1fr; } .vw-in { padding: 36px 20px 30px; } }
 .vw-act { margin-top: 34px; display: grid; justify-items: center; gap: 12px; }
 .vw-act .btn { min-width: 240px; justify-content: center; background: linear-gradient(135deg, #f1d79a, #c7973d); color: #14243b; border: 0; font-weight: 700; }
-.vw-act .linkbtn { color: #d6b26a; padding: 0; }
-.vw-note { margin-top: 22px; font-size: .78rem; color: #8e9db0; }
+.vw-act .linkbtn { color: #8a6424; padding: 0; }
+.vw-note { margin-top: 22px; font-size: .78rem; color: #7a8594; }
 /* invitation welcome motion (2026-12-14): a slow gold glow behind, the frame settles, then logo, title, text, line, points and button appear one after another */
 .vw { isolation: isolate; }
-.vw::before { content: ""; position: fixed; inset: -20%; z-index: -1; pointer-events: none; background: radial-gradient(40% 35% at 30% 30%, rgba(214,178,106,.16), transparent 70%), radial-gradient(35% 30% at 75% 70%, rgba(120,150,200,.12), transparent 70%); animation: vwGlow 18s ease-in-out infinite alternate; }
+.vw::before { content: ""; position: fixed; inset: -20%; z-index: -1; pointer-events: none; background: radial-gradient(40% 35% at 30% 30%, rgba(214,178,106,.22), transparent 70%), radial-gradient(35% 30% at 75% 70%, rgba(199,151,61,.12), transparent 70%); animation: vwGlow 18s ease-in-out infinite alternate; }
 @keyframes vwGlow { from { transform: translate3d(-3%, -2%, 0) scale(1); } to { transform: translate3d(3%, 2%, 0) scale(1.08); } }
 .vw:not([hidden]) .vw-in { animation: vwFrame 1.1s cubic-bezier(.22, .8, .24, 1) both; }
 @keyframes vwFrame { from { opacity: 0; transform: scale(.975); border-color: transparent; } to { opacity: 1; transform: none; } }
@@ -967,9 +968,9 @@ body.vip-on .btn.ghost.vp-plain { color: var(--ink); border-color: var(--line); 
 .vw:not([hidden]) .vw-rule { animation: vwDraw .9s cubic-bezier(.22, .8, .24, 1) 1.35s both; }
 .vw:not([hidden]) .vw-pillars { animation: none; }
 .vw:not([hidden]) .vw-pillars > div { animation: vwUp .9s cubic-bezier(.22, .8, .24, 1) both; }
-.vw:not([hidden]) .vw-pillars > div:nth-child(1) { animation-delay: 1.55s; } .vw:not([hidden]) .vw-pillars > div:nth-child(2) { animation-delay: 1.7s; } .vw:not([hidden]) .vw-pillars > div:nth-child(3) { animation-delay: 1.85s; }
+.vw:not([hidden]) .vw-pillars > div:nth-child(1) { animation-delay: 1.55s; } .vw:not([hidden]) .vw-pillars > div:nth-child(2) { animation-delay: 1.7s; } .vw:not([hidden]) .vw-pillars > div:nth-child(3) { animation-delay: 1.85s; } .vw:not([hidden]) .vw-pillars > div:nth-child(4) { animation-delay: 2s; }
 .vw-pillars > div { border-top: 0 !important; position: relative; }
-.vw-pillars > div::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: rgba(214,178,106,.45); transform-origin: left; }
+.vw-pillars > div::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: rgba(199,151,61,.45); transform-origin: left; }
 .vw:not([hidden]) .vw-pillars > div::before { animation: vwDraw 1s cubic-bezier(.22, .8, .24, 1) both; animation-delay: inherit; }
 .vw:not([hidden]) .vw-act { animation-delay: 2.15s; }
 .vw:not([hidden]) .vw-note { animation-delay: 2.4s; animation-name: vwFadeOnly; }
@@ -978,7 +979,7 @@ body.vip-on .btn.ghost.vp-plain { color: var(--ink); border-color: var(--line); 
 @keyframes vwShine { 0% { left: -60%; } 18%, 100% { left: 130%; } }
 @keyframes vwUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes vwSoft { from { opacity: 0; transform: translateY(10px); filter: blur(6px); } to { opacity: 1; transform: none; filter: blur(0); } }
-@keyframes vwLogo { from { opacity: 0; transform: translateY(10px); filter: brightness(0) invert(1) blur(6px); } to { opacity: .9; transform: none; filter: brightness(0) invert(1) blur(0); } }
+@keyframes vwLogo { from { opacity: 0; transform: translateY(10px); filter: brightness(0) blur(6px); } to { opacity: .85; transform: none; filter: brightness(0) blur(0); } }
 @keyframes vwTrack { from { opacity: 0; letter-spacing: .7em; } to { opacity: 1; letter-spacing: .38em; } }
 @keyframes vwDraw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes vwFadeOnly { from { opacity: 0; } to { opacity: 1; } }
@@ -1021,9 +1022,9 @@ footer { max-width: 1240px; margin: 0 auto; padding: 8px 20px 36px; font-size: .
 /* ---- itinerary map (2026-12-11, redesigned 2026-12-14): whole route beside the days (computer) or above them (phone), and a small map per day on phones.
    Leaflet + OpenStreetMap tiles, toned down so the route stands out; places get their location from the rates page (/api/geo). Places without one are left off the map only.
    Region tabs, day chips and the card under the map follow the itinerary: a region = its days, a day = its stops in order, Whole trip = all of Korea. ⤢ opens a large map. */
-.itin-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: start; }
+.itin-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; } /* the days always keep the full width: the map sits above them, or outside the box (map rail) */
 .itin-grid.no-map { grid-template-columns: minmax(0, 1fr); }
-.itin-map { position: sticky; top: 16px; display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); box-shadow: 0 10px 30px -18px rgba(20, 36, 59, .35); }
+.itin-map { position: static; order: -1; display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); box-shadow: 0 10px 30px -18px rgba(20, 36, 59, .35); }
 .itin-map[hidden] { display: none; }
 .itin-map .map-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-family: var(--font-display); font-size: 1.05rem; color: var(--ink); }
 .itin-map .map-h small { display: block; font-family: var(--font-body); font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
@@ -1048,7 +1049,7 @@ footer { max-width: 1240px; margin: 0 auto; padding: 8px 20px 36px; font-size: .
 .md-days li span { display: grid; }
 .md-days li b { font-size: .86rem; }
 .md-days li small { font-size: .75rem; color: var(--muted); }
-.map-box { height: 400px; border-radius: 12px; overflow: hidden; background: #eef0ee; z-index: 0; }
+.map-box { height: 360px; border-radius: 12px; overflow: hidden; background: #eef0ee; z-index: 0; }
 .map-box .leaflet-tile-pane { filter: grayscale(.9) sepia(.12) brightness(1.04) contrast(.92); }
 :root[data-theme="dark"] .map-box .leaflet-tile-pane { filter: invert(.9) hue-rotate(180deg) grayscale(.85) brightness(.95) contrast(.9); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .map-box .leaflet-tile-pane { filter: invert(.9) hue-rotate(180deg) grayscale(.85) brightness(.95) contrast(.9); } }
@@ -1069,6 +1070,11 @@ footer { max-width: 1240px; margin: 0 auto; padding: 8px 20px 36px; font-size: .
 .md-stops li:hover .gm, .md-stops li .gm:focus-visible { opacity: 1; color: var(--accent); }
 .md-stats .gm-day { margin-left: auto; color: var(--accent); font-weight: 700; text-decoration: none; }
 .md-stats .gm-day:hover { text-decoration: underline; }
+.md-hero { position: relative; margin: 0 0 2px; border-radius: 12px; overflow: hidden; aspect-ratio: 5 / 2; background: var(--paper); }
+.md-hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.md-hero figcaption { position: absolute; inset: auto 0 0 0; display: flex; justify-content: space-between; align-items: end; gap: 8px; padding: 22px 10px 7px; background: linear-gradient(transparent, rgba(10, 16, 26, .72)); color: #fff; font-weight: 700; font-size: .86rem; }
+.md-hero small { font-weight: 500; font-size: .62rem; opacity: .85; white-space: nowrap; }
+.md-days li img { flex: none; width: 52px; height: 40px; object-fit: cover; border-radius: 6px; }
 .md-nav { display: flex; justify-content: space-between; align-items: center; }
 .md-nav .up { color: var(--muted); font-weight: 600; }
 .md-nav button { border: 0; background: none; color: var(--accent); font: inherit; font-size: .8rem; font-weight: 700; padding: 6px 2px; cursor: pointer; }
@@ -1099,9 +1105,24 @@ footer { max-width: 1240px; margin: 0 auto; padding: 8px 20px 36px; font-size: .
 .itin-map.full .map-note { grid-column: 2; }
 body.map-full-on { overflow: hidden; }
 @media (max-width: 700px) { .itin-map.full { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto auto; } .itin-map.full .map-box { grid-row: 3; } .itin-map.full .map-day { grid-row: 4; max-height: 34vh; } .itin-map.full .map-note { grid-column: 1; } }
-@media (max-width: 1100px) { .itin-grid { grid-template-columns: minmax(0, 1fr); } .itin-map:not(.full) { position: static; order: -1; } .itin-map:not(.full) .map-box { height: 300px; } }
+/* map above the days (inside the box): on computers the map and its card sit side by side; phones stack them */
+@media (min-width: 901px) {
+  .itin-grid > .itin-map:not(.full) { grid-template-columns: minmax(0, 1fr) 300px; align-items: start; }
+  .itin-grid > .itin-map:not(.full) > .map-h, .itin-grid > .itin-map:not(.full) > .map-chips, .itin-grid > .itin-map:not(.full) > .map-note { grid-column: 1 / -1; }
+  .itin-grid > .itin-map:not(.full) .map-box { height: 340px; }
+  .itin-grid > .itin-map:not(.full) .map-day { max-height: 340px; overflow: auto; }
+}
+@media (max-width: 900px) { .itin-map:not(.full) .map-box { height: 300px; } }
 @media (max-width: 900px) { #days > .day:not(.open) .dmap-btn, #days > .day:not(.open) .dmap { display: none !important; } }
 html.tall-frame .itin-map:not(.full) { position: static; }
+/* very wide screens (mapPlace, 1700px and wider): the map floats in the empty space at the right of the page, beside the itinerary box and level
+   with its top, and stays in view while the days scroll. The page keeps its layout; it only moves a little to the left to make room. */
+@media (min-width: 1700px) {
+  .wrap.map-out { position: relative; margin-left: max(0px, calc((100vw - 1240px - 424px) / 2)); margin-right: auto; }
+  #map-rail { position: absolute; left: calc(100% + 4px); width: 400px; top: var(--rail-top, 0px); bottom: 20px; }
+  #map-rail > .itin-map:not(.full) { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow: auto; scrollbar-width: thin; }
+  #map-rail .map-box { height: min(48vh, 480px); }
+}
 @media print { .itin-map, .dmap, .dmap-btn { display: none !important; } .itin-grid { display: block; } }
 </style>
 </head>
@@ -1145,17 +1166,18 @@ html.tall-frame .itin-map:not(.full) { position: static; }
 </div></div>
 <div class="vw" id="vw" hidden role="dialog" aria-modal="true" aria-labelledby="vw-title"><div class="vw-in">
   <img src="logo.png" alt="Hakeem Travel Korea" class="vw-logo">
-  <div class="vw-kicker">Hakeem Private · By invitation</div>
+  <div class="vw-kicker" id="vw-kicker">Hakeem Private · By invitation</div>
   <h1 id="vw-title">You are invited</h1>
-  <p class="vw-lead">Hakeem Travel Korea has invited you to Hakeem Private, our service for private, high-end journeys in Korea.<br>Tell us about your guests, and our team designs the journey for them by hand.</p>
+  <p class="vw-lead" id="vw-lead">Hakeem Travel Korea has invited you to Hakeem Private, our service for private, high-end journeys in Korea.<br>Tell us about your guests, and our team designs the journey for them by hand.</p>
   <hr class="vw-rule">
   <div class="vw-pillars">
+    <div><b>Your dedicated tour operator</b><span>A Hakeem tour operator is assigned to your request and replies with priority, within 24 hours on working days, from contact@hakeemtravel.com.</span></div>
     <div><b>A concierge who listens</b><span>Describe the trip in your own words. Hakeem Concierge asks what it needs and prepares the request with you.</span></div>
     <div><b>Tailored to your guests</b><span>No fixed packages. Every day, hotel, guide and experience is chosen around your guests: their pace, their tastes, their occasion.</span></div>
     <div><b>Travel in comfort</b><span>Mercedes S-Class and Sprinter VVIP vehicles, or a Genesis G90, chosen for your party.</span></div>
   </div>
-  <div class="vw-act"><button type="button" class="btn" id="vw-accept">Accept invitation</button><button type="button" class="linkbtn" id="vw-login">I already have an account</button></div>
-  <p class="vw-note">This invitation is personal and can be used once. Questions? Write to contact@hakeemtravel.com.</p>
+  <div class="vw-act" id="vw-act"><button type="button" class="btn" id="vw-accept">Accept invitation</button><button type="button" class="linkbtn" id="vw-login">I already have an account</button></div>
+  <p class="vw-note" id="vw-note">This invitation is personal and can be used once. Questions? Write to contact@hakeemtravel.com.</p>
 </div></div>
 <header class="top">
   <div class="top-in">
@@ -2567,13 +2589,14 @@ function renderDays(days) {
 // Leaflet is served from this site (vendor/leaflet) and loaded the first time a map is shown. Tiles: OpenStreetMap, toned down in CSS so the route stands out.
 // The big map shows one region at a time (Seoul, Busan, Jeju tabs; "Whole trip" for all of Korea), each day in its own colour. Picking a day (chip,
 // Map button, or scrolling to it) lights that day's route with numbered, named stops and fades the rest. Pointing at a place in the list lifts its pin. Flights and train rides are drawn as arcs.
-let GEO = {};
+let GEO = {}, PHOTO = {}; // PHOTO = { KEY: { u, t, c } }: sight photos from the Korea Tourism Organization (rates page), shown with their source
 const MAP_C = { seoul: '#7a5bb5', seoul2: '#7a5bb5', jeju: '#2e9b6b', busan: '#2f6fb5' };
 const POINT_NAME = { ICN: 'Incheon International Airport', GMP: 'Gimpo Airport', SEL_STN: 'Seoul Station', PUS: 'Gimhae International Airport', BUS_STN: 'Busan Station', CJU: 'Jeju International Airport' };
 const mapOpen = new Set(); // days whose small map is open, by position (the days are redrawn on every change); phones only
 let mapSel = -1;           // the day lit on the big map, -1 = none (a whole region, or the whole trip)
 let mapSeg = 0;            // the region shown (see mapSegs), -1 = the whole trip
 let mapPinned = false;     // a day or region picked by hand: scrolling does not change it
+const photoOf = k => { const p = k && PHOTO[k]; return p && typeof p.u === 'string' && /^https:\/\/tong\.visitkorea\.or\.kr\//.test(p.u) ? p.u : ''; };
 const geoOf = k => { const g = GEO[k]; return Array.isArray(g) && g.length === 2 && isFinite(g[0]) && isFinite(g[1]) ? [+g[0], +g[1]] : null; };
 // a day's places in order: tour days = the sights; transfer days = places before leaving, the airports or stations, places after arriving
 function dayPts(d) {
@@ -2606,8 +2629,36 @@ const legsOf = P => P.slice(1).map((p, n) => ({ a: P[n], b: p, far: !!(P[n].pt &
 const driveKm = P => Math.round(legsOf(P).filter(l => !l.far).reduce((s, l) => s + kmOf(l.a.ll, l.b.ll), 0) * 1.3); // roads are about a third longer than straight lines
 const pinIcon = (L, label, color, pt, cls) => L.divIcon({ className: 'hk-pin' + (pt ? ' pt' : '') + (cls ? ' ' + cls : ''), html: `<span style="--c:${color}">${label}</span>`, iconSize: [26, 26], iconAnchor: [13, 13] });
 const dotIcon = (L, color) => L.divIcon({ className: 'hk-dot', html: `<span style="--c:${color}"></span>`, iconSize: [10, 10], iconAnchor: [5, 5] });
-// map tiles; a page can swap this out (the design preview draws its own land instead)
-let mapTiles = (L, m) => L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(m);
+// map tiles, with place names in English (2026-12-14): OpenFreeMap's Positron map (free, commercial use allowed, no key) drawn by MapLibre
+// (vendor/maplibre), labels set to name:en, then the romanised name. If MapLibre or the map style cannot load, plain OpenStreetMap tiles (local names).
+// A page can swap this out (the design preview draws its own land instead).
+const OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+const osmTiles = (L, m) => L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: OSM_ATTR }).addTo(m);
+let MLF = null;
+const mapLibre = () => MLF || (MLF = new Promise(ok => {
+  const base = 'vendor/maplibre/', c = document.createElement('link'); c.rel = 'stylesheet'; c.href = base + 'maplibre-gl.css'; document.head.appendChild(c);
+  const add = (f, next) => { const s = document.createElement('script'); s.src = base + f; s.onload = next; s.onerror = () => ok(false); document.head.appendChild(s); };
+  add('maplibre-gl.js', () => add('leaflet-maplibre-gl.js', () => ok(!!(window.maplibregl && window.L && L.maplibreGL))));
+  setTimeout(() => ok(false), 15000);
+}));
+const EN_NAME = ['coalesce', ['get', 'name:en'], ['get', 'name_en'], ['get', 'name:latin'], ['get', 'name']];
+let mapTiles = (L, m) => {
+  let fell = false; const fall = () => { if (fell) return; fell = true; osmTiles(L, m); };
+  mapLibre().then(ok => {
+    if (!ok) return fall();
+    try {
+      const gl = L.maplibreGL({ style: 'https://tiles.openfreemap.org/styles/positron' }).addTo(m);
+      const attr = '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> Data from ' + OSM_ATTR;
+      if (m.attributionControl) m.attributionControl.addAttribution(attr);
+      const mm = gl.getMaplibreMap();
+      let shown = false;
+      mm.once('styledata', () => { shown = true; });
+      mm.once('load', () => { (mm.getStyle().layers || []).forEach(l => { if (l.type === 'symbol' && l.layout && l.layout['text-field']) try { mm.setLayoutProperty(l.id, 'text-field', EN_NAME); } catch {} }); });
+      const drop = () => { if (shown) return; try { m.removeLayer(gl); if (m.attributionControl) m.attributionControl.removeAttribution(attr); } catch {} fall(); };
+      mm.on('error', drop); setTimeout(drop, 12000);
+    } catch { fall(); }
+  });
+};
 function baseMap(L, el) {
   const m = L.map(el, { scrollWheelZoom: false, attributionControl: true, zoomSnap: .25 });
   mapTiles(L, m);
@@ -2624,6 +2675,7 @@ function addPins(L, layer, pins) {
     const p = g[0], mk = L.marker(p.ll, { icon: p.dot ? dotIcon(L, p.color) : pinIcon(L, p.pt ? (p.pt === 'air' ? '✈' : '🚆') : p.label, p.color, p.pt, p.cls), keyboard: false, zIndexOffset: p.dot ? -500 : 0 })
       .bindTooltip(g.map(x => esc(x.tip)).join('<br>'), p.name ? { permanent: true, direction: 'right', offset: [12, 0], className: 'hk-lbl' } : { direction: 'top', offset: [0, -10] }).addTo(layer);
     if (p.onClick) mk.on('click', p.onClick);
+    if (p.name && p.k) mk.on('mouseover', () => mapHover(p.k, true)).on('mouseout', () => mapHover(p.k, false)).on('click', () => mapHover(p.k, true));
     g.forEach(x => x.k && out.push([x.k, mk]));
   });
   return out;
@@ -2636,9 +2688,9 @@ let routeMap = null, routeLayer = null, mapPins = [], mapL = null, mapSpy = null
 async function drawMaps(days) {
   const box = document.getElementById('itin-map'), grid = document.getElementById('itin-grid');
   const any = (days || []).some(d => dayPts(d).length);
-  if (box) { box.hidden = !any; grid.classList.toggle('no-map', !any); }
+  if (box) { box.hidden = !any; mapPlace(); }
   if (!any) return;
-  let L; try { L = await leaflet(); } catch { if (box) { box.hidden = true; grid.classList.add('no-map'); } return; }
+  let L; try { L = await leaflet(); } catch { if (box) { box.hidden = true; mapPlace(); } return; }
   if (days !== lastDays) return; // redrawn meanwhile
   mapL = L;
   if (!routeMap) { routeMap = baseMap(L, document.getElementById('route-map')); routeLayer = L.layerGroup().addTo(routeMap); }
@@ -2709,13 +2761,13 @@ function mapPanel(days, per, segs) {
   if (mapSel < 0) {
     const km = seg.days.reduce((s, i) => s + driveKm(per[i]), 0);
     card.innerHTML = `<div class="md-h" style="--c:${MAP_C[seg.region] || '#555'}"><b>${esc(seg.city)}</b><span>${dayRange(seg)}</span></div>
-      <ol class="md-days">${seg.days.filter(i => per[i].length).map(i => `<li data-mpick="${i}" style="--c:${dayColor(segs, i)}"><i>${i + 1}</i><span><b>${esc(days[i].title)}</b><small>${per[i].filter(p => !p.pt).map(p => esc(p.name)).join(' · ')}</small></span></li>`).join('')}</ol>
-      ${km ? `<div class="md-stats"><span><b>≈ ${km} km</b> in your private vehicle in ${esc(seg.city)}</span></div>` : ''}`;
+      <ol class="md-days">${seg.days.filter(i => per[i].length).map(i => `<li data-mpick="${i}" style="--c:${dayColor(segs, i)}"><i>${i + 1}</i>${(k => k ? `<img src="${esc(photoOf(k.k))}" alt="" loading="lazy">` : '')(per[i].find(p => photoOf(p.k)))}<span><b>${esc(days[i].title)}</b><small>${per[i].filter(p => !p.pt).map(p => esc(p.name)).join(' · ')}</small></span></li>`).join('')}</ol>
+      ${km ? `<div class="md-stats"><span><b>≈ ${km} km</b> in your private vehicle in ${esc(seg.city)}</span></div>` : ''}${seg.days.some(i => per[i].some(p => photoOf(p.k))) ? '<p class="md-tip">Photos: Korea Tourism Organization</p>' : ''}`;
     return;
   }
-  const d = days[mapSel], P = per[mapSel], km = driveKm(P), color = dayColor(segs, mapSel);
+  const d = days[mapSel], P = per[mapSel], km = driveKm(P), color = dayColor(segs, mapSel), hero = P.find(p => photoOf(p.k));
   let n = 0;
-  card.innerHTML = `<div class="md-h" style="--c:${color}"><b>Day ${mapSel + 1}</b><span>${esc(d.title)}</span></div>
+  card.innerHTML = `${hero ? `<figure class="md-hero"><img src="${esc(photoOf(hero.k))}" alt="${esc(hero.name)}" id="md-hero-img"><figcaption><span id="md-hero-name">${esc(hero.name)}</span><small>Photo: Korea Tourism Organization</small></figcaption></figure>` : ''}<div class="md-h" style="--c:${color}"><b>Day ${mapSel + 1}</b><span>${esc(d.title)}</span></div>
     <ol class="md-stops">${P.map(p => `<li class="${p.pt ? 'pt' : ''}"${p.k ? ` data-mk="${encodeURIComponent(p.k)}"` : ''}><i style="--c:${color}">${p.pt ? (p.pt === 'air' ? '✈' : '🚆') : ++n}</i><span>${esc(p.name)}</span><a class="gm" href="${gmPlace(p)}" target="_blank" rel="noopener" aria-label="${esc(p.name)} in Google Maps" title="Open in Google Maps">↗</a></li>`).join('')}</ol>
     <div class="md-stats">${km ? `<span><b>≈ ${km} km</b> by private vehicle</span>` : ''}${P.length > 1 ? `<a class="gm-day" href="${gmDay(P)}" target="_blank" rel="noopener">Open this day in Google Maps ↗</a>` : ''}</div>
     <div class="md-nav"><button type="button" data-mstep="-1"${mapSel <= 0 ? ' disabled' : ''}>‹ Day ${mapSel}</button><button type="button" data-mseg="${mapSeg}" class="up">All of ${esc(seg.city)}</button><button type="button" data-mstep="1"${mapSel >= days.length - 1 ? ' disabled' : ''}>Day ${mapSel + 2} ›</button></div>`;
@@ -2734,11 +2786,14 @@ function mapPick(i, byHand, seg) {
   document.querySelectorAll('#days > .day').forEach((a, n) => a.classList.toggle('map-on', n === mapSel));
 }
 // lift a place's pin while it is pointed at, in the list or in the card
-function mapHover(k, on) { mapPins.forEach(([key, mk]) => { if (key === k) { const el = mk.getElement(); if (el) el.classList.toggle('lift', on); mk.setZIndexOffset(on ? 1000 : 0); } }); }
-// scrolling the itinerary lights the day in view (computers only: on phones the map sits above the days). A day or city picked by hand stays until the next pick.
+function mapHover(k, on) {
+  const im = document.getElementById('md-hero-img'), u = photoOf(k);
+  if (im && on && u && im.getAttribute('src') !== u) { im.src = u; const nm = document.getElementById('md-hero-name'), P = lastDays && mapSel >= 0 ? dayPts(lastDays[mapSel]) : [], p = P.find(x => x.k === k); if (nm && p) nm.textContent = p.name; }
+  mapPins.forEach(([key, mk]) => { if (key === k) { const el = mk.getElement(); if (el) el.classList.toggle('lift', on); mk.setZIndexOffset(on ? 1000 : 0); } }); }
+// scrolling the itinerary lights the day in view (only when the map is beside the days, in the rail). A day or city picked by hand stays until the next pick.
 function mapWatch() {
   if (mapSpy) mapSpy.disconnect();
-  if (!window.IntersectionObserver || matchMedia('(max-width: 1100px)').matches) return;
+  if (!window.IntersectionObserver || !mapWide()) return;
   const seen = new Map();
   mapSpy = new IntersectionObserver(es => {
     es.forEach(e => seen.set(e.target, e.isIntersecting));
@@ -2756,7 +2811,23 @@ function drawDayMap(L, days, i) {
   let n = 0; addPins(L, m, P.map(p => ({ ll: p.ll, label: String(p.pt ? '' : ++n), color, pt: p.pt, tip: p.pt ? p.name : `${n}. ${p.name}` })));
   m.hkFit = () => P.length === 1 ? m.setView(P[0].ll, 13) : m.fitBounds(L.latLngBounds(P.map(p => p.ll)), { padding: [22, 22], maxZoom: 14 }); m.hkFit();
 }
-const mapWide = () => !matchMedia('(max-width: 1100px)').matches;
+// very wide screens: the map leaves the itinerary box for a rail in the empty space at the right of the page, level with the box; otherwise inside the box
+let mapRailRO = null;
+function mapPlace() {
+  const box = document.getElementById('itin-map'), grid = document.getElementById('itin-grid'), wrap = document.querySelector('main.wrap'), card = document.getElementById('itin-card'); if (!box || !grid || !wrap) return;
+  const out = matchMedia('(min-width: 1700px)').matches && !document.documentElement.classList.contains('tall-frame');
+  let rail = document.getElementById('map-rail');
+  if (out && !rail) { rail = document.createElement('div'); rail.id = 'map-rail'; wrap.appendChild(rail); }
+  if (out && box.parentElement !== rail) rail.appendChild(box); else if (!out && box.parentElement !== grid) grid.appendChild(box);
+  if (rail) rail.hidden = !out || box.hidden;
+  wrap.classList.toggle('map-out', out && !box.hidden); grid.classList.toggle('no-map', out || box.hidden);
+  const top = () => { if (card && rail) rail.style.setProperty('--rail-top', Math.max(0, card.getBoundingClientRect().top - wrap.getBoundingClientRect().top) + 'px'); };
+  top();
+  if (out && !mapRailRO && window.ResizeObserver) { mapRailRO = new ResizeObserver(top); mapRailRO.observe(wrap); }
+  if (routeMap) mapWatch();
+}
+{ const mq = matchMedia('(min-width: 1700px)'); mq.addEventListener ? mq.addEventListener('change', mapPlace) : mq.addListener(mapPlace); }
+const mapWide = () => !!document.querySelector('main.wrap.map-out'); // the map is beside the days (rail): the Map button shows the day there
 document.getElementById('days').addEventListener('click', async e => {
   const b = e.target.closest('[data-dmap]'); if (!b) return;
   const i = +b.dataset.dmap;
@@ -2786,7 +2857,7 @@ function mapFull(on) {
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('itin-map').classList.contains('full')) mapFull(false); });
 // saved locations, read once; the maps appear when they arrive
-hkFetch('/api/geo').then(r => r.ok ? r.json() : null).then(j => { const g = j && (j.geo || (j.data && j.data.geo)); if (g && typeof g === 'object') { GEO = g; if (lastDays) renderDays(lastDays); } }).catch(() => {});
+hkFetch('/api/geo').then(r => r.ok ? r.json() : null).then(j => { const g = j && (j.geo || (j.data && j.data.geo)); if (g && typeof g === 'object') { GEO = g; const ph = j.photos || (j.data && j.data.photos); if (ph && typeof ph === 'object') PHOTO = ph; if (lastDays) renderDays(lastDays); } }).catch(() => {});
 
 function requestText(days, q) {
   const v = id => document.getElementById(id).value.trim();
@@ -3536,7 +3607,7 @@ try { const u = new URL(location.href), c = (u.searchParams.get('vip') || '').tr
 const VIP_CITIES = ['Seoul', 'Busan', 'Jeju', 'Gyeongju', 'Gangneung', 'Jeonju', 'Yeosu', 'Not sure yet'];
 const VIP_HOTELS = ['5-star luxury', '5-star', 'Boutique / design hotel', 'Specific hotels'];
 const VIP_VEHICLES = [['sclass', 'Mercedes S-Class VVIP sedan', 'Up to 3 guests'], ['sprinter', 'Mercedes Sprinter VVIP van', 'Up to 7 guests'], ['g90', 'Genesis G90 luxury sedan', 'Up to 3 guests'], ['best', 'Best option for our group', 'Our team will advise']];
-const VIP_EXTRAS = ['Private guide all days', 'Michelin-star dining', 'K-beauty & spa', 'Personal shopping', 'Golf', 'Helicopter or yacht', 'Health check-up', 'Private cooking class', 'K-pop & entertainment', 'Photographer'];
+const VIP_EXTRAS = ['Private guide all days', 'Michelin-star dining', 'K-beauty & spa', 'Personal shopping', 'Golf', 'Ski & snow', 'Private jet', 'Health check-up'];
 const VIP_DIET = ['Halal', 'Vegetarian', 'Vegan', 'Jain', 'Non-vegetarian'];
 function vipClear() { VIP_INVITE = ''; try { sessionStorage.removeItem(VIP_KEY); } catch {} }
 async function vipCall(body) {
@@ -3550,7 +3621,7 @@ const vipBar = t => { const w = document.getElementById('welcome'); w.hidden = f
 // after log-in or sign-up: an invite link opened in this browser makes the account VIP, then the private request opens
 async function vipAfterAuth() {
   if (!BUYER) return;
-  if (!VIP_INVITE) { if (BUYER.vip && /^#private$/.test(location.hash)) showVip(); return; } // a bookmarked Hakeem Private link
+  if (!VIP_INVITE) { if (BUYER.vip && /^#private$/.test(location.hash)) vipWelcomeBack(); return; } // a bookmarked Hakeem Private link
   if (BUYER.vip) { vipClear(); showVip(); return; }
   try { const r = await vipCall({ op: 'claim', code: VIP_INVITE }); vipClear(); BUYER = r.buyer; TOKEN = r.token || TOKEN; onAuth(false); showVip({ fresh: true }); }
   catch (e) { vipClear(); vipBar(esc(e.message)); }
@@ -3564,6 +3635,30 @@ async function vipInviteStart() {
   n.innerHTML = '<b>Your Hakeem Private invitation</b> Create your account below. Already have one? Log in and the invitation is added to it.';
   document.getElementById('vw').hidden = false; document.body.classList.add('gated');
 }
+// a buyer who already has Hakeem Private sees the welcome page again each time they open it, in a welcome-back version
+const VW_FIRST = {};
+function vipWelcomeBack() {
+  const vw = document.getElementById('vw'), ids = ['vw-kicker', 'vw-title', 'vw-lead', 'vw-act', 'vw-note'], first = vipFirst();
+  ids.forEach(id => { if (!(id in VW_FIRST)) VW_FIRST[id] = document.getElementById(id).innerHTML; });
+  document.getElementById('vw-kicker').textContent = 'Hakeem Private · Members';
+  document.getElementById('vw-title').textContent = first ? `Welcome back, ${first}` : 'Welcome back';
+  document.getElementById('vw-lead').innerHTML = 'Your private concierge for high-end journeys in Korea.<br>Tell us about your next guests, and our team designs the journey for them by hand.';
+  document.getElementById('vw-act').innerHTML = '<button type="button" class="btn" id="vw-enter">Plan a private journey</button><button type="button" class="linkbtn" id="vw-close">Back to the tour builder</button>';
+  document.getElementById('vw-note').textContent = 'Questions? Write to contact@hakeemtravel.com.';
+  vw.dataset.mode = 'back'; vw.hidden = false; document.body.classList.add('vw-open');
+  setTimeout(() => { const b = document.getElementById('vw-enter'); if (b) b.focus({ preventScroll: true }); }, 50);
+}
+function vipWelcomeReset() { Object.keys(VW_FIRST).forEach(id => { document.getElementById(id).innerHTML = VW_FIRST[id]; }); delete document.getElementById('vw').dataset.mode; }
+function vipWelcomeBye(then) {
+  const vw = document.getElementById('vw'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (vw.classList.contains('vw-bye')) return; vw.classList.add('vw-bye');
+  setTimeout(() => { vw.hidden = true; vw.classList.remove('vw-bye'); document.body.classList.remove('vw-open'); if (vw.dataset.mode) vipWelcomeReset(); then(); }, calm ? 0 : 450);
+}
+document.addEventListener('click', e => {
+  if (e.target.id === 'vw-enter') { vipWelcomeBye(() => showVip()); return; }
+  if (e.target.id === 'vw-close') { vipWelcomeBye(() => {}); return; }
+});
+document.addEventListener('keydown', e => { const vw = document.getElementById('vw'); if (e.key === 'Escape' && vw && !vw.hidden && vw.dataset.mode === 'back') vipWelcomeBye(() => {}); });
 document.addEventListener('click', e => {
   if (e.target.id !== 'vw-accept' && e.target.id !== 'vw-login') return;
   const vw = document.getElementById('vw'), tab = e.target.id === 'vw-accept' ? 'up' : 'in', calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -3663,7 +3758,7 @@ function showVip(o) {
 }
 // ---- click-through steps (2026-12-14): the agent first picks the basics with clicks (they fill the request form), then
 // Hakeem Concierge continues from a summary of the picks and asks only for what is still open.
-const VP_OCC = [['Honeymoon couple', 'A romantic journey for two'], ['Family with children', 'Comfortable pace, kid-friendly days'], ['Friends or small group', 'Shared adventures and dining'], ['Executive or VIP guests', 'Discreet, seamless service'], ['Something else', 'Describe it in your own words']];
+const VP_OCC = [['Executive or VIP guests', 'Discreet, seamless service'], ['Family with children', 'Comfortable pace, kid-friendly days'], ['Friends or small group', 'Shared adventures and dining'], ['Honeymoon couple', 'A romantic journey for two'], ['Something else', 'Describe it in your own words']];
 const VP_HOTEL_D = { '5-star luxury': 'Flagship luxury hotels and suites', '5-star': 'Excellent five-star hotels', 'Boutique / design hotel': 'Smaller, characterful stays', 'Specific hotels': 'You have hotels in mind' };
 const VP_WIZ_N = 6, VC_AFTER = 'Welcome to Hakeem Concierge. Please share the choices you made, and I will ask about anything still open.';
 let VP_OWNH = false, VP_VEHO = false, VP_VEHO_TXT = '', VP_OCC_TXT = '', VP_WIZ = 0, VP_SKIP = false, VP_OCC_ON = '', VP_DRAWN = -1, VP_DIR = 0, VP_MOVING = false;
@@ -3863,7 +3958,7 @@ document.addEventListener('click', e => {
   const vs = e.target.closest('[data-vcs]'); if (vs) { const ta = document.getElementById('vc-text'), x = VC_STARTS.find(y => y[0] === vs.dataset.vcs); if (x) { ta.value = x[1]; vcGrow(ta); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } }
   if (e.target.id === 'vp-edit') vpSheet(true);
   if (e.target.id === 'vp-sheet-x' || e.target.id === 'vp-sheet' || e.target.id === 'vp-sheet-done') vpSheet(false);
-  if (e.target.id === 'vp-exit') { hideQuote(); window.scrollTo(0, 0); }
+  if (e.target.closest('#vp-exit')) { hideQuote(); window.scrollTo(0, 0); }
   if (e.target.id === 'vp-my-top') showMy();
 });
 document.addEventListener('keydown', e => {
@@ -3878,7 +3973,7 @@ function vipBrief() {
     extras: all('vp-extra'), extraOther: v('vp-extra-other'), diet: all('vp-diet'), dietOther: v('vp-diet-other'), budget: v('vp-budget'), notes: v('vp-notes') };
 }
 document.addEventListener('click', async e => {
-  if (e.target.closest('#acct-vip')) { showVip(); return; }
+  if (e.target.closest('#acct-vip')) { vipWelcomeBack(); return; }
   if (e.target.closest('#vp-my')) { showMy(); return; }
   const mv = e.target.closest('[data-myvip]'); if (mv) { showMyVip(+mv.dataset.myvip); return; }
   if (e.target.id !== 'vp-send' && e.target.id !== 'vp-send2') return;
@@ -3893,7 +3988,7 @@ document.addEventListener('click', async e => {
     qv.innerHTML = `${vipTop(false)}
       <div class="vp-done"><span class="vc-mono" aria-hidden="true">H</span><h2>Thank you${first ? ', ' + esc(first) : ''}</h2>
         <p>Your private request is with our team, together with your conversation with Hakeem Concierge. We reply from <b>contact@hakeemtravel.com</b>.</p>
-        <ol class="vp-next"><li><div><b>We read your request</b><span>Our team goes through every detail and writes to you from contact@hakeemtravel.com if we have questions.</span></div></li>
+        <ol class="vp-next"><li><div><b>Your tour operator contacts you</b><span>A dedicated Hakeem tour operator takes your request with priority and writes to you within 24 hours on working days, from contact@hakeemtravel.com.</span></div></li>
           <li><div><b>We design the journey</b><span>Days, hotels, vehicles and experiences are planned by hand for your guests.</span></div></li>
           <li><div><b>Your quotation arrives</b><span>It appears in My quotations, where you can view it, save it as a PDF or ask for changes.</span></div></li></ol>
         <div class="vip-price">${d.estimate ? `<span class="hint">Estimated land arrangements</span><b>from ${usd(d.estimate)}</b><span class="hint">per guest, before hotels and special experiences. Your quotation may differ.</span>` : '<b>Price on request</b><span class="hint">Your quotation will show the full price.</span>'}</div>

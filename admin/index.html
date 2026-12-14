@@ -33,6 +33,15 @@ header .sp { flex: 1; }
 #rates input.geo.bad { border-color: #b42318; background: #fdecea; }
 #rates .geo-ck { font-size: .7rem; color: #b42318; font-weight: 700; margin-left: 4px; }
 #rates .geo-a { font-size: .72rem; margin-left: 4px; }
+#rates .ph-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 12px; }
+#rates .ph-c { display: grid; gap: 4px; align-content: start; border: 1px solid var(--line); border-radius: 10px; padding: 8px; font-size: .82rem; }
+#rates .ph-c.off { opacity: .6; }
+#rates .ph-c img, #rates .ph-none { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 6px; background: #f1f1f4; }
+#rates .ph-none { display: grid; place-items: center; color: #8a8f96; font-size: .75rem; }
+#rates .ph-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 4px; }
+#rates .ph-pick button { display: grid; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 6px; background: none; cursor: pointer; font-size: .68rem; text-align: left; }
+#rates .ph-pick button:hover { border-color: #5b3d91; }
+#rates .ph-pick img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 4px; }
 #geo-map { height: 460px; border: 1px solid var(--line); border-radius: 10px; margin-top: 10px; }
 .hk-pin span { display: grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; background: var(--c, #7a5bb5); border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.4); box-sizing: border-box; }
 #rates table { width: 100%; border-collapse: collapse; margin-top: 8px; }
@@ -3173,9 +3182,12 @@ function showTab(tab) {
 }
 async function openRates() {
   try { settings = await api('/api/admin/settings'); } catch (e) { $('rates').innerHTML = `<div class="card">${KERR(e)}</div>`; return; }
-  staff = settings.staff || []; rDraft = JSON.parse(JSON.stringify(settings.rates || {})); cDraft = { ...(settings.customSights || {}) }; iDraft = JSON.parse(JSON.stringify(settings.sightInfo || {})); geoDraft = JSON.parse(JSON.stringify(settings.geo || {})); gSug.clear(); bRatesOK = false; drawRates();
+  staff = settings.staff || []; rDraft = JSON.parse(JSON.stringify(settings.rates || {})); cDraft = { ...(settings.customSights || {}) }; iDraft = JSON.parse(JSON.stringify(settings.sightInfo || {})); geoDraft = JSON.parse(JSON.stringify(settings.geo || {})); photoDraft = JSON.parse(JSON.stringify(settings.photos || {})); phPick = null; gSug.clear(); bRatesOK = false; drawRates();
 }
 let cDraft = {}, iDraft = {}, geoDraft = {};
+// ---- sight photos (2026-12-14): settings.photos = { KEY: { u, t, c } | { off: true } } from the Korea Tourism Organization (TourAPI, free; key in Wix secret KTO_API_KEY).
+// The buyer page's map shows them with "Photo: Korea Tourism Organization". '자동 채우기' saves at once; picking another photo or '사진 없음' is saved with 저장.
+let photoDraft = {}, phPick = null; // phPick = { k, list } while choosing among nearby photos
 // ---- map locations (2026-12-11): settings.geo = { KEY: [lat, lng] } for sights and airports/stations. The buyer page's itinerary map uses only saved values.
 // GEO_SUGGEST = first values Claude filled in for staff to check (a third value 1 = not sure of the spot, check on the map). "제안 좌표 채우기" puts them in empty cells; nothing is used until 저장.
 const GEO_SUGGEST = {
@@ -3313,6 +3325,19 @@ const GEO_SUGGEST = {
 };
 const GEO_POINTS = [['ICN', '인천공항'], ['GMP', '김포공항'], ['SEL_STN', '서울역'], ['PUS', '김해공항'], ['BUS_STN', '부산역'], ['CJU', '제주공항']];
 const gSug = new Set(); // cells filled from GEO_SUGGEST and not saved yet
+function photoCard() {
+  const ks = Object.keys(geoDraft).filter(k => !GEO_POINTS.some(p => p[0] === k)).sort((a, b) => (iVal(a).region || 'z').localeCompare(iVal(b).region || 'z') || a.localeCompare(b));
+  const has = ks.filter(k => photoDraft[k] && photoDraft[k].u).length;
+  const cell = k => { const p = photoDraft[k] || {}, nm = settings.sightNames && settings.sightNames[k] || PRETTY(k);
+    return `<div class="ph-c${p.off ? ' off' : ''}">${p.u ? `<img src="${esc(p.u)}" alt="" loading="lazy">` : `<div class="ph-none">${p.off ? '사진 없음 (직원 선택)' : '사진 없음'}</div>`}
+      <b>${esc(nm)}</b>${p.t ? `<span class="sub">관광공사: ${esc(p.t)}${p.c === 'Type3' ? ' · 변경금지(3유형)' : ''}</span>` : ''}
+      <div class="row"><button class="btn ghost sm" data-phfind="${esc(k)}">다른 사진</button>${p.off ? `<button class="btn ghost sm" data-phon="${esc(k)}">다시 자동</button>` : `<button class="btn ghost sm" data-phoff="${esc(k)}">사진 없음</button>`}</div>
+      ${phPick && phPick.k === k ? `<div class="ph-pick">${phPick.list ? phPick.list.length ? phPick.list.map((x, i) => `<button data-phset="${i}" title="${esc(x.t)} · ${x.m}m"><img src="${esc(x.u)}" alt="" loading="lazy"><span>${esc(x.t)} · ${x.m}m</span></button>`).join('') : '<span class="sub">근처 1.5km 안에 사진이 있는 곳이 없습니다.</span>' : '<span class="sub">불러오는 중…</span>'}</div>` : ''}</div>`; };
+  return `<div class="card"><h3>관광지 사진 <span class="sub">바이어 지도 · ${has}/${ks.length}곳</span></h3>
+    <div class="sub">한국관광공사 TourAPI 사진(무료, 공공누리)을 지도 좌표 근처에서 찾아 씁니다. 바이어 화면에는 'Photo: Korea Tourism Organization'이 함께 나옵니다. 사진이 장소와 맞지 않으면 '다른 사진'에서 고르거나 '사진 없음'으로 두세요. 지도 좌표가 있는 곳만 나옵니다.</div>
+    <div class="row" style="margin-top:8px"><button class="btn ghost" id="ph-auto">사진 자동 채우기 (빈 곳만, 한 번에 25곳 · 바로 저장)</button><span class="sub" id="ph-msg"></span></div>
+    <div class="ph-grid">${ks.map(cell).join('') || '<span class="sub">지도 좌표가 저장된 관광지가 없습니다.</span>'}</div></div>`;
+}
 const geoTxt = g => Array.isArray(g) ? `${g[0]}, ${g[1]}` : '';
 const geoParse = t => { const m = String(t || '').match(/(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)/); if (!m) return null; const a = +m[1], b = +m[2]; return a >= 33 && a <= 39 && b >= 124 && b <= 132 ? [a, b] : null; };
 const geoCell = k => { const g = geoDraft[k], s = GEO_SUGGEST[k];
@@ -3379,6 +3404,7 @@ function drawRates() {
     <table><tr><th>공항·역</th><th>지도 위치 <span class="sub">위도, 경도</span></th></tr>${GEO_POINTS.map(([k, n]) => `<tr><td>${n} (${k})</td>${geoCell(k)}</tr>`).join('')}</table>
     <div class="row" style="margin-top:8px"><button class="btn ghost" id="g-fill">Claude 제안 좌표 채우기 (빈 칸만)</button><button class="btn ghost" id="g-map">전체 지도로 보기</button></div>
     <div id="geo-map" hidden></div></div>
+  ${photoCard()}
   <div class="card"><h3>직원 목록</h3><div class="sub">견적 요청의 '하킴 담당'에서 고를 이름. 한 줄에 한 명</div>
     <textarea id="r-staff">${esc(staff.join('\n'))}</textarea></div>
   <div class="rbar"><button class="btn" id="r-save">저장</button><button class="btn ghost" id="r-reset">전체 기본값으로</button><span class="saved" id="r-msg">${settings.rates && settings.rates.updatedAt ? '마지막 저장 ' + fmtT(settings.rates.updatedAt) : '저장된 변경 없음 (기본 단가 사용 중)'}</span></div>
@@ -3405,9 +3431,18 @@ $('rates').addEventListener('click', async e => {
   if (b.id === 'g-fill') { let n = 0; for (const [k, v] of Object.entries(GEO_SUGGEST)) if (!geoDraft[k] && (k in settings.defaults.sights || k in cDraft || GEO_POINTS.some(p => p[0] === k))) { geoDraft[k] = [v[0], v[1]]; gSug.add(k); n++; }
     drawRates(); $('r-msg').textContent = n ? `제안 좌표 ${n}곳 채움 · 확인 후 저장` : '빈 칸 없음'; return; }
   if (b.id === 'g-map') { geoMap(); return; }
+  if (b.id === 'ph-auto') { b.disabled = true; $('ph-msg').textContent = '찾는 중… (1분 정도 걸릴 수 있음)';
+    try { const r = await api('/api/admin/photoauto', { method: 'POST', body: '{}' }); settings.photos = r.photos; photoDraft = JSON.parse(JSON.stringify(r.photos || {})); phPick = null; drawRates(); $('ph-msg').textContent = `${r.done}곳 채움${r.left ? ` · 남은 곳 ${r.left}곳: 한 번 더 누르세요` : ''}`; }
+    catch (err) { b.disabled = false; $('ph-msg').textContent = KERR(err); } return; }
+  if (b.dataset.phfind) { const k = b.dataset.phfind; phPick = { k, list: null }; drawRates();
+    try { const r = await api('/api/admin/photofind', { method: 'POST', body: JSON.stringify({ key: k }) }); if (phPick && phPick.k === k) { phPick.list = r.list || []; drawRates(); } }
+    catch (err) { phPick = null; drawRates(); $('r-msg').textContent = KERR(err); } return; }
+  if (b.dataset.phset !== undefined && phPick && phPick.list) { const x = phPick.list[+b.dataset.phset]; photoDraft[phPick.k] = { u: x.u, t: x.t, c: x.c }; phPick = null; drawRates(); $('r-msg').textContent = '저장 안 됨'; return; }
+  if (b.dataset.phoff) { photoDraft[b.dataset.phoff] = { off: true }; drawRates(); $('r-msg').textContent = '저장 안 됨'; return; }
+  if (b.dataset.phon) { delete photoDraft[b.dataset.phon]; drawRates(); $('r-msg').textContent = '저장 안 됨 · 저장 후 자동 채우기를 누르면 다시 찾습니다'; return; }
   if (b.id === 'r-save' || (b.id === 'r-reset' && Date.now() - rResetArmed < 4000)) {
-    const body = { rates: b.id === 'r-reset' ? {} : rDraft, staff: $('r-staff').value.split('\n').map(s => s.trim()).filter(Boolean), customSights: cDraft, sightInfo: iDraft, geo: geoDraft };
-    try { settings = await api('/api/admin/settings', { method: 'POST', body: JSON.stringify(body) }); staff = settings.staff || []; rDraft = JSON.parse(JSON.stringify(settings.rates || {})); cDraft = { ...(settings.customSights || {}) }; iDraft = JSON.parse(JSON.stringify(settings.sightInfo || {})); geoDraft = JSON.parse(JSON.stringify(settings.geo || {})); gSug.clear(); SIGHT_INFO_OVR = settings.sightInfo || {}; bRatesOK = false; drawRates(); $('r-msg').textContent = b.id === 'r-reset' ? '기본값으로 되돌림' : '저장 완료 · 이후 견적에 적용'; fillStaff(); }
+    const body = { rates: b.id === 'r-reset' ? {} : rDraft, staff: $('r-staff').value.split('\n').map(s => s.trim()).filter(Boolean), customSights: cDraft, sightInfo: iDraft, geo: geoDraft, photos: photoDraft };
+    try { settings = await api('/api/admin/settings', { method: 'POST', body: JSON.stringify(body) }); staff = settings.staff || []; rDraft = JSON.parse(JSON.stringify(settings.rates || {})); cDraft = { ...(settings.customSights || {}) }; iDraft = JSON.parse(JSON.stringify(settings.sightInfo || {})); geoDraft = JSON.parse(JSON.stringify(settings.geo || {})); photoDraft = JSON.parse(JSON.stringify(settings.photos || {})); phPick = null; gSug.clear(); SIGHT_INFO_OVR = settings.sightInfo || {}; bRatesOK = false; drawRates(); $('r-msg').textContent = b.id === 'r-reset' ? '기본값으로 되돌림' : '저장 완료 · 이후 견적에 적용'; fillStaff(); }
     catch (err) { $('r-msg').textContent = KERR(err); }
     return;
   }
