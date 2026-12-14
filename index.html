@@ -1107,6 +1107,12 @@ body.map-full-on { overflow: hidden; }
 @media (max-width: 1100px) { .itin-grid { grid-template-columns: minmax(0, 1fr); } .itin-map:not(.full) { position: static; order: -1; } .itin-map:not(.full) .map-box { height: 300px; } }
 @media (max-width: 900px) { #days > .day:not(.open) .dmap-btn, #days > .day:not(.open) .dmap { display: none !important; } }
 html.tall-frame .itin-map:not(.full) { position: static; }
+/* map in its own column at the right of the page (mapPlace, 1440px and wider) */
+@media (min-width: 1440px) {
+  .wrap.map-out { max-width: 1780px; grid-template-columns: 340px minmax(0, 1fr) 420px; }
+  .wrap.map-out > .itin-map:not(.full) { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; scrollbar-width: thin; }
+  .wrap.map-out > .itin-map:not(.full) .map-box { height: min(48vh, 480px); }
+}
 @media print { .itin-map, .dmap, .dmap-btn { display: none !important; } .itin-grid { display: block; } }
 </style>
 </head>
@@ -2643,9 +2649,9 @@ let routeMap = null, routeLayer = null, mapPins = [], mapL = null, mapSpy = null
 async function drawMaps(days) {
   const box = document.getElementById('itin-map'), grid = document.getElementById('itin-grid');
   const any = (days || []).some(d => dayPts(d).length);
-  if (box) { box.hidden = !any; grid.classList.toggle('no-map', !any); }
+  if (box) { box.hidden = !any; mapPlace(); }
   if (!any) return;
-  let L; try { L = await leaflet(); } catch { if (box) { box.hidden = true; grid.classList.add('no-map'); } return; }
+  let L; try { L = await leaflet(); } catch { if (box) { box.hidden = true; mapPlace(); } return; }
   if (days !== lastDays) return; // redrawn meanwhile
   mapL = L;
   if (!routeMap) { routeMap = baseMap(L, document.getElementById('route-map')); routeLayer = L.layerGroup().addTo(routeMap); }
@@ -2766,6 +2772,14 @@ function drawDayMap(L, days, i) {
   let n = 0; addPins(L, m, P.map(p => ({ ll: p.ll, label: String(p.pt ? '' : ++n), color, pt: p.pt, tip: p.pt ? p.name : `${n}. ${p.name}` })));
   m.hkFit = () => P.length === 1 ? m.setView(P[0].ll, 13) : m.fitBounds(L.latLngBounds(P.map(p => p.ll)), { padding: [22, 22], maxZoom: 14 }); m.hkFit();
 }
+// wide screens: the map leaves the itinerary box and becomes its own column at the right of the page, beside everything; narrower: inside the box
+function mapPlace() {
+  const box = document.getElementById('itin-map'), grid = document.getElementById('itin-grid'), wrap = box && box.closest('main') || document.querySelector('main.wrap'); if (!box || !grid || !wrap) return;
+  const out = matchMedia('(min-width: 1440px)').matches && !document.documentElement.classList.contains('tall-frame');
+  if (out && box.parentElement !== wrap) wrap.appendChild(box); else if (!out && box.parentElement !== grid) grid.appendChild(box);
+  wrap.classList.toggle('map-out', out && !box.hidden); grid.classList.toggle('no-map', out || box.hidden);
+}
+{ const mq = matchMedia('(min-width: 1440px)'); mq.addEventListener ? mq.addEventListener('change', mapPlace) : mq.addListener(mapPlace); }
 const mapWide = () => !matchMedia('(max-width: 1100px)').matches;
 document.getElementById('days').addEventListener('click', async e => {
   const b = e.target.closest('[data-dmap]'); if (!b) return;
