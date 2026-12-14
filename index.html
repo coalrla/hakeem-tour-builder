@@ -944,7 +944,7 @@ body.vip-on .btn.ghost.vp-plain { color: var(--ink); border-color: var(--line); 
 .vw h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(2rem, 5vw, 3.1rem); margin: 10px 0 12px; color: #fff; }
 .vw-lead { max-width: 62ch; margin: 0 auto; color: #d7dde6; line-height: 1.65; text-wrap: balance; }
 .vw-rule { width: 64px; height: 1px; background: #d6b26a; margin: 28px auto; border: 0; }
-.vw-pillars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; text-align: left; }
+.vw-pillars { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px 32px; text-align: left; }
 .vw-pillars div { border-top: 1px solid rgba(214,178,106,.4); padding-top: 14px; }
 .vw-pillars b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 1.1rem; color: #fff; margin-bottom: 6px; }
 .vw-pillars span { font-size: .88rem; color: #b9c4d2; line-height: 1.55; }
@@ -967,7 +967,7 @@ body.vip-on .btn.ghost.vp-plain { color: var(--ink); border-color: var(--line); 
 .vw:not([hidden]) .vw-rule { animation: vwDraw .9s cubic-bezier(.22, .8, .24, 1) 1.35s both; }
 .vw:not([hidden]) .vw-pillars { animation: none; }
 .vw:not([hidden]) .vw-pillars > div { animation: vwUp .9s cubic-bezier(.22, .8, .24, 1) both; }
-.vw:not([hidden]) .vw-pillars > div:nth-child(1) { animation-delay: 1.55s; } .vw:not([hidden]) .vw-pillars > div:nth-child(2) { animation-delay: 1.7s; } .vw:not([hidden]) .vw-pillars > div:nth-child(3) { animation-delay: 1.85s; }
+.vw:not([hidden]) .vw-pillars > div:nth-child(1) { animation-delay: 1.55s; } .vw:not([hidden]) .vw-pillars > div:nth-child(2) { animation-delay: 1.7s; } .vw:not([hidden]) .vw-pillars > div:nth-child(3) { animation-delay: 1.85s; } .vw:not([hidden]) .vw-pillars > div:nth-child(4) { animation-delay: 2s; }
 .vw-pillars > div { border-top: 0 !important; position: relative; }
 .vw-pillars > div::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: rgba(214,178,106,.45); transform-origin: left; }
 .vw:not([hidden]) .vw-pillars > div::before { animation: vwDraw 1s cubic-bezier(.22, .8, .24, 1) both; animation-delay: inherit; }
@@ -1150,6 +1150,7 @@ html.tall-frame .itin-map:not(.full) { position: static; }
   <p class="vw-lead" id="vw-lead">Hakeem Travel Korea has invited you to Hakeem Private, our service for private, high-end journeys in Korea.<br>Tell us about your guests, and our team designs the journey for them by hand.</p>
   <hr class="vw-rule">
   <div class="vw-pillars">
+    <div><b>Your dedicated tour operator</b><span>A Hakeem tour operator is assigned to your request and contacts you first, before standard requests, from contact@hakeemtravel.com.</span></div>
     <div><b>A concierge who listens</b><span>Describe the trip in your own words. Hakeem Concierge asks what it needs and prepares the request with you.</span></div>
     <div><b>Tailored to your guests</b><span>No fixed packages. Every day, hotel, guide and experience is chosen around your guests: their pace, their tastes, their occasion.</span></div>
     <div><b>Travel in comfort</b><span>Mercedes S-Class and Sprinter VVIP vehicles, or a Genesis G90, chosen for your party.</span></div>
@@ -3917,7 +3918,7 @@ document.addEventListener('click', async e => {
     qv.innerHTML = `${vipTop(false)}
       <div class="vp-done"><span class="vc-mono" aria-hidden="true">H</span><h2>Thank you${first ? ', ' + esc(first) : ''}</h2>
         <p>Your private request is with our team, together with your conversation with Hakeem Concierge. We reply from <b>contact@hakeemtravel.com</b>.</p>
-        <ol class="vp-next"><li><div><b>We read your request</b><span>Our team goes through every detail and writes to you from contact@hakeemtravel.com if we have questions.</span></div></li>
+        <ol class="vp-next"><li><div><b>Your tour operator contacts you</b><span>A dedicated Hakeem tour operator takes your request with priority and writes to you from contact@hakeemtravel.com.</span></div></li>
           <li><div><b>We design the journey</b><span>Days, hotels, vehicles and experiences are planned by hand for your guests.</span></div></li>
           <li><div><b>Your quotation arrives</b><span>It appears in My quotations, where you can view it, save it as a PDF or ask for changes.</span></div></li></ol>
         <div class="vip-price">${d.estimate ? `<span class="hint">Estimated land arrangements</span><b>from ${usd(d.estimate)}</b><span class="hint">per guest, before hotels and special experiences. Your quotation may differ.</span>` : '<b>Price on request</b><span class="hint">Your quotation will show the full price.</span>'}</div>
