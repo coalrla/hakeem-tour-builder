@@ -3528,7 +3528,7 @@ $('rates').addEventListener('click', async e => {
 });
 
 // ---- ⑤ guides (가이드): the company guide list. One line per guide, the memo under it. Saved on the server (staff only).
-let gDraft = null, gQ = '', gReg = '', gDrive = false, gDirty = false;
+let gDraft = null, gQ = '', gReg = '', gDrive = '', gDirty = false; // gDrive: '' all, 'y' 가능, 'n' 불가능
 const G_REG = ['서울', '부산', '제주'];
 // header: [label, first column, columns spanned, row] (two rows: 영문 and 일비 are groups)
 const G_HEAD = [['성별', 1, 1, 0], ['언어', 2, 1, 0], ['이름', 3, 1, 0], ['영문', 4, 2, 1], ['지역', 6, 1, 0], ['연락처', 7, 1, 0], ['드라이빙', 8, 1, 0], ['일비', 9, 4, 1], ['은행', 13, 1, 0], ['계좌번호', 14, 1, 0], ['주민번호', 15, 1, 0], ['', 16, 1, 0],
@@ -3544,14 +3544,14 @@ async function openGuides() {
 }
 function drawGuides() {
   const L = gDraft || [], q = gQ.trim().toLowerCase();
-  const shown = L.map((g, i) => ({ g, i })).filter(({ g }) => (!gReg || g.region === gReg) && (!gDrive || g.drive) && (!q || [g.ko, g.first, g.last, g.phone, g.memo].some(x => String(x || '').toLowerCase().includes(q))));
+  const shown = L.map((g, i) => ({ g, i })).filter(({ g }) => (!gReg || g.region === gReg) && (!gDrive || (gDrive === 'y') === !!g.drive) && (!q || [g.ko, g.first, g.last, g.phone, g.memo].some(x => String(x || '').toLowerCase().includes(q))));
   const I = (i, f, v, o = {}) => `<input data-gi="${i}" data-gf="${f}" value="${esc(v ?? '')}"${o.num ? ' type="number" min="0" step="1000"' : ''}${o.ph ? ` placeholder="${o.ph}"` : ''}${o.cls ? ` class="${o.cls}"` : ''}>`;
   const C = (i, f, v, l) => `<label class="gck" title="${{ 영: '영어', 스: '스페인어', 아: '아랍어', 가능: '드라이빙 가능' }[l] || l}"><input type="checkbox" data-gi="${i}" data-gf="${f}"${v ? ' checked' : ''}>${l}</label>`;
   const S = (i, f, v, opts) => `<select data-gi="${i}" data-gf="${f}"><option value=""></option>${opts.map(o => `<option${o === v ? ' selected' : ''}>${o}</option>`).join('')}</select>`;
-  const row = ({ g, i }) => `<div class="gl-g"><div class="gl-r">${S(i, 'gender', g.gender, ['남', '여'])}<div class="gl-lang">${C(i, 'en', g.en, '영')}${C(i, 'es', g.es, '스')}${C(i, 'ar', g.ar, '아')}</div>${I(i, 'ko', g.ko, { cls: 'b' })}${I(i, 'first', g.first)}${I(i, 'last', g.last)}${S(i, 'region', g.region, G_REG)}${I(i, 'phone', g.phone)}<div class="gl-c">${C(i, 'drive', g.drive, '가능')}</div>${G_FEES.map(f => `<input data-gi="${i}" data-gf="${f}" data-fee="1" class="n" value="${esc(gMan(g[f]))}" title="만원 단위 (35 / 35만 / 350000 모두 35만)">`).join('')}${I(i, 'bank', g.bank)}${I(i, 'acct', g.acct)}<input data-gi="${i}" data-gf="idno" data-mask="1" value="${esc(gMask(g.idno))}" title="누르면 전체 번호가 보입니다"><button class="btn ghost sm" data-gdel="${i}" title="삭제">✕</button></div>
+  const row = ({ g, i }) => `<div class="gl-g"><div class="gl-r">${S(i, 'gender', g.gender, ['남', '여'])}<div class="gl-lang">${C(i, 'en', g.en, '영')}${C(i, 'es', g.es, '스')}${C(i, 'ar', g.ar, '아')}</div>${I(i, 'ko', g.ko, { cls: 'b' })}${I(i, 'first', g.first)}${I(i, 'last', g.last)}${S(i, 'region', g.region, G_REG)}${I(i, 'phone', g.phone)}<div class="gl-c"><select data-gi="${i}" data-gf="drive" data-yn="1" title="드라이빙"><option value="n"${g.drive ? '' : ' selected'}>불가능</option><option value="y"${g.drive ? ' selected' : ''}>가능</option></select></div>${G_FEES.map(f => `<input data-gi="${i}" data-gf="${f}" data-fee="1" class="n" value="${esc(gMan(g[f]))}" title="만원 단위 (35 / 35만 / 350000 모두 35만)">`).join('')}${I(i, 'bank', g.bank)}${I(i, 'acct', g.acct)}<input data-gi="${i}" data-gf="idno" data-mask="1" value="${esc(gMask(g.idno))}" title="누르면 전체 번호가 보입니다"><button class="btn ghost sm" data-gdel="${i}" title="삭제">✕</button></div>
     <div class="gl-m">${I(i, 'memo', g.memo, { ph: '메모' })}</div></div>`;
   $('guides').innerHTML = `<div class="card"><h3>가이드 <span class="sub">${L.length}명${shown.length !== L.length ? ` · 표시 ${shown.length}명` : ''} · 직원만 볼 수 있습니다 · 주민번호는 칸을 누를 때만 전체가 보입니다 · 일비는 만원 단위</span></h3>
-    <div class="row gl-bar"><input id="g-q" placeholder="이름·연락처·메모 검색" value="${esc(gQ)}" style="width:220px;text-align:left"><select id="g-reg"><option value="">전체 지역</option>${G_REG.map(r => `<option${r === gReg ? ' selected' : ''}>${r}</option>`).join('')}</select><label class="chk"><input type="checkbox" id="g-drive"${gDrive ? ' checked' : ''}> 드라이빙 가능만</label><span class="sp"></span>
+    <div class="row gl-bar"><input id="g-q" placeholder="이름·연락처·메모 검색" value="${esc(gQ)}" style="width:220px;text-align:left"><select id="g-reg"><option value="">전체 지역</option>${G_REG.map(r => `<option${r === gReg ? ' selected' : ''}>${r}</option>`).join('')}</select><select id="g-drive" title="드라이빙"><option value="">드라이빙 전체</option><option value="y"${gDrive === 'y' ? ' selected' : ''}>드라이빙 가능</option><option value="n"${gDrive === 'n' ? ' selected' : ''}>드라이빙 불가능</option></select><span class="sp"></span>
       <button class="btn ghost" id="g-add">+ 가이드 추가</button><label class="btn ghost" style="cursor:pointer">엑셀 가져오기<input type="file" id="g-file" accept=".xlsx,.xls" hidden></label><button class="btn" id="g-save">저장</button><span class="hint" id="g-msg">${gDirty ? '저장 안 됨' : ''}</span></div>
     <div class="gl-wrap"><div class="gl"><div class="gl-r gl-h">${G_HEAD.map(([l, c, n, r]) => `<span class="${r === 1 ? 'grp' : ''}" style="grid-column:${c} / span ${n};grid-row:${r ? r : '1 / span 2'}">${l}</span>`).join('')}</div>${shown.map(row).join('') || '<p class="hint" style="padding:10px">가이드가 없습니다. "엑셀 가져오기"로 가이드 리스트 파일을 넣거나 "+ 가이드 추가"를 누르세요.</p>'}</div></div></div>`;
 }
@@ -3587,12 +3587,12 @@ $('guides').addEventListener('input', e => {
 $('guides').addEventListener('change', e => {
   const el = e.target;
   if (el.id === 'g-reg') { gReg = el.value; drawGuides(); return; }
-  if (el.id === 'g-drive') { gDrive = el.checked; drawGuides(); return; }
+  if (el.id === 'g-drive') { gDrive = el.value; drawGuides(); return; }
   if (el.id === 'g-file') { if (el.files[0]) gImport(el.files[0]); return; }
   if (el.dataset.gi === undefined) return;
   const g = gDraft[+el.dataset.gi], f = el.dataset.gf;
   if (el.dataset.fee) { g[f] = gManIn(el.value); el.value = gMan(g[f]); gMark(); return; }
-  if (el.type === 'checkbox') g[f] = el.checked; else if (el.tagName === 'SELECT') g[f] = el.value; else return;
+  if (el.type === 'checkbox') g[f] = el.checked; else if (el.dataset.yn) g[f] = el.value === 'y'; else if (el.tagName === 'SELECT') g[f] = el.value; else return;
   gMark();
 });
 // ID number: the whole number only while the box is being edited
