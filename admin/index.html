@@ -124,6 +124,7 @@ tr.gone td { color: var(--muted); }
 .vipbox { margin: 10px 0; border: 1.5px solid #c9a24a; background: #fffaf0; border-radius: 10px; padding: 10px 12px; }
 .vipbox dl { display: grid; grid-template-columns: 110px 1fr; gap: 4px 12px; margin: 8px 0 0; } .vipbox dt { color: var(--muted); font-size: .85rem; } .vipbox dd { margin: 0; white-space: pre-wrap; }
 .vipchat { margin-top: 8px; } .vipchat summary { cursor: pointer; color: #8a6d1d; font-weight: 600; } .vipchat .vc { padding: 6px 0; border-top: 1px dashed #ecd9a8; white-space: pre-wrap; } .vipchat .vc b { color: var(--muted); font-size: .8rem; margin-right: 6px; } .vipchat .vc.me b { color: #5b3d91; }
+.vipexp { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; } .vipexp summary { cursor: pointer; } .vipexp .vx-h, .vipexp .vx-r { display: grid; grid-template-columns: 220px minmax(0, 1fr) 40px; gap: 6px; align-items: center; margin-top: 6px; } .vipexp .vx-h { font-size: .8rem; color: var(--muted); } .vipexp .vx-r input { width: 100%; box-sizing: border-box; text-align: left; }
 .vipcard { border: 1.5px solid #c9a24a; } .vipcard table { margin-top: 8px; } .vipcard .used td { color: var(--muted); }
 .vipcard .inv-new { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; } .vipcard .inv-link { font-family: ui-monospace, monospace; font-size: .85rem; user-select: all; }
 .chg { margin: 10px 0; border: 1px solid #ecd9a8; background: #fffaf0; border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; } .chg.open { border-color: #e0a32a; background: #fff4dc; }
@@ -5143,7 +5144,15 @@ $('dir').addEventListener('input', e => { if (e.target.id === 'd-q') { const p =
 $('dir').addEventListener('change', e => { const t = e.target; if (t.id === 'd-star') dirStar = t.value; else if (t.id === 'd-drive') dirDrive = t.value; else if (t.dataset.dsel) dirChip[t.dataset.dsel] = t.value; else if (t.id !== 'd-city') return; drawDirectory(); });
 
 // ---- ⑤ buyers who signed up on the tour builder: approve (prices shown), discounts by contact or by company
-let BUY = null, buyDirty = {}, compDirty = {}, buyFilter = '', vipNew = '';
+let BUY = null, buyDirty = {}, compDirty = {}, buyFilter = '', vipNew = '', vipExpDraft = null; // vipExpDraft: the VIP experiences being edited (null = as saved)
+const vipExpNow = () => vipExpDraft || ((BUY && BUY.vipConfig && BUY.vipConfig.experiences) || []).map(x => ({ name: x.name, subs: [...(x.subs || [])] }));
+function vipExpHTML() { // VIP experiences and the options that open under each on the buyer's Private request screen
+  const L = vipExpNow();
+  return `<details class="vipexp"${vipExpDraft ? ' open' : ''}><summary><b>VIP 체험 · 선택지</b> <span class="hint">${L.length}개 · 바이어가 체험을 누르면 아래 선택지가 나옵니다 (영어로 입력)</span></summary>
+    <div class="vx-h"><span>체험</span><span>선택지 <span class="hint">쉼표로 구분</span></span><span></span></div>
+    ${L.map((x, i) => `<div class="vx-r"><input data-xn="${i}" value="${esc(x.name)}" placeholder="e.g. K-beauty & spa" maxlength="60"><input data-xs="${i}" value="${esc(x.subs.join(', '))}" placeholder="e.g. Cosmetics shopping, Skin clinic, Personal colour analysis"><button class="btn ghost sm" data-xdel="${i}" title="삭제">✕</button></div>`).join('')}
+    <div class="inv-new"><button class="btn ghost" id="xp-add">+ 체험 추가</button><button class="btn" id="xp-save">체험 저장</button><span class="saved" id="xp-msg">${vipExpDraft ? '저장 안 됨' : ''}</span></div></details>`;
+}
 const VIP_URL = 'https://tour-builder.hakeemtravel.com/?vip=';
 // VIP (2026-12-11): invite links (one use, 30 days; optional email lock), the estimate switch for the Private request screen
 function vipCardHTML() {
@@ -5151,6 +5160,7 @@ function vipCardHTML() {
   return `<div class="card vipcard"><b>VIP 초대 · Private request</b>
     <p class="hint">VIP 바이어는 바이어 페이지 위쪽에 "✦ Private request"가 보이고, 날짜·인원·도시·호텔·차량·체험·메모를 적어 보냅니다. 요청은 견적 요청 목록에 VIP 표시로 들어오고, 투어 빌더로 짜서 견적을 보내면 됩니다. 기존 바이어는 아래 표의 VIP 칸을 켜고 저장, 새 바이어는 초대 링크를 보내 주세요 (한 번만 사용, 30일 유효. 이메일을 적으면 그 이메일로만 사용 가능).</p>
     <label class="hint"><input type="checkbox" id="vip-est"${cfg.showEstimate ? ' checked' : ''}> Private request 화면에 예상 금액 보여주기 (끄면 "Price on request") · 바로 저장</label>
+    ${vipExpHTML()}
     <div class="inv-new"><input id="inv-email" placeholder="바이어 이메일 (선택)" style="min-width:220px"><input id="inv-note" placeholder="메모 (예: 누구에게 보냄)" style="min-width:220px"><button class="btn" id="inv-make">초대 링크 만들기</button><span class="saved" id="inv-msg"></span></div>
     ${vipNew ? `<div class="inv-new"><span class="inv-link">${esc(VIP_URL + vipNew)}</span><button class="btn ghost sm" data-invcopy="${esc(vipNew)}">복사</button></div>` : ''}
     ${L.length ? `<table class="ht"><tr><th>링크</th><th>이메일</th><th>메모</th><th>만든 사람</th><th>만든 날</th><th>유효</th><th>상태</th><th></th></tr>${L.slice(0, 30).map(v => `<tr${v.usedAt || v.revokedAt ? ' class="used"' : ''}><td><span class="inv-link">…${esc(v.code.slice(-6))}</span> <button class="linkbtn" data-invcopy="${esc(v.code)}">복사</button></td><td>${esc(v.email || '누구나')}</td><td>${esc(v.note || '')}</td><td>${esc(v.by || '')}</td><td>${fmtT(v.createdAt)}</td><td>${fmtT(v.expiresAt)}</td><td>${st(v)}</td><td>${!v.usedAt && !v.revokedAt ? `<button class="linkbtn" data-invrevoke="${esc(v.code)}">취소</button>` : ''}</td></tr>`).join('')}</table>` : ''}</div>`;
@@ -5184,6 +5194,9 @@ function drawBuyers() {
 const readDisc = (root, attr) => { const t = root.querySelector(`[${attr}="type"]`).value, v = +root.querySelector(`[${attr}="value"]`).value || 0; return t && v > 0 ? { type: t, value: v } : null; };
 $('buyers').addEventListener('input', e => {
   const el = e.target;
+  if (el.dataset.xn !== undefined || el.dataset.xs !== undefined) { const L = vipExpDraft = vipExpNow(), i = +(el.dataset.xn ?? el.dataset.xs);
+    if (el.dataset.xn !== undefined) L[i].name = el.value; else L[i].subs = el.value.split(',').map(x => x.trim()).filter(Boolean);
+    $('xp-msg').textContent = '저장 안 됨'; return; }
   if (el.id === 'by-q') { buyFilter = el.value; const p = el.selectionStart; drawBuyers(); const q = $('by-q'); q.focus(); q.setSelectionRange(p, p); return; }
   const tr = el.closest('tr[data-code]');
   if (tr) { const d = (buyDirty[tr.dataset.code] ||= {});
@@ -5206,6 +5219,13 @@ $('buyers').addEventListener('change', async e => {
   if (e.target.id === 'vip-est') { const on = e.target.checked; try { const d = await api('/api/admin/buyers', { method: 'POST', body: JSON.stringify({ vipConfig: { showEstimate: on } }) }); BUY.vipConfig = d.vipConfig; $('inv-msg').textContent = on ? '예상 금액 표시 켬' : 'Price on request로 표시'; } catch (err) { e.target.checked = !on; $('inv-msg').textContent = KERR(err); } return; }
   if (e.target.tagName === 'SELECT') e.target.dispatchEvent(new Event('input', { bubbles: true })); });
 $('buyers').addEventListener('click', async e => {
+  if (e.target.dataset.xdel !== undefined) { vipExpDraft = vipExpNow(); vipExpDraft.splice(+e.target.dataset.xdel, 1); drawBuyers(); return; }
+  if (e.target.id === 'xp-add') { vipExpDraft = vipExpNow(); vipExpDraft.push({ name: '', subs: [] }); drawBuyers(); const n = document.querySelectorAll('[data-xn]'); if (n.length) n[n.length - 1].focus(); return; }
+  if (e.target.id === 'xp-save') { const L = vipExpNow().filter(x => x.name.trim());
+    if (L.some(x => /[\u3131-\uD79D]/.test(x.name + x.subs.join('')))) { $('xp-msg').textContent = '바이어에게 보이는 글이라 영어로 적어 주세요.'; return; }
+    try { const d = await api('/api/admin/buyers', { method: 'POST', body: JSON.stringify({ vipExperiences: L }) }); BUY.vipConfig = d.vipConfig; vipExpDraft = null; drawBuyers(); $('xp-msg').textContent = '저장됨'; document.querySelector('.vipexp').open = true; }
+    catch (err) { $('xp-msg').textContent = KERR(err); }
+    return; }
   if (e.target.dataset.blogorm !== undefined) { const tr = e.target.closest('tr[data-code]'); (buyDirty[tr.dataset.code] ||= {}).logo = ''; drawBuyers(); $('by-msg').textContent = '저장 안 됨'; return; }
   const ic = e.target.closest('[data-invcopy]'); if (ic) { const t = VIP_URL + ic.dataset.invcopy; try { await navigator.clipboard.writeText(t); $('inv-msg').textContent = '링크 복사됨'; } catch { prompt('링크를 복사해 주세요', t); } return; }
   const inv = e.target.id === 'inv-make' ? { op: 'create', email: $('inv-email').value.trim(), note: $('inv-note').value.trim() } : e.target.dataset.invrevoke ? { op: 'revoke', code: e.target.dataset.invrevoke } : null;
