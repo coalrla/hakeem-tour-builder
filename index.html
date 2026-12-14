@@ -895,6 +895,7 @@ body.vip-on .btn.ghost.vp-plain { color: var(--ink); border-color: var(--line); 
 .vw-day.now::after { content: ""; position: absolute; left: 50%; bottom: 5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--gold); }
 .vw-day.in { background: var(--gold-soft); border-radius: 0; }
 .vw-day.on { background: var(--vp-navy); color: #fff; font-weight: 600; animation: vwPop .3s cubic-bezier(.3, 1.6, .5, 1); }
+.vw-day.hov { background: color-mix(in srgb, var(--gold-soft) 70%, transparent); border-radius: 0; } .vw-day.hov-end { box-shadow: inset 0 0 0 1.5px var(--gold); }
 .vw-day.end { box-shadow: inset 0 0 0 1.5px var(--gold); color: var(--ink); font-weight: 600; background: var(--gold-soft); }
 @keyframes vwPop { from { transform: scale(.7); } to { transform: none; } }
 .vw-slide-f .vw-cal-g { animation: vwInF .3s cubic-bezier(.22, .8, .24, 1) both; } .vw-slide-b .vw-cal-g { animation: vwInB .3s cubic-bezier(.22, .8, .24, 1) both; }
@@ -3395,7 +3396,7 @@ function showVip(o) {
   const hello = o.fresh ? 'Welcome to Hakeem Private' : `${h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'}${first ? ', ' + esc(first) : ''}`;
   const box = `<div class="vc-box"><textarea id="vc-text" rows="1" maxlength="2000" aria-label="Message Hakeem Concierge" placeholder="Describe the trip: who is travelling, when, and what they love"></textarea>
     <div class="vc-bar"><span class="vc-who">Hakeem Concierge</span><span class="sp"></span><button type="button" class="vc-go" id="vc-send" aria-label="Send" disabled>${VC_ICON}</button></div></div>`;
-  VP_CAL = ''; VP_PANEL = false; VP_USER = null; VP_WIZ = 0; VP_SKIP = false; VP_OCC_ON = ''; VP_OCC_TXT = ''; VP_DRAWN = -1; VP_DIR = 0; VP_MOVING = false; VC_SEEN = 0;
+  VP_CAL = ''; VP_PICK = 'start'; VP_PANEL = false; VP_USER = null; VP_WIZ = 0; VP_SKIP = false; VP_OCC_ON = ''; VP_OCC_TXT = ''; VP_DRAWN = -1; VP_DIR = 0; VP_MOVING = false; VC_SEEN = 0;
   qv.innerHTML = `${vipTop(true)}
     <div class="vp-shell" id="vp-shell"><div class="vp-main">
       <div class="vp-wiz" id="vp-wiz"></div>
@@ -3466,7 +3467,7 @@ const fEl = id => document.getElementById(id);
 const fChecked = n => [...document.querySelectorAll(`#vp-form input[name="${n}"]:checked`)].map(x => x.value);
 function fTick(n, v, on) { const x = document.querySelector(`#vp-form input[name="${n}"][value="${CSS.escape(v)}"]`); if (x) x.checked = on === undefined ? !x.checked : on; }
 // arrival calendar: one month at a time, past days off, the stay (arrival to departure) shaded in gold
-let VP_CAL = '';
+let VP_CAL = '', VP_PICK = 'start'; // 'end' while waiting for the last day
 const vpYmd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const vpToday = () => vpYmd(new Date());
 function vpMonth(ym, add) { const [y, m] = ym.split('-').map(Number), d = new Date(y, m - 1 + add, 1); return vpYmd(d).slice(0, 7); }
@@ -3475,7 +3476,7 @@ function vpCal() {
   if (!VP_CAL) VP_CAL = (arr || today).slice(0, 7);
   if (VP_CAL < minM) VP_CAL = minM; if (VP_CAL > maxM) VP_CAL = maxM;
   const [y, m] = VP_CAL.split('-').map(Number), first = new Date(y, m - 1, 1), lead = (first.getDay() + 6) % 7, days = new Date(y, m, 0).getDate();
-  let end = ''; if (arr && nights) { const [a, b, c] = arr.split('-').map(Number); end = vpYmd(new Date(a, b - 1, c + nights)); }
+  let end = ''; if (arr && nights && VP_PICK !== 'end') { const [a, b, c] = arr.split('-').map(Number); end = vpYmd(new Date(a, b - 1, c + nights)); }
   const cells = []; for (let k = 0; k < lead; k++) cells.push('<span></span>');
   for (let d = 1; d <= days; d++) {
     const iso = `${VP_CAL}-${String(d).padStart(2, '0')}`, past = iso < today, cls = ['vw-day', iso === arr ? 'on' : '', end && iso > arr && iso < end ? 'in' : '', iso === end ? 'end' : '', iso === today ? 'now' : ''].filter(Boolean).join(' ');
@@ -3485,12 +3486,20 @@ function vpCal() {
     <div class="vw-cal-w" aria-hidden="true">${['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(x => `<span>${x}</span>`).join('')}</div><div class="vw-cal-g">${cells.join('')}</div>`;
 }
 function vpStay() {
-  const arr = fEl('vp-arrival').value, n = +fEl('vp-nights').value || 0; if (!arr) return n ? `${n} night${n > 1 ? 's' : ''}, dates to be confirmed` : '';
+  const arr = fEl('vp-arrival').value, n = +fEl('vp-nights').value || 0;
+  if (arr && VP_PICK === 'end') { const [a, b, c] = arr.split('-').map(Number); return `Tour starts ${new Date(a, b - 1, c).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}. Now click the last day.`; }
+  if (!arr) return n ? `${n} night${n > 1 ? 's' : ''}, dates to be confirmed` : '';
   const [a, b, c] = arr.split('-').map(Number), f = d => d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
-  return `Arrive ${f(new Date(a, b - 1, c))} · Depart ${f(new Date(a, b - 1, c + n))} · ${n} night${n > 1 ? 's' : ''}`;
+  return `${f(new Date(a, b - 1, c))} – ${f(new Date(a, b - 1, c + n))} · ${n} night${n > 1 ? 's' : ''}`;
 }
 function vpOccLabel() { return VP_OCC_ON === 'Something else' ? VP_OCC_TXT.trim() : VP_OCC_ON; }
 function vpOccNote() { const n = fEl('vp-notes'), rest = n.value.replace(/^Occasion: .*\n?/, ''), o = vpOccLabel(); n.value = (o ? `Occasion: ${o}\n` : '') + rest; }
+// while waiting for the last day, hovering a later day previews the tour
+document.addEventListener('mouseover', e => {
+  const d = e.target.closest && e.target.closest('.vw-day'), cal = fEl('vw-cal'); if (!cal || !cal.contains(e.target) && !d) return;
+  const arr = fEl('vp-arrival').value, to = d && VP_PICK === 'end' && arr && d.dataset.v > arr ? d.dataset.v : '';
+  cal.querySelectorAll('.vw-day').forEach(x => { const v = x.dataset.v; x.classList.toggle('hov', !!to && v > arr && v < to); x.classList.toggle('hov-end', !!to && v === to); });
+});
 function vpKids() { const m = /^(\d+) child/.exec(fEl('vp-children').value); return m ? +m[1] : 0; }
 function vpWizDraw() {
   const w = fEl('vp-wiz'); if (!w) return;
@@ -3502,7 +3511,7 @@ function vpWizDraw() {
     ['Who is travelling?', 'Choose the trip that fits best, and the number of guests.', `<div class="vw-cards">${VP_OCC.map(([t, d]) => card('occ', t, d, occ === t)).join('')}</div>
       <input class="vw-text" id="vw-occ-other" maxlength="120" value="${esc(VP_OCC_TXT)}" placeholder="e.g. A 60th birthday celebration with the whole family" aria-label="Describe the trip"${occ === 'Something else' ? '' : ' hidden'}>
       <div class="vw-row"><div><span class="vw-lab">Guests in total</span>${step('pax', pax, 1, 84)}</div><div><span class="vw-lab">Of whom children</span>${step('kids', kids, 0, Math.max(0, pax - 1))}</div></div>`],
-    ['When, and for how long?', 'Pick the arrival day. The stay shows on the calendar as you choose the nights.', `<div class="vw-when"><div class="vw-cal" id="vw-cal">${vpCal()}</div>
+    ['When, and for how long?', 'Click the first day of the tour, then the last day. Or pick the number of nights.', `<div class="vw-when"><div class="vw-cal" id="vw-cal">${vpCal()}</div>
       <div><span class="vw-lab" style="margin-top:0">Nights in Korea</span><div class="vw-chips">${[3, 4, 5, 7, 10, 14].map(n => chip('nights', String(n), nights === n)).join('')}</div>
       <div class="vw-row" style="margin-top:12px">${step('nightsx', nights, 1, 60)}</div>
       <span class="vw-lab">No dates yet?</span>${chip('nodate', 'Dates not fixed yet', !fEl('vp-arrival').value)}
@@ -3553,7 +3562,13 @@ document.addEventListener('click', e => {
   if (k === 'pax') { const p = Math.min(84, Math.max(1, (+fEl('vp-pax').value || 1) + +v)); fEl('vp-pax').value = p; if (vpKids() > p - 1) fEl('vp-children').value = p > 1 ? `${p - 1} child${p > 2 ? 'ren' : ''}` : ''; }
   if (k === 'kids') { const c = Math.max(0, vpKids() + +v); fEl('vp-children').value = c ? `${c} child${c > 1 ? 'ren' : ''}` : ''; }
   if (k === 'nodate') { fEl('vp-arrival').value = ''; }
-  if (k === 'day') { fEl('vp-arrival').value = v; VP_CAL = v.slice(0, 7); }
+  if (k === 'day') { // first click: tour starts; second click on a later day: tour ends (nights = days between)
+    const arr = fEl('vp-arrival').value;
+    if (VP_PICK === 'end' && arr && v > arr) { const [a, b, c] = arr.split('-').map(Number), [x, y, z] = v.split('-').map(Number), n = Math.round((new Date(x, y - 1, z) - new Date(a, b - 1, c)) / 864e5); if (n > 60) { err.textContent = 'Please choose up to 60 nights.'; return; } fEl('vp-nights').value = n; VP_PICK = 'start'; }
+    else { fEl('vp-arrival').value = v; VP_PICK = 'end'; }
+    VP_CAL = v.slice(0, 7);
+  }
+  if (k === 'nights' || k === 'nightsx' || k === 'nodate') VP_PICK = 'start';
   if (k === 'calm') { VP_CAL = vpMonth(VP_CAL, +v); const c = fEl('vw-cal'); c.innerHTML = vpCal(); c.classList.remove('vw-slide-f', 'vw-slide-b'); void c.offsetWidth; c.classList.add(+v < 0 ? 'vw-slide-b' : 'vw-slide-f'); return; }
   if (k === 'nights') fEl('vp-nights').value = v;
   if (k === 'nightsx') fEl('vp-nights').value = Math.min(60, Math.max(1, (+fEl('vp-nights').value || 1) + +v));
