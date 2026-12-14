@@ -1087,6 +1087,10 @@ footer { max-width: 1240px; margin: 0 auto; padding: 8px 20px 36px; font-size: .
 .md-stats .gm-day:hover { text-decoration: underline; }
 .md-hero { position: relative; margin: 0 0 2px; border-radius: 12px; overflow: hidden; aspect-ratio: 4 / 3; background: var(--paper); }
 .md-hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* KOGL type 3 photos (no changes allowed): the whole photo, nothing laid over it; the caption goes underneath */
+.md-hero.t3 { aspect-ratio: auto; display: grid; grid-template-rows: auto auto; } .md-hero.t3 img { aspect-ratio: 4 / 3; object-fit: contain; background: var(--paper); }
+.md-hero.t3 figcaption { position: static; background: none; color: var(--ink); padding: 6px 2px 0; } .md-hero.t3 small { color: var(--muted); }
+.md-days li img.t3 { object-fit: contain; background: var(--paper); }
 .md-hero figcaption { position: absolute; inset: auto 0 0 0; display: flex; justify-content: space-between; align-items: end; gap: 8px; padding: 22px 10px 7px; background: linear-gradient(transparent, rgba(10, 16, 26, .72)); color: #fff; font-weight: 700; font-size: .86rem; }
 .md-hero small { font-weight: 500; font-size: .62rem; opacity: .85; white-space: nowrap; }
 .md-days li img { flex: none; width: 60px; height: 64px; object-fit: cover; border-radius: 6px; }
@@ -2611,7 +2615,9 @@ const mapOpen = new Set(); // days whose small map is open, by position (the day
 let mapSel = -1;           // the day lit on the big map, -1 = none (a whole region, or the whole trip)
 let mapSeg = 0;            // the region shown (see mapSegs), -1 = the whole trip
 let mapPinned = false;     // a day or region picked by hand: scrolling does not change it
-const photoOf = k => { const p = k && PHOTO[k]; return p && typeof p.u === 'string' && /^https:\/\/tong\.visitkorea\.or\.kr\//.test(p.u) ? p.u : ''; };
+const photoOf = k => { const p = k && PHOTO[k]; return p && typeof p.u === 'string' && /^https:\/\/(tong\.visitkorea\.or\.kr\/|static\.wixstatic\.com\/media\/)/.test(p.u) ? p.u : ''; };
+// who to credit under a photo: Korea Tourism Organization, or the source staff typed for a photo they uploaded; KOGL type 3 photos are shown whole (never cropped)
+const photoCr = k => { const p = PHOTO[k] || {}; return p.c === 'own' && p.t ? 'Photo: ' + p.t : 'Photo: Korea Tourism Organization'; }, photoT3 = k => (PHOTO[k] || {}).c === 'Type3';
 const geoOf = k => { const g = GEO[k]; return Array.isArray(g) && g.length === 2 && isFinite(g[0]) && isFinite(g[1]) ? [+g[0], +g[1]] : null; };
 // a day's places in order: tour days = the sights; transfer days = places before leaving, the airports or stations, places after arriving
 function dayPts(d) {
@@ -2776,13 +2782,13 @@ function mapPanel(days, per, segs) {
   if (mapSel < 0) {
     const km = seg.days.reduce((s, i) => s + driveKm(per[i]), 0);
     card.innerHTML = `<div class="md-h" style="--c:${MAP_C[seg.region] || '#555'}"><b>${esc(seg.city)}</b><span>${dayRange(seg)}</span></div>
-      <ol class="md-days">${seg.days.filter(i => per[i].length).map(i => `<li data-mpick="${i}" style="--c:${dayColor(segs, i)}"><i>${i + 1}</i>${(k => k ? `<img src="${esc(photoOf(k.k))}" alt="" loading="lazy">` : '')(per[i].find(p => photoOf(p.k)))}<span><b>${esc(days[i].title)}</b><small>${per[i].filter(p => !p.pt).map(p => esc(p.name)).join(' · ')}</small></span></li>`).join('')}</ol>
-      ${km ? `<div class="md-stats"><span><b>≈ ${km} km</b> in your private vehicle in ${esc(seg.city)}</span></div>` : ''}${seg.days.some(i => per[i].some(p => photoOf(p.k))) ? '<p class="md-tip">Photos: Korea Tourism Organization</p>' : ''}`;
+      <ol class="md-days">${seg.days.filter(i => per[i].length).map(i => `<li data-mpick="${i}" style="--c:${dayColor(segs, i)}"><i>${i + 1}</i>${(k => k ? `<img src="${esc(photoOf(k.k))}" alt="" loading="lazy"${photoT3(k.k) ? ' class="t3"' : ''}>` : '')(per[i].find(p => photoOf(p.k)))}<span><b>${esc(days[i].title)}</b><small>${per[i].filter(p => !p.pt).map(p => esc(p.name)).join(' · ')}</small></span></li>`).join('')}</ol>
+      ${km ? `<div class="md-stats"><span><b>≈ ${km} km</b> in your private vehicle in ${esc(seg.city)}</span></div>` : ''}${(c => c.length ? `<p class="md-tip">Photos: ${c.map(esc).join(' · ')}</p>` : '')([...new Set(seg.days.flatMap(i => per[i].filter(p => photoOf(p.k)).map(p => photoCr(p.k).replace(/^Photo: /, ''))))])}`;
     return;
   }
   const d = days[mapSel], P = per[mapSel], km = driveKm(P), color = dayColor(segs, mapSel), hero = P.find(p => photoOf(p.k));
   let n = 0;
-  card.innerHTML = `${hero ? `<figure class="md-hero"><img src="${esc(photoOf(hero.k))}" alt="${esc(hero.name)}" id="md-hero-img"><figcaption><span id="md-hero-name">${esc(hero.name)}</span><small>Photo: Korea Tourism Organization</small></figcaption></figure>` : ''}<div class="md-h" style="--c:${color}"><b>Day ${mapSel + 1}</b><span>${esc(d.title)}</span></div>
+  card.innerHTML = `${hero ? `<figure class="md-hero${photoT3(hero.k) ? ' t3' : ''}" id="md-hero"><img src="${esc(photoOf(hero.k))}" alt="${esc(hero.name)}" id="md-hero-img"><figcaption><span id="md-hero-name">${esc(hero.name)}</span><small id="md-hero-cr">${esc(photoCr(hero.k))}</small></figcaption></figure>` : ''}<div class="md-h" style="--c:${color}"><b>Day ${mapSel + 1}</b><span>${esc(d.title)}</span></div>
     <ol class="md-stops">${P.map(p => `<li class="${p.pt ? 'pt' : ''}"${p.k ? ` data-mk="${encodeURIComponent(p.k)}"` : ''}><i style="--c:${color}">${p.pt ? (p.pt === 'air' ? '✈' : '🚆') : ++n}</i><span>${esc(p.name)}</span><a class="gm" href="${gmPlace(p)}" target="_blank" rel="noopener" aria-label="${esc(p.name)} in Google Maps" title="Open in Google Maps">↗</a></li>`).join('')}</ol>
     <div class="md-stats">${km ? `<span><b>≈ ${km} km</b> by private vehicle</span>` : ''}${P.length > 1 ? `<a class="gm-day" href="${gmDay(P)}" target="_blank" rel="noopener">Open this day in Google Maps ↗</a>` : ''}</div>
     <div class="md-nav"><button type="button" data-mstep="-1"${mapSel <= 0 ? ' disabled' : ''}>‹ Day ${mapSel}</button><button type="button" data-mseg="${mapSeg}" class="up">All of ${esc(seg.city)}</button><button type="button" data-mstep="1"${mapSel >= days.length - 1 ? ' disabled' : ''}>Day ${mapSel + 2} ›</button></div>`;
@@ -2803,7 +2809,7 @@ function mapPick(i, byHand, seg) {
 // lift a place's pin while it is pointed at, in the list or in the card
 function mapHover(k, on) {
   const im = document.getElementById('md-hero-img'), u = photoOf(k);
-  if (im && on && u && im.getAttribute('src') !== u) { im.src = u; const nm = document.getElementById('md-hero-name'), P = lastDays && mapSel >= 0 ? dayPts(lastDays[mapSel]) : [], p = P.find(x => x.k === k); if (nm && p) nm.textContent = p.name; }
+  if (im && on && u && im.getAttribute('src') !== u) { im.src = u; const fg = document.getElementById('md-hero'), cr = document.getElementById('md-hero-cr'); if (fg) fg.classList.toggle('t3', photoT3(k)); if (cr) cr.textContent = photoCr(k); const nm = document.getElementById('md-hero-name'), P = lastDays && mapSel >= 0 ? dayPts(lastDays[mapSel]) : [], p = P.find(x => x.k === k); if (nm && p) nm.textContent = p.name; }
   mapPins.forEach(([key, mk]) => { if (key === k) { const el = mk.getElement(); if (el) el.classList.toggle('lift', on); mk.setZIndexOffset(on ? 1000 : 0); } }); }
 // scrolling the itinerary lights the day in view (only when the map is beside the days, in the rail). A day or city picked by hand stays until the next pick.
 function mapWatch() {

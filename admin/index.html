@@ -43,6 +43,10 @@ header .sp { flex: 1; }
 #rates .ph-c { display: grid; gap: 4px; align-content: start; border: 1px solid var(--line); border-radius: 10px; padding: 8px; font-size: .82rem; }
 #rates .ph-c.off { opacity: .6; }
 #rates .ph-c img, #rates .ph-none { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 6px; background: #f1f1f4; }
+#rates .ph-c img.t3 { object-fit: contain; } /* KOGL type 3: shown whole, never cropped */
+#rates .ph-c.bad { border-color: #e0a3a3; background: #fff7f7; } #rates .ph-bad { color: #b42318; font-weight: 600; font-size: .78rem; }
+#rates .ph-up { display: grid; gap: 6px; padding: 8px; border: 1px dashed var(--line); border-radius: 8px; } #rates .ph-up input:not([type=checkbox]) { width: 100%; text-align: left; } #rates .ph-ok { display: flex; gap: 6px; align-items: flex-start; font-size: .78rem; }
+#rates .ph-f { margin: 12px 0 0; }
 #rates .ph-none { display: grid; place-items: center; color: #8a8f96; font-size: .75rem; }
 #rates .ph-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 4px; }
 #rates .ph-pick button { display: grid; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 6px; background: none; cursor: pointer; font-size: .68rem; text-align: left; }
@@ -3380,19 +3384,42 @@ const GEO_SUGGEST = {
 };
 const GEO_POINTS = [['ICN', '인천공항'], ['GMP', '김포공항'], ['SEL_STN', '서울역'], ['PUS', '김해공항'], ['BUS_STN', '부산역'], ['CJU', '제주공항']];
 const gSug = new Set(); // cells filled from GEO_SUGGEST and not saved yet
-function photoCard() {
-  const ks = Object.keys(geoDraft).filter(k => !GEO_POINTS.some(p => p[0] === k)).sort((a, b) => (iVal(a).region || 'z').localeCompare(iVal(b).region || 'z') || a.localeCompare(b));
-  const has = ks.filter(k => photoDraft[k] && photoDraft[k].u).length;
-  const cell = k => { const p = photoDraft[k] || {}, nm = settings.sightNames && settings.sightNames[k] || PRETTY(k);
-    return `<div class="ph-c${p.off ? ' off' : ''}">${p.u ? `<img src="${esc(p.u)}" alt="" loading="lazy">` : `<div class="ph-none">${p.off ? '사진 없음 (직원 선택)' : '사진 없음'}</div>`}
-      <b>${esc(nm)}</b>${p.t ? `<span class="sub">관광공사: ${esc(p.t)}${p.c === 'Type3' ? ' · 변경금지(3유형)' : ''}</span>` : ''}
-      <div class="row"><button class="btn ghost sm" data-phfind="${esc(k)}">다른 사진</button>${p.off ? `<button class="btn ghost sm" data-phon="${esc(k)}">다시 자동</button>` : `<button class="btn ghost sm" data-phoff="${esc(k)}">사진 없음</button>`}</div>
-      ${phPick && phPick.k === k ? `<div class="ph-pick">${phPick.list ? phPick.list.length ? phPick.list.map((x, i) => `<button data-phset="${i}" title="${esc(x.t)} · ${x.m}m"><img src="${esc(x.u)}" alt="" loading="lazy"><span>${esc(x.t)} · ${x.m}m</span></button>`).join('') : '<span class="sub">근처 1.5km 안에 사진이 있는 곳이 없습니다.</span>' : '<span class="sub">불러오는 중…</span>'}</div>` : ''}</div>`; };
-  return `<div class="card"><h3>관광지 사진 <span class="sub">바이어 지도 · ${has}/${ks.length}곳</span></h3>
-    <div class="sub">한국관광공사 TourAPI 사진(무료, 공공누리)을 지도 좌표 근처에서 찾아 씁니다. 바이어 화면에는 'Photo: Korea Tourism Organization'이 함께 나옵니다. 사진이 장소와 맞지 않으면 '다른 사진'에서 고르거나 '사진 없음'으로 두세요. 지도 좌표가 있는 곳만 나옵니다.</div>
-    <div class="row" style="margin-top:8px"><button class="btn ghost" id="ph-auto">사진 자동 채우기 (빈 곳만 · 바로 저장)</button><span class="sub" id="ph-msg"></span></div>
-    <div class="ph-grid">${ks.map(cell).join('') || '<span class="sub">지도 좌표가 저장된 관광지가 없습니다.</span>'}</div></div>`;
+// does a photo's title name the sight? (same check as the server's auto-fill): a word that says which place it is, the same kind of place, or the Korean name
+const PH_PLACE = new Set(['the', 'and', 'of', 'korea', 'korean', 'seoul', 'busan', 'jeju', 'tour', 'palace', 'temple', 'market', 'museum', 'park', 'beach', 'village', 'street', 'road', 'tower', 'island', 'mountain', 'mount', 'cafe', 'café', 'festival', 'lake', 'river', 'hall', 'center', 'centre', 'garden', 'gardens', 'art', 'arts', 'national', 'traditional', 'folk', 'cultural', 'culture', 'experience', 'trail', 'peak', 'falls', 'waterfall', 'shopping', 'mall', 'night', 'view', 'cruise', 'square', 'alley', 'complex', 'gallery', 'world', 'land', 'station', 'port', 'harbor', 'bridge', 'including', 'excluding', 'observatory', 'house', 'hanok', 'dong', 'gil']);
+const PH_STOP = new Set(['the', 'and', 'of', 'korea', 'korean', 'seoul', 'busan', 'jeju', 'tour', 'including', 'excluding', 'national', 'traditional']);
+const phWords = s => String(s).toLowerCase().replace(/\(.*?\)/g, ' ').split(/[^a-z0-9]+/);
+function phMatch(name, ko, title) {
+  const w = phWords(name).filter(x => x.length > 2 && !PH_PLACE.has(x)), t = new Set(phWords(title).filter(x => x.length > 2 && !PH_PLACE.has(x)));
+  const a = phWords(name).filter(x => PH_PLACE.has(x) && !PH_STOP.has(x)), b = new Set(phWords(title).filter(x => PH_PLACE.has(x) && !PH_STOP.has(x)));
+  if (a.length && b.size && !a.some(x => b.has(x))) return false;
+  if (w.length && w.some(x => t.has(x))) return true;
+  const flat = s => String(s).toLowerCase().replace(/\(.*?\)/g, ' ').replace(/[^a-z0-9]+/g, ''), f = flat(name); if (f.length >= 6 && flat(title).includes(f)) return true;
+  const kc = s => String(s || '').replace(/\(.*?\)/g, ' ').replace(/\s+/g, ''), k = kc(ko); return k.length >= 2 && kc(title).includes(k);
 }
+const phName = k => settings.sightNames && settings.sightNames[k] || PRETTY(k);
+const phBad = k => { const p = photoDraft[k]; return !!(p && p.u && !p.m && p.c !== 'own' && !phMatch(phName(k), iVal(k).ko, p.t)); };
+let phFilter = 'all', phUp = null; // phUp = key while the upload form is open
+function photoCard() {
+  const ks = [...Object.keys(settings.defaults.sights), ...Object.keys(cDraft).filter(k => !(k in settings.defaults.sights))].sort((a, b) => (iVal(a).region || 'z').localeCompare(iVal(b).region || 'z') || a.localeCompare(b));
+  const has = ks.filter(k => photoDraft[k] && photoDraft[k].u), bad = ks.filter(phBad), none = ks.filter(k => !(photoDraft[k] && photoDraft[k].u)), own = ks.filter(k => photoDraft[k] && photoDraft[k].c === 'own');
+  const show = { all: ks, none, bad, own }[phFilter] || ks;
+  const WHY = { name: '이름 일치', more: '같은 곳 다른 사진', gal: '관광사진 갤러리', kw: '이름 검색', near: '근처' };
+  const cell = k => { const p = photoDraft[k] || {}, nm = phName(k), isBad = phBad(k);
+    return `<div class="ph-c${p.off ? ' off' : ''}${isBad ? ' bad' : ''}">${p.u ? `<img src="${esc(p.u)}" alt="" loading="lazy" class="${p.c === 'Type3' ? 't3' : ''}">` : `<div class="ph-none">${p.off ? '사진 없음 (직원 선택)' : '사진 없음'}</div>`}
+      <b>${esc(nm)}</b>${iVal(k).ko ? `<span class="sub">${esc(iVal(k).ko)}</span>` : ''}
+      ${p.u ? `<span class="sub">${p.c === 'own' ? `직접 올림 · 출처: ${esc(p.t)}` : `관광공사: ${esc(p.t)}${p.c === 'Type3' ? ' · 변경금지(3유형)' : ''}`}${p.m && p.c !== 'own' ? ' · 직원 선택' : ''}</span>` : ''}
+      ${isBad ? '<span class="ph-bad">이름 안 맞음: 다른 사진을 고르거나 직접 올려 주세요</span>' : ''}
+      <div class="row"><button class="btn ghost sm" data-phfind="${esc(k)}">다른 사진</button><button class="btn ghost sm" data-phup="${esc(k)}">직접 올리기</button>${p.off ? `<button class="btn ghost sm" data-phon="${esc(k)}">다시 자동</button>` : `<button class="btn ghost sm" data-phoff="${esc(k)}">사진 없음</button>`}</div>
+      ${phUp === k ? `<div class="ph-up"><input type="file" accept="image/jpeg,image/png,image/webp" id="phu-file"><input id="phu-credit" placeholder="출처 (예: Hakeem Travel, 업체명)" maxlength="80" value="Hakeem Travel"><label class="ph-ok"><input type="checkbox" id="phu-ok"> 회사가 직접 찍었거나 사용 허락을 받은 사진입니다</label><div class="row"><button class="btn sm" data-phupgo="${esc(k)}">올리기 (바로 저장)</button><button class="btn ghost sm" data-phupx="1">취소</button></div></div>` : ''}
+      ${phPick && phPick.k === k ? `<div class="ph-pick">${phPick.list ? phPick.list.length ? phPick.list.map((x, i) => `<button data-phset="${i}" title="${esc(x.t)}"><img src="${esc(x.u)}" alt="" loading="lazy"><span>${esc(x.t)} · ${WHY[x.why] || ''}${x.why === 'near' && x.m != null ? ' ' + x.m + 'm' : ''}</span></button>`).join('') : '<span class="sub">관광공사에서 이 장소의 사진을 찾지 못했습니다. 직접 올려 주세요.</span>' : '<span class="sub">불러오는 중…</span>'}</div>` : ''}</div>`; };
+  const chip = (v, l, n) => `<button type="button" data-phf="${v}" class="${phFilter === v ? 'on' : ''}">${l} <small>${n}</small></button>`;
+  return `<div class="card"><h3>관광지 사진 <span class="sub">바이어 지도 · ${has.length}/${ks.length}곳</span></h3>
+    <div class="sub">한국관광공사 사진(무료, 공공누리)을 장소 이름으로 먼저 찾고, 없으면 지도 좌표 근처에서 이름이 맞는 곳만 씁니다. 바이어 화면에는 'Photo: Korea Tourism Organization'이 나오고, 직접 올린 사진은 적어 주신 출처가 나옵니다. 3유형(변경금지) 사진은 자르지 않고 그대로 보여 줍니다.</div>
+    <div class="row" style="margin-top:8px"><button class="btn ghost" id="ph-auto">사진 자동 채우기 (빈 곳만 · 바로 저장)</button><button class="btn ghost" id="ph-redo"${bad.length ? '' : ' disabled'}>이름 안 맞는 사진 다시 찾기 (${bad.length})</button><button class="btn ghost" id="ph-badoff"${bad.length ? '' : ' disabled'}>이름 안 맞는 사진 모두 빼기</button><span class="sub" id="ph-msg"></span></div>
+    <nav class="psub ph-f">${chip('all', '전체', ks.length)}${chip('bad', '이름 안 맞음', bad.length)}${chip('none', '사진 없음', none.length)}${chip('own', '직접 올림', own.length)}</nav>
+    <div class="ph-grid">${show.map(cell).join('') || '<span class="sub">해당하는 곳이 없습니다.</span>'}</div></div>`;
+}
+
 const geoTxt = g => Array.isArray(g) ? `${g[0]}, ${g[1]}` : '';
 const geoParse = t => { const m = String(t || '').match(/(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)/); if (!m) return null; const a = +m[1], b = +m[2]; return a >= 33 && a <= 39 && b >= 124 && b <= 132 ? [a, b] : null; };
 const geoCell = k => { const g = geoDraft[k], s = GEO_SUGGEST[k];
@@ -3514,26 +3541,44 @@ $('rates').addEventListener('click', async e => {
   if (b.id === 'g-fill') { let n = 0; for (const [k, v] of Object.entries(GEO_SUGGEST)) if (!geoDraft[k] && (k in settings.defaults.sights || k in cDraft || GEO_POINTS.some(p => p[0] === k))) { geoDraft[k] = [v[0], v[1]]; gSug.add(k); n++; }
     drawRates(); $('r-msg').textContent = n ? `제안 좌표 ${n}곳 채움 · 확인 후 저장` : '빈 칸 없음'; return; }
   if (b.id === 'g-map') { geoMap(); return; }
-  if (b.id === 'ph-auto') { b.disabled = true; const skip = []; let done = 0, err = '', left = 1, rounds = 0;
-    // the server checks a few sights per call; keep calling until nothing is left (sights with no photo nearby are skipped)
+  if (b.id === 'ph-auto' || b.id === 'ph-redo') { const redo = b.id === 'ph-redo'; b.disabled = true; const skip = []; let done = 0, err = '', left = 1, rounds = 0;
+    // the server checks a few sights per call; keep calling until nothing is left (sights with no photo found are skipped)
     const PHERR = x => x && x.status ? x.message : KERR(x);
     try {
-      while (left > 0 && rounds++ < 40) {
-        $('ph-msg').textContent = `찾는 중… ${done}곳 채움${skip.length ? ` · 사진 없음 ${skip.length}곳` : ''}`;
-        const r = await api('/api/admin/photoauto', { method: 'POST', body: JSON.stringify({ skip }) });
+      while (left > 0 && rounds++ < 60) {
+        $('ph-msg').textContent = `찾는 중… ${done}곳 ${redo ? '바꿈' : '채움'}${skip.length ? ` · 못 찾음 ${skip.length}곳` : ''}`;
+        const r = await api('/api/admin/photoauto', { method: 'POST', body: JSON.stringify({ skip, redo }) });
         done += r.done || 0; left = r.left || 0; if (r.err) err = r.err;
-        for (const k of r.tried || []) if (!(r.photos || {})[k]) skip.push(k);
+        const before = settings.photos || {};
+        for (const k of r.tried || []) { const a = (r.photos || {})[k], o = before[k]; if (!a || (o && a.u === o.u)) skip.push(k); }
         settings.photos = r.photos; photoDraft = JSON.parse(JSON.stringify(r.photos || {}));
         if (!(r.tried || []).length) break;
       }
       phPick = null; drawRates();
-      $('ph-msg').textContent = `${done}곳 채움${skip.length ? ` · 근처에 사진 없는 곳 ${skip.length}곳` : ''}${err ? ` · 오류: ${err}` : ''}`;
-    } catch (x) { b.disabled = false; $('ph-msg').textContent = `${done ? done + '곳 채운 뒤 멈춤 · ' : ''}${PHERR(x)}`; }
+      $('ph-msg').textContent = `${done}곳 ${redo ? '바꿈' : '채움'}${skip.length ? ` · 관광공사에서 맞는 사진을 못 찾은 곳 ${skip.length}곳 (직접 올리기 추천)` : ''}${err ? ` · 오류: ${err}` : ''}`;
+    } catch (x) { b.disabled = false; $('ph-msg').textContent = `${done ? done + '곳 처리 뒤 멈춤 · ' : ''}${PHERR(x)}`; }
+    return; }
+  if (b.id === 'ph-badoff') { let n = 0; for (const k of Object.keys(photoDraft)) if (phBad(k)) { photoDraft[k] = { off: true }; n++; } drawRates(); $('r-msg').textContent = `${n}곳 사진 뺌 · 저장 안 됨`; return; }
+  if (b.dataset.phf) { phFilter = b.dataset.phf; phPick = null; phUp = null; drawRates(); return; }
+  if (b.dataset.phup) { phUp = phUp === b.dataset.phup ? null : b.dataset.phup; phPick = null; drawRates(); return; }
+  if (b.dataset.phupx) { phUp = null; drawRates(); return; }
+  if (b.dataset.phupgo) { const k = b.dataset.phupgo, f = $('phu-file').files[0], credit = $('phu-credit').value.trim(), msg = t => { $('ph-msg').textContent = t; };
+    if (!f) { msg('사진 파일을 골라 주세요.'); return; } if (!credit) { msg('출처를 적어 주세요.'); return; } if (!$('phu-ok').checked) { msg('사용 권한을 확인해 주세요.'); return; }
+    b.disabled = true; msg('올리는 중…');
+    try {
+      // made into a JPEG of at most 1600 px on the long side, so the upload stays small
+      const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('사진을 읽지 못했습니다.')); i.src = URL.createObjectURL(f); });
+      const sc = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), cv = document.createElement('canvas'); cv.width = Math.round(img.naturalWidth * sc); cv.height = Math.round(img.naturalHeight * sc);
+      const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(img, 0, 0, cv.width, cv.height);
+      const data = cv.toDataURL('image/jpeg', .86).split(',')[1];
+      const r = await api('/api/admin/photoup', { method: 'POST', body: JSON.stringify({ key: k, data, credit, rights: true }) });
+      settings.photos = r.photos; photoDraft[k] = JSON.parse(JSON.stringify(r.photos[k])); phUp = null; drawRates(); $('ph-msg').textContent = `${phName(k)}: 사진을 올렸습니다 (저장됨).`;
+    } catch (x) { b.disabled = false; msg(x && x.status ? x.message : x && x.message || KERR(x)); }
     return; }
   if (b.dataset.phfind) { const k = b.dataset.phfind; phPick = { k, list: null }; drawRates();
     try { const r = await api('/api/admin/photofind', { method: 'POST', body: JSON.stringify({ key: k }) }); if (phPick && phPick.k === k) { phPick.list = r.list || []; drawRates(); } }
     catch (err) { phPick = null; drawRates(); $('r-msg').textContent = err && err.status ? err.message : KERR(err); } return; }
-  if (b.dataset.phset !== undefined && phPick && phPick.list) { const x = phPick.list[+b.dataset.phset]; photoDraft[phPick.k] = { u: x.u, t: x.t, c: x.c }; phPick = null; drawRates(); $('r-msg').textContent = '저장 안 됨'; return; }
+  if (b.dataset.phset !== undefined && phPick && phPick.list) { const x = phPick.list[+b.dataset.phset]; photoDraft[phPick.k] = { u: x.u, t: x.t, c: x.c, m: 1 }; phPick = null; drawRates(); $('r-msg').textContent = '저장 안 됨'; return; }
   if (b.dataset.phoff) { photoDraft[b.dataset.phoff] = { off: true }; drawRates(); $('r-msg').textContent = '저장 안 됨'; return; }
   if (b.dataset.phon) { delete photoDraft[b.dataset.phon]; drawRates(); $('r-msg').textContent = '저장 안 됨 · 저장 후 자동 채우기를 누르면 다시 찾습니다'; return; }
   if (b.id === 'r-save' || (b.id === 'r-reset' && Date.now() - rResetArmed < 4000)) {
