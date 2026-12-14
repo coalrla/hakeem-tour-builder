@@ -3766,6 +3766,10 @@ async function hotelPdf() {
 }
 function qdMode(s, mode) {
   s = JSON.parse(JSON.stringify(s)); const p = s.price || (s.price = {}), n = p.pax || 1;
+  // Single Supplement (2026-12-14): the server may not keep the field, so a draft of the open request takes it from the Hotel tab (matched by city and hotel name)
+  if (s.draft && (s.hotelCities || []).length && typeof wf !== 'undefined' && wf && wf.hotels && typeof current !== 'undefined' && current && current.id && String(s.ref || '').indexOf(current.id) === 0) {
+    try { const mine = hotelCities(), nm = x => String(x || '').trim().toLowerCase(); s.hotelCities.forEach(c => { const m = mine.find(x => nm(x.city) === nm(c.city)); if (m) (c.hotels || []).forEach(h => { if (+h.ss > 0) return; const y = m.hotels.find(z => nm(z.name) === nm(h.name)); if (y && +y.ss > 0) h.ss = y.ss; }); }); } catch (_) {}
+  }
   if (mode === 'land') { s.docKind = 'Land quotation'; p.hotelPerPerson = 0; p.totalPerPerson = p.landPerPerson; p.total = p.landPerPerson * n; s.hotels = []; if (!(s.excluded || []).some(x => /hotel/i.test(x))) (s.excluded ||= []).unshift('Hotel accommodation (quoted separately)'); }
   else if (mode === 'hotel') { s.docKind = 'Hotel quotation'; p.landPerPerson = 0; p.landWas = 0; p.totalPerPerson = p.hotelPerPerson || 0; p.total = (p.hotelPerPerson || 0) * n; s.itinerary = []; s.included = []; s.excluded = []; s.vehicle = ''; s.manual = s.manual && s.manual.remarks ? { remarks: s.manual.remarks } : {}; s.noEdit = true;
     const hc = (s.hotelCities || []).filter(c => (c.hotels || []).length); if (hc.length && hc.every(c => c.hotels.length === 1)) { const hp = hc.reduce((a, c) => a + Math.ceil((+c.hotels[0].perPerson || 0) / 5) * 5, 0); p.hotelPerPerson = hp; p.totalPerPerson = hp; p.total = hp * n; } } // hotel-only: wording edited on the tour / land version; hotel fee = the hotels' prices (each rounded up to US$5) added up
