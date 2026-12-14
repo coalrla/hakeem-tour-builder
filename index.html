@@ -680,7 +680,8 @@ body.gated, body.vw-open { overflow: hidden; }
 .pk-list { margin: 8px 2px 0; padding: 8px 0 0; border-top: 1px solid var(--line); font-size: .76rem; line-height: 1.45; color: var(--muted); }
 .pk-list b { color: var(--ink); font-weight: 600; }
 .pk-list i { display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: var(--peak, #e64980); vertical-align: 1px; }
-#date-hint .pk-note, .vw-stay .pk-note { display: block; color: #a61e4d; font-weight: 500; }
+#date-hint .pk-note, .vw-stay .pk-note { display: block; color: var(--ink); font-weight: 500; }
+#date-hint .pk-note::before, .vw-stay .pk-note::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--peak, #e64980); vertical-align: 1px; }
 .date-in.late { border-color: #d32f2f; color: #d32f2f; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .btn { border: 1px solid var(--accent); background: var(--accent); color: #fff; padding: 11px 18px; border-radius: 10px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block; }
