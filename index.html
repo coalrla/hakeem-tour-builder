@@ -806,7 +806,7 @@ body.qv-on main, body.qv-on .intro, body.qv-on .mini { display: none !important;
 footer { max-width: 1240px; margin: 0 auto; padding: 8px 20px 36px; font-size: .8rem; color: var(--muted); }
 /* ---- itinerary map (2026-12-11, redesigned 2026-12-14): whole route beside the days (computer) or above them (phone), and a small map per day on phones.
    Leaflet + OpenStreetMap tiles, toned down so the route stands out; places get their location from the rates page (/api/geo). Places without one are left off the map only.
-   Day chips and the card under the map follow the itinerary: "All days" = the whole trip, a day = its stops in order. ⤢ opens a large map. */
+   Region tabs, day chips and the card under the map follow the itinerary: a region = its days, a day = its stops in order, Whole trip = all of Korea. ⤢ opens a large map. */
 .itin-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: start; }
 .itin-grid.no-map { grid-template-columns: minmax(0, 1fr); }
 .itin-map { position: sticky; top: 16px; display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); box-shadow: 0 10px 30px -18px rgba(20, 36, 59, .35); }
@@ -815,12 +815,25 @@ footer { max-width: 1240px; margin: 0 auto; padding: 8px 20px 36px; font-size: .
 .itin-map .map-h small { display: block; font-family: var(--font-body); font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
 #map-full { width: 36px; height: 36px; flex: none; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); font-size: 1rem; cursor: pointer; }
 #map-full:hover { border-color: var(--accent); color: var(--accent); }
-.map-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
-.map-chips::-webkit-scrollbar { display: none; }
-.map-chips button { flex: none; min-width: 34px; height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 99px; background: var(--card); color: var(--ink); font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; }
-.map-chips button[style] { box-shadow: inset 0 -3px 0 var(--c); }
-.map-chips button:hover { border-color: var(--accent); }
-.map-chips button.on { background: var(--ink); border-color: var(--ink); color: var(--card); box-shadow: none; }
+.map-chips { display: grid; gap: 8px; }
+.map-regs { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--paper); overflow-x: auto; scrollbar-width: none; }
+.map-regs::-webkit-scrollbar, .map-dayc::-webkit-scrollbar { display: none; }
+.map-regs button { flex: 1 0 auto; display: grid; gap: 1px; justify-items: center; min-height: 44px; padding: 5px 10px; border: 0; border-radius: 9px; background: none; color: var(--muted); font: inherit; cursor: pointer; }
+.map-regs button b { font-size: .86rem; color: var(--ink); }
+.map-regs button small { font-size: .66rem; font-weight: 600; }
+.map-regs button[aria-selected="true"] { background: var(--card); box-shadow: 0 1px 4px rgba(20, 36, 59, .14), inset 0 -3px 0 var(--c, var(--ink)); }
+.map-regs button.all b { font-weight: 600; }
+.map-dayc { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.map-dayc button { flex: none; height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 99px; background: var(--card); color: var(--ink); font: inherit; font-size: .78rem; font-weight: 700; cursor: pointer; box-shadow: inset 0 -3px 0 var(--c); }
+.map-dayc button:hover { border-color: var(--c); }
+.map-dayc button.on { background: var(--c); border-color: var(--c); color: #fff; box-shadow: none; }
+.md-days { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.md-days li { display: flex; gap: 10px; align-items: flex-start; padding: 6px; border-radius: 10px; cursor: pointer; }
+.md-days li:hover { background: var(--accent-soft); }
+.md-days li i { flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin-top: 1px; border-radius: 50%; background: var(--c); color: #fff; font: 400 .8rem/1 var(--font-display); font-style: normal; }
+.md-days li span { display: grid; }
+.md-days li b { font-size: .86rem; }
+.md-days li small { font-size: .75rem; color: var(--muted); }
 .map-box { height: 400px; border-radius: 12px; overflow: hidden; background: #eef0ee; z-index: 0; }
 .map-box .leaflet-tile-pane { filter: grayscale(.9) sepia(.12) brightness(1.04) contrast(.92); }
 :root[data-theme="dark"] .map-box .leaflet-tile-pane { filter: invert(.9) hue-rotate(180deg) grayscale(.85) brightness(.95) contrast(.9); }
@@ -837,7 +850,8 @@ footer { max-width: 1240px; margin: 0 auto; padding: 8px 20px 36px; font-size: .
 .md-stops li[data-mk]:hover { background: var(--accent-soft); }
 .md-stops li i { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--c); color: #fff; font: 400 .78rem/1 var(--font-display); font-style: normal; }
 .md-stops li.pt i { background: var(--card); border: 1.5px solid var(--c); color: var(--ink); font-size: .72rem; }
-.md-nav { display: flex; justify-content: space-between; }
+.md-nav { display: flex; justify-content: space-between; align-items: center; }
+.md-nav .up { color: var(--muted); font-weight: 600; }
 .md-nav button { border: 0; background: none; color: var(--accent); font: inherit; font-size: .8rem; font-weight: 700; padding: 6px 2px; cursor: pointer; }
 .md-nav button:disabled { visibility: hidden; }
 .map-note { font-size: .72rem; color: var(--muted); margin: 0; }
@@ -2318,14 +2332,15 @@ function renderDays(days) {
 // ---- itinerary map (2026-12-11, redesigned 2026-12-14). Locations come from the rates page (settings.geo via /api/geo): { KEY: [lat, lng] } for sights and
 // for the airports and stations (ICN, GMP, SEL_STN, PUS, BUS_STN, CJU). Only saved locations are used, so a place without one is just left off the map.
 // Leaflet is served from this site (vendor/leaflet) and loaded the first time a map is shown. Tiles: OpenStreetMap, toned down in CSS so the route stands out.
-// The big map follows the itinerary: "All days" shows the whole trip; picking a day (chip, Map button, or scrolling to it) lights that day's route with
-// numbered, named stops and fades the rest. Pointing at a place in the list lifts its pin. Flights and train rides are drawn as arcs.
+// The big map shows one region at a time (Seoul, Busan, Jeju tabs; "Whole trip" for all of Korea), each day in its own colour. Picking a day (chip,
+// Map button, or scrolling to it) lights that day's route with numbered, named stops and fades the rest. Pointing at a place in the list lifts its pin. Flights and train rides are drawn as arcs.
 let GEO = {};
-const MAP_C = { seoul: '#7a5bb5', jeju: '#2e9b6b', busan: '#2f6fb5' };
+const MAP_C = { seoul: '#7a5bb5', seoul2: '#7a5bb5', jeju: '#2e9b6b', busan: '#2f6fb5' };
 const POINT_NAME = { ICN: 'Incheon International Airport', GMP: 'Gimpo Airport', SEL_STN: 'Seoul Station', PUS: 'Gimhae International Airport', BUS_STN: 'Busan Station', CJU: 'Jeju International Airport' };
 const mapOpen = new Set(); // days whose small map is open, by position (the days are redrawn on every change); phones only
-let mapSel = -1;           // the day lit on the big map, -1 = all days
-let mapPinned = false;     // a day picked by hand: scrolling does not change it until "All days" is picked
+let mapSel = -1;           // the day lit on the big map, -1 = none (a whole region, or the whole trip)
+let mapSeg = 0;            // the region shown (see mapSegs), -1 = the whole trip
+let mapPinned = false;     // a day or region picked by hand: scrolling does not change it
 const geoOf = k => { const g = GEO[k]; return Array.isArray(g) && g.length === 2 && isFinite(g[0]) && isFinite(g[1]) ? [+g[0], +g[1]] : null; };
 // a day's places in order: tour days = the sights; transfer days = places before leaving, the airports or stations, places after arriving
 function dayPts(d) {
@@ -2394,65 +2409,97 @@ async function drawMaps(days) {
   if (days !== lastDays) return; // redrawn meanwhile
   mapL = L;
   if (!routeMap) { routeMap = baseMap(L, document.getElementById('route-map')); routeLayer = L.layerGroup().addTo(routeMap); }
+  const segs = mapSegs(days);
   if (mapSel >= days.length || (mapSel >= 0 && !dayPts(days[mapSel]).length)) { mapSel = -1; mapPinned = false; }
+  if (mapSeg >= segs.length) mapSeg = 0;
+  if (mapSel >= 0) mapSeg = segs.findIndex(s => s.days.includes(mapSel));
   mapShow(false);
   mapWatch();
   // small maps of the days that are open (phones)
   [...mapOpen].forEach(i => drawDayMap(L, days, i));
 }
-// draw the big map for mapSel; fly = move smoothly to the new place
+// the trip in regions: days in a row in the same city (Seoul, Busan, Jeju; Seoul again at the end is its own part). A transfer day goes with the city it arrives in.
+function mapSegs(days) {
+  const out = [];
+  days.forEach((d, i) => { const c = CITY_NAME[d.region] || d.region || ''; const last = out[out.length - 1]; if (last && last.city === c) last.days.push(i); else out.push({ city: c, region: d.region, days: [i] }); });
+  return out.filter(s => s.days.some(i => dayPts(days[i]).length));
+}
+const DAY_C = ['#7a5bb5', '#c0892b', '#2e9b6b', '#c4536f', '#2f6fb5', '#4f8f9e', '#8a6d3b'];
+// a day's colour: by region on the whole-trip map, and its own colour inside a region so the days can be told apart
+const dayColor = (segs, i) => { const s = segs.find(x => x.days.includes(i)); return s ? DAY_C[s.days.indexOf(i) % DAY_C.length] : '#555'; };
+const dayRange = s => s.days.length > 1 ? `Days ${s.days[0] + 1}–${s.days[s.days.length - 1] + 1}` : `Day ${s.days[0] + 1}`;
+// draw the big map: the whole trip (mapSeg -1), one region (mapSeg), or one day in it (mapSel); fly = move smoothly to the new place
 function mapShow(fly) {
   const L = mapL, days = lastDays; if (!L || !routeMap || !days) return;
   routeLayer.clearLayers();
-  const per = days.map(dayPts), one = mapSel >= 0, pins = [], focus = [];
-  per.forEach((P, i) => {
-    if (!P.length || i === mapSel) return;
-    const color = one ? '#9aa3ad' : MAP_C[days[i].region] || '#555';
+  const per = days.map(dayPts), segs = mapSegs(days), whole = mapSeg < 0, seg = whole ? null : segs[mapSeg] || segs[0], one = mapSel >= 0, pins = [], focus = [];
+  const shown = whole ? days.map((d, i) => i) : seg.days;
+  shown.forEach(i => {
+    const P = per[i]; if (!P.length || i === mapSel) return;
+    const own = whole ? MAP_C[days[i].region] || '#555' : dayColor(segs, i), color = one ? '#9aa3ad' : own;
     drawLegs(L, routeLayer, P, color, one ? { weight: 2, opacity: .45 } : { weight: 3, opacity: .85 });
-    P.forEach(p => { pins.push(one ? { ll: p.ll, dot: 1, color, tip: `Day ${i + 1} · ${p.name}`, onClick: () => mapPick(i, true) } : { ll: p.ll, label: String(i + 1), color: MAP_C[days[i].region] || '#555', pt: p.pt, tip: `Day ${i + 1} · ${p.name}`, onClick: () => mapPick(i, true) }); if (!one) focus.push(p.ll); });
+    P.forEach(p => {
+      pins.push(one ? { ll: p.ll, dot: 1, color, tip: `Day ${i + 1} · ${p.name}`, onClick: () => mapPick(i, true) } : { ll: p.ll, label: String(i + 1), color: own, pt: p.pt, tip: `Day ${i + 1} · ${p.name}`, onClick: () => mapPick(i, true) });
+      if (!one) focus.push(p);
+    });
   });
   if (one) {
-    const P = per[mapSel], color = MAP_C[days[mapSel].region] || '#555';
+    const P = per[mapSel], color = dayColor(segs, mapSel);
     drawLegs(L, routeLayer, P, '#fff', { weight: 8, opacity: .9, drives: 1 });
     drawLegs(L, routeLayer, P, color, { weight: 4, opacity: 1, cls: 'hk-draw' });
-    let n = 0; P.forEach(p => { if (!p.pt) n++; pins.push({ ll: p.ll, label: String(n), color, pt: p.pt, cls: 'on', name: 1, k: p.k, tip: p.name }); focus.push(p.ll); });
+    let n = 0; P.forEach(p => { if (!p.pt) n++; pins.push({ ll: p.ll, label: String(n), color, pt: p.pt, cls: 'on', name: 1, k: p.k, tip: p.name }); focus.push(p); });
   }
   mapPins = addPins(L, routeLayer, pins);
-  const pad = one ? { paddingTopLeft: [40, 40], paddingBottomRight: [130, 40] } : { padding: [26, 26] }; // room on the right for the names
-  const fit = () => focus.length === 1 ? routeMap.setView(focus[0], 13) : routeMap.fitBounds(L.latLngBounds(focus), { ...pad, maxZoom: one ? 14 : 12 });
+  // a region's map keeps to the region: an airport or station far from its places (the other end of a flight) is drawn but not framed
+  let fl = focus.map(p => p.ll);
+  if (!whole && !one) { const near = focus.filter(p => !p.pt); if (near.length) { const c = [near.reduce((s, p) => s + p.ll[0], 0) / near.length, near.reduce((s, p) => s + p.ll[1], 0) / near.length]; fl = focus.filter(p => !p.pt || kmOf(p.ll, c) < 25).map(p => p.ll); } }
+  const pad = whole ? { padding: [26, 26] } : { paddingTopLeft: [40, 40], paddingBottomRight: [one ? 130 : 40, 40] }; // room on the right for the names
+  const max = whole ? 12 : 14, b = L.latLngBounds(fl);
+  const fit = () => fl.length === 1 ? routeMap.setView(fl[0], 13) : routeMap.fitBounds(b, { ...pad, maxZoom: max });
   routeMap.hkFit = fit;
-  if (fly && focus.length > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) routeMap.flyToBounds(L.latLngBounds(focus), { ...pad, maxZoom: one ? 14 : 12, duration: .7 }); else fit();
-  mapPanel(days, per);
+  if (fly && fl.length > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) routeMap.flyToBounds(b, { ...pad, maxZoom: max, duration: .7 }); else fit();
+  mapPanel(days, per, segs);
 }
-// chips above the map and the card under it
-function mapPanel(days, per) {
+// region tabs and day chips above the map, and the card under it
+function mapPanel(days, per, segs) {
   const ch = document.getElementById('map-chips'), card = document.getElementById('map-day'); if (!ch || !card) return;
-  ch.innerHTML = `<button type="button" data-mpick="-1" class="${mapSel < 0 ? 'on' : ''}">All days</button>` + days.map((d, i) => per[i].length ? `<button type="button" data-mpick="${i}" class="${mapSel === i ? 'on' : ''}" style="--c:${MAP_C[d.region] || '#555'}" aria-label="Day ${i + 1}">${i + 1}</button>` : '').join('');
-  if (mapSel < 0) {
-    const cities = [], stops = per.reduce((s, P) => s + P.filter(p => !p.pt).length, 0), km = per.reduce((s, P) => s + driveKm(P), 0);
-    days.forEach(d => { const c = CITY_NAME[d.region] || d.region; if (c && cities[cities.length - 1] !== c) cities.push(c); });
-    card.innerHTML = `<div class="md-h"><b>${days.length} days</b><span>${cities.map(esc).join(' → ')}</span></div>
+  const seg = mapSeg >= 0 ? segs[mapSeg] : null;
+  ch.innerHTML = `<div class="map-regs" role="tablist">${segs.map((s, n) => `<button type="button" role="tab" aria-selected="${n === mapSeg}" data-mseg="${n}" style="--c:${MAP_C[s.region] || '#555'}"><b>${esc(s.city)}</b><small>${dayRange(s)}</small></button>`).join('')}<button type="button" role="tab" aria-selected="${mapSeg < 0}" data-mseg="-1" class="all"><b>Whole trip</b><small>${days.length} days</small></button></div>`
+    + (seg ? `<div class="map-dayc">${seg.days.filter(i => per[i].length).map(i => `<button type="button" data-mpick="${i}" class="${mapSel === i ? 'on' : ''}" style="--c:${dayColor(segs, i)}" aria-label="Day ${i + 1}">Day ${i + 1}</button>`).join('')}</div>` : '');
+  if (mapSel < 0 && !seg) {
+    const stops = per.reduce((s, P) => s + P.filter(p => !p.pt).length, 0), km = per.reduce((s, P) => s + driveKm(P), 0);
+    card.innerHTML = `<div class="md-h"><b>${days.length} days</b><span>${segs.map(s => esc(s.city)).join(' → ')}</span></div>
       <div class="md-stats"><span><b>${stops}</b> places</span><span><b>≈ ${km.toLocaleString('en-US')} km</b> in your private vehicle</span></div>
-      <p class="md-tip">Pick a day to see its stops in order.</p>`;
+      <p class="md-tip">Pick a city to see its days.</p>`;
     return;
   }
-  const d = days[mapSel], P = per[mapSel], km = driveKm(P), color = MAP_C[d.region] || '#555';
+  if (mapSel < 0) {
+    const km = seg.days.reduce((s, i) => s + driveKm(per[i]), 0);
+    card.innerHTML = `<div class="md-h" style="--c:${MAP_C[seg.region] || '#555'}"><b>${esc(seg.city)}</b><span>${dayRange(seg)}</span></div>
+      <ol class="md-days">${seg.days.filter(i => per[i].length).map(i => `<li data-mpick="${i}" style="--c:${dayColor(segs, i)}"><i>${i + 1}</i><span><b>${esc(days[i].title)}</b><small>${per[i].filter(p => !p.pt).map(p => esc(p.name)).join(' · ')}</small></span></li>`).join('')}</ol>
+      ${km ? `<div class="md-stats"><span><b>≈ ${km} km</b> in your private vehicle in ${esc(seg.city)}</span></div>` : ''}`;
+    return;
+  }
+  const d = days[mapSel], P = per[mapSel], km = driveKm(P), color = dayColor(segs, mapSel);
   let n = 0;
   card.innerHTML = `<div class="md-h" style="--c:${color}"><b>Day ${mapSel + 1}</b><span>${esc(d.title)}</span></div>
     <ol class="md-stops">${P.map(p => `<li class="${p.pt ? 'pt' : ''}"${p.k ? ` data-mk="${encodeURIComponent(p.k)}"` : ''}><i style="--c:${color}">${p.pt ? (p.pt === 'air' ? '✈' : '🚆') : ++n}</i>${esc(p.name)}</li>`).join('')}</ol>
     ${km ? `<div class="md-stats"><span><b>≈ ${km} km</b> by private vehicle</span></div>` : ''}
-    <div class="md-nav"><button type="button" data-mstep="-1"${mapSel <= 0 ? ' disabled' : ''}>‹ Day ${mapSel}</button><button type="button" data-mstep="1"${mapSel >= days.length - 1 ? ' disabled' : ''}>Day ${mapSel + 2} ›</button></div>`;
+    <div class="md-nav"><button type="button" data-mstep="-1"${mapSel <= 0 ? ' disabled' : ''}>‹ Day ${mapSel}</button><button type="button" data-mseg="${mapSeg}" class="up">All of ${esc(seg.city)}</button><button type="button" data-mstep="1"${mapSel >= days.length - 1 ? ' disabled' : ''}>Day ${mapSel + 2} ›</button></div>`;
 }
-function mapPick(i, byHand) {
+// show a day (i >= 0), or a region's overview (seg given, i = -1)
+function mapPick(i, byHand, seg) {
   if (!lastDays) return;
   if (i >= 0 && !dayPts(lastDays[i]).length) return;
-  mapPinned = byHand && i >= 0; if (i === mapSel) return;
-  mapSel = i; mapShow(true);
+  const segs = mapSegs(lastDays), s = i >= 0 ? segs.findIndex(x => x.days.includes(i)) : seg == null ? mapSeg : seg;
+  mapPinned = !!byHand;
+  if (i === mapSel && s === mapSeg) return;
+  mapSel = i; mapSeg = s; mapShow(true);
   document.querySelectorAll('#days > .day').forEach((a, n) => a.classList.toggle('map-on', n === mapSel));
 }
 // lift a place's pin while it is pointed at, in the list or in the card
 function mapHover(k, on) { mapPins.forEach(([key, mk]) => { if (key === k) { const el = mk.getElement(); if (el) el.classList.toggle('lift', on); mk.setZIndexOffset(on ? 1000 : 0); } }); }
-// scrolling the itinerary lights the day in view (computers only: on phones the map sits above the days)
+// scrolling the itinerary lights the day in view (computers only: on phones the map sits above the days). A day or city picked by hand stays until the next pick.
 function mapWatch() {
   if (mapSpy) mapSpy.disconnect();
   if (!window.IntersectionObserver || matchMedia('(max-width: 1100px)').matches) return;
@@ -2460,7 +2507,7 @@ function mapWatch() {
   mapSpy = new IntersectionObserver(es => {
     es.forEach(e => seen.set(e.target, e.isIntersecting));
     if (mapPinned) return;
-    if (document.getElementById('days').getBoundingClientRect().top > innerHeight * .35) { mapPick(-1, false); return; } // above the itinerary: the whole trip
+    if (document.getElementById('days').getBoundingClientRect().top > innerHeight * .35) { mapPick(-1, false, 0); return; } // above the itinerary: the first city
     const all = [...document.querySelectorAll('#days > .day')], i = all.findIndex(a => seen.get(a));
     if (i >= 0) mapPick(i, false);
   }, { rootMargin: '-35% 0px -55% 0px' });
@@ -2489,8 +2536,9 @@ document.getElementById('days').addEventListener('click', async e => {
   mapHover(decodeURIComponent(li.dataset.k || li.dataset.mk), t === 'mouseover');
 }));
 document.getElementById('itin-map').addEventListener('click', e => {
-  const p = e.target.closest('[data-mpick]'), s = e.target.closest('[data-mstep]'), f = e.target.closest('#map-full');
+  const p = e.target.closest('[data-mpick]'), g = e.target.closest('[data-mseg]'), s = e.target.closest('[data-mstep]'), f = e.target.closest('#map-full');
   if (p) mapPick(+p.dataset.mpick, true);
+  if (g) mapPick(-1, true, +g.dataset.mseg);
   if (s && lastDays) { let i = mapSel + +s.dataset.mstep; while (i >= 0 && i < lastDays.length && !dayPts(lastDays[i]).length) i += +s.dataset.mstep; if (i >= 0 && i < lastDays.length) mapPick(i, true); }
   if (f) mapFull(!document.getElementById('itin-map').classList.contains('full'));
 });
