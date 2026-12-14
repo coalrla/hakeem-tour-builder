@@ -3335,7 +3335,7 @@ function photoCard() {
       ${phPick && phPick.k === k ? `<div class="ph-pick">${phPick.list ? phPick.list.length ? phPick.list.map((x, i) => `<button data-phset="${i}" title="${esc(x.t)} · ${x.m}m"><img src="${esc(x.u)}" alt="" loading="lazy"><span>${esc(x.t)} · ${x.m}m</span></button>`).join('') : '<span class="sub">근처 1.5km 안에 사진이 있는 곳이 없습니다.</span>' : '<span class="sub">불러오는 중…</span>'}</div>` : ''}</div>`; };
   return `<div class="card"><h3>관광지 사진 <span class="sub">바이어 지도 · ${has}/${ks.length}곳</span></h3>
     <div class="sub">한국관광공사 TourAPI 사진(무료, 공공누리)을 지도 좌표 근처에서 찾아 씁니다. 바이어 화면에는 'Photo: Korea Tourism Organization'이 함께 나옵니다. 사진이 장소와 맞지 않으면 '다른 사진'에서 고르거나 '사진 없음'으로 두세요. 지도 좌표가 있는 곳만 나옵니다.</div>
-    <div class="row" style="margin-top:8px"><button class="btn ghost" id="ph-auto">사진 자동 채우기 (빈 곳만, 한 번에 25곳 · 바로 저장)</button><span class="sub" id="ph-msg"></span></div>
+    <div class="row" style="margin-top:8px"><button class="btn ghost" id="ph-auto">사진 자동 채우기 (빈 곳만 · 바로 저장)</button><span class="sub" id="ph-msg"></span></div>
     <div class="ph-grid">${ks.map(cell).join('') || '<span class="sub">지도 좌표가 저장된 관광지가 없습니다.</span>'}</div></div>`;
 }
 const geoTxt = g => Array.isArray(g) ? `${g[0]}, ${g[1]}` : '';
@@ -3431,12 +3431,25 @@ $('rates').addEventListener('click', async e => {
   if (b.id === 'g-fill') { let n = 0; for (const [k, v] of Object.entries(GEO_SUGGEST)) if (!geoDraft[k] && (k in settings.defaults.sights || k in cDraft || GEO_POINTS.some(p => p[0] === k))) { geoDraft[k] = [v[0], v[1]]; gSug.add(k); n++; }
     drawRates(); $('r-msg').textContent = n ? `제안 좌표 ${n}곳 채움 · 확인 후 저장` : '빈 칸 없음'; return; }
   if (b.id === 'g-map') { geoMap(); return; }
-  if (b.id === 'ph-auto') { b.disabled = true; $('ph-msg').textContent = '찾는 중… (1분 정도 걸릴 수 있음)';
-    try { const r = await api('/api/admin/photoauto', { method: 'POST', body: '{}' }); settings.photos = r.photos; photoDraft = JSON.parse(JSON.stringify(r.photos || {})); phPick = null; drawRates(); $('ph-msg').textContent = `${r.done}곳 채움${r.left ? ` · 남은 곳 ${r.left}곳: 한 번 더 누르세요` : ''}`; }
-    catch (err) { b.disabled = false; $('ph-msg').textContent = KERR(err); } return; }
+  if (b.id === 'ph-auto') { b.disabled = true; const skip = []; let done = 0, err = '', left = 1, rounds = 0;
+    // the server checks a few sights per call; keep calling until nothing is left (sights with no photo nearby are skipped)
+    const PHERR = x => x && x.status ? x.message : KERR(x);
+    try {
+      while (left > 0 && rounds++ < 40) {
+        $('ph-msg').textContent = `찾는 중… ${done}곳 채움${skip.length ? ` · 사진 없음 ${skip.length}곳` : ''}`;
+        const r = await api('/api/admin/photoauto', { method: 'POST', body: JSON.stringify({ skip }) });
+        done += r.done || 0; left = r.left || 0; if (r.err) err = r.err;
+        for (const k of r.tried || []) if (!(r.photos || {})[k]) skip.push(k);
+        settings.photos = r.photos; photoDraft = JSON.parse(JSON.stringify(r.photos || {}));
+        if (!(r.tried || []).length) break;
+      }
+      phPick = null; drawRates();
+      $('ph-msg').textContent = `${done}곳 채움${skip.length ? ` · 근처에 사진 없는 곳 ${skip.length}곳` : ''}${err ? ` · 오류: ${err}` : ''}`;
+    } catch (x) { b.disabled = false; $('ph-msg').textContent = `${done ? done + '곳 채운 뒤 멈춤 · ' : ''}${PHERR(x)}`; }
+    return; }
   if (b.dataset.phfind) { const k = b.dataset.phfind; phPick = { k, list: null }; drawRates();
     try { const r = await api('/api/admin/photofind', { method: 'POST', body: JSON.stringify({ key: k }) }); if (phPick && phPick.k === k) { phPick.list = r.list || []; drawRates(); } }
-    catch (err) { phPick = null; drawRates(); $('r-msg').textContent = KERR(err); } return; }
+    catch (err) { phPick = null; drawRates(); $('r-msg').textContent = err && err.status ? err.message : KERR(err); } return; }
   if (b.dataset.phset !== undefined && phPick && phPick.list) { const x = phPick.list[+b.dataset.phset]; photoDraft[phPick.k] = { u: x.u, t: x.t, c: x.c }; phPick = null; drawRates(); $('r-msg').textContent = '저장 안 됨'; return; }
   if (b.dataset.phoff) { photoDraft[b.dataset.phoff] = { off: true }; drawRates(); $('r-msg').textContent = '저장 안 됨'; return; }
   if (b.dataset.phon) { delete photoDraft[b.dataset.phon]; drawRates(); $('r-msg').textContent = '저장 안 됨 · 저장 후 자동 채우기를 누르면 다시 찾습니다'; return; }
