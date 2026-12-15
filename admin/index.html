@@ -757,7 +757,7 @@ label.chip.bpick { border-color: #b42318 !important; color: #b42318 !important; 
 </style>
 </head>
 <body>
-<header><img src="../logo.png" alt="Hakeem Travel Korea" class="logo"><h1>Quote Requests</h1><nav class="tabs" id="tabs" hidden><button class="tab on" data-tab="list">견적 요청</button><button class="tab" data-tab="mine">내 투어</button><button class="tab" data-tab="builder">투어 빌더</button><button class="tab" data-tab="dir">업체·호텔</button><button class="tab" data-tab="rates">단가 관리</button><button class="tab" data-tab="places">장소 관리</button><button class="tab" data-tab="guides">가이드</button><button class="tab" data-tab="staffs">직원</button><button class="tab" data-tab="buyers">바이어</button><a class="tab" href="./ops.html" target="_blank" rel="noopener" style="text-decoration:none" title="Confirmed 투어의 예약·인보이스·가이드 비용 · 투어 운영 현황">투어 운영 ↗</a></nav><span class="sp"></span><span class="hint" id="whoami"></span><button class="btn ghost sm" id="drafts" type="button" hidden title="자동으로 만든 견적 회신 초안 중 아직 안 보낸 것">임시보관함</button><button class="btn ghost sm" id="mailin" type="button" hidden title="메일로 온 견적 문의를 자동으로 요청·초안으로 올리기">메일 문의</button><button class="btn ghost sm" id="mailconn" type="button" hidden title="네이버웍스 내 메일로 직접 발송">내 메일 연결</button><button class="btn ghost" id="logout" hidden>로그아웃</button></header>
+<header><img src="../logo.png" alt="Hakeem Travel Korea" class="logo"><h1>Quote Requests</h1><nav class="tabs" id="tabs" hidden><button class="tab on" data-tab="list">견적 요청</button><button class="tab" data-tab="mine">내 투어</button><button class="tab" data-tab="builder">투어 빌더</button><button class="tab" data-tab="dir">업체·호텔</button><button class="tab" data-tab="rates">단가 관리</button><button class="tab" data-tab="places">장소 관리</button><button class="tab" data-tab="guides">가이드</button><button class="tab" data-tab="staffs">직원</button><button class="tab" data-tab="buyers">바이어</button><a class="tab" href="./ops.html" target="_blank" rel="noopener" style="text-decoration:none" title="Confirmed 투어의 예약·인보이스·가이드 비용 · 투어 운영 현황">투어 운영 ↗</a></nav><span class="sp"></span><span class="hint" id="whoami"></span><button class="btn ghost sm" id="drafts" type="button" hidden title="자동으로 만든 견적 회신 초안 중 아직 안 보낸 것">임시보관함</button><button class="btn ghost sm" id="fbbtn" type="button" hidden title="투어 빌더 안내 페이지(/guide)에서 바이어가 보낸 의견·질문·기능 요청">바이어 의견</button><button class="btn ghost sm" id="mailin" type="button" hidden title="메일로 온 견적 문의를 자동으로 요청·초안으로 올리기">메일 문의</button><button class="btn ghost sm" id="mailconn" type="button" hidden title="네이버웍스 내 메일로 직접 발송">내 메일 연결</button><button class="btn ghost" id="logout" hidden>로그아웃</button></header>
 <main>
   <form id="login" class="card" onsubmit="return false">
     <b>하킴 직원 전용</b>
@@ -1987,6 +1987,7 @@ async function load() {
     sessSet(key);
     fillStaff(); draw();
     if (!BUY) api('/api/admin/buyers').then(x => { BUY = x; draw(); }).catch(() => {});
+    api('/api/admin/feedback').then(x => { FB = x.list || []; drawMailConn(); if (new URLSearchParams(location.search).get('feedback') === '1') { history.replaceState(null, '', location.pathname); openFeedback(); } }).catch(() => {});
     { const im = (location.hash.match(/[#&]import=([^&]+)/) || [])[1]; if (im) { history.replaceState(null, '', location.pathname + location.search); try { bImport(bImportParse(im)); } catch (err) { alertBox('불러오지 못했습니다: ' + err.message); } } }
     const sp = new URLSearchParams(location.search), op = sp.get('open'), rp = sp.get('reply') === '1'; if (op) { history.replaceState(null, '', location.pathname); open(op).then(() => { if (rp) openDraftReply(); }).catch(() => {}); }
   } catch (e) {
@@ -2125,6 +2126,38 @@ function drawMailIn(d, note) {
     <div class="mc-a" style="display:flex;gap:8px;justify-content:flex-end;align-items:center"><span class="mi-msg hint" style="flex:1">${esc(note || '')}</span><button type="button" class="btn ghost" data-mix="1">닫기</button><button type="button" class="btn ghost" data-mirun="1" ${d.on && d.account ? '' : 'disabled'}>지금 가져오기</button><button type="button" class="btn" data-misave="1">저장</button></div></div>`;
 }
 $('mailin').addEventListener('click', () => openMailIn());
+// buyer feedback (2026-12-15): messages buyers send from the Tour Builder guide page (/guide). The server saves them and mails contact@;
+// here staff read them, reply by mail (their own mail app) and mark them done.
+var FB = [];
+const FB_KO = { feedback: '의견', question: '질문', feature: '기능 요청' };
+function openFeedback() {
+  let m = $('fbbox'); if (!m) { m = document.createElement('div'); m.id = 'fbbox'; document.body.appendChild(m);
+    m.style.cssText = 'position:fixed;inset:0;z-index:310;background:rgba(28,16,48,.42);display:flex;align-items:flex-start;justify-content:center;padding:8vh 16px;overflow:auto';
+    m.addEventListener('click', async e => {
+      if (e.target === m || e.target.closest('[data-fbx]')) { m.style.display = 'none'; return; }
+      const t = e.target.closest('[data-fbdone]'); if (!t) return;
+      t.disabled = true;
+      try { const x = await api('/api/admin/feedback', { method: 'POST', body: JSON.stringify({ id: t.dataset.fbdone, done: t.dataset.v === '1' }) }); FB = x.list || FB; drawMailConn(); drawFeedback(); }
+      catch (err) { t.disabled = false; alert(KERR(err)); }
+    });
+  }
+  m.style.display = 'flex'; drawFeedback();
+  api('/api/admin/feedback').then(x => { FB = x.list || []; drawMailConn(); drawFeedback(); }).catch(() => {});
+}
+function drawFeedback() {
+  const m = $('fbbox'); if (!m) return;
+  const open = FB.filter(x => !x.done).length;
+  m.innerHTML = `<div role="dialog" aria-label="바이어 의견" style="background:#fff;border-radius:14px;width:min(720px,100%);padding:18px 20px;display:flex;flex-direction:column;gap:10px;font-size:.88rem">
+    <b style="font-size:1.05rem;color:var(--brand)">바이어 의견 <span class="hint">미처리 ${open}건 · 전체 ${FB.length}건</span></b>
+    <div class="hint">투어 빌더 안내 페이지(tour-builder.hakeemtravel.com/guide)에서 바이어가 보낸 의견·질문·기능 요청입니다. 들어오면 contact@로 알림 메일이 갑니다. 이메일 주소를 누르면 답장 창이 열리고, 답한 뒤 "처리 완료"를 눌러 주세요.</div>
+    ${FB.length ? FB.map(x => `<div style="border:1px solid #e2dee9;border-radius:10px;padding:10px 12px;${x.done ? 'opacity:.6' : ''}">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="tag">${esc(FB_KO[x.kind] || x.kind)}</span><b>${esc(x.name || '-')}</b><span class="hint">${esc(x.company || '')}</span><a href="mailto:${esc(x.email)}?subject=${encodeURIComponent('Re: your message to Hakeem Travel Korea')}">${esc(x.email)}</a>${x.buyer ? `<span class="hint">바이어 ${esc(x.buyer.code)}</span>` : ''}<span class="sp" style="flex:1"></span><span class="hint">${esc(fmtT(x.at))}</span>
+      ${x.done ? `<button type="button" class="btn ghost sm" data-fbdone="${esc(x.id)}" data-v="0" title="${esc((x.doneBy || '') + ' ' + (x.doneAt ? fmtT(x.doneAt) : ''))}">처리 완료 ✓ (되돌리기)</button>` : `<button type="button" class="btn sm" data-fbdone="${esc(x.id)}" data-v="1">처리 완료</button>`}</div>
+      <div style="white-space:pre-wrap;margin-top:6px">${esc(x.message || '')}</div>
+      ${x.notify && !x.notify.sent ? `<div class="hint" style="color:#b42318">알림 메일 안 보냄 (${esc(x.notify.why || '')})</div>` : ''}</div>`).join('') : '<div class="hint">아직 들어온 의견이 없어요.</div>'}
+    <div style="display:flex;justify-content:flex-end"><button type="button" class="btn ghost" data-fbx="1">닫기</button></div></div>`;
+}
+$('fbbtn').addEventListener('click', () => openFeedback());
 $('drafts').addEventListener('click', () => { $('fvip').value = 'draft'; $('fst').value = ''; if (typeof showTab === 'function') showTab('list'); else { const t = document.querySelector('.tab[data-tab=list]'); if (t) t.click(); } draw(); });
 // the buyer's change requests, shown above the tabs until staff mark them done
 function chgHTML(r) {
@@ -2235,6 +2268,7 @@ function drawMailConn() {
   const b = $('mailconn'); if (!b) return;
   b.hidden = !ME || ME.master;
   if ($('mailin')) $('mailin').hidden = !ME;
+  if ($('fbbtn')) { $('fbbtn').hidden = !ME; const n = FB.filter(x => !x.done).length; $('fbbtn').textContent = n ? `바이어 의견 ${n}` : '바이어 의견'; $('fbbtn').classList.toggle('on', !!n); }
   if ($('drafts')) { const n = rows.filter(r => r.draftOpen && !r.deletedAt).length; $('drafts').hidden = !ME; $('drafts').textContent = n ? `임시보관함 ${n}` : '임시보관함'; $('drafts').classList.toggle('on', !!n); }
   if (ME && !ME.master) { b.textContent = ME.mail ? '메일 연결됨 ✓' : '내 메일 연결'; b.classList.toggle('on', !!ME.mail); }
 }

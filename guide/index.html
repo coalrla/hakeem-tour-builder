@@ -209,6 +209,24 @@ footer { border-top: 1px solid var(--line); color: var(--muted); font-size: .84r
 .req .go { margin-top: 12px; }
 .req .done { display: none; margin-top: 10px; text-align: center; font-weight: 800; color: #2f8f5b; font-size: .9rem; }
 .req .done.show { display: block; animation: pop .35s ease-out; }
+
+.fb { max-width: 560px; margin: 0 auto; display: grid; gap: 10px; text-align: left; }
+.fb input, .fb textarea { font: inherit; font-size: 16px; width: 100%; padding: 12px 14px; border-radius: 12px; border: 0; background: rgba(255,255,255,.95); color: #14243b; }
+.fb textarea { resize: vertical; }
+.fb .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 520px) { .fb .two { grid-template-columns: 1fr; } }
+.fb .kinds { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.fb .kinds input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.fb .kinds span { display: inline-block; padding: 8px 14px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.55); font-weight: 700; font-size: .88rem; cursor: pointer; }
+.fb .kinds input:checked + span { background: #fff; color: var(--accent); border-color: #fff; }
+.fb .kinds input:focus-visible + span { outline: 2px solid #fff; outline-offset: 2px; }
+.fb .hp { position: absolute; left: -9999px; width: 1px; height: 1px; }
+.fb .btn { justify-self: center; border: 0; cursor: pointer; font: inherit; font-weight: 800; }
+.fb-msg { margin: 0; text-align: center; min-height: 1.4em; font-weight: 700; }
+.fb.sent .kinds, .fb.sent .two, .fb.sent input, .fb.sent textarea, .fb.sent .btn { display: none; }
+.fb.sent .fb-msg { font-size: 1.1rem; padding: 18px 0; }
+.end .btn.ghost2 { background: none; color: inherit; border: 1.5px solid currentColor; }
+@media (prefers-color-scheme: dark) { .fb .kinds input:checked + span { background: #0f1720; color: var(--accent); border-color: #0f1720; } .fb .kinds span { border-color: rgba(15,23,32,.5); } .fb .kinds input:focus-visible + span { outline-color: #0f1720; } .end .btn.ghost2 { background: none; color: inherit; } }
 </style>
 </head>
 <body>
@@ -341,9 +359,25 @@ footer { border-top: 1px solid var(--line); color: var(--muted); font-size: .84r
 
   <div class="end" id="feedback">
     <h2>Any feedback or question is welcome</h2>
-    <p>Something missing, unclear or not working the way you need? Tell us. We are building the Tour Builder for you.</p>
-    <a class="btn" href="../">Build a tour now</a>
-    <div class="contact">contact@hakeemtravel.com · WhatsApp +82-10-5426-7112 · Tel +82-2-6166-7112</div>
+    <p>Something missing, unclear or not working the way you need? Send it here. It goes straight to our team, and we reply by email.</p>
+    <form class="fb" id="fb" novalidate>
+      <div class="kinds" role="radiogroup" aria-label="Type of message">
+        <label><input type="radio" name="kind" value="feedback" checked><span>Feedback</span></label>
+        <label><input type="radio" name="kind" value="question"><span>Question</span></label>
+        <label><input type="radio" name="kind" value="feature"><span>Feature request</span></label>
+      </div>
+      <div class="two">
+        <input name="name" maxlength="80" placeholder="Your name" aria-label="Your name" autocomplete="name">
+        <input name="company" maxlength="120" placeholder="Company" aria-label="Company" autocomplete="organization">
+      </div>
+      <input name="email" type="email" maxlength="120" placeholder="Email (for our reply)" aria-label="Email" autocomplete="email" required>
+      <textarea name="message" maxlength="3000" rows="4" placeholder="Tell us what you think, what you need, or ask us anything" aria-label="Your message" required></textarea>
+      <input name="hp" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button type="submit" class="btn" id="fb-go">Send to our team</button>
+      <p class="fb-msg" id="fb-msg" role="status"></p>
+    </form>
+    <div class="contact">Or reach us at contact@hakeemtravel.com · WhatsApp +82-10-5426-7112 · Tel +82-2-6166-7112</div>
+    <p style="margin:18px 0 0"><a class="btn ghost2" href="../">Build a tour now</a></p>
   </div>
 </main>
 
@@ -445,6 +479,25 @@ footer { border-top: 1px solid var(--line); color: var(--muted); font-size: .84r
   });
   $('send').addEventListener('click', () => { $('send').hidden = true; $('sent').classList.add('show'); });
   drawPick();
+  // feedback form: saved on our server (HakeemSettings 'feedback') and mailed to our team
+  const fb = $('fb'), fbMsg = $('fb-msg');
+  let auth = null; try { auth = JSON.parse(localStorage.getItem('hk-buyer') || 'null'); } catch {}
+  if (auth && auth.email && !fb.email.value) fb.email.value = auth.email;
+  fb.addEventListener('submit', async e => {
+    e.preventDefault();
+    const v = n => fb[n].value.trim(), email = v('email'), message = v('message');
+    fbMsg.style.color = '';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { fbMsg.textContent = 'Please enter your email so we can reply.'; fb.email.focus(); return; }
+    if (message.length < 2) { fbMsg.textContent = 'Please write your message.'; fb.message.focus(); return; }
+    const go = $('fb-go'); go.disabled = true; fbMsg.textContent = 'Sending…';
+    const body = { kind: fb.kind.value, name: v('name'), company: v('company'), email, message, hp: fb.hp.value, page: 'guide', auth: auth && auth.token ? { email: auth.email, token: auth.token } : null };
+    try {
+      let d;
+      if (window.HK_PREVIEW) { await new Promise(r => setTimeout(r, 600)); d = { ok: true }; }
+      else { const res = await fetch('https://www.hakeemtravel.com/_functions/hk', { method: 'POST', headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ path: '/api/feedback', method: 'POST', key: '', body }) }); d = await res.json().catch(() => ({})); if (!res.ok || !d.ok) throw new Error(d.error || 'Could not send. Please email us instead.'); }
+      fb.classList.add('sent'); fbMsg.textContent = 'Thank you! Your message is with our team. We will reply by email.';
+    } catch (err) { go.disabled = false; fbMsg.textContent = err.message; }
+  });
 }
 </script>
 </body>
