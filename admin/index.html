@@ -1554,7 +1554,7 @@ function buildItinerary(sel) {
         days.push({ kind: 'tour', region: r, slot, moduleId: m ? m.id : 'own', swapped: !!w, area: r, title: m ? m.title : `${name} tour`, blurb: m ? m.blurb : '', stops, transfers: [], tickets: [], route: name });
       }
       const nx = reg[idx + 1];
-      if (nx && nx !== r) days.push(withTour(moveDay(r, nx, lux), r, nx));
+      if (nx && nx !== r) days.push(withTour(moveDay(r, nx, lux, sel), r, nx));
       return;
     }
     // a stay right after another stay in the same city has no travel day: all its nights are touring days
@@ -1611,7 +1611,7 @@ function buildItinerary(sel) {
       }
     }
     const next = reg[idx + 1];
-    if (next && next !== r) days.push(withTour(moveDay(r, next, lux), r, next));
+    if (next && next !== r) days.push(withTour(moveDay(r, next, lux, sel), r, next));
   });
   const last = reg[reg.length - 1];
   const dep = { kind: 'transfer', region: last, title: 'Departure', transfers: [], tickets: [] };
@@ -1631,7 +1631,11 @@ function buildItinerary(sel) {
   return dropClosed(days, sel); // sights closed on the day's date
 }
 
-function moveDay(from, to, lux) {
+// Seoul <-> another city by KTX instead of private vehicle (staff tick "KTX로 이동" on the travel day; sel.moveMode['<from>><to>'] = 'ktx').
+// The vehicle and guide still meet the group at the station (d.drive stays), only the road leg becomes a train ride.
+const KTX_EXTRA = { jeonju: { station: 'Yongsan Station', fare: 33000 } };
+const ktxMoveCity = (from, to) => { const sc = c => c === 'seoul' || c === 'seoul2'; const x = sc(from) ? to : sc(to) ? from : null; return x && KTX_EXTRA[x] ? x : null; };
+function moveDay(from, to, lux, sel) {
   const d = { kind: 'transfer', region: to, title: `${REGION_NAME[from]} to ${REGION_NAME[to]}`, route: `${REGION_NAME[from]} → ${REGION_NAME[to]}`, transfers: [], tickets: [] };
   // to or from another city: private vehicle (d.drive = the vehicle and guide for the day); Jeju has no road, so a domestic flight via the other city's nearer airport
   if (isExtra(from) || isExtra(to)) {
@@ -1639,6 +1643,14 @@ function moveDay(from, to, lux) {
     d.drive = x;
     if (other === 'jeju' && to === 'jeju') { d.lines = ['Hotel check-out', `Drive to ${air[0]} Airport by private vehicle`, 'Flight to Jeju (economy class, 15 kg checked baggage)', 'Transfer to your hotel, check-in', 'Free time to settle in']; d.transfers = ['CJU']; d.tickets = [[`Domestic flight ${air[1]}–Jeju`, CONFIG.tickets.flight]]; }
     else if (other === 'jeju') { d.lines = ['Hotel check-out, transfer to Jeju Airport', `Flight to ${air[0]} (economy class, 15 kg checked baggage)`, `Transfer to your hotel in ${REGION_NAME[to]} by private vehicle`, 'Hotel check-in']; d.transfers = ['CJU']; d.tickets = [[`Domestic flight Jeju–${air[1]}`, CONFIG.tickets.flight]]; }
+    else if (ktxMoveCity(from, to) && sel && sel.moveMode && sel.moveMode[`${from}>${to}`] === 'ktx') {
+      const kx = ktxMoveCity(from, to), K = KTX_EXTRA[kx], city = EXTRA_CITY[kx].en, out = x => x === 'seoul' || x === 'seoul2';
+      d.ktx = true;
+      d.lines = out(from)
+        ? [`Hotel check-out, transfer to ${K.station}`, `KTX bullet train to ${city} (standard class)`, `Meet your driver at ${city} Station`, 'Transfer to your hotel, check-in', 'Free time to settle in']
+        : [`Hotel check-out, transfer to ${city} Station`, `KTX bullet train to Seoul (standard class)`, 'Transfer to your hotel, check-in', 'Free time to settle in'];
+      d.tickets = [[`KTX ${out(from) ? 'Seoul–' + city : city + '–Seoul'} (standard class)`, K.fare]];
+    }
     else d.lines = ['Hotel check-out', `Drive from ${REGION_NAME[from]} to ${REGION_NAME[to]} by private vehicle`, 'Transfer to your hotel, check-in', 'Free time to settle in'];
     return d;
   }
@@ -4292,9 +4304,10 @@ function bHotelsCard(days) {
 function bMovePanel(d) {
   if (!d.moveKey) return '';
   const s = bSel, opts = moveTourOptions(d.moveFrom, d.moveTo, s), pick = moveTourPick(d.moveFrom, d.moveTo, s);
-  if (!opts.length && !CITY[d.moveFrom] && !CITY[d.moveTo]) return '';
+  const kx = ktxMoveCity(d.moveFrom, d.moveTo) ? `<label class="bmv-on" title="서울↔${EXTRA_CITY[ktxMoveCity(d.moveFrom, d.moveTo)].ko} 구간을 차량 대신 KTX로 (기사·가이드는 역에서 미팅)"><input type="checkbox" data-bmvk="${d.moveKey}"${s.moveMode && s.moveMode[d.moveKey] === 'ktx' ? ' checked' : ''}>KTX로 이동</label> ` : '';
+  if (!opts.length && !CITY[d.moveFrom] && !CITY[d.moveTo]) return kx ? `<span class="bmvp">${kx}</span>` : '';
   const group = (city, when) => `<optgroup label="${CITY[city]} ${when === 'before' ? '출발 전' : '도착 후'}"><option value="${city}:own"${pick && pick.value === city + ':own' ? ' selected' : ''}>이동일 투어 (관광지 직접 추가)</option>${opts.filter(o => o.city === city).map(o => { const taken = moveTourTaken(d.moveFrom, d.moveTo, o.value, s); return `<option value="${o.value}"${pick && pick.value === o.value ? ' selected' : ''}${taken ? ' disabled' : ''}>${esc(o.title)}${taken ? ' (다른 이동일에 있음)' : ''}</option>`; }).join('')}</optgroup>`;
-  return `<span class="bmvp"><label class="bmv-on"><input type="checkbox" data-bmvon="${d.moveKey}"${pick ? ' checked' : ''}>이동일 투어</label>${pick ? `<select data-bmvt="${d.moveKey}" aria-label="이동일 투어">${CITY[d.moveFrom] ? group(d.moveFrom, 'before') : ''}${CITY[d.moveTo] ? group(d.moveTo, 'after') : ''}</select>` : ''}</span>`;
+  return `<span class="bmvp">${kx}<label class="bmv-on"><input type="checkbox" data-bmvon="${d.moveKey}"${pick ? ' checked' : ''}>이동일 투어</label>${pick ? `<select data-bmvt="${d.moveKey}" aria-label="이동일 투어">${CITY[d.moveFrom] ? group(d.moveFrom, 'before') : ''}${CITY[d.moveTo] ? group(d.moveTo, 'after') : ''}</select>` : ''}</span>`;
 }
 function bDay(d, i, days) {
   const e = bEdits[dk(d)] || { rm: [], add: [] }, fk = dk(d), folded = !!bFold[fk];
@@ -4577,6 +4590,7 @@ bOn('change', e => {
   if (d.bslab) { bSlabSet(el); drawBuilder(); return; }
   if (d.bvm || d.bvmn) { bVehSet(el); return; }
   if (d.sv) { bSvcSet(d.sv, el); drawBuilder(); return; }
+  if (d.bmvk) { bSel.moveMode ||= {}; if (el.checked) bSel.moveMode[d.bmvk] = 'ktx'; else delete bSel.moveMode[d.bmvk]; drawBuilder(); return; }
   if (d.bmvon) { const k = d.bmvon; bSel.moveTour ||= {}; if (el.checked) { const [f, to] = k.split('>'); bSel.moveTour[k] = `${to === 'dep' ? f : to}:own`; } else delete bSel.moveTour[k]; drawBuilder(); return; }
   if (d.bmvt) { bSel.moveTour ||= {}; bSel.moveTour[d.bmvt] = el.value; drawBuilder(); return; }
   if (d.bxadd) { bAddCity(el.value); return; }
@@ -4639,6 +4653,7 @@ bOn('click', e => {
   const c = b.dataset.bxrm; bSel.order = orderOf(bSel).filter(x => x !== c); bSel[c] = false; delete bSel[STAY_NIGHTS[c]];
   for (const k of Object.keys(bSel.swaps || {})) if (k.split(':')[0] === c) delete bSel.swaps[k];
   for (const k of Object.keys(bSel.moveTour || {})) if (k.split('>').includes(c)) delete bSel.moveTour[k];
+  for (const k of Object.keys(bSel.moveMode || {})) if (k.split('>').includes(c)) delete bSel.moveMode[k];
   if (!routeOf(bSel).length || (bSel.seoul === false && !bSel.jeju && !bSel.busan && !bSel.seoul2 && !EXTRA_KEYS.some(x => bSel[x] && bSel.order.includes(x)))) bSel.seoul = true;
   drawBuilder();
 });
