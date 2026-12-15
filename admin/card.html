@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>회사카드 관리 · 하킴트래블코리아</title>
+<link rel="icon" type="image/png" href="../favicon.png">
+<style>
+@font-face { font-family: "SUIT Variable"; font-weight: 100 900; font-display: swap; src: url(../fonts/suit-latin.woff2) format("woff2-variations"); }
+@font-face { font-family: "Pretendard Variable"; font-weight: 45 920; font-display: swap; src: url(../fonts/pretendard-ko.woff2) format("woff2-variations"); }
+:root { --ink:#14243b; --muted:#5f6b7a; --paper:#f3f5f4; --card:#fff; --line:#dce3e1; --brand:#5b3d91; --brand-soft:#efe9f8;
+  --red:#c8371e; --ok:#1d6b48; --warn:#9a5b00; }
+* { box-sizing:border-box; min-width:0; }
+[hidden] { display:none !important; }
+body { margin:0; font-family:"SUIT Variable","Pretendard Variable","Segoe UI","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif; color:var(--ink); background:var(--paper); overflow-x:clip; }
+button, select, input, textarea { font:inherit; color:inherit; }
+header { background:#fff; border-bottom:1px solid var(--line); padding:12px 24px; display:flex; align-items:center; gap:16px; }
+header img { height:44px; } header h1 { margin:0; font-size:1.3rem; } header .sp { flex:1; }
+.hint { color:var(--muted); font-size:.82rem; }
+.btn { border:1px solid var(--brand); background:var(--brand); color:#fff; border-radius:9px; padding:7px 14px; min-height:40px; cursor:pointer; font-weight:700; font-size:.92rem; }
+.btn.ghost { background:#fff; color:var(--brand); }
+.btn.red { background:var(--red); border-color:var(--red); }
+.btn.dark { background:var(--ink); border-color:var(--ink); }
+.btn:disabled { opacity:.45; cursor:default; }
+.btn:focus-visible, .chip:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline:3px solid var(--brand); outline-offset:2px; }
+
+/* login (same as the admin and timesheet pages) */
+#login { max-width:360px; margin:80px auto; background:#fff; border:1px solid var(--line); border-radius:12px; padding:18px; display:grid; gap:10px; }
+.lg { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; }
+.lg label { display:grid; gap:4px; font-size:.82rem; color:var(--muted); }
+.lg input { border:1px solid var(--line); border-radius:8px; padding:10px 12px; width:100%; font-size:16px; color:var(--ink); }
+.lg-tabs { display:flex; gap:4px; flex-wrap:wrap; }
+.lg-t { border:1px solid var(--line); background:transparent; border-radius:999px; padding:5px 11px; font-size:.8rem; cursor:pointer; color:var(--muted); }
+.lg-t.on { background:var(--brand); border-color:var(--brand); color:#fff; }
+.em-id { display:flex; align-items:center; gap:6px; } .em-id input { flex:1; width:0; } .em-id span { color:var(--ink); white-space:nowrap; }
+.err { color:#b3261e; font-size:.9rem; min-height:1.2em; } .err.ok { color:#2e7d32; }
+
+main { max-width:1240px; margin:0 auto; padding:16px 24px 40px; }
+.stats { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; }
+.stat { background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px 14px; }
+.stat b { display:block; font-size:1.7rem; line-height:1.1; font-variant-numeric:tabular-nums; }
+.stat span { font-size:.8rem; color:var(--muted); }
+.stat.alert b { color:var(--red); }
+.bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:14px 0 12px; }
+.chips { display:flex; gap:6px; flex-wrap:wrap; }
+.chip { border:1px solid var(--line); background:#fff; border-radius:999px; padding:6px 13px; min-height:38px; cursor:pointer; font-size:.88rem; }
+.chip[aria-pressed=true] { background:var(--brand); color:#fff; border-color:var(--brand); }
+#q { flex:1 1 200px; min-height:40px; border:1px solid var(--line); background:#fff; border-radius:9px; padding:7px 12px; font-size:16px; }
+.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,168px),1fr)); gap:10px; }
+.card { background:#fff; border:1px solid var(--line); border-radius:12px; overflow:hidden; display:flex; flex-direction:column; }
+.face { color:#fff; padding:9px 11px 8px; display:grid; gap:4px; }
+.face .top { display:flex; justify-content:space-between; align-items:center; gap:6px; font-weight:700; font-size:.9rem; }
+.face .brand { font-size:.68rem; font-weight:700; background:rgba(255,255,255,.2); border-radius:5px; padding:1px 6px; white-space:nowrap; }
+.face .num { font-weight:700; font-size:1rem; letter-spacing:.06em; display:flex; justify-content:space-between; align-items:end; font-variant-numeric:tabular-nums; }
+.face .num small { font-size:.75rem; letter-spacing:0; opacity:.9; }
+.body { padding:8px 11px 10px; display:flex; flex-direction:column; gap:3px; flex:1; font-size:.82rem; }
+.pill { display:inline-flex; align-items:center; gap:5px; font-size:.75rem; font-weight:700; border-radius:999px; padding:1px 8px; width:fit-content; }
+.pill::before { content:""; width:7px; height:7px; border-radius:50%; background:currentColor; }
+.p-office { color:var(--ok); background:#1d6b481f; } .p-out { color:var(--red); background:#c8371e1f; } .p-stopped { color:var(--muted); background:#5f6b7a26; }
+.who { font-size:.88rem; line-height:1.35; } .who b { font-size:.95rem; }
+.meta { font-size:.75rem; color:var(--muted); line-height:1.4; }
+.clip { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.late { color:var(--red); font-weight:700; } .soon { color:var(--warn); font-weight:700; }
+.acts { display:flex; gap:6px; margin-top:auto; padding-top:6px; }
+.acts .main { flex:1; }
+.note { font-size:.8rem; color:var(--muted); margin:10px 0 0; }
+.empty { padding:28px; text-align:center; color:var(--muted); background:#fff; border:1px dashed var(--line); border-radius:12px; }
+section { margin:30px 0 0; }
+.logbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; margin-bottom:10px; }
+.logbar h2 { margin:0; font-size:1.15rem; }
+.logbar select { min-height:40px; border:1px solid var(--line); background:#fff; border-radius:9px; padding:6px 10px; font-size:16px; }
+table { width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--line); border-radius:12px; overflow:hidden; font-size:.86rem; }
+th, td { text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+th { font-size:.76rem; color:var(--muted); font-weight:700; background:#f8faf9; }
+tr:last-child td { border-bottom:0; }
+.tag { font-weight:700; } .tag.out { color:var(--red); } .tag.in { color:var(--ok); } .tag.status, .tag.edit, .tag.add { color:var(--muted); }
+.toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); background:var(--ink); color:#fff; padding:10px 18px; border-radius:10px; font-size:.92rem; opacity:0; pointer-events:none; transition:opacity .2s; }
+.toast.on { opacity:1; }
+
+dialog { border:0; border-radius:16px; padding:0; width:min(480px,calc(100vw - 24px)); background:#fff; color:var(--ink); box-shadow:0 20px 60px rgba(0,0,0,.35); }
+dialog::backdrop { background:rgba(0,0,0,.45); }
+form.dlg { padding:20px; display:grid; gap:12px; }
+form.dlg h3 { margin:0; font-size:1.2rem; }
+.dlg label { display:grid; gap:4px; font-size:.85rem; font-weight:600; }
+.dlg label input, .dlg label select, .dlg label textarea { min-height:44px; border:1px solid var(--line); background:var(--paper); border-radius:10px; padding:8px 12px; font-size:16px; font-weight:400; }
+.dlg textarea { resize:vertical; min-height:70px; }
+.row2 { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; }
+.seg { display:flex; gap:6px; }
+.seg label { flex:1; display:flex; align-items:center; justify-content:center; gap:5px; min-height:44px; border:1px solid var(--line); border-radius:10px; cursor:pointer; font-weight:700; white-space:nowrap; font-size:.88rem; }
+.seg input { min-height:0; width:auto; }
+.seg label:has(input:checked) { background:var(--brand); color:#fff; border-color:var(--brand); }
+.dlg .acts { justify-content:flex-end; }
+.dlg .btn { min-height:44px; padding:8px 16px; }
+.dlg .err { margin:0; }
+.dlg.view label { font-size:.75rem; color:var(--muted); gap:0; font-weight:600; }
+.dlg.view label input, .dlg.view label select, .dlg.view label textarea { border-color:transparent; background:transparent; padding:0; min-height:0; appearance:none; -webkit-appearance:none; color:var(--ink); -webkit-text-fill-color:var(--ink); opacity:1; resize:none; font-weight:500; }
+.dlg.view textarea { min-height:0; }
+.info-out { background:#c8371e14; border-radius:10px; padding:8px 12px; font-size:.9rem; }
+.info-out:empty, .info-logs:empty { display:none; }
+.info-logs { font-size:.82rem; border-top:1px solid var(--line); padding-top:10px; }
+.info-logs b { display:block; margin-bottom:4px; }
+.info-logs div { color:var(--muted); padding:2px 0; }
+
+@media (prefers-reduced-motion:reduce) { .toast { transition:none; } }
+@media (max-width:700px) {
+  header { padding:8px 12px; flex-wrap:wrap; gap:4px 10px; } header img { height:32px; } header h1 { font-size:1.05rem; white-space:nowrap; }
+  header #whoami { order:1; flex-basis:100%; } header .btn { min-height:34px; padding:4px 10px; }
+  main { padding:10px 12px 30px; }
+  .stats { gap:6px; } .stat { padding:8px 4px; text-align:center; } .stat b { font-size:1.35rem; } .stat span { display:block; font-size:.68rem; line-height:1.25; }
+  .grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  table { font-size:.8rem; }
+  .stack thead { display:none; } .stack tr { display:grid; padding-block:8px; border-bottom:1px solid var(--line); }
+  .stack td { display:flow-root; border:0; padding:2px 12px 2px calc(5.5em + 12px); }
+  .stack td::before { content:attr(data-l); float:left; width:5em; margin-left:-5.5em; color:var(--muted); }
+  .stack td:empty { display:none; }
+}
+</style>
+</head>
+<body>
+<header><img src="../logo.png" alt="Hakeem Travel Korea"><h1>회사카드 관리</h1><span class="sp"></span><span class="hint" id="whoami"></span><button class="btn ghost" id="reload" hidden>새로고침</button><button class="btn ghost" id="logout" hidden>로그아웃</button></header>
+
+<form id="login" onsubmit="return false" hidden>
+  <b>하킴 직원 전용</b>
+  <div class="lg-tabs"><button type="button" class="lg-t on" data-lg="in">로그인</button><button type="button" class="lg-t" data-lg="master">관리자 비밀번호</button></div>
+  <div class="lg" id="lg-in">
+    <label>회사 이메일<span class="em-id"><input id="l-email" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="아이디"><span>@hakeemtravel.com</span></span></label>
+    <label>PIN (숫자 4자리)<input id="l-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password"></label>
+    <button type="button" class="btn" id="l-go">로그인</button>
+    <span class="hint">가입·PIN 찾기는 <a href="./">투어 빌더 관리자 화면</a>에서 합니다. 투어 빌더에 로그인돼 있으면 이 화면도 바로 열립니다.</span>
+  </div>
+  <div class="lg" id="lg-master" hidden>
+    <input id="pw" type="password" placeholder="관리자 비밀번호" autocomplete="current-password">
+    <button type="button" class="btn" id="m-go">열기</button>
+  </div>
+  <div class="err" id="err" role="status"></div>
+</form>
+
+<main id="app" hidden>
+  <div class="stats" id="stats"></div>
+  <div class="bar">
+    <div class="chips" id="chips">
+      <button class="chip" data-f="all" aria-pressed="true">전체</button>
+      <button class="chip" data-f="office" aria-pressed="false">사무실 보관</button>
+      <button class="chip" data-f="out" aria-pressed="false">사용중</button>
+      <button class="chip" data-f="stopped" aria-pressed="false">정지·분실</button>
+    </div>
+    <input id="q" type="search" placeholder="카드사, 끝 4자리, 사용자 검색" aria-label="검색">
+  </div>
+  <div class="grid" id="grid"><div class="empty">불러오는 중…</div></div>
+  <p class="note">보안을 위해 카드번호는 끝 4자리만 표시합니다. 전체 번호·CVC는 입력하지 마세요.</p>
+
+  <section>
+    <div class="logbar">
+      <h2>사용 기록</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <select id="logCard" aria-label="카드별 기록"><option value="">모든 카드</option></select>
+        <button class="btn ghost" id="addBtn" type="button">카드 추가</button>
+      </div>
+    </div>
+    <div id="logWrap"></div>
+  </section>
+</main>
+
+<dialog id="dOut"><form class="dlg" id="fOut">
+  <h3 id="outTitle">카드 반출</h3>
+  <div class="seg" role="radiogroup" aria-label="구분">
+    <label><input type="radio" name="role" value="직원" checked>직원</label>
+    <label><input type="radio" name="role" value="투어가이드">투어가이드</label>
+    <label><input type="radio" name="role" value="기타">기타</label>
+  </div>
+  <label id="pickWrap">직원 선택<select name="staffPick"></select></label>
+  <label id="typeWrap" hidden>사용자 이름<input name="person" maxlength="40" autocomplete="off"></label>
+  <label>용도 / 투어명<input name="purpose" maxlength="80" placeholder="예: 부산 3박4일 단체 투어 호텔 결제"></label>
+  <div class="row2">
+    <label>반출일<input name="outDate" type="date" required></label>
+    <label>반납 예정일<input name="due" type="date"></label>
+  </div>
+  <label>메모<textarea name="note" maxlength="300"></textarea></label>
+  <p class="err" id="outErr"></p>
+  <div class="acts"><button type="button" class="btn ghost" data-close>취소</button><button class="btn red" type="submit">반출 기록</button></div>
+</form></dialog>
+
+<dialog id="dIn"><form class="dlg" id="fIn">
+  <h3 id="inTitle">카드 반납</h3>
+  <p class="meta" id="inInfo"></p>
+  <label>반납 받은 날<input name="inDate" type="date" required></label>
+  <label>메모 (사용 금액, 영수증 제출 여부 등)<textarea name="note" maxlength="300"></textarea></label>
+  <p class="err" id="inErr"></p>
+  <div class="acts"><button type="button" class="btn ghost" data-close>취소</button><button class="btn dark" type="submit">반납 기록</button></div>
+</form></dialog>
+
+<dialog id="dEdit"><form class="dlg" id="fEdit">
+  <h3 id="editTitle">카드 정보</h3>
+  <div class="info-out" id="infoOut"></div>
+  <div class="row2">
+    <label>카드사<input name="issuer" required maxlength="20"></label>
+    <label>브랜드<select name="brand"><option>VISA</option><option>Mastercard</option><option>AMEX</option><option>JCB</option><option>UnionPay</option><option>국내전용</option></select></label>
+  </div>
+  <label>카드 상품명<input name="product" maxlength="40"></label>
+  <div class="row2">
+    <label>끝 4자리<input name="last4" required inputmode="numeric" maxlength="5"></label>
+    <label>유효기간 (MM/YY)<input name="exp" required maxlength="5" placeholder="07/31"></label>
+  </div>
+  <label>고객센터<input name="phone" maxlength="20" inputmode="tel"></label>
+  <label>상태<select name="status"><option value="office">사무실 보관</option><option value="out">사용중</option><option value="stopped">정지·분실</option></select></label>
+  <label>메모<textarea name="note" maxlength="300" rows="2"></textarea></label>
+  <div class="info-logs" id="infoLogs"></div>
+  <p class="err" id="editErr"></p>
+  <div class="acts"><button type="button" class="btn ghost" id="eClose">닫기</button><button type="button" class="btn" id="eEdit">수정</button><button class="btn red" type="submit" id="eSave">저장</button></div>
+</form></dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+'use strict';
+const HK_API = 'https://www.hakeemtravel.com/_functions/hk';      // existing login
+const CARD_API = 'https://www.hakeemtravel.com/_functions/cards'; // card data
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]);
+const pad = n => String(n).padStart(2, '0');
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const fmtD = s => s ? String(s).replace(/-/g, '.') : '';
+const fmtT = iso => { if (!iso) return ''; const d = new Date(iso); return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const expMonths = exp => { const m = /^(\d{2})\/(\d{2})$/.exec(exp || ''); if (!m) return 999; const n = new Date(); return (2000 + +m[2] - n.getFullYear()) * 12 + (+m[1] - (n.getMonth() + 1)); };
+const COLORS = { 'IBK기업':'#2b2d33','NH농협':'#1f4597','KB국민':'#2f7fa8','롯데':'#2a3346','삼성':'#138f8f','신한':'#46444b','씨티':'#4f5a68','우리':'#2f5aa8','하나':'#1d2b3d','현대':'#d93b2f' };
+const STATUS = { office:'사무실 보관', out:'사용중', stopped:'정지·분실' };
+const ACT = { out:'반출', in:'반납', status:'상태 변경', add:'카드 등록', edit:'정보 수정' };
+
+// same login as the Tour Builder admin page (same site, same saved session)
+const SKEY = 'hk-admin', SESS_MS = 12 * 3600e3;
+const sessGet = () => { try { const v = JSON.parse(localStorage.getItem(SKEY) || 'null'); if (v && v.k && v.exp > Date.now()) return v.k; } catch {} try { return sessionStorage.getItem(SKEY) || ''; } catch { return ''; } };
+const sessSet = k => { try { localStorage.setItem(SKEY, JSON.stringify({ k, exp: Date.now() + SESS_MS })); } catch {} try { sessionStorage.setItem(SKEY, k); } catch {} };
+const sessDel = () => { try { localStorage.removeItem(SKEY); } catch {} try { sessionStorage.removeItem(SKEY); } catch {} };
+
+async function post(url, payload) {
+  const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(d.error || '오류가 났습니다. 잠시 후 다시 시도하세요.'), { status: r.status });
+  return d;
+}
+let key = '', me = null, cards = [], logs = [], staff = [], filter = 'all', q = '', cur = null;
+const call = (op, extra) => post(CARD_API, { key, op, ...extra });
+
+function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2200); }
+
+/* ---------- drawing ---------- */
+function apply(d) { me = d.me; cards = d.cards || []; logs = d.logs || []; staff = d.staff || []; draw(); }
+function draw() { drawStats(); drawGrid(); drawLogSelect(); drawLogs(); }
+function drawStats() {
+  const live = cards.filter(c => c.status !== 'stopped'), out = cards.filter(c => c.status === 'out');
+  const late = out.filter(c => c.due && c.due < today()), exp = live.filter(c => expMonths(c.exp) <= 6);
+  const s = [['보유 카드', live.length, ''], ['사무실 보관', cards.filter(c => c.status === 'office').length, ''], ['사용중', out.length, ''], ['반납 지연', late.length, late.length ? 'alert' : ''], ['6개월 내 만료', exp.length, exp.length ? 'alert' : '']];
+  $('stats').innerHTML = s.map(([l, n, c]) => `<div class="stat ${c}"><b>${n}</b><span>${l}</span></div>`).join('');
+}
+function cardHTML(c) {
+  const em = expMonths(c.exp);
+  const expTxt = em < 0 ? '<div class="meta late">만료됨</div>' : em <= 6 ? `<div class="meta soon">${esc(c.exp)} 만료 예정</div>` : '';
+  let who = '';
+  if (c.status === 'out') {
+    const late = c.due && c.due < today();
+    who = `<div class="who clip"><b>${esc(c.holder)}</b> · ${esc(c.role)}</div>${c.purpose ? `<div class="meta clip">${esc(c.purpose)}</div>` : ''}${c.due ? `<div class="meta ${late ? 'late' : ''}">반납 ${esc(fmtD(c.due).slice(5))}${late ? ' 지연' : ' 예정'}</div>` : ''}`;
+  }
+  const main = c.status === 'out' ? `<button class="btn dark main" data-in="${esc(c.id)}">반납</button>` : c.status === 'office' ? `<button class="btn red main" data-out="${esc(c.id)}">반출</button>` : '<button class="btn ghost main" disabled>사용 불가</button>';
+  return `<article class="card"><div class="face" style="background:${COLORS[c.issuer] || '#3a3631'}"><div class="top"><span class="clip">${esc(c.issuer)}</span><span class="brand">${esc(c.brand)}</span></div><div class="num">•••• ${esc(c.last4)}<small>${esc(c.exp)}</small></div></div>
+    <div class="body"><span class="pill p-${esc(c.status)}">${esc(STATUS[c.status] || c.status)}</span>${who}${expTxt}<div class="acts">${main}<button class="btn ghost" data-info="${esc(c.id)}">정보</button></div></div></article>`;
+}
+function drawGrid() {
+  const k = q.trim().toLowerCase();
+  const list = cards.filter(c => (filter === 'all' || c.status === filter) && (!k || [c.issuer, c.brand, c.product, c.last4, c.holder, c.purpose].join(' ').toLowerCase().includes(k)));
+  $('grid').innerHTML = list.length ? list.map(cardHTML).join('') : `<div class="empty">${cards.length ? '조건에 맞는 카드가 없습니다.' : '등록된 카드가 없습니다. 아래 “카드 추가”로 등록하세요.'}</div>`;
+}
+function drawLogSelect() {
+  const sel = $('logCard'), v = sel.value;
+  sel.innerHTML = '<option value="">모든 카드</option>' + cards.map(c => `<option value="${esc(c.id)}">${esc(c.issuer)} •••• ${esc(c.last4)}</option>`).join('');
+  sel.value = v;
+}
+function drawLogs() {
+  const f = $('logCard').value, list = logs.filter(l => !f || l.cardId === f);
+  if (!list.length) { $('logWrap').innerHTML = '<div class="empty">아직 기록이 없습니다.</div>'; return; }
+  const L = ['일시', '카드', '구분', '사용자', '내용', '기록자'];
+  $('logWrap').innerHTML = `<table class="stack"><thead><tr>${L.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${list.map(l => {
+    const cells = [l.date ? fmtD(l.date) : fmtT(l.at), l.cardLabel, null, (l.person || '') + (l.role ? ' · ' + l.role : ''), [l.purpose, l.due ? '반납예정 ' + fmtD(l.due) : '', l.note].filter(Boolean).join(' / '), l.by];
+    return '<tr>' + cells.map((v, i) => i === 2 ? `<td data-l="${L[i]}" class="tag ${esc(l.action)}">${esc(ACT[l.action] || l.action)}</td>` : `<td data-l="${L[i]}">${esc(v)}</td>`).join('') + '</tr>';
+  }).join('')}</tbody></table>`;
+}
+
+/* ---------- dialogs ---------- */
+const byId = id => cards.find(c => c.id === id);
+const label = c => `${c.issuer} •••• ${c.last4}`;
+const FIELDS = ['issuer', 'brand', 'product', 'last4', 'exp', 'phone', 'status', 'note'];
+function openDlg(d) { d.querySelector('.err').textContent = ''; d.showModal(); }
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+async function act(errEl, btn, fn) {
+  errEl.textContent = ''; btn.disabled = true;
+  try { apply(await fn()); return true; }
+  catch (e) { if (e.status === 401) { signOut(e.message); return false; } errEl.textContent = e.message; return false; }
+  finally { btn.disabled = false; }
+}
+
+function roleUI() {
+  const f = $('fOut'), isStaff = f.role.value === '직원';
+  $('pickWrap').hidden = !isStaff; $('typeWrap').hidden = isStaff;
+}
+$('fOut').addEventListener('change', e => { if (e.target.name === 'role') { roleUI(); if (e.target.value !== '직원') $('fOut').person.focus(); } });
+function openOut(c) {
+  cur = c; const f = $('fOut'); f.reset(); f.outDate.value = today();
+  const names = staff.map(x => x.name);
+  f.staffPick.innerHTML = '<option value="">이름을 선택하세요</option>' + names.map(n => `<option>${esc(n)}</option>`).join('');
+  if (me && me.name && names.includes(me.name)) f.staffPick.value = me.name;
+  $('outTitle').textContent = '반출 · ' + label(c); roleUI(); openDlg($('dOut'));
+}
+$('fOut').addEventListener('submit', async e => {
+  e.preventDefault(); const f = e.target, c = cur;
+  const role = f.role.value, person = role === '직원' ? f.staffPick.value : f.person.value.trim();
+  if (!person) { $('outErr').textContent = role === '직원' ? '직원을 선택하세요.' : '사용자 이름을 입력하세요.'; return; }
+  if (await act($('outErr'), f.querySelector('[type=submit]'), () => call('out', { id: c.id, person, role, purpose: f.purpose.value.trim(), outDate: f.outDate.value, due: f.due.value, note: f.note.value.trim() }))) { $('dOut').close(); toast(`${label(c)} 반출 기록됨`); }
+});
+
+function openIn(c) {
+  cur = c; const f = $('fIn'); f.reset(); f.inDate.value = today();
+  $('inTitle').textContent = '반납 · ' + label(c);
+  $('inInfo').textContent = `${c.holder} (${c.role}) · 반출 ${fmtD(c.outDate)}`; openDlg($('dIn'));
+}
+$('fIn').addEventListener('submit', async e => {
+  e.preventDefault(); const f = e.target, c = cur;
+  if (await act($('inErr'), f.querySelector('[type=submit]'), () => call('in', { id: c.id, inDate: f.inDate.value, note: f.note.value.trim() }))) { $('dIn').close(); toast(`${label(c)} 반납 기록됨`); }
+});
+
+function fillInfo() {
+  const f = $('fEdit'), c = cur; f.reset();
+  for (const k of FIELDS) f[k].value = c[k] || '';
+  $('editTitle').textContent = label(c);
+  $('infoOut').innerHTML = c.status === 'out' ? `<b>${esc(c.holder)}</b> · ${esc(c.role)} 사용중<br>${c.purpose ? esc(c.purpose) + '<br>' : ''}반출 ${esc(fmtD(c.outDate))}${c.due ? ' · 반납 예정 ' + esc(fmtD(c.due)) : ''}` : '';
+  const ls = logs.filter(l => l.cardId === c.id && (l.action === 'out' || l.action === 'in')).slice(0, 5);
+  $('infoLogs').innerHTML = ls.length ? '<b>최근 사용 기록</b>' + ls.map(l => `<div>${esc(fmtD(l.date) || fmtT(l.at))} · ${esc(ACT[l.action])} · ${esc(l.person)}${l.purpose ? ' · ' + esc(l.purpose) : ''}</div>`).join('') : '';
+}
+function setMode(edit) {
+  const f = $('fEdit'); f.classList.toggle('view', !edit);
+  for (const k of FIELDS) f[k].disabled = !edit;
+  $('eEdit').hidden = edit; $('eSave').hidden = !edit;
+  $('eClose').textContent = edit && cur ? '취소' : '닫기';
+  $('infoLogs').hidden = edit; $('editErr').textContent = '';
+  if (edit) f.issuer.focus();
+}
+function openInfo(c) { cur = c; fillInfo(); openDlg($('dEdit')); setMode(false); }
+$('eEdit').onclick = () => setMode(true);
+$('eClose').onclick = () => { if (cur && !$('fEdit').classList.contains('view')) { fillInfo(); setMode(false); } else $('dEdit').close(); };
+$('addBtn').onclick = () => { cur = null; const f = $('fEdit'); f.reset(); f.status.value = 'office'; $('editTitle').textContent = '카드 추가'; $('infoOut').innerHTML = ''; $('infoLogs').innerHTML = ''; openDlg($('dEdit')); setMode(true); };
+$('fEdit').addEventListener('submit', async e => {
+  e.preventDefault(); const f = e.target, c = cur;
+  const card = Object.fromEntries(FIELDS.map(k => [k, f[k].value.trim()]));
+  if (!/^\d{4,5}$/.test(card.last4)) { $('editErr').textContent = '카드번호는 끝 4자리만 입력하세요.'; return; }
+  if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(card.exp)) { $('editErr').textContent = '유효기간은 MM/YY 형식으로 입력하세요.'; return; }
+  if (await act($('editErr'), $('eSave'), () => call('save', { id: c ? c.id : '', card }))) {
+    toast('저장됨');
+    if (c) { cur = byId(c.id) || c; fillInfo(); setMode(false); } else $('dEdit').close();
+  }
+});
+
+$('grid').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.dataset.out) openOut(byId(b.dataset.out));
+  if (b.dataset.in) openIn(byId(b.dataset.in));
+  if (b.dataset.info) openInfo(byId(b.dataset.info));
+});
+$('chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; filter = b.dataset.f; document.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x === b)); drawGrid(); });
+$('q').addEventListener('input', e => { q = e.target.value; drawGrid(); });
+$('logCard').addEventListener('change', drawLogs);
+
+/* ---------- login ---------- */
+const lgMsg = (t, ok) => { $('err').textContent = t; $('err').className = 'err' + (ok ? ' ok' : ''); };
+const val = id => $(id).value.trim();
+const mail = id => { const v = val(id).replace(/@.*$/, '').toLowerCase(); return v ? v + '@hakeemtravel.com' : ''; };
+document.querySelectorAll('.lg-t').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.lg-t').forEach(x => x.classList.toggle('on', x === b));
+  ['in', 'master'].forEach(k => { $('lg-' + k).hidden = k !== b.dataset.lg; }); lgMsg('');
+});
+$('login').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return; e.preventDefault();
+  $(document.querySelector('.lg-t.on').dataset.lg === 'in' ? 'l-go' : 'm-go').click();
+});
+$('l-go').onclick = async () => {
+  if (!/^\d{4}$/.test(val('l-pin'))) return lgMsg('PIN 4자리를 입력하세요.');
+  try { lgMsg('확인 중…', true); const d = await post(HK_API, { path: '/api/staff/login', method: 'POST', key: '', body: { email: mail('l-email'), pin: val('l-pin') } }); key = d.key; await enter(); }
+  catch (e) { lgMsg(e.message); }
+};
+$('m-go').onclick = async () => { if (!val('pw')) return; key = val('pw'); lgMsg('확인 중…', true); await enter(); };
+
+function signOut(msg) { key = ''; sessDel(); me = null; $('app').hidden = true; $('logout').hidden = true; $('reload').hidden = true; $('whoami').textContent = ''; $('login').hidden = false; lgMsg(msg || '다시 로그인해 주세요.'); }
+$('logout').onclick = () => { sessDel(); location.reload(); };
+$('reload').onclick = () => refresh(true);
+
+async function refresh(loud) {
+  try { apply(await call('state')); if (loud) toast('새로 불러왔습니다'); }
+  catch (e) { if (e.status === 401) signOut(e.message); else if (loud) toast(e.message); }
+}
+async function enter() {
+  let d;
+  try { d = await call('state'); }
+  catch (e) { if (e.status === 401 || e.status === 403) return signOut(e.status === 401 && !$('login').hidden ? '로그인 정보를 확인하세요.' : e.message); $('login').hidden = false; lgMsg(e.message); return; }
+  sessSet(key);
+  $('login').hidden = true; $('app').hidden = false; $('logout').hidden = false; $('reload').hidden = false; lgMsg('');
+  apply(d);
+  $('whoami').textContent = me.master ? '관리자 비밀번호로 접속' : `${me.name} (${me.email})`;
+}
+// others' checkouts show up: refresh every minute while the page is in view and no dialog is open
+setInterval(() => { if (key && !document.hidden && !document.querySelector('dialog[open]')) refresh(false); }, 60e3);
+document.addEventListener('visibilitychange', () => { if (key && !document.hidden) refresh(false); });
+
+key = sessGet();
+if (key) enter(); else $('login').hidden = false;
+</script>
+</body>
+</html>
