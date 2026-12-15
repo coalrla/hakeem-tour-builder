@@ -1204,6 +1204,7 @@ html.tall-frame .itin-map:not(.full) { position: static; }
   <div class="top-in">
     <div class="brand"><a href="https://www.hakeemtravel.com/" aria-label="Hakeem Travel Korea home"><img src="logo.png" alt="Hakeem Travel Korea" width="184" height="72"></a></div>
     <button type="button" class="help-btn" id="tour-btn">How it works</button>
+    <a class="guide-link" href="guide/">Guide</a>
     <span class="acct" id="acct" hidden></span>
     <div class="auth-btns" id="auth-btns"><button type="button" class="btn ghost" data-auth="in">Log in</button><button type="button" class="btn" data-auth="up">Sign up</button></div>
     <a href="https://www.hakeemtravel.com/">hakeemtravel.com ↗</a>
@@ -1463,7 +1464,7 @@ html.tall-frame .itin-map:not(.full) { position: static; }
 </main>
 <section class="qv" id="qv" hidden aria-live="polite"></section>
 <div class="mbar" id="mbar"><div class="mbar-t" id="mbar-t"></div><button type="button" class="btn" id="mbar-go">See itinerary</button></div>
-<footer>Hakeem Travel Korea · Room 707, SK V1 Center, 9-gil Seonyu-ro, Yeongdeungpo-gu, Seoul · Itineraries may change with local conditions, opening days and weather.</footer>
+<footer>Hakeem Travel Korea · Room 707, SK V1 Center, 9-gil Seonyu-ro, Yeongdeungpo-gu, Seoul · Itineraries may change with local conditions, opening days and weather. · <a href="guide/">Tour Builder guide</a></footer>
 
 <script>
 const HK_API = 'https://www.hakeemtravel.com/_functions/hk';
@@ -3280,6 +3281,7 @@ var pendingReq = false; // set when "Request a quotation" opened the login, so t
 function hideGate() { document.getElementById('gate').hidden = true; document.body.classList.remove('gated'); pendingReq = false; }
 function onAuth(fresh) {
   try { localStorage.setItem(AUTH_KEY, JSON.stringify(authOf())); } catch {}
+  if (new URLSearchParams(location.search).get('back') === 'guide') { location.replace('guide/#feedback'); return; } // came from the guide page's "Log in to send"
   document.getElementById('gate').hidden = true; document.body.classList.remove('gated');
   const acct = document.getElementById('acct');
   document.getElementById('auth-btns').hidden = true;
@@ -4176,6 +4178,7 @@ function showMyVip(i) {
   let a = null; try { a = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null'); } catch {}
   if (a && a.email && a.token) { try { const r = await gateCall('/api/login', a); BUYER = r.buyer; TOKEN = r.token || ''; onAuth(false); return; } catch {} }
   vipInviteStart(); // an invite link opened before log-in
+  if (new URLSearchParams(location.search).get('login') === '1') showGate('in'); // link from the guide page
   // not logged in: the page stays open; the login opens from the header buttons or from "Request a quotation"
 })();
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.getElementById('gate').hidden) hideGate(); });
