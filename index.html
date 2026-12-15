@@ -1936,6 +1936,18 @@ const hanbokOf = sel => typeof sel.hanbok === 'boolean' ? sel.hanbok : sel.tier 
 const mealKey = (d, m) => (d.slot || 't:' + d.title) + '|' + m; // a meal on one day, for sel.mealOff / sel.mealOn
 const mealEdge = d => d.kind === 'transfer' && (d.title === 'Departure' || d.title.startsWith('Arrival')); // arrival / departure day
 const REGION_NAME = { seoul: 'Seoul', jeju: 'Jeju', busan: 'Busan' };
+// Other cities that staff add in the admin tour builder (2026-12-15), e.g. Seoul → Jeonju → Gyeongju → Busan → Seoul.
+// A touring day there has no set course (staff add the places), except Gyeongju (its ancient-capital day).
+// Travel to and from them is by private vehicle (the touring vehicle and guide for that day); to or from Jeju it is a domestic flight via base's airport.
+// base = the nearer of Seoul / Busan: its airport and its vehicle-upgrade day rate are used.
+const EXTRA_CITY = {
+  gyeongju: { en: 'Gyeongju', ko: '경주', base: 'busan' }, jeonju: { en: 'Jeonju', ko: '전주', base: 'seoul' }, gangneung: { en: 'Gangneung', ko: '강릉', base: 'seoul' },
+  sokcho: { en: 'Sokcho', ko: '속초', base: 'seoul' }, pyeongchang: { en: 'Pyeongchang', ko: '평창', base: 'seoul' }, andong: { en: 'Andong', ko: '안동', base: 'busan' },
+  daegu: { en: 'Daegu', ko: '대구', base: 'busan' }, yeosu: { en: 'Yeosu', ko: '여수', base: 'busan' }, tongyeong: { en: 'Tongyeong', ko: '통영', base: 'busan' },
+};
+const EXTRA_KEYS = Object.keys(EXTRA_CITY), isExtra = c => Object.prototype.hasOwnProperty.call(EXTRA_CITY, c);
+EXTRA_KEYS.forEach(c => { REGION_NAME[c] = EXTRA_CITY[c].en; });
+const extraMods = c => c === 'gyeongju' ? MODULES.busan.filter(m => m.id === 'gyeongju') : []; // set day courses of another city
 
 /* Source market rules: must = always included (if the city has enough days), never = excluded. */
 const MARKETS = {
@@ -1975,6 +1987,7 @@ const SWAPPABLE = {
   busan: ['eastcoast', 'oldbusan', 'gyeongju', 'wellness'],
 };
 function swapOptions(region, sel) {
+  if (isExtra(region)) return [...extraMods(region).map(m => ({ id: m.id, title: m.title, out: false })), { id: 'own', title: `${REGION_NAME[region]} tour`, out: false }]; // 'own' = staff add the places
   return SWAPPABLE[region].map(id => MODULES[region].find(m => m.id === id))
     .filter(m => m && (!m.seasons || m.seasons.includes(sel.season)))
     .map(m => ({ id: m.id, title: (m.titles && m.titles[sel.concept]) || (m.seasonTitles && m.seasonTitles[sel.season]) || m.title, out: region === 'seoul' && m.area === 'gyeonggi' }));
@@ -1989,7 +2002,7 @@ function swapModule(region, id, sel) {
 function pickModules(region, n, sel) {
   const mk = MARKETS[sel.market] || MARKETS.other;
   const must = [...mk.must, ...(CONCEPT_MUST[sel.concept] || [])];
-  const pool = MODULES[region].filter(m => (!m.seasons || m.seasons.includes(sel.season)) && (!m.only || m.only.includes(sel.concept)) && !mk.never.includes(m.id) && !NO_AUTO.includes(m.id) && (m.id !== 'techday' || sel.concept === 'tech') && m.id !== 'wellnessday' && (m.id !== 'everland' || sel.concept === 'family'));
+  const pool = MODULES[region].filter(m => (!m.seasons || m.seasons.includes(sel.season)) && (!m.only || m.only.includes(sel.concept)) && !mk.never.includes(m.id) && !NO_AUTO.includes(m.id) && (m.id !== 'techday' || sel.concept === 'tech') && m.id !== 'wellnessday' && (m.id !== 'everland' || sel.concept === 'family') && !(m.id === 'gyeongju' && moveRoute(sel).includes('gyeongju')));
   const score = m => (m.core || 0) + (m.w[sel.concept] || 0) + ((m.seasonBoost || {})[sel.season] || 0) + (must.includes(m.id) ? 10 : 0) + (m.base ? 20 : 0);
   const rank = list => list.map((m, i) => ({ m, i, sc: score(m) })).sort((a, b) => b.sc - a.sc || a.i - b.i).map(x => x.m);
   if (region !== 'seoul') {
@@ -2067,16 +2080,17 @@ function moveOptions(from, to, sel) {
 const MOVE_COURSE_TITLE = { seoul: 'Namsan & Myeongdong', jeju: 'Jeju East Coast', busan: 'Gamcheon & Old Busan' };
 const MOVE_SKIP = ['gyeongju'];
 function moveTourOptions(from, to, sel) {
-  return [from, to].filter(c => SWAPPABLE[c]).flatMap(city => [{ city, id: 'course', title: MOVE_COURSE_TITLE[city] },
-    ...swapOptions(city, sel).filter(o => !o.out && !MOVE_SKIP.includes(o.id)).map(o => ({ city, id: o.id, title: o.title }))]
+  return [from, to].filter(c => SWAPPABLE[c] || isExtra(c)).flatMap(city => [...(MOVE_COURSE_TITLE[city] ? [{ city, id: 'course', title: MOVE_COURSE_TITLE[city] }] : []),
+    ...swapOptions(city, sel).filter(o => !o.out && o.id !== 'own' && (isExtra(city) || !MOVE_SKIP.includes(o.id))).map(o => ({ city, id: o.id, title: o.title }))]
     .map(o => ({ ...o, when: city === from ? 'before' : 'after', value: `${o.city}:${o.id}` })));
 }
 // Cities in the buyer's order (sel.order); Seoul can be left out. At least one city.
 // 'seoul2' is a second stay in Seoul (by default the last city: back to Seoul, then Incheon). The engine treats it as Seoul.
 // Older selections have no 'seoul2' (sel.seoul2 unset), so their route is unchanged.
-const CITY_ORDER = ['seoul', 'jeju', 'busan', 'seoul2'];
+const CITY_ORDER = ['seoul', 'jeju', 'busan', 'seoul2', ...EXTRA_KEYS]; // other cities are in sel.order only once staff add them
 const stayRegion = c => c === 'seoul2' ? 'seoul' : c;
 const STAY_NIGHTS = { seoul: 'nSeoul', jeju: 'nJeju', busan: 'nBusan', seoul2: 'nSeoul2' };
+EXTRA_KEYS.forEach(c => { STAY_NIGHTS[c] = 'n' + c[0].toUpperCase() + c.slice(1); }); // nGyeongju, nJeonju, ...
 function orderOf(sel) {
   let o = Array.isArray(sel.order) ? sel.order.filter((c, i, a) => CITY_ORDER.includes(c) && a.indexOf(c) === i) : [];
   if (!['seoul', 'jeju', 'busan'].every(c => o.includes(c))) o = ['seoul', 'jeju', 'busan'];
@@ -2123,15 +2137,16 @@ function movePicks(from, to, sel) {
     const os = moveOptions(from, to, sel).filter(o => o.city === p.city);
     return p.when === 'before' ? os.reverse() : os;
   }
-  const m = MODULES[p.city].find(x => x.id === p.id);
+  const m = (MODULES[p.city] || extraMods(p.city)).find(x => x.id === p.id);
   return resolveStops(m, sel).filter(s => !FLOAT_STOPS.includes(s.key)).map(s => ({ id: s.key, key: s.key, city: p.city, when: p.when, seasonal: !!s.seasonal, note: s.note || '', price: s.price || 0 }));
 }
 function buildItinerary(sel) {
   const route = routeOf(sel), reg = route.map(stayRegion);
   const nights = { seoul: sel.nSeoul, jeju: sel.nJeju, busan: sel.nBusan, seoul2: sel.nSeoul2 || 1 };
+  EXTRA_KEYS.forEach(c => { nights[c] = Math.max(1, +sel[STAY_NIGHTS[c]] || 1); });
   const lux = sel.tier === 'L';
   const days = [];
-  const ARR = { seoul: ['Incheon', 'Incheon International Airport', 'ICN'], busan: ['Gimhae', 'Gimhae International Airport', 'PUS'], jeju: ['Jeju Airport', 'Jeju International Airport', 'CJU'] }[reg[0]];
+  const ARR = { seoul: ['Incheon', 'Incheon International Airport', 'ICN'], busan: ['Gimhae', 'Gimhae International Airport', 'PUS'], jeju: ['Jeju Airport', 'Jeju International Airport', 'CJU'] }[reg[0]] || ['Incheon', 'Incheon International Airport', 'ICN'];
   const arrDay = { kind: 'transfer', region: reg[0], title: `Arrival in ${REGION_NAME[reg[0]]}`, route: `${ARR[0]} → ${REGION_NAME[reg[0]]}`,
     lines: [`Arrive at ${ARR[1]}`, `Meet your driver and transfer to your hotel in ${REGION_NAME[reg[0]]}`, 'Hotel check-in and rest'],
     transfers: [ARR[2]], tickets: [] };
@@ -2140,9 +2155,11 @@ function buildItinerary(sel) {
     transfers: ['ICN', 'CJU'], tickets: [['Domestic flight Gimpo–Jeju', CONFIG.tickets.flight]] });
   if (sel.arrIcn && reg[0] === 'busan') Object.assign(arrDay, { route: 'Incheon → Seoul → Busan', lines: ['Arrive at Incheon International Airport', 'Meet your driver and transfer to Seoul Station', `KTX bullet train to Busan (${lux ? 'first' : 'standard'} class)`, 'Transfer to your hotel in Busan, check-in and rest'],
     transfers: ['ICN', 'BUS_STN'], tickets: [[`KTX Seoul–Busan (${lux ? '1st' : 'standard'} class)`, lux ? CONFIG.tickets.ktx1st : CONFIG.tickets.ktx]] });
+  // starting in another city: land at Incheon and go on by private vehicle (vehicle for the day)
+  if (isExtra(reg[0])) Object.assign(arrDay, { route: `Incheon → ${REGION_NAME[reg[0]]}`, lines: ['Arrive at Incheon International Airport', `Meet your driver and transfer to your hotel in ${REGION_NAME[reg[0]]} by private vehicle`, 'Hotel check-in and rest'], transfers: [], drive: reg[0] });
   days.push(arrDay);
   const seen = new Set(); // the same paid stop is not repeated on another day
-  const reserved = { seoul: new Set(), jeju: new Set(), busan: new Set() }, movePlan = {}; // city tours moved to a travel day
+  const reserved = Object.fromEntries(['seoul', 'jeju', 'busan', ...EXTRA_KEYS].map(c => [c, new Set()])), movePlan = {}; // city tours moved to a travel day
   movePairs(sel).forEach(([a, b]) => { // tours on arrival, travel and departure days come first
     const picks = movePicks(a, b, sel).filter(o => !seen.has(o.key));
     movePlan[`${a}>${b}`] = picks; picks.forEach(o => seen.add(o.key));
@@ -2157,6 +2174,23 @@ function buildItinerary(sel) {
   withTour(arrDay, 'arr', reg[0]);
   route.forEach((st, idx) => {
     const r = reg[idx];
+    if (isExtra(r)) { // another city: its set course if it has one (Gyeongju), otherwise a tour day where staff add the places ('own'); swap 'free' = free day
+      const tourDays = nights[st] - (idx > 0 && reg[idx - 1] === r ? 0 : 1), name = REGION_NAME[r], sw = sel.swaps || {};
+      const mods = extraMods(r).filter(m => !reserved[r].has(m.id)), used = new Set();
+      const asked = new Set(Array.from({ length: Math.max(0, tourDays) }, (_, i) => sw[`${st}:${i}`]).filter(Boolean));
+      for (let i = 0; i < tourDays; i++) {
+        const slot = `${st}:${i}`, w = sw[slot];
+        if (w === 'free') { days.push({ kind: 'free', region: r, slot, moduleId: 'free', swapped: true, title: `Free day in ${name}`, lines: ['At leisure, without guide or vehicle', `Explore ${name} at your own pace`, 'A guided day can be added on request'], transfers: [], tickets: [] }); continue; }
+        const m = (w && w !== 'own' ? mods.find(x => x.id === w && !used.has(x.id)) : !w ? mods.find(x => !asked.has(x.id) && !used.has(x.id)) : null) || null;
+        if (m) used.add(m.id);
+        const stops = m ? resolveStops(m, sel).filter(x => !seen.has(x.key)) : [];
+        stops.forEach(x => seen.add(x.key));
+        days.push({ kind: 'tour', region: r, slot, moduleId: m ? m.id : 'own', swapped: !!w, area: r, title: m ? m.title : `${name} tour`, blurb: m ? m.blurb : '', stops, transfers: [], tickets: [], route: name });
+      }
+      const nx = reg[idx + 1];
+      if (nx && nx !== r) days.push(withTour(moveDay(r, nx, lux), r, nx));
+      return;
+    }
     // a stay right after another stay in the same city has no travel day: all its nights are touring days
     const tourDays = nights[st] - (idx > 0 && reg[idx - 1] === r ? 0 : 1);
     const mods = pickModules(r, tourDays, sel);
@@ -2221,6 +2255,7 @@ function buildItinerary(sel) {
   if (last === 'busan' && sel.depLocal) { dep.route = 'Busan → Gimhae'; dep.lines = ['Hotel check-out', 'Transfer to Gimhae International Airport (extra security checks, so allow time)']; dep.transfers = ['PUS']; }
   else if (last === 'busan') { dep.route = 'Busan → Seoul → Incheon'; dep.lines = ['Hotel check-out, transfer to Busan Station', `KTX bullet train to Seoul (${lux ? 'first' : 'standard'} class)`, 'Transfer to Incheon International Airport'];
     dep.transfers = ['BUS_STN', 'ICN']; dep.tickets = [[`KTX Busan–Seoul (${lux ? '1st' : 'standard'} class)`, lux ? CONFIG.tickets.ktx1st : CONFIG.tickets.ktx]]; }
+  if (isExtra(last)) Object.assign(dep, { route: `${REGION_NAME[last]} → Incheon`, lines: ['Hotel check-out', 'Transfer to Incheon International Airport by private vehicle'], transfers: [], drive: last });
   days.push(withTour(dep, last, 'dep'));
   const meals = (Array.isArray(sel.meals) ? sel.meals : []).filter(m => m === 'lunch' || m === 'dinner');
   // meals on touring days and travel days between cities (not the arrival day, free days or the departure day)
@@ -2232,6 +2267,15 @@ function buildItinerary(sel) {
 
 function moveDay(from, to, lux) {
   const d = { kind: 'transfer', region: to, title: `${REGION_NAME[from]} to ${REGION_NAME[to]}`, route: `${REGION_NAME[from]} → ${REGION_NAME[to]}`, transfers: [], tickets: [] };
+  // to or from another city: private vehicle (d.drive = the vehicle and guide for the day); Jeju has no road, so a domestic flight via the other city's nearer airport
+  if (isExtra(from) || isExtra(to)) {
+    const x = isExtra(to) ? to : from, other = x === to ? from : to, air = EXTRA_CITY[x].base === 'busan' ? ['Busan Gimhae', 'Busan'] : ['Seoul Gimpo', 'Gimpo'];
+    d.drive = x;
+    if (other === 'jeju' && to === 'jeju') { d.lines = ['Hotel check-out', `Drive to ${air[0]} Airport by private vehicle`, 'Flight to Jeju (economy class, 15 kg checked baggage)', 'Transfer to your hotel, check-in', 'Free time to settle in']; d.transfers = ['CJU']; d.tickets = [[`Domestic flight ${air[1]}–Jeju`, CONFIG.tickets.flight]]; }
+    else if (other === 'jeju') { d.lines = ['Hotel check-out, transfer to Jeju Airport', `Flight to ${air[0]} (economy class, 15 kg checked baggage)`, `Transfer to your hotel in ${REGION_NAME[to]} by private vehicle`, 'Hotel check-in']; d.transfers = ['CJU']; d.tickets = [[`Domestic flight Jeju–${air[1]}`, CONFIG.tickets.flight]]; }
+    else d.lines = ['Hotel check-out', `Drive from ${REGION_NAME[from]} to ${REGION_NAME[to]} by private vehicle`, 'Transfer to your hotel, check-in', 'Free time to settle in'];
+    return d;
+  }
   if (from === 'seoul' && to === 'jeju') { d.lines = ['Hotel check-out, transfer to Gimpo Airport', 'Flight to Jeju (economy class, 15 kg checked baggage)', 'Transfer to your hotel, check-in', 'Free time to settle in']; d.transfers = ['GMP', 'CJU']; d.tickets = [['Domestic flight Gimpo–Jeju', CONFIG.tickets.flight]]; }
   if (from === 'seoul' && to === 'busan') { d.lines = ['Hotel check-out, transfer to Seoul Station', `KTX bullet train to Busan (${lux ? 'first' : 'standard'} class)`, 'Transfer to your hotel, check-in', 'Free time to settle in']; d.transfers = ['SEL_STN', 'BUS_STN']; d.tickets = [[`KTX Seoul–Busan (${lux ? '1st' : 'standard'} class)`, lux ? CONFIG.tickets.ktx1st : CONFIG.tickets.ktx]]; }
   if (from === 'jeju' && to === 'busan') { d.lines = ['Hotel check-out, transfer to Jeju Airport', 'Flight to Busan Gimhae (economy class, 15 kg checked baggage)', 'Transfer to your hotel, check-in. Gimhae has extra security checks, so allow time.', 'Free time to settle in']; d.transfers = ['CJU', 'PUS']; d.tickets = [['Domestic flight Jeju–Busan', CONFIG.tickets.flight]]; }
@@ -2263,12 +2307,12 @@ function moveSeq(d, ord) {
 const mround = (x, m) => Math.round(x / m) * m;
 
 const upgradeOK = (u, pax) => !u || u === 'std' || pax <= CONFIG.upgrades[u].maxPax;
-const regionOf = a => a.startsWith('seoul') ? 'seoul' : a;
+const regionOf = a => a.startsWith('seoul') ? 'seoul' : isExtra(a) ? EXTRA_CITY[a].base : a; // another city uses its base region's vehicle-upgrade rate
 const pointRegion = { ICN: 'seoul', GMP: 'seoul', SEL_STN: 'seoul', PUS: 'busan', BUS_STN: 'busan', CJU: 'jeju' };
 
 // On a travel day with a tour, the touring vehicle also does the airport / station run in the city where the tour is: that transfer is not charged again.
 // the city of a tour on a transfer day (its places, or the city picked for a travel-day tour); '' = no tour
-const moveTourCity = d => d.adds && d.adds.length ? d.adds[0].city : d.moveOwn ? d.moveCity : '';
+const moveTourCity = d => d.adds && d.adds.length ? d.adds[0].city : d.moveOwn ? d.moveCity : d.drive || ''; // d.drive: a private-vehicle day to / from another city, priced like a travel-day tour
 // a tour on a transfer day uses the touring vehicle for the whole day in that city: its airport / station run there is not charged again; the other city's run is a pickup / sending
 const paidTransfers = d => moveTourCity(d) ? d.transfers.filter(t => pointRegion[t] !== moveTourCity(d)) : d.transfers;
 const bracketFor = pax => CONFIG.brackets.find(([a, b]) => pax >= a && pax <= b);
@@ -2281,6 +2325,7 @@ const bracketLabel = ([a, b]) => a === b ? `${a} pax` : `${a}–${b} pax`;
 // quotation validity: quotation date + 5 working days (Mon–Fri), as DD-Mmm-YYYY
 const qdValid = iso => { const t = new Date(((iso || '').slice(0, 10) || new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)) + 'T00:00:00Z'); for (let n = 0; n < 5;) { t.setUTCDate(t.getUTCDate() + 1); if (t.getUTCDay() % 6) n++; } return `${String(t.getUTCDate()).padStart(2, '0')}-${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][t.getUTCMonth()]}-${t.getUTCFullYear()}`; };
 const CITY_NAME = { seoul: 'Seoul', jeju: 'Jeju', busan: 'Busan', seoul2: 'Seoul' };
+EXTRA_KEYS.forEach(c => { CITY_NAME[c] = EXTRA_CITY[c].en; }); // other cities (added by staff in the admin builder)
 const SEASON_NAME = { spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' };
 const TIER_NAME = { B: 'Budget', R: 'Regular', L: 'Luxury' };
 const CONCEPT_NAME = { classic: 'Classic Korea', family: 'Family', romantic: 'Couple', beauty: 'K-Beauty', wellness: 'Wellness', tech: 'Tech & Innovation', education: 'Education' };
