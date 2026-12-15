@@ -69,6 +69,7 @@ header .sp { flex: 1; }
 .bmap-foot a { color: var(--accent); font-weight: 600; text-decoration: none; }
 .bmap-foot .miss { color: #a4540b; }
 .bm-pin span { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--c, #7a5bb5); color: #fff; font: 700 12px/1 system-ui, sans-serif; border: 2px solid #fff; box-shadow: 0 2px 5px rgba(0,0,0,.35); box-sizing: border-box; }
+.bm-pin.city span { width: 16px; height: 16px; border-radius: 4px; }
 .bm-pin.pt span { border-radius: 7px; background: #fff; color: #333; border-color: var(--c, #555); }
 .bm-dot span { display: block; width: 10px; height: 10px; border-radius: 50%; background: var(--c); border: 2px solid #fff; box-sizing: border-box; opacity: .8; }
 .leaflet-tooltip.bm-lbl { background: rgba(255,255,255,.95); border: 0; border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,.2); color: #14243b; font: 600 11px/1.2 var(--font-body); padding: 3px 7px; }
@@ -4460,8 +4461,12 @@ function bmPts(d) {
 function bmSegs(days, per) {
   const out = [];
   days.forEach((d, i) => { const r = d.region === 'seoul2' ? 'seoul' : d.region, last = out[out.length - 1]; if (last && last.r === r) last.days.push(i); else out.push({ r, region: d.region, days: [i] }); });
-  return out.filter(s => s.days.some(i => per[i].P.length));
+  out.forEach(s => { s.empty = !s.days.some(i => per[i].P.length); });
+  return out;
 }
+// city centres: a city whose days have no located place yet (a new city, custom sights) still gets its tab and a city pin
+const BM_CITY_LL = { seoul: [37.5665, 126.978], jeju: [33.4996, 126.5312], busan: [35.1796, 129.0756], gyeongju: [35.8562, 129.2247], jeonju: [35.8242, 127.148], gangneung: [37.7519, 128.8761],
+  sokcho: [38.207, 128.5918], pyeongchang: [37.3705, 128.3903], andong: [36.5684, 128.7294], daegu: [35.8714, 128.6014], yeosu: [34.7604, 127.6622], tongyeong: [34.8544, 128.4331] };
 const bmKm = (a, b) => { const r = Math.PI / 180, x = Math.sin((b[0] - a[0]) * r / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin((b[1] - a[1]) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(x)); };
 function bmArc(a, b) { const [y1, x1] = a, [y2, x2] = b, cx = (x1 + x2) / 2 - (y2 - y1) * .18, cy = (y1 + y2) / 2 + (x2 - x1) * .18, o = []; for (let t = 0; t <= 1.0001; t += 1 / 24) o.push([(1 - t) ** 2 * y1 + 2 * (1 - t) * t * cy + t * t * y2, (1 - t) ** 2 * x1 + 2 * (1 - t) * t * cx + t * t * x2]); return o; }
 const bmLegs = P => P.slice(1).map((p, n) => ({ a: P[n], b: p, far: !!(P[n].pt && p.pt) }));
@@ -4488,7 +4493,7 @@ function bMapPlace(days) {
 }
 async function bMapShow(fly) {
   const days = bmDays; if (!bmEl || !days) return;
-  const per = days.map(bmPts), segs = bmSegs(days, per), any = per.some(x => x.P.length);
+  const per = days.map(bmPts), segs = bmSegs(days, per), any = per.some(x => x.P.length) || segs.some(s => BM_CITY_LL[s.r]);
   if (bmDay >= days.length || (bmDay >= 0 && !per[bmDay].P.length)) bmDay = -1;
   if (bmSeg >= segs.length) bmSeg = -1;
   if (bmDay >= 0) bmSeg = segs.findIndex(s => s.days.includes(bmDay));
@@ -4503,6 +4508,7 @@ async function bMapShow(fly) {
   bmEl.querySelector('.bmap-days').innerHTML = seg ? seg.days.filter(i => per[i].P.length).map(i => `<button type="button" class="bmap-tab${bmDay === i ? ' on' : ''}" data-bmday="${i}" style="--c:${BM_DAY[seg.days.indexOf(i) % BM_DAY.length]}">Day ${i + 1}</button>`).join('') : '';
   const foot = [];
   if (bmDay >= 0) { const P = per[bmDay].P, km = bmDriveKm(P); foot.push(`<span><b>Day ${bmDay + 1}</b>${(n => n ? ` · ${n}곳` : '')(P.filter(p => !p.pt).length)}${km ? ` · 차량 약 ${km} km` : ''}</span>`, `<a href="#" data-bmgo="${bmDay}" onclick="return false">일정에서 보기 ↓</a>`); if (P.length > 1) foot.push(`<a href="${bmGmDay(P)}" target="_blank" rel="noopener">Google 지도에서 이 날 경로 ↗</a>`); }
+  else if (seg && seg.empty) foot.push(`<span><b>${esc(bmCity(seg.r))}</b>: 좌표가 있는 장소가 아직 없어 도시 위치만 표시합니다. 관광지를 추가하고 장소 관리 › 좌표를 넣으면 지도에 나옵니다.</span>`);
   else foot.push(`<span>좌표 있는 장소 ${nPl}곳</span>`);
   if (miss.length) foot.push(`<span class="miss">좌표 없음 (지도에서 빠짐): ${miss.map(esc).join(', ')} · 장소 관리 › 좌표에서 넣을 수 있습니다</span>`);
   bmEl.querySelector('.bmap-foot').innerHTML = foot.join('');
@@ -4528,6 +4534,8 @@ async function bMapShow(fly) {
     legs(P, color, one ? { w: 2, op: .45 } : { w: 3, op: .85 });
     P.forEach(p => { pins.push(one ? { ll: p.ll, dot: 1, color, tip: `Day ${i + 1} · ${p.name}`, day: i } : { ll: p.ll, label: String(i + 1), color: own, pt: p.pt, tip: `Day ${i + 1} · ${p.name}`, day: i }); if (!one) focus.push(p); });
   });
+  // cities with no located place: one pin with the city name
+  if (!one) (seg ? [seg] : segs).filter(s => s.empty && BM_CITY_LL[s.r]).forEach(s => { const ll = BM_CITY_LL[s.r], c = bmRegC(s.r); pins.push({ ll, label: esc(bmCity(s.r)), color: c, city: 1, name: 1, tip: `${bmCity(s.r)} · D${s.days[0] + 1}${s.days.length > 1 ? '–' + (s.days[s.days.length - 1] + 1) : ''}` }); focus.push({ ll }); });
   if (one) {
     const P = per[bmDay].P, color = dayC(bmDay);
     legs(P, '#fff', { w: 8, op: .9, drives: 1 }); legs(P, color, { w: 4, op: 1 });
@@ -4536,9 +4544,10 @@ async function bMapShow(fly) {
   const at = {}; pins.forEach(p => { const k = p.ll.join(','); (at[k] = at[k] || []).push(p); });
   Object.values(at).forEach(g => {
     const p = g[0], icon = p.dot ? L.divIcon({ className: 'bm-dot', html: `<span style="--c:${p.color}"></span>`, iconSize: [10, 10], iconAnchor: [5, 5] })
+      : p.city ? L.divIcon({ className: 'bm-pin city', html: `<span style="--c:${p.color}"></span>`, iconSize: [16, 16], iconAnchor: [8, 8] })
       : L.divIcon({ className: 'bm-pin' + (p.pt ? ' pt' : ''), html: `<span style="--c:${p.color}">${p.pt ? (p.pt === 'air' ? '✈' : '🚆') : p.label}</span>`, iconSize: [24, 24], iconAnchor: [12, 12] });
-    L.marker(p.ll, { icon, keyboard: false, zIndexOffset: p.dot ? -500 : 0 }).bindTooltip(g.map(x => esc(x.tip)).join('<br>'), p.name ? { permanent: true, direction: 'right', offset: [12, 0], className: 'bm-lbl' } : { direction: 'top', offset: [0, -10] })
-      .on('click', () => { if (one && p.day === bmDay) { const el = $('bd-' + p.day); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; } bmDay = p.day; bMapShow(true); }).addTo(bmLayer);
+    L.marker(p.ll, { icon, keyboard: false, zIndexOffset: p.dot ? -500 : 0 }).bindTooltip(g.map(x => esc(x.tip)).join('<br>'), p.name || p.city ? { permanent: true, direction: 'right', offset: [12, 0], className: 'bm-lbl' } : { direction: 'top', offset: [0, -10] })
+      .on('click', () => { if (p.city) return; if (one && p.day === bmDay) { const el = $('bd-' + p.day); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; } bmDay = p.day; bMapShow(true); }).addTo(bmLayer);
   });
   // a region keeps to its own places: the far end of a flight or train is drawn but not framed
   let fl = focus.map(p => p.ll);
