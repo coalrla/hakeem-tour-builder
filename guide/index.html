@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tour Builder · Land fee in minutes · Hakeem Travel Korea</title>
+<meta name="description" content="Build a private Korea itinerary and get your land fee in minutes. Map and photos for every day, your logo on our quotation, every detail in one go.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Hakeem Travel Korea">
+<meta property="og:title" content="Your Korea land fee in minutes · Hakeem Travel Korea">
+<meta property="og:description" content="Build the itinerary, see the land fee straight away. Map, photos and your own logo on the quotation.">
+<meta property="og:image" content="https://tour-builder.hakeemtravel.com/og.png">
+<link rel="icon" type="image/png" href="../favicon.png">
+<style>
+@font-face { font-family: "ZEN SERIF"; font-style: normal; font-weight: 400; font-display: swap; src: url(../fonts/zen-serif.otf) format("opentype"); }
+@font-face { font-family: "SUIT Variable"; font-style: normal; font-weight: 100 900; font-display: swap; src: url(../fonts/suit-latin.woff2) format("woff2-variations"); }
+:root {
+  --ink: #14243b; --paper: #f5f4f8; --card: #ffffff; --line: #e2dee9; --muted: #5b6876;
+  --accent: #5b3d91; --accent-soft: #efe9f8; --brand: #7a5cc0; --brand-soft: #f3eefb; --gold: #a87a24; --gold-soft: #f7efdf;
+  --font-display: "ZEN SERIF", Georgia, serif;
+  --font-body: "SUIT Variable", "Segoe UI", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --ink: #e7ecf1; --paper: #0f1720; --card: #16212d; --line: #263443; --muted: #9aa8b6;
+    --accent: #b9a2ea; --accent-soft: #2a2242; --brand: #d4a64a; --brand-soft: #2e2516; --gold: #ecc66e; --gold-soft: #2c2415; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+html, body { margin: 0; }
+body { background: var(--paper); color: var(--ink); font: 16px/1.6 var(--font-body); }
+h1, h2, h3 { text-wrap: balance; margin: 0; font-weight: 400; }
+h1, h2 { font-family: var(--font-display); font-synthesis: none; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.top { border-bottom: 1px solid var(--line); background: var(--card); position: sticky; top: 0; z-index: 5; }
+.top-in { max-width: 1080px; margin: 0 auto; padding: 10px 20px; display: flex; align-items: center; gap: 16px; }
+.brand img { display: block; height: 52px; width: auto; }
+.top nav { margin-left: auto; display: flex; gap: 18px; align-items: center; font-size: .92rem; font-weight: 600; }
+.top nav a { color: var(--muted); text-decoration: none; }
+.top nav a:hover { color: var(--accent); }
+.top .cta { background: var(--accent); color: #fff; padding: 9px 16px; border-radius: 999px; }
+.top .cta:hover { color: #fff; filter: brightness(1.1); }
+@media (prefers-color-scheme: dark) { .top .cta, .top .cta:hover { color: #0f1720; } }
+@media (max-width: 760px) { .top nav .sec { display: none; } .brand img { height: 44px; } }
+
+main { max-width: 1080px; margin: 0 auto; padding: 0 20px 64px; }
+.hero { padding: 56px 0 36px; display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: center; }
+.eyebrow { font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); font-weight: 700; margin: 0 0 12px; }
+.hero h1 { font-size: clamp(2rem, 4.4vw, 3rem); line-height: 1.15; }
+.hero p.lead { font-size: 1.1rem; color: var(--muted); margin: 18px 0 26px; max-width: 34em; }
+.btn { display: inline-block; background: var(--accent); color: #fff; text-decoration: none; font-weight: 700; padding: 13px 22px; border-radius: 999px; }
+.btn.ghost { background: none; color: var(--accent); border: 1.5px solid var(--accent); margin-left: 8px; }
+@media (prefers-color-scheme: dark) { .btn:not(.ghost) { color: #0f1720; } }
+.facts { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 28px; font-size: .9rem; color: var(--muted); }
+.facts b { display: block; color: var(--ink); font-size: 1rem; }
+@media (max-width: 860px) { .hero { grid-template-columns: 1fr; padding-top: 36px; } }
+
+/* small drawings of the builder, made in HTML so they stay sharp */
+.mock { background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 18px 40px -24px rgba(20, 36, 59, .35); padding: 18px; font-size: .86rem; }
+.mock .bar { display: flex; gap: 6px; margin-bottom: 14px; }
+.mock .bar span { padding: 5px 11px; border-radius: 999px; background: var(--paper); color: var(--muted); font-weight: 600; font-size: .78rem; }
+.mock .bar span.on { background: var(--accent); color: #fff; }
+@media (prefers-color-scheme: dark) { .mock .bar span.on { color: #0f1720; } }
+.mock .row { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px dashed var(--line); }
+.mock .row:last-child { border-bottom: 0; }
+.mock .stp { display: inline-flex; align-items: center; gap: 8px; }
+.mock .stp i { font-style: normal; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line); display: inline-grid; place-items: center; color: var(--muted); }
+.mock .city { font-weight: 700; }
+.mock .day { border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; margin-top: 10px; }
+.mock .day h4 { margin: 0 0 4px; font-size: .9rem; }
+.mock .day .stops { color: var(--muted); font-size: .8rem; }
+.mock .chg { float: right; font-size: .74rem; border: 1px solid var(--line); border-radius: 8px; padding: 2px 8px; color: var(--accent); font-weight: 700; }
+.mock .tag { display: inline-block; font-size: .7rem; font-weight: 700; padding: 1px 7px; border-radius: 6px; background: var(--gold-soft); color: var(--gold); margin-right: 6px; }
+.mock .send { margin-top: 14px; text-align: center; background: var(--accent); color: #fff; border-radius: 10px; padding: 10px; font-weight: 700; }
+@media (prefers-color-scheme: dark) { .mock .send { color: #0f1720; } }
+
+section.blk { padding: 56px 0; border-top: 1px solid var(--line); }
+section.blk > h2, .why h2 { font-size: clamp(1.7rem, 3.2vw, 2.3rem); line-height: 1.2; }
+section.blk > p.sub { color: var(--muted); margin: 12px 0 30px; max-width: 42em; font-size: 1.05rem; }
+.mock .price { margin-top: 12px; border-radius: 12px; background: var(--gold-soft); padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; }
+.mock .price small { display: block; color: var(--gold); font-weight: 700; font-size: .72rem; }
+.mock .price b { font-size: 1.05rem; }
+.mock .price .ok { font-size: .74rem; font-weight: 800; color: #fff; background: #2f8f5b; border-radius: 999px; padding: 3px 10px; }
+
+.why { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 28px; }
+.why > div { border-radius: 18px; padding: 24px; border: 1px solid var(--line); background: var(--card); }
+.why .old { background: transparent; border-style: dashed; color: var(--muted); }
+.why h3 { font-weight: 800; font-size: 1rem; margin-bottom: 14px; }
+.why ol { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+.why .new h3 { color: var(--accent); }
+.why .new li::marker { color: var(--accent); font-weight: 800; }
+.why .new strong { color: var(--ink); }
+@media (max-width: 720px) { .why { grid-template-columns: 1fr; } }
+
+.feat3 { display: grid; gap: 56px; }
+.f { display: grid; grid-template-columns: 1fr 1fr; gap: 44px; align-items: center; }
+.f:nth-child(even) .f-txt { order: 2; }
+.f .num { font-family: var(--font-display); font-size: 2.6rem; line-height: 1; color: var(--gold); }
+.f h3 { font-family: var(--font-display); font-size: clamp(1.5rem, 2.6vw, 1.9rem); line-height: 1.2; margin: 10px 0 12px; }
+.f p { color: var(--muted); margin: 0 0 12px; }
+.f ul { margin: 0; padding-left: 20px; color: var(--muted); display: grid; gap: 4px; }
+@media (max-width: 860px) { .f { grid-template-columns: 1fr; gap: 22px; } .f:nth-child(even) .f-txt { order: 0; } }
+
+.map { position: relative; height: 230px; border-radius: 12px; background: linear-gradient(135deg, var(--accent-soft), var(--paper)); overflow: hidden; }
+.map > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.map .tabs { position: absolute; top: 10px; left: 10px; display: flex; gap: 5px; }
+.map .tabs span { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; font-size: .72rem; font-weight: 700; color: var(--muted); }
+.map .tabs span.on { color: var(--accent); border-color: var(--accent); }
+.map .gm { position: absolute; right: 10px; bottom: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 3px 9px; font-size: .72rem; font-weight: 700; }
+.photo { position: absolute; left: 12px; bottom: 12px; width: 150px; background: var(--card); border-radius: 10px; overflow: hidden; box-shadow: 0 8px 20px -10px rgba(0,0,0,.4); font-size: .72rem; }
+.photo i { display: block; height: 72px; background: linear-gradient(180deg, #f2c27b 0 45%, #b6463a 45% 58%, #3d2b2b 58% 64%, #8fa86a 64%); }
+.photo span { display: block; padding: 6px 8px; font-weight: 700; }
+
+.pdf { background: #fff; color: #14243b; border-radius: 10px; border: 1px solid #e2dee9; padding: 18px 20px; max-width: 360px; margin: 0 auto; box-shadow: 0 18px 40px -20px rgba(20,36,59,.45); font-size: .78rem; }
+.pdf .logo { border: 2px dashed #a87a24; color: #a87a24; border-radius: 8px; padding: 10px; text-align: center; font-weight: 800; letter-spacing: .04em; }
+.pdf .ln { height: 7px; border-radius: 4px; background: #eceaf1; margin: 9px 0; }
+.pdf .ln.s { width: 60%; } .pdf .ln.m { width: 82%; }
+.pdf h4 { margin: 14px 0 4px; font-size: .9rem; }
+.pdf .pw { margin-top: 16px; padding-top: 10px; border-top: 1px solid #e2dee9; color: #5b6876; font-size: .7rem; text-align: center; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips span { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 7px 13px; font-size: .86rem; font-weight: 600; }
+.chips span.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.chips + .lbl { margin-top: 14px; }
+.lbl { font-size: .76rem; font-weight: 700; color: var(--muted); margin: 0 0 8px; }
+
+.steps3 { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; counter-reset: s; }
+.steps3 li { counter-increment: s; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+.steps3 li::before { content: counter(s); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 800; margin-bottom: 10px; }
+.steps3 b { display: block; margin-bottom: 4px; }
+.steps3 span { color: var(--muted); font-size: .93rem; }
+@media (max-width: 760px) { .steps3 { grid-template-columns: 1fr; } }
+
+.end { margin-top: 8px; text-align: center; background: var(--accent); color: #fff; border-radius: 24px; padding: 48px 22px; }
+.end h2 { font-size: clamp(1.7rem, 3.2vw, 2.3rem); margin-bottom: 12px; }
+.end p { margin: 0 auto 24px; max-width: 36em; opacity: .9; }
+.end .btn { background: #fff; color: var(--accent); }
+.end .contact { margin-top: 22px; font-size: .92rem; opacity: .9; }
+.end .contact a { color: inherit; }
+@media (prefers-color-scheme: dark) { .end { color: #0f1720; } .end .btn { background: #0f1720; color: var(--accent); } }
+footer { border-top: 1px solid var(--line); color: var(--muted); font-size: .84rem; text-align: center; padding: 22px 20px 40px; margin-top: 48px; }
+
+/* interactive bits */
+.mock button, .tryit button { font: inherit; cursor: pointer; }
+.mock .stp button { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-weight: 700; }
+.mock .stp button:hover { border-color: var(--accent); color: var(--accent); }
+.mock .stp b { min-width: 64px; text-align: center; }
+.strip { display: flex; gap: 3px; margin: 14px 0 4px; height: 30px; }
+.strip i { flex: 1; border-radius: 5px; transition: background .3s; position: relative; }
+.strip i.s { background: #5b3d91; } .strip i.b { background: #2e7fa8; } .strip i.j { background: #e08a3c; }
+.legend { display: flex; gap: 12px; font-size: .74rem; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; background: var(--c); }
+.go { width: 100%; margin-top: 14px; border: 0; border-radius: 12px; padding: 12px; background: var(--accent); color: #fff; font-weight: 800; font-size: .95rem; }
+@media (prefers-color-scheme: dark) { .go { color: #0f1720; } }
+.price { display: none !important; }
+.price.show { display: flex !important; animation: pop .35s ease-out; }
+@keyframes pop { from { transform: scale(.94); opacity: 0; } }
+.spin { display: inline-block; width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: sp .7s linear infinite; vertical-align: -2px; margin-right: 6px; }
+@keyframes sp { to { transform: rotate(360deg); } }
+.hint2 { font-size: .74rem; color: var(--muted); margin-top: 8px; text-align: center; }
+
+.race { display: grid; gap: 18px; margin-top: 30px; }
+.race .ln2 { display: grid; grid-template-columns: 170px 1fr; gap: 14px; align-items: center; }
+.race .who { font-weight: 800; font-size: .95rem; }
+.race .who small { display: block; font-weight: 500; color: var(--muted); font-size: .8rem; }
+.race .track { background: var(--card); border: 1px solid var(--line); border-radius: 999px; height: 46px; position: relative; overflow: hidden; }
+.race .fill { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 999px; display: flex; align-items: center; gap: 6px; padding: 0 14px; white-space: nowrap; font-size: .82rem; font-weight: 700; transition: width 2.6s cubic-bezier(.3,.1,.3,1); overflow: hidden; }
+.race .slow .fill { background: repeating-linear-gradient(135deg, var(--paper) 0 10px, var(--line) 10px 20px); color: var(--muted); transition-duration: 5s; }
+.race .fast .fill { background: var(--accent); color: #fff; transition-duration: .9s; }
+@media (prefers-color-scheme: dark) { .race .fast .fill { color: #0f1720; } }
+.race.run .slow .fill { width: 100%; } .race.run .fast .fill { width: 24%; min-width: 150px; }
+.race .tag2 { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-weight: 800; font-size: .82rem; opacity: 0; transition: opacity .3s 1s; color: var(--accent); }
+.race.run .fast .tag2 { opacity: 1; }
+.race .again { justify-self: start; background: none; border: 0; color: var(--accent); font-weight: 700; cursor: pointer; padding: 6px 0; font: inherit; }
+@media (max-width: 600px) { .race .ln2 { grid-template-columns: 1fr; gap: 6px; } .race .tag2 { display: none; } }
+
+.daychips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.daychips button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 6px 12px; font-size: .8rem; font-weight: 700; }
+.daychips button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+@media (prefers-color-scheme: dark) { .daychips button.on { color: #0f1720; } }
+.map > svg polyline { transition: all .5s; }
+.photo { transition: opacity .25s; }
+.photo svg { display: block; width: 100%; height: 80px; }
+.stoplist { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.stoplist button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 8px; padding: 5px 10px; font-size: .78rem; }
+.stoplist button.on { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+.stoplist button b { display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: #5b3d91; color: #fff; font-size: .66rem; margin-right: 5px; }
+
+.tryit { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; align-items: center; }
+.tryit label.up { display: inline-flex; align-items: center; gap: 8px; background: var(--accent); color: #fff; font-weight: 800; padding: 11px 18px; border-radius: 999px; cursor: pointer; }
+@media (prefers-color-scheme: dark) { .tryit label.up { color: #0f1720; } }
+.tryit input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.tryit input[type=text] { font: inherit; font-size: 16px; padding: 10px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); min-width: 0; flex: 1 1 180px; }
+.tryit small { flex-basis: 100%; color: var(--muted); }
+.pdf .logo { min-height: 64px; display: grid; place-items: center; transition: all .3s; }
+.pdf .logo img { max-height: 54px; max-width: 220px; display: block; }
+.pdf .logo.has { border-style: solid; border-color: transparent; padding: 4px; }
+.pdf .logo .nm { font-family: var(--font-display); font-size: 1.3rem; letter-spacing: 0; color: #14243b; font-weight: 400; }
+
+.chips button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 7px 13px; font-size: .86rem; font-weight: 600; }
+.chips button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.chips button.on::before { content: "✓ "; }
+.req { margin-top: 16px; border-top: 1px dashed var(--line); padding-top: 14px; }
+.req .lbl { margin-bottom: 6px; }
+.req p { margin: 0; font-size: .86rem; line-height: 1.5; }
+.req .go { margin-top: 12px; }
+.req .done { display: none; margin-top: 10px; text-align: center; font-weight: 800; color: #2f8f5b; font-size: .9rem; }
+.req .done.show { display: block; animation: pop .35s ease-out; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../" aria-label="Tour Builder"><img src="../logo.png" alt="Hakeem Travel Korea" width="133" height="52"></a>
+    <nav aria-label="Page sections">
+      <a class="sec" href="#why">Why</a>
+      <a class="sec" href="#features">Try the features</a>
+      <a class="sec" href="#feedback">Feedback</a>
+      <a class="cta" href="../">Build a tour</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div>
+      <p class="eyebrow">Hakeem Travel Korea · Tour Builder</p>
+      <h1>Your Korea land fee in minutes, not days</h1>
+      <p class="lead">Build a private tour day by day and see the land fee per person straight away. Try it right here.</p>
+      <a class="btn" href="../">Build a real tour</a><a class="btn ghost" href="#features">Try the features</a>
+      <div class="facts">
+        <div><b>Instant</b>land fee per person</div>
+        <div><b>Private</b>for your group only</div>
+        <div><b>Free</b>for agencies and tour operators</div>
+      </div>
+    </div>
+    <div class="mock" id="mini">
+      <div class="bar" aria-hidden="true"><span class="on">Plan</span><span>Hotels</span><span>Itinerary</span><span>Notes</span><span>Request</span></div>
+      <div class="row"><span>Travelers</span><span class="stp"><button type="button" data-k="pax" data-d="-1" aria-label="Fewer travelers">−</button><b id="v-pax">6</b><button type="button" data-k="pax" data-d="1" aria-label="More travelers">+</button></span></div>
+      <div class="row"><span class="city">Seoul</span><span class="stp"><button type="button" data-k="s" data-d="-1" aria-label="Fewer nights in Seoul">−</button><b id="v-s">4 nights</b><button type="button" data-k="s" data-d="1" aria-label="More nights in Seoul">+</button></span></div>
+      <div class="row"><span class="city">Busan</span><span class="stp"><button type="button" data-k="b" data-d="-1" aria-label="Fewer nights in Busan">−</button><b id="v-b">2 nights</b><button type="button" data-k="b" data-d="1" aria-label="More nights in Busan">+</button></span></div>
+      <div class="row"><span class="city">Jeju</span><span class="stp"><button type="button" data-k="j" data-d="-1" aria-label="Fewer nights in Jeju">−</button><b id="v-j">2 nights</b><button type="button" data-k="j" data-d="1" aria-label="More nights in Jeju">+</button></span></div>
+      <div class="strip" id="strip" aria-hidden="true"></div>
+      <div class="legend"><span style="--c:#5b3d91">Seoul</span><span style="--c:#2e7fa8">Busan</span><span style="--c:#e08a3c">Jeju</span><span id="v-days" style="margin-left:auto"></span></div>
+      <button type="button" class="go" id="go">See my land fee</button>
+      <div class="price" id="price" aria-live="polite"><div><small>LAND FEE PER PERSON</small><b id="price-t">Ready</b></div><span class="ok">✓ Instant</span></div>
+      <p class="hint2">A demo. The real builder shows your actual price here.</p>
+    </div>
+  </section>
+
+  <section class="blk" id="why">
+    <h2>Why we built it</h2>
+    <p class="sub">Your client wants a Korea price today. You should not wait days for a land quote to answer them. So we put our itineraries and pricing online and give you the land fee the moment you build the tour.</p>
+    <div class="race" id="race">
+      <div class="ln2 slow"><div class="who">The usual way<small>email, wait, revise, wait</small></div><div class="track"><div class="fill">✉ Request → itinerary → changes → price…</div></div></div>
+      <div class="ln2 fast"><div class="who">Tour Builder<small>build it, see the price</small></div><div class="track"><div class="fill">⚡ Build → land fee</div><span class="tag2">Done ✓ answer your client today</span></div></div>
+      <button type="button" class="again" id="again">↻ Play again</button>
+    </div>
+  </section>
+
+  <section class="blk" id="features">
+    <h2>Try the three things that make your job easier</h2>
+    <p class="sub">Click around. Each one works like the real builder.</p>
+    <div class="feat3">
+      <div class="f">
+        <div class="f-txt">
+          <div class="num">1</div>
+          <h3>A well-tuned itinerary you can see, with map and photos</h3>
+          <p>Every day is a route our team runs for real groups. Pick a day, then a place, and watch the map and photo follow.</p>
+          <ul><li>Each day’s stops on the map, in order</li><li>Photos of the places your clients will see</li><li>Swap any day, or add your own places</li><li>Open any place in Google Maps</li></ul>
+        </div>
+        <div class="mock">
+          <div class="daychips" id="days" role="tablist" aria-label="Days"></div>
+          <div class="map">
+            <div class="tabs" aria-hidden="true"><span>Whole trip</span><span class="on">Seoul</span><span>Busan</span><span>Jeju</span></div>
+            <svg viewBox="0 0 400 230" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0 150 C80 130 120 175 200 160 S330 120 400 140" fill="none" stroke="#9ec5de" stroke-width="14" opacity=".55"/>
+              <polyline id="route" points="" fill="none" stroke="#7a5cc0" stroke-width="3" stroke-linejoin="round"/>
+              <g id="pins" font-size="11" font-weight="700" text-anchor="middle" fill="#fff"></g>
+            </svg>
+            <div class="photo" id="photo"><div id="ph-img"></div><span id="ph-t"></span></div>
+            <span class="gm">Google Maps ↗</span>
+          </div>
+          <div class="stoplist" id="stops"></div>
+        </div>
+      </div>
+
+      <div class="f">
+        <div class="f-txt">
+          <div class="num">2</div>
+          <h3>Your logo on our quotation</h3>
+          <p>Upload your logo once in My profile. Every quotation PDF we send shows it at the top, ready to pass to your clients as your own. We appear only as a small “in partnership with” line.</p>
+          <div class="tryit">
+            <label class="up">⬆ Try your logo<input type="file" id="logo-in" accept="image/png,image/jpeg,image/webp"></label>
+            <input type="text" id="co-in" maxlength="40" placeholder="or type your company name" aria-label="Your company name">
+            <small>Stays in your browser. Nothing is uploaded.</small>
+          </div>
+        </div>
+        <div aria-hidden="true">
+          <div class="pdf">
+            <div class="logo" id="logo-box">YOUR LOGO</div>
+            <h4>Korea Private Tour · 9 days</h4>
+            <div class="ln m"></div><div class="ln"></div><div class="ln s"></div>
+            <h4>Day-by-day itinerary</h4>
+            <div class="ln"></div><div class="ln m"></div><div class="ln"></div><div class="ln s"></div>
+            <div class="pw">In partnership with Hakeem Travel Korea</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="f">
+        <div class="f-txt">
+          <div class="num">3</div>
+          <h3>Every detail in one go</h3>
+          <p>Hotel category, tour style, vehicle, meals, dietary needs and add-ons, all in one place and one request. Tap to see your request build itself. No long email threads.</p>
+        </div>
+        <div class="mock" id="pick">
+          <div id="groups"></div>
+          <div class="req">
+            <p class="lbl">Your request</p>
+            <p id="req-t"></p>
+            <button type="button" class="go" id="send">Send in one request</button>
+            <div class="done" id="sent">✓ Sent in one go. That is all it takes.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="blk" id="start">
+    <h2>Get started in three steps</h2>
+    <ol class="steps3">
+      <li><b>Plan</b><span>Travelers, arrival date, cities and nights.</span></li>
+      <li><b>Shape</b><span>Check the map and photos, then hotels, style, meals and add-ons.</span></li>
+      <li><b>Request</b><span>See your land fee at once. Formal quotation and hotel options follow by email.</span></li>
+    </ol>
+  </section>
+
+  <div class="end" id="feedback">
+    <h2>Any feedback or question is welcome</h2>
+    <p>Something missing, unclear or not working the way you need? Tell us. We are building the Tour Builder for you.</p>
+    <a class="btn" href="../">Build a tour now</a>
+    <div class="contact">contact@hakeemtravel.com · WhatsApp +82-10-5426-7112 · Tel +82-2-6166-7112</div>
+  </div>
+</main>
+
+<footer>Hakeem Travel Korea · Room 707, SK V1 Center, 9-gil Seonyu-ro, Yeongdeungpo-gu, Seoul · <a href="mailto:contact@hakeemtravel.com">contact@hakeemtravel.com</a></footer>
+
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // 1. mini builder in the hero
+  const st = { pax: 6, s: 4, b: 2, j: 2 };
+  const lim = { pax: [1, 40], s: [1, 9], b: [0, 6], j: [0, 6] };
+  const nn = n => n ? n + (n === 1 ? ' night' : ' nights') : 'skip';
+  function drawMini() {
+    $('v-pax').textContent = st.pax; $('v-s').textContent = nn(st.s); $('v-b').textContent = nn(st.b); $('v-j').textContent = nn(st.j);
+    const nights = st.s + st.b + st.j;
+    $('strip').innerHTML = ['s', 'b', 'j'].map(k => ('<i class="' + k + '"></i>').repeat(st[k])).join('') + '<i class="s"></i>';
+    $('v-days').textContent = nights + 'N' + (nights + 1) + 'D';
+    $('price').classList.remove('show'); $('go').hidden = false; $('go').textContent = 'See my land fee';
+  }
+  $('mini').addEventListener('click', e => {
+    const b = e.target.closest('[data-k]'); if (!b) return;
+    const k = b.dataset.k, [lo, hi] = lim[k]; st[k] = Math.min(hi, Math.max(lo, st[k] + +b.dataset.d)); drawMini();
+  });
+  $('go').addEventListener('click', () => {
+    const g = $('go'); g.innerHTML = '<span class="spin"></span>Calculating…';
+    setTimeout(() => { g.hidden = true; $('price-t').textContent = 'Ready for ' + st.pax + ' travelers · ' + (st.s + st.b + st.j + 1) + ' days'; $('price').classList.add('show'); }, 700);
+  });
+  drawMini();
+
+  // why: the race
+  const race = $('race');
+  const play = () => { race.classList.remove('run'); void race.offsetWidth; requestAnimationFrame(() => race.classList.add('run')); };
+  const ro1 = new IntersectionObserver(es => { if (es[0].isIntersecting) { play(); ro1.disconnect(); } }, { threshold: .5 });
+  ro1.observe(race); $('again').addEventListener('click', play);
+
+  // feature 1: day map
+  const scene = (sky, a, b, shape) => '<svg viewBox="0 0 150 80" preserveAspectRatio="xMidYMid slice"><rect width="150" height="80" fill="' + sky + '"/><rect y="58" width="150" height="22" fill="' + b + '"/>' + shape.replace(/A/g, a) + '</svg>';
+  const SHAPE = {
+    palace: '<path d="M30 40 L75 22 L120 40 Z" fill="#3d2b2b"/><rect x="40" y="40" width="70" height="18" fill="A"/><rect x="48" y="44" width="6" height="14" fill="#3d2b2b"/><rect x="96" y="44" width="6" height="14" fill="#3d2b2b"/>',
+    village: '<path d="M10 48 L35 34 L60 48 Z M60 50 L88 36 L116 50 Z M100 52 L125 40 L150 52 Z" fill="#3d3a3a"/><rect x="16" y="48" width="38" height="10" fill="A"/><rect x="66" y="50" width="44" height="8" fill="A"/><rect x="106" y="52" width="40" height="6" fill="A"/>',
+    market: '<rect x="15" y="34" width="120" height="24" fill="A"/><path d="M15 34 h120 l-8 -10 h-104 z" fill="#c0392b"/><circle cx="40" cy="46" r="5" fill="#f5c542"/><circle cx="62" cy="46" r="5" fill="#e67e22"/><circle cx="84" cy="46" r="5" fill="#27ae60"/><circle cx="106" cy="46" r="5" fill="#f5c542"/>',
+    tower: '<path d="M0 58 Q40 30 75 40 T150 50 V58 Z" fill="#6c8f5a"/><rect x="72" y="12" width="6" height="34" fill="A"/><ellipse cx="75" cy="20" rx="9" ry="5" fill="A"/>',
+    river: '<rect y="44" width="150" height="14" fill="#5d9cc7"/><rect x="0" y="40" width="150" height="4" fill="A"/><g fill="#3d4b5c"><rect x="10" y="20" width="12" height="20"/><rect x="26" y="12" width="10" height="28"/><rect x="40" y="24" width="14" height="16"/><rect x="100" y="16" width="12" height="24"/><rect x="116" y="8" width="10" height="32"/></g>',
+    gate: '<rect x="42" y="30" width="66" height="28" fill="A"/><path d="M36 30 L75 14 L114 30 Z" fill="#3d2b2b"/><path d="M64 58 V44 a11 11 0 0 1 22 0 V58 Z" fill="#3d2b2b"/>',
+    lake: '<ellipse cx="75" cy="62" rx="70" ry="10" fill="#5d9cc7"/><path d="M10 58 L40 30 L60 52 L90 20 L130 58 Z" fill="A"/>',
+    shop: '<g fill="A"><rect x="10" y="22" width="30" height="36"/><rect x="46" y="14" width="26" height="44"/><rect x="78" y="26" width="30" height="32"/><rect x="114" y="18" width="28" height="40"/></g><g fill="#f5c542"><rect x="16" y="28" width="6" height="5"/><rect x="52" y="20" width="6" height="5"/><rect x="84" y="32" width="6" height="5"/><rect x="120" y="24" width="6" height="5"/></g>'
+  };
+  const DAYS = [
+    { t: 'Day 2 · Seoul highlights', stops: [['Royal palace', 'palace', '#f2c27b', '#b6463a', '#8fa86a', 60, 170], ['Traditional village', 'village', '#cfe3ef', '#e8dcc3', '#a8b88a', 130, 110], ['Local market', 'market', '#fde6c4', '#f3efe6', '#c9b79c', 210, 140], ['Seoul tower', 'tower', '#bcd7ee', '#c0392b', '#7fa36a', 280, 70], ['Han River', 'river', '#f7c9a8', '#d9c9b4', '#5d9cc7', 350, 120]] },
+    { t: 'Day 3 · Day trip', stops: [['Fortress gate', 'gate', '#d9e7f2', '#8c7a6b', '#9db87e', 70, 90], ['Lake walk', 'lake', '#e6f0e1', '#4f7a4a', '#9db87e', 180, 160], ['Folk village', 'village', '#f4e3c8', '#e8dcc3', '#a8b88a', 300, 100]] },
+    { t: 'Day 4 · Style & shopping', stops: [['Gangnam street', 'shop', '#2b3d5c', '#8a9bb5', '#4b4b4b', 90, 150], ['Palace by night', 'palace', '#2a2f52', '#d6a048', '#3b4a3b', 200, 80], ['Night market', 'market', '#3a2f4f', '#f3efe6', '#5b4b3b', 320, 140]] }
+  ];
+  let di = 0, si = 0;
+  function drawMap() {
+    const d = DAYS[di], s = d.stops[si];
+    $('days').innerHTML = DAYS.map((x, i) => '<button type="button" role="tab" aria-selected="' + (i === di) + '" class="' + (i === di ? 'on' : '') + '" data-d="' + i + '">' + esc(x.t) + '</button>').join('');
+    $('route').setAttribute('points', d.stops.map(x => x[5] + ',' + x[6]).join(' '));
+    $('pins').innerHTML = d.stops.map((x, i) => '<circle cx="' + x[5] + '" cy="' + x[6] + '" r="' + (i === si ? 14 : 10) + '" fill="' + (i === si ? '#a87a24' : '#5b3d91') + '"/><text x="' + x[5] + '" y="' + (x[6] + 4) + '">' + (i + 1) + '</text>').join('');
+    $('stops').innerHTML = d.stops.map((x, i) => '<button type="button" class="' + (i === si ? 'on' : '') + '" data-s="' + i + '"><b>' + (i + 1) + '</b>' + esc(x[0]) + '</button>').join('');
+    const ph = $('photo'); ph.style.left = (s[5] > 200 ? 12 : 238) + 'px';
+    $('ph-img').innerHTML = scene(s[2], s[3], s[4], SHAPE[s[1]]); $('ph-t').textContent = (si + 1) + ' · ' + s[0];
+  }
+  $('days').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) { di = +b.dataset.d; si = 0; drawMap(); } });
+  $('stops').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) { si = +b.dataset.s; drawMap(); } });
+  drawMap();
+
+  // feature 2: logo on the quotation
+  const box = $('logo-box');
+  $('logo-in').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f || !/^image\/(png|jpeg|webp)$/.test(f.type)) return;
+    const r = new FileReader(); r.onload = () => { box.innerHTML = ''; const im = new Image(); im.alt = ''; im.src = r.result; box.appendChild(im); box.classList.add('has'); }; r.readAsDataURL(f);
+  });
+  $('co-in').addEventListener('input', e => {
+    const v = e.target.value.trim(); if (box.querySelector('img')) return;
+    if (v) { box.innerHTML = '<span class="nm">' + esc(v) + '</span>'; box.classList.add('has'); } else { box.textContent = 'YOUR LOGO'; box.classList.remove('has'); }
+  });
+
+  // feature 3: everything in one go
+  const G = [
+    { k: 'Hotel', one: true, o: ['3★', '4★', '5★', 'On our own'], on: ['5★'] },
+    { k: 'Tour style', one: true, o: ['Budget', 'Regular', 'Luxury'], on: ['Regular'] },
+    { k: 'Vehicle', one: true, o: ['Van / minibus', 'Genesis G90', 'S-Class', 'Sprinter'], on: ['Van / minibus'] },
+    { k: 'Meals', o: ['Lunch', 'Dinner'], on: ['Lunch'] },
+    { k: 'Dietary', o: ['Halal', 'Vegetarian', 'Vegan', 'Jain'], on: ['Halal'] },
+    { k: 'Add-ons', o: ['Cooking class', 'Personal color', 'Ski day', 'Health check-up'], on: [] }
+  ];
+  function drawPick() {
+    $('groups').innerHTML = G.map((g, gi) => '<p class="lbl">' + g.k + '</p><div class="chips">' + g.o.map(o => '<button type="button" aria-pressed="' + g.on.includes(o) + '" class="' + (g.on.includes(o) ? 'on' : '') + '" data-g="' + gi + '" data-o="' + esc(o) + '">' + esc(o) + '</button>').join('') + '</div>').join('');
+    $('req-t').innerHTML = G.map(g => '<b>' + g.k + ':</b> ' + (g.on.length ? esc(g.on.join(', ')) : '—')).join(' · ');
+    $('sent').classList.remove('show'); $('send').hidden = false;
+  }
+  $('groups').addEventListener('click', e => {
+    const b = e.target.closest('[data-g]'); if (!b) return;
+    const g = G[+b.dataset.g], o = b.dataset.o;
+    if (g.one) g.on = [o]; else g.on = g.on.includes(o) ? g.on.filter(x => x !== o) : [...g.on, o];
+    drawPick();
+  });
+  $('send').addEventListener('click', () => { $('send').hidden = true; $('sent').classList.add('show'); });
+  drawPick();
+}
+</script>
+</body>
+</html>
