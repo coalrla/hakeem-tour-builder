@@ -5367,13 +5367,15 @@ function hotelRateEstimate(city, star, checkIn, checkOut) {
   return n ? Math.round(sum / n * 1.1 / 1000) * 1000 : null; // +10% tax and service, rounded to ₩1,000
 }
 // rates per hotel (2026-12-15): partner booking site hotels, later the hotels' own rate sheets. Served with the directory as hotelContracts (staff only).
-// Each room: periods [from, to, weekday, weekend, (weekend days)], special [from, to, rate]; KRW per room-night, tax included, room only
+// Each room: periods [from, to, weekday, weekend, (weekend days), (Friday), (Sunday)], special [from, to, rate, (weekend rate)]; KRW per room-night, tax included, room only
+// hotel.file = the rate sheet in the Drive folder (2. 호텔 > 1.호텔 요금표 > 2027), hotel.tax = how the sheet states tax
 const contractOf = name => { const C = DIR && DIR.hotelContracts && DIR.hotelContracts.hotels, k = norm(name); if (!C || !k) return null; return C.find(c => norm(c.name) === k) || C.find(c => (c.match || []).some(m => norm(m) && k.includes(norm(m)))) || null; };
 const inRange = (d, a, b) => (!a || d >= a) && (!b || d <= b);
 function contractNight(c, room, d) {
-  const sp = (room.special || []).find(s => inRange(d, s[0], s[1])); if (sp) return sp[2];
-  const p = (room.periods || []).find(x => inRange(d, x[0], x[1])); if (!p) return 0;
-  return (p[4] || c.weDays || [5, 6]).includes(new Date(d + 'T00:00:00Z').getUTCDay()) ? p[3] : p[2];
+  const dow = new Date(d + 'T00:00:00Z').getUTCDay(), p = (room.periods || []).find(x => inRange(d, x[0], x[1])), we = (p && p[4] || c.weDays || [5, 6]).includes(dow);
+  const sp = (room.special || []).find(s => inRange(d, s[0], s[1])); if (sp) return we && sp[3] ? sp[3] : sp[2]; // [from, to, rate, (weekend rate)]; 0 = not sold
+  if (!p) return 0;
+  return dow === 5 && p[5] ? p[5] : dow === 0 && p[6] ? p[6] : we ? p[3] : p[2]; // optional Friday / Sunday rates (2027 sheets)
 }
 // the hotel's rate for a room type over the stay (group rate unless the hotel only gives FIT); avg 0 when a night has no rate
 function contractRate(name, type, checkIn, checkOut, fit) {
@@ -5384,6 +5386,8 @@ function contractRate(name, type, checkIn, checkOut, fit) {
   const missing = nights.filter(x => !x[1]).map(x => x[0]), bfx = (c.bf || []).find(b => inRange(checkIn, b[0], b[1]));
   return { hotel: c, room, nights, missing, avg: missing.length ? 0 : Math.round(nights.reduce((a, x) => a + x[1], 0) / nights.length / 100) * 100, bf: bfx ? bfx[2] : 0, exact: (room.codes || []).includes(type) };
 }
+// the original sheet and its terms, for checking a number against the hotel's file
+const contractSrc = c => c.file ? ` <span class="hint" title="${esc([c.tax && '세금: ' + c.tax, c.note, c.cancel && '취소: ' + c.cancel].filter(Boolean).join('\n'))}">· 원본: 드라이브 2027 폴더 「${esc(c.file)}」 ⓘ</span>` : '';
 const contractTag = c => `${c.src || '요금표'} ${String(c.checked || '').slice(5).replace('-', '/')} 확인`;
 // exact pick (datalist choice): only then is the sheet applied by itself
 const contractExact = name => { const C = DIR && DIR.hotelContracts && DIR.hotelContracts.hotels, k = norm(name); return (C && k && C.find(c => norm(c.name) === k)) || null; };
@@ -5432,7 +5436,7 @@ function contractLine(h, ci, co) {
   if (!ci || !co) return `<br><span class="hint">요금표 있음 (${esc(contractTag(c))}) · 날짜를 넣으면 요금이 나옵니다</span>`;
   const xs = h.rooms.map(r => contractRate(h.name, r.type, ci, co)), miss = [...new Set(xs.flatMap(x => x ? x.missing : []))];
   if (miss.length) return `<br><span class="hint">요금표(${esc(contractTag(c))})에 없는 날짜 ${miss.length}박 (${esc(mmdd(miss[0]))}${miss.length > 1 ? ' 외' : ''}) → 객실 문의 필요</span>`;
-  return `<br>요금표 (${esc(contractTag(c))}, 1실 1박 평균, 세금 포함·조식 별도): ${h.rooms.map((r, j) => `${esc(r.type)} ${xs[j].exact ? '' : `(${esc(xs[j].room.label)}) `}${krw(xs[j].avg)}`).join(' · ')}${xs[0].bf ? ` · 조식 1인 ${krw(xs[0].bf)}` : ' · 조식 요금 없음'}`;
+  return `<br>요금표 (${esc(contractTag(c))}, 1실 1박 평균, 세금 포함·조식 별도): ${h.rooms.map((r, j) => `${esc(r.type)} ${xs[j].exact ? '' : `(${esc(xs[j].room.label)}) `}${krw(xs[j].avg)}`).join(' · ')}${xs[0].bf ? ` · 조식 1인 ${krw(xs[0].bf)}` : ' · 조식 요금 없음'}${contractSrc(c)}`;
 }
 const starOf = h => { if (/^[345]$/.test(String(h.star || ''))) return +h.star; const x = dirHotel(h.name); const m = String((x && x.star) || '').match(/[345]/) || String((current && current.hotel || []).join(' ')).match(/[345]/); return m ? +m[0] : null; };
 function hotelInfo(h) {
@@ -5509,7 +5513,7 @@ function drawDirectory() {
   if (dirTab === 'hotelContracts') {
     const C = DIR.hotelContracts || { hotels: [] }, K = { seoul: 'Seoul', busan: 'Busan', jeju: 'Jeju' }, w = v => v ? Number(v).toLocaleString('ko-KR') : '';
     const hs = C.hotels.filter(c => (!city || K[c.city] === city) && starOk(String(c.star)) && (!q || JSON.stringify(c).toLowerCase().includes(q.toLowerCase())));
-    body = `<div class="sub">${esc(C.note || '')} · ${hs.length}곳</div><div style="overflow:auto"><table class="ht"><tr><th>호텔</th><th>객실</th><th>구분</th><th>기간</th><th class="num">주중</th><th class="num">주말</th><th>특정일</th></tr>${hs.map(c => c.rooms.map((r, ri) => r.periods.map((p, pi) => `<tr>${ri + pi ? '<td></td>' : `<td><b>${esc(c.name)}</b><div class="hint">${c.star}성 · ${esc(contractTag(c))}${c.until ? ` · ~${esc(c.until)}` : ''}${(c.bf || []).length ? ` · 조식 ${(c.bf || []).map(b => w(b[2])).join('/')}` : ''}${c.note ? ` · ${esc(c.note)}` : ''}</div></td>`}<td>${pi ? '' : esc(r.label)}</td><td style="white-space:nowrap">${pi ? '' : r.kind === 'FIT' ? 'FIT' : '단체'}</td><td style="white-space:nowrap">${p[0] || p[1] ? `${esc(p[0])} ~ ${esc(p[1])}` : '기간 없음'}</td><td class="num">${w(p[2])}</td><td class="num">${w(p[3])}${p[4] ? ` <span class="hint">(${p[4].map(x => '일월화수목금토'[x]).join('·')})</span>` : ''}</td><td class="hint">${pi ? '' : (r.special || []).map(s => `${s[0].slice(2).replace(/-/g, '/')}${s[1] !== s[0] ? '~' + mmdd(s[1]) : ''} ${w(s[2])}`).join(', ')}</td></tr>`).join('')).join('')).join('')}</table></div><p class="sub">주말 = ${'금·토'} (따로 적은 곳 제외). 금액은 1실 1박, 세금 포함으로 보고 계산, 조식 별도.</p>`;
+    body = `<div class="sub">${esc(C.note || '')} · ${hs.length}곳</div><div style="overflow:auto"><table class="ht"><tr><th>호텔</th><th>객실</th><th>구분</th><th>기간</th><th class="num">주중</th><th class="num">주말</th><th>특정일</th></tr>${hs.map(c => c.rooms.map((r, ri) => r.periods.map((p, pi) => `<tr>${ri + pi ? '<td></td>' : `<td><b>${esc(c.name)}</b><div class="hint">${c.star}성 · ${esc(contractTag(c))}${c.until ? ` · ~${esc(c.until)}` : ''}${(c.bf || []).length ? ` · 조식 ${(c.bf || []).map(b => w(b[2])).join('/')}` : ''}${c.tax ? ` · 세금 ${esc(c.tax)}` : ''}${c.note ? ` · ${esc(c.note)}` : ''}${c.cancel ? ` · 취소 ${esc(c.cancel)}` : ''}${c.file ? ` · 원본 「${esc(c.file)}」` : ''}</div></td>`}<td>${pi ? '' : esc(r.label)}</td><td style="white-space:nowrap">${pi ? '' : r.kind === 'FIT' ? 'FIT' : '단체'}</td><td style="white-space:nowrap">${p[0] || p[1] ? `${esc(p[0])} ~ ${esc(p[1])}` : '기간 없음'}</td><td class="num">${w(p[2])}</td><td class="num">${w(p[3])}${p[4] ? ` <span class="hint">(${p[4].map(x => '일월화수목금토'[x]).join('·')})</span>` : ''}${p[5] ? `<div class="hint">금 ${w(p[5])}</div>` : ''}${p[6] ? `<div class="hint">일 ${w(p[6])}</div>` : ''}</td><td class="hint">${pi ? '' : (r.special || []).map(s => `${s[0].slice(2).replace(/-/g, '/')}${s[1] !== s[0] ? '~' + mmdd(s[1]) : ''} ${s[2] ? w(s[2]) + (s[3] ? '/' + w(s[3]) : '') : '판매 안 함'}`).join(', ')}</td></tr>`).join('')).join('')).join('')}</table></div><p class="sub">주말 = ${'금·토'} (따로 적은 곳 제외). 금액은 1실 1박, 세금 포함으로 보고 계산, 조식 별도.</p>`;
   } else if (dirTab === 'hotelRates') {
     const R = DIR.hotelRates;
     body = `<div class="sub">${esc(R.note || '')}</div><div style="overflow:auto"><table class="ht"><tr><th>지역</th><th>요일</th><th>성급</th>${R.headers.map(h => `<th class="num">${esc(h)}</th>`).join('')}</tr>${R.rows.filter(r => (!city || r.city === ({ Seoul: '서울', Busan: '부산', Jeju: '제주' })[city]) && starOk(r.star)).map(r => `<tr><td>${esc(r.city)}</td><td>${esc(r.day)}</td><td>${r.star}성</td>${r.rates.map(v => `<td class="num">${v ? Number(v).toLocaleString('ko-KR') : ''}</td>`).join('')}</tr>`).join('')}</table></div>${R.extras ? `<p class="sub">${esc(R.extras)}</p>` : ''}`;
