@@ -5457,6 +5457,45 @@ const MBQ = {
   land: { kind: 'Land fee quotation', what: 'land fee quotation (hotels are quoted separately)', price: p => p.landPerPerson, label: 'Land fee' },
   hotel: { kind: 'Hotel quotation', what: 'hotel quotation', price: p => p.hotelPerPerson, label: 'Hotel fee' },
 };
+// the quotation PDF (as staff see it in the preview) and the mail text for one request; used by the mail dialog and by autoQuoteDraft
+async function mbqMake(r, quote, mode, extra) {
+  const q = qdMode(quote, mode), p = q.price || {}, M = MBQ[mode], pp = M.price(p);
+  if (mode === 'hotel' && !p.hotelPerPerson) throw new Error('호텔 금액이 없어요 (Hotel 탭에서 호텔을 넣고 저장해 주세요)');
+  if (mode !== 'hotel' && !p.landPerPerson) throw new Error('Land fee 금액이 없어요');
+  q.ref = r.id; q.draft = false;
+  if (extra && extra.koCheck) { const ko = qdKoSnap(q); if (ko.length) throw new Error('견적서에 한국어가 남아 있음: ' + ko.slice(0, 6).join(', ')); }
+  if (!document.getElementById('mbq-css')) { const st = document.createElement('style'); st.id = 'mbq-css'; st.textContent = QD_CSS; document.head.appendChild(st); }
+  const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-10000px;top:0;width:880px;background:#fff'; box.innerHTML = quoteDoc(q); document.body.appendChild(box);
+  let blob; try { await new Promise(ok => setTimeout(ok, 300)); blob = await elToPdf(box.querySelector('.hq-doc') || box, '', null, true); } finally { box.remove(); }
+  const data = await new Promise((res, rej) => { const rd = new FileReader(); rd.onload = () => res(String(rd.result).split(',')[1] || ''); rd.onerror = () => rej(new Error('PDF를 읽지 못했습니다')); rd.readAsDataURL(blob); });
+  const t = r.trip || {}, pax = p.pax || (r.options || {}).pax || '', foc = p.foc ? ` + ${p.foc} FOC` : '';
+  const filename = pdfName(`Hakeem Travel Korea ${M.kind} ${r.id}`);
+  return { att: { filename, type: 'application/pdf', data }, subject: `${M.kind} – Korea ${t.nights}N${t.days}D – ${pax} pax – Hakeem Travel Korea`,
+    body: [`Dear ${r.contact.name || 'Sir/Madam'},`, '', 'Thank you for your request.',
+      `Please find attached our ${M.what} for your Korea trip${t.arrival ? ` (${enDate(t.arrival)} – ${enDate(t.departure)})` : ''}, ${t.nights}N${t.days}D${t.cities ? ', ' + t.cities : ''}.`, '',
+      `${M.label}: ${usd(pp)} per person, based on ${pax} paying guests${foc}.`, ...(mode === 'land' ? ['Hotel accommodation is not included and can be quoted separately.'] : []),
+      ...(extra && extra.lines && extra.lines.length ? ['', ...extra.lines] : []),
+      '', 'All prices are subject to availability at the time of booking.', 'Please let us know if you would like any changes.', '',
+      'Best regards,', ...(staffEn(mailName()) ? [staffEn(mailName())] : []), 'Hakeem Travel Korea'].join('\n') };
+}
+// automatic quotation draft for a mail inquiry (2026-12-15): a headless browser (hakeem-wix-site workflow "Auto quotation draft") opens this page
+// and calls this with a key that works for that one request only. It makes the quotation PDF like the mail dialog does (Tour fee when the hotels
+// have prices, else Land fee) and saves the reply, with the PDF, in the 임시보관함 of the inbox the inquiry came to. It never sends anything.
+async function autoQuoteDraft(id, k) {
+  try {
+    key = k; ME = (await api('/api/admin/me')).me;
+    const r = await api('/api/admin/get?id=' + encodeURIComponent(id)), mi = r.mailIn || {}, g = mi.guessed || {}, t = r.trip || {};
+    const d = await api('/api/admin/send?id=' + encodeURIComponent(id), { method: 'POST', body: JSON.stringify({ dry: true }) });
+    const mode = d.quote && d.quote.price && d.quote.price.hotelPerPerson ? 'tour' : 'land', pax = (d.quote.price || {}).pax || (r.options || {}).pax || '';
+    const ask = [g.arrival && 'travel dates', g.nights && 'length of stay', g.pax && 'number of travellers'].filter(Boolean);
+    const lines = ask.length ? [`As your message did not mention the ${ask.join(', ').replace(/, ([^,]*)$/, ' and $1')}, this quotation is based on ${[g.arrival && (t.arrival ? 'arrival on ' + enDate(t.arrival) : ''), g.nights && `${t.nights} nights`, g.pax && `${pax} travellers`].filter(Boolean).join(', ')}. Please let us know and we will update it.`] : [];
+    const out = await mbqMake(r, d.quote, mode, { lines, koCheck: true });
+    const os = String(mi.subject || '').trim(), subject = os && !koLeft(os).length ? (/^re:/i.test(os) ? os : 'Re: ' + os) : out.subject;
+    const ko = koLeft(subject + '\n' + out.body); if (ko.length) throw new Error('메일 본문에 한국어가 남아 있음: ' + ko.slice(0, 6).join(', '));
+    await api('/api/admin/mail?id=' + encodeURIComponent(id), { method: 'POST', body: JSON.stringify({ to: r.contact.email, cc: 'contact@hakeemtravel.com', subject, body: out.body, kind: 'quote', mode, attachments: [out.att], draft: true }) });
+    return { ok: true, mode };
+  } catch (e) { return { ok: false, why: String((e && e.message) || e).slice(0, 200) }; }
+}
 document.addEventListener('change', async e => {
   const sel = e.target.closest && e.target.closest('#mailbox [data-mbq]'); if (!sel) return;
   const m = $('mailbox'), qm = m.querySelector('.mb-qmsg'), mode = sel.value, set = (k, v) => { const x = m.querySelector(`[data-mbv="${k}"]`); if (x) x.value = v; };
@@ -5466,24 +5505,9 @@ document.addEventListener('change', async e => {
   try {
     await wfEnsureSaved();
     const d = await api('/api/admin/send?id=' + encodeURIComponent(current.id), { method: 'POST', body: JSON.stringify({ dry: true }) });
-    const q = qdMode(d.quote, mode), p = q.price || {}, M = MBQ[mode], pp = M.price(p);
-    if (mode === 'hotel' && !p.hotelPerPerson) throw new Error('호텔 금액이 없어요 (Hotel 탭에서 호텔을 넣고 저장해 주세요)');
-    if (mode !== 'hotel' && !p.landPerPerson) throw new Error('Land fee 금액이 없어요');
-    q.ref = current.id; q.draft = false;
-    if (!document.getElementById('mbq-css')) { const st = document.createElement('style'); st.id = 'mbq-css'; st.textContent = QD_CSS; document.head.appendChild(st); }
-    const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-10000px;top:0;width:880px;background:#fff'; box.innerHTML = quoteDoc(q); document.body.appendChild(box);
-    let blob; try { await new Promise(r => setTimeout(r, 300)); blob = await elToPdf(box.querySelector('.hq-doc') || box, '', null, true); } finally { box.remove(); }
-    const data = await new Promise((res, rej) => { const rd = new FileReader(); rd.onload = () => res(String(rd.result).split(',')[1] || ''); rd.onerror = () => rej(new Error('PDF를 읽지 못했습니다')); rd.readAsDataURL(blob); });
-    const r = current, t = r.trip || {}, pax = p.pax || (r.options || {}).pax || '', foc = p.foc ? ` + ${p.foc} FOC` : '';
-    const filename = pdfName(`Hakeem Travel Korea ${M.kind} ${r.id}`);
-    m._autoAtt = { filename, type: 'application/pdf', data };
-    set('subject', `${M.kind} – Korea ${t.nights}N${t.days}D – ${pax} pax – Hakeem Travel Korea`);
-    set('body', [`Dear ${r.contact.name || 'Sir/Madam'},`, '', 'Thank you for your request.',
-      `Please find attached our ${M.what} for your Korea trip${t.arrival ? ` (${enDate(t.arrival)} – ${enDate(t.departure)})` : ''}, ${t.nights}N${t.days}D${t.cities ? ', ' + t.cities : ''}.`, '',
-      `${M.label}: ${usd(pp)} per person, based on ${pax} paying guests${foc}.`, ...(mode === 'land' ? ['Hotel accommodation is not included and can be quoted separately.'] : []),
-      '', 'All prices are subject to availability at the time of booking.', 'Please let us know if you would like any changes.', '',
-      'Best regards,', ...(staffEn(mailName()) ? [staffEn(mailName())] : []), 'Hakeem Travel Korea'].join('\n'));
-    qm.style.color = '#0c6b60'; qm.textContent = `첨부됨: ${filename} · 제목·본문을 새로 채웠어요`;
+    const { att, subject, body } = await mbqMake(current, d.quote, mode);
+    m._autoAtt = att; set('subject', subject); set('body', body);
+    qm.style.color = '#0c6b60'; qm.textContent = `첨부됨: ${att.filename} · 제목·본문을 새로 채웠어요`;
   } catch (err) { m._autoAtt = null; qm.style.color = '#b42318'; qm.textContent = KERR(err); sel.value = ''; }
   finally { sel.disabled = false; if (sb) sb.disabled = false; }
 });
