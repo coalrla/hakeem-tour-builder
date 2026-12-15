@@ -2923,6 +2923,7 @@ $('wf').addEventListener('change', e => { if (e.target.dataset.hcd) { const [c, 
   if (e.target.dataset.hpc) { const [c, k] = e.target.dataset.hpc.split('|'); wf.hotelPickCity = { ...(wf.hotelPickCity || {}), [c]: k }; if (!k) delete wf.hotelPickCity[c]; } if (e.target.matches('select, input[type=checkbox], input[type=date], input[type=radio]')) { drawWorkflow(); $('w-saved').textContent = '저장 안 됨'; } });
 $('wf').addEventListener('click', e => {
   const b = e.target.closest('button, a'); if (!b) return;
+  if (b.dataset.hct !== undefined) { e.preventDefault(); const h = wf.hotels[+b.closest('tr').dataset.i]; let bf = 0; h.rooms.forEach(r => { const x = contractRate(h.name, r.type, h.checkIn, h.checkOut); if (x && x.avg) { r.quote = x.avg; bf = bf || x.bf; } }); h.tax = 'incl'; if (bf) { h.bfm = 'extra'; h.bfp = bf; h.bft = 'incl'; } recalcHotel(h); drawWorkflow(); $('w-saved').textContent = '요금표 요금 입력 · 저장 안 됨'; return; }
   if (b.dataset.hest !== undefined) { e.preventDefault(); const h = wf.hotels[+b.closest('tr').dataset.i]; h.rooms.forEach(r => { r.quote = +b.dataset.hest; }); h.tax = 'incl'; recalcHotel(h); drawWorkflow(); $('w-saved').textContent = '기준 요금 입력 · 저장 안 됨'; return; }
   if (b.dataset.ask !== undefined) { e.preventDefault(); const h = wf.hotels[+b.dataset.ask]; if (!h.ci2 && !h.solo) addCall2(h); if (h.status === 'todo') h.status = 'asked'; openMail(hotelMail(h), 'hotel'); drawWorkflow(); return; }
   if (b.dataset.split !== undefined) { const h = wf.hotels[+b.dataset.split]; if (!h || !h.ci2) return; const nh = normHotel({ ...JSON.parse(JSON.stringify(h)), name: '', manager: '', email: '', status: 'todo', checkIn: h.ci2, checkOut: h.co2 || '' }); delete nh.ci2; delete nh.co2; nh.solo = true; h.solo = true; delete h.ci2; delete h.co2; nh.rooms = nh.rooms.map(r => ({ type: r.type, qty: r.qty, net: 0, rate: 0 })); wf.hotels.push(nh); drawWorkflow(); $('w-saved').textContent = '저장 안 됨'; return; }
@@ -4180,15 +4181,17 @@ function bStayHotelHTML(s, si) {
   const h = bStayHotel(s), n = s.to - s.from + 1, date = bNightDate(s.from);
   const est = h && h.name && date ? hotelRateEstimate(s.city, h.star || bStarOf(h.name), date, addDays(date, n)) : null;
   const sub = h ? h.rooms.reduce((a, x) => a + (x.qty | 0) * (+x.net || 0), 0) : 0, x = h && h.name && dirHotel(h.name);
+  const cl = h && h.name ? contractLine(h, date, date && addDays(date, n)) : '', ct = cl && !/객실 문의 필요|날짜를 넣으면/.test(cl) ? contractRate(h.name, h.rooms[0] && h.rooms[0].type, date, addDays(date, n)) : null;
   const rooms = h ? h.rooms.map((x, j) => `<div class="bhr"><select data-bhr="${si}|${j}|type">${opt(ROOMS.some(z => z[0] === x.type) ? ROOMS : [...ROOMS, [x.type, x.type]], x.type)}</select><input type="number" min="0" max="60" data-bhr="${si}|${j}|qty" value="${x.qty}">실 × 1박 ₩<input class="net" type="number" min="0" step="1000" data-bhr="${si}|${j}|net" value="${x.net || ''}" placeholder="원가 (세금 포함)"><button class="btn ghost sm" data-bhx="${si}|${j}" title="이 객실 빼기">✕</button></div>`).join('') : '';
   return `<div class="bhot"><div class="bhh"><span class="hint">${date ? `${date.slice(5).replace('-', '/')}–${addDays(date, n).slice(5).replace('-', '/')}` : `Day ${s.from + 1}–${s.to + 2}`}</span>
       <select class="bhst" data-bhst="${si}" aria-label="Star">${[['', 'All'], ['3', '3★'], ['4', '4★'], ['5', '5★']].map(([v, l]) => `<option value="${v}"${bStayStarOf(s, si) === v ? ' selected' : ''}>${l}</option>`).join('')}</select>
       <input class="bhn" list="b-hotel-${s.city}${bStayStarOf(s, si) ? '-' + bStayStarOf(s, si) : ''}" data-bhn="${si}" value="${esc(h ? h.name : '')}" placeholder="${bStayStarOf(s, si) ? bStayStarOf(s, si) + '★ ' : ''}호텔 (업체 목록에서 고르거나 이름 입력)">
       ${h ? `<button class="btn sm" data-bhmail="${si}"${x && x.email ? '' : ' disabled title="업체 목록에 이 호텔 이메일이 없음"'}>객실 문의 메일</button><button class="btn ghost sm" data-bhdel="${si}">삭제</button>` : ''}</div>
     ${x ? `<div class="hint">${esc([x.star, x.area, x.manager, x.verdict].filter(Boolean).join(' · '))}</div>` : ''}
+    ${cl ? `<div class="hint">${cl.replace(/^<br>/, '')}</div>` : ''}
     ${rooms}
     ${h ? `<div class="bhf"><button class="btn ghost sm" data-bhadd="${si}">+ 객실</button>
-      ${est && h.rooms.some(x => !x.net) ? `<button class="btn ghost sm" data-bhest="${si}|${est}">기준요금 ${krw(est)} 넣기</button>` : h.name && !date ? '<span class="hint">도착일을 넣으면 날짜·기준요금이 나옵니다</span>' : ''}
+      ${ct && h.rooms.some(x => !x.net) ? `<button class="btn ghost sm" data-bhct="${si}" title="${esc(contractTag(ct.hotel))} · 조식 포함 금액">요금표 넣기</button>` : est && h.rooms.some(x => !x.net) ? `<button class="btn ghost sm" data-bhest="${si}|${est}">기준요금 ${krw(est)} 넣기</button>` : h.name && !date ? '<span class="hint">도착일을 넣으면 날짜·기준요금이 나옵니다</span>' : ''}
       ${sub ? `<span class="sp" style="flex:1"></span><span class="num">1박 ₩${sub.toLocaleString('ko-KR')} × ${n}박 = ₩${(sub * n).toLocaleString('ko-KR')}</span>` : ''}</div>` : ''}
   </div>`;
 }
@@ -4857,6 +4860,7 @@ bOn('click', e => {
   if (d.bhdel) { bSetStay(bS(d.bhdel), null); drawBuilder(); }
   if (d.bhadd) { const s = bS(d.bhadd), h = bStayHotel(s); h.rooms.push({ type: 'SGL', qty: 1, net: 0 }); bSetStay(s, h); drawBuilder(); }
   if (d.bhx) { const [si, j] = d.bhx.split('|'), s = bS(si), h = bStayHotel(s); h.rooms.splice(+j, 1); bSetStay(s, h); drawBuilder(); }
+  if (d.bhct) { const s = bS(d.bhct), h = bStayHotel(s), n = s.to - s.from + 1, ci = bNightDate(s.from); h.rooms.forEach(x => { const c = !x.net && contractRate(h.name, x.type, ci, addDays(ci, n)); if (c && c.avg) x.net = c.avg + c.bf * capOf(x.type); }); bSetStay(s, h); drawBuilder(); }
   if (d.bhest) { const [si, v] = d.bhest.split('|'), s = bS(si), h = bStayHotel(s); h.rooms.forEach(x => { if (!x.net) x.net = +v; }); bSetStay(s, h); drawBuilder(); }
   if (d.bhmail) { const u = bHotelMail(bStays(bLast)[+d.bhmail]); if (u) openMail(u, 'hotel'); return; }
   if (d.bpdf) { const m = $('bpdf-m'); if (m) m.hidden = !m.hidden; return; }
@@ -5354,12 +5358,41 @@ function hotelRateEstimate(city, star, checkIn, checkOut) {
   }
   return n ? Math.round(sum / n * 1.1 / 1000) * 1000 : null; // +10% tax and service, rounded to ₩1,000
 }
+// rates per hotel (2026-12-15): partner booking site hotels, later the hotels' own rate sheets. Served with the directory as hotelContracts (staff only).
+// Each room: periods [from, to, weekday, weekend, (weekend days)], special [from, to, rate]; KRW per room-night, tax included, room only
+const contractOf = name => { const C = DIR && DIR.hotelContracts && DIR.hotelContracts.hotels, k = norm(name); if (!C || !k) return null; return C.find(c => norm(c.name) === k) || C.find(c => (c.match || []).some(m => norm(m) && k.includes(norm(m)))) || null; };
+const inRange = (d, a, b) => (!a || d >= a) && (!b || d <= b);
+function contractNight(c, room, d) {
+  const sp = (room.special || []).find(s => inRange(d, s[0], s[1])); if (sp) return sp[2];
+  const p = (room.periods || []).find(x => inRange(d, x[0], x[1])); if (!p) return 0;
+  return (p[4] || c.weDays || [5, 6]).includes(new Date(d + 'T00:00:00Z').getUTCDay()) ? p[3] : p[2];
+}
+// the hotel's rate for a room type over the stay (group rate unless the hotel only gives FIT); avg 0 when a night has no rate
+function contractRate(name, type, checkIn, checkOut, fit) {
+  const c = contractOf(name); if (!c || !checkIn || !checkOut || checkOut <= checkIn) return null;
+  const k = fit ? 'FIT' : 'GRP', rs = c.rooms.some(r => r.kind === k) ? c.rooms.filter(r => r.kind === k) : c.rooms;
+  const room = rs.find(r => (r.codes || []).includes(type)) || rs[0]; if (!room) return null;
+  const nights = []; for (let d = checkIn; d < checkOut; d = addDays(d, 1)) nights.push([d, contractNight(c, room, d)]);
+  const missing = nights.filter(x => !x[1]).map(x => x[0]), bfx = (c.bf || []).find(b => inRange(checkIn, b[0], b[1]));
+  return { hotel: c, room, nights, missing, avg: missing.length ? 0 : Math.round(nights.reduce((a, x) => a + x[1], 0) / nights.length / 100) * 100, bf: bfx ? bfx[2] : 0, exact: (room.codes || []).includes(type) };
+}
+const contractTag = c => `${c.src || '요금표'} ${String(c.checked || '').slice(5).replace('-', '/')} 확인`;
+const mmdd = d => d.slice(5).replace('-', '/');
+// one line for the Hotel tab and the builder: per room type average, or the nights the sheet does not cover
+function contractLine(h, ci, co) {
+  const c = contractOf(h.name); if (!c) return '';
+  if (!ci || !co) return `<br><span class="hint">요금표 있음 (${esc(contractTag(c))}) · 날짜를 넣으면 요금이 나옵니다</span>`;
+  const xs = h.rooms.map(r => contractRate(h.name, r.type, ci, co)), miss = [...new Set(xs.flatMap(x => x ? x.missing : []))];
+  if (miss.length) return `<br><span class="hint">요금표(${esc(contractTag(c))})에 없는 날짜 ${miss.length}박 (${esc(mmdd(miss[0]))}${miss.length > 1 ? ' 외' : ''}) → 객실 문의 필요</span>`;
+  return `<br>요금표 (${esc(contractTag(c))}, 1실 1박 평균, 세금 포함·조식 별도): ${h.rooms.map((r, j) => `${esc(r.type)} ${xs[j].exact ? '' : `(${esc(xs[j].room.label)}) `}${krw(xs[j].avg)}`).join(' · ')}${xs[0].bf ? ` · 조식 1인 ${krw(xs[0].bf)}` : ' · 조식 요금 없음'}`;
+}
 const starOf = h => { if (/^[345]$/.test(String(h.star || ''))) return +h.star; const x = dirHotel(h.name); const m = String((x && x.star) || '').match(/[345]/) || String((current && current.hotel || []).join(' ')).match(/[345]/); return m ? +m[0] : null; };
 function hotelInfo(h) {
   const x = dirHotel(h.name);
   const est = hotelRateEstimate(h.city, starOf(h), h.checkIn, h.checkOut);
   const bits = x ? [x.star, x.area, x.contract === 'O' && '계약 요금표 있음', x.triple === 'O' && '트리플', x.familyTwin && x.familyTwin !== 'X' && `패밀리트윈 ${x.familyTwin}`, x.quad && x.quad !== 'X' && `쿼드 ${x.quad}`, x.phone && `☎ ${x.phone}`].filter(Boolean) : [];
-  return `${x ? `<b>${esc(bits.join(' · '))}</b>${remark(x) ? `<br>${esc(remark(x))}` : ''}` : (DIR ? '목록에 없는 호텔' : '')}${est ? `<br>기준 요금(세금 10% 포함, 1실 1박 평균) ${krw(est)} <button class="btn ghost sm" data-hest="${esc(String(est))}">회신 요금 칸에 넣기</button>` : ''}`;
+  const cl = contractLine(h, h.checkIn, h.checkOut), cok = cl && !/객실 문의 필요|날짜를 넣으면/.test(cl);
+  return `${x ? `<b>${esc(bits.join(' · '))}</b>${remark(x) ? `<br>${esc(remark(x))}` : ''}` : (DIR ? (contractOf(h.name) ? '' : '목록에 없는 호텔') : '')}${cl}${cok ? ` <button class="btn ghost sm" data-hct="1">회신 요금 칸에 넣기</button>` : ''}${est ? `<br>기준 요금(세금 10% 포함, 1실 1박 평균) ${krw(est)} <button class="btn ghost sm" data-hest="${esc(String(est))}">회신 요금 칸에 넣기</button>` : ''}`;
 }
 const hotelListId = h => `dl-hotel-${h.city}${h.star ? '-' + h.star : ''}`;
 const starOfDir = x => { const m = String((x && x.star) || '').match(/[345]/); return m ? m[0] : ''; };
@@ -5396,7 +5429,7 @@ function placeMemo(key) {
   return hit ? hit.memo : '';
 }
 // ---- the directory tab
-const DTABS = [['hotels', '호텔'], ['guides', '가이드'], ['restaurants', '식당'], ['transport', '교통'], ['experiences', '체험'], ['places', '장소'], ['partners', '바이어'], ['hotelRates', '호텔 요금 기준']];
+const DTABS = [['hotels', '호텔'], ['guides', '가이드'], ['restaurants', '식당'], ['transport', '교통'], ['experiences', '체험'], ['places', '장소'], ['partners', '바이어'], ['hotelRates', '호텔 요금 기준'], ['hotelContracts', '호텔별 요금표']];
 const DCOLS = {
   hotels: [['name', '이름'], ['city', '도시'], ['area', '지역'], ['star', '등급'], ['verdict', '추천/비추천'], ['target', '추천 대상'], ['reason', '추천 이유'], ['manager', '담당자'], ['phone', '연락처'], ['email', '이메일']],
   guides: [['name', '이름'], ['city', '도시'], ['langs', '언어'], ['drive', '드라이빙'], ['verdict', '추천/비추천'], ['target', '추천 대상'], ['reason', '추천 이유'], ['phone', '연락처'], ['rate', '요금']],
@@ -5425,7 +5458,11 @@ const chipTop = (rows, f) => new Set(chipList(rows, f).map(([v]) => v).filter(v 
 function drawDirectory() {
   const q = ($('d-q') && $('d-q').value) || '', city = ($('d-city') && $('d-city').value) || '';
   let body;
-  if (dirTab === 'hotelRates') {
+  if (dirTab === 'hotelContracts') {
+    const C = DIR.hotelContracts || { hotels: [] }, K = { seoul: 'Seoul', busan: 'Busan', jeju: 'Jeju' }, w = v => v ? Number(v).toLocaleString('ko-KR') : '';
+    const hs = C.hotels.filter(c => (!city || K[c.city] === city) && starOk(String(c.star)) && (!q || JSON.stringify(c).toLowerCase().includes(q.toLowerCase())));
+    body = `<div class="sub">${esc(C.note || '')} · ${hs.length}곳</div><div style="overflow:auto"><table class="ht"><tr><th>호텔</th><th>객실</th><th>구분</th><th>기간</th><th class="num">주중</th><th class="num">주말</th><th>특정일</th></tr>${hs.map(c => c.rooms.map((r, ri) => r.periods.map((p, pi) => `<tr>${ri + pi ? '<td></td>' : `<td><b>${esc(c.name)}</b><div class="hint">${c.star}성 · ${esc(contractTag(c))}${c.until ? ` · ~${esc(c.until)}` : ''}${(c.bf || []).length ? ` · 조식 ${(c.bf || []).map(b => w(b[2])).join('/')}` : ''}${c.note ? ` · ${esc(c.note)}` : ''}</div></td>`}<td>${pi ? '' : esc(r.label)}</td><td style="white-space:nowrap">${pi ? '' : r.kind === 'FIT' ? 'FIT' : '단체'}</td><td style="white-space:nowrap">${p[0] || p[1] ? `${esc(p[0])} ~ ${esc(p[1])}` : '기간 없음'}</td><td class="num">${w(p[2])}</td><td class="num">${w(p[3])}${p[4] ? ` <span class="hint">(${p[4].map(x => '일월화수목금토'[x]).join('·')})</span>` : ''}</td><td class="hint">${pi ? '' : (r.special || []).map(s => `${s[0].slice(2).replace(/-/g, '/')}${s[1] !== s[0] ? '~' + mmdd(s[1]) : ''} ${w(s[2])}`).join(', ')}</td></tr>`).join('')).join('')).join('')}</table></div><p class="sub">주말 = ${'금·토'} (따로 적은 곳 제외). 금액은 1실 1박, 세금 포함으로 보고 계산, 조식 별도.</p>`;
+  } else if (dirTab === 'hotelRates') {
     const R = DIR.hotelRates;
     body = `<div class="sub">${esc(R.note || '')}</div><div style="overflow:auto"><table class="ht"><tr><th>지역</th><th>요일</th><th>성급</th>${R.headers.map(h => `<th class="num">${esc(h)}</th>`).join('')}</tr>${R.rows.filter(r => (!city || r.city === ({ Seoul: '서울', Busan: '부산', Jeju: '제주' })[city]) && starOk(r.star)).map(r => `<tr><td>${esc(r.city)}</td><td>${esc(r.day)}</td><td>${r.star}성</td>${r.rates.map(v => `<td class="num">${v ? Number(v).toLocaleString('ko-KR') : ''}</td>`).join('')}</tr>`).join('')}</table></div>${R.extras ? `<p class="sub">${esc(R.extras)}</p>` : ''}`;
   } else {
