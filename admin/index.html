@@ -2077,9 +2077,11 @@ function drawMailIn(d, note) {
   const accs = d.accounts || [], has = accs.some(a => a.email === d.account);
   m.innerHTML = `<div class="mc-card" role="dialog" aria-label="메일 문의" style="background:#fff;border-radius:14px;width:min(640px,100%);padding:18px 20px;display:flex;flex-direction:column;gap:10px;font-size:.88rem">
     <b style="font-size:1.05rem;color:var(--brand)">메일 문의 자동 등록</b>
-    <div class="hint">고른 직원의 네이버웍스 받은 메일함을 한 시간마다 읽어서, 견적 문의 메일이면 AI가 이 목록에 요청(<span class="tag tmail">메일 문의</span>)과 투어 빌더 초안을 만들고 contact@로 알림 메일을 보냅니다. 메일은 읽지 않음 상태로 그대로 둡니다. 처음 켜면 그때부터 오는 메일만 읽습니다.</div>
+    <div class="hint">고른 직원의 네이버웍스 받은 메일함을 5분마다 읽어서, 견적 문의 메일이면 보낸 사람에게 짧은 영어 접수 답장을 보내고, AI가 이 목록에 요청(<span class="tag tmail">메일 문의</span>)과 투어 빌더 초안을 만들어 견적서 PDF가 붙은 회신 초안을 그 메일함 임시보관함에 넣은 뒤 contact@로 알림 메일을 보냅니다. 견적 회신은 보내지 않습니다. 메일은 읽지 않음 상태로 그대로 둡니다. 처음 켜면 그때부터 오는 메일만 읽습니다.</div>
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-mion ${d.on ? 'checked' : ''}> 켜기</label>
     <label>읽을 메일함 (contact@ 메일을 받는 직원, "내 메일 연결"이 된 직원만 보임)<br><select data-miacc><option value="">고르기</option>${accs.map(a => `<option value="${esc(a.email)}"${a.email === d.account ? ' selected' : ''}>${esc(a.name)} · ${esc(a.email)}</option>`).join('')}${d.account && !has ? `<option value="${esc(d.account)}" selected>${esc(d.account)} (메일 연결 안 됨)</option>` : ''}</select></label>
+    ${d.account && !has ? `<div class="hint" style="color:#b42318">${esc(d.account)} 메일이 연결되어 있지 않아 읽을 수 없어요. 그 직원이 admin에 본인 계정으로 로그인해서 오른쪽 위 "내 메일 연결"에 네이버웍스 외부 앱 비밀번호를 넣어야 해요 (네이버웍스 메일 › 환경설정 › POP3/IMAP/SMTP에서 IMAP 사용도 켜 두기).</div>` : ''}
+    ${d.account && has && accs.find(a => a.email === d.account).imap === false ? `<div class="hint" style="color:#b42318">${esc(d.account)} 메일은 보내기만 연결되고 IMAP 로그인이 안 돼요. 네이버웍스 메일 › 환경설정 › POP3/IMAP/SMTP에서 IMAP 사용을 켜고, 외부 앱 비밀번호를 새로 만들어 "내 메일 연결"을 다시 해 주세요.</div>` : ''}
     <div class="hint">마지막 확인: ${d.lastRun ? esc(fmtT(d.lastRun)) + (d.lastBy ? ' · ' + esc(d.lastBy) : '') : '아직 없음'}${d.lastError ? ` · <span style="color:#b42318">오류: ${esc(d.lastError)}</span>` : ''}</div>
     ${(d.log || []).length ? `<table>${d.log.map(l => `<tr><td style="white-space:nowrap">${esc(fmtT(l.at))}</td><td>${esc(l.from || '')}<br><span class="hint">${esc(l.subject || '')}</span></td><td>${l.id ? `<a href="#" data-miopen="${esc(l.id)}">${esc(l.id)}</a>` : `<span class="hint">${esc(l.skip || '')}</span>`}</td></tr>`).join('')}</table>` : ''}
     <div class="mc-a" style="display:flex;gap:8px;justify-content:flex-end;align-items:center"><span class="mi-msg hint" style="flex:1">${esc(note || '')}</span><button type="button" class="btn ghost" data-mix="1">닫기</button><button type="button" class="btn ghost" data-mirun="1" ${d.on && d.account ? '' : 'disabled'}>지금 가져오기</button><button type="button" class="btn" data-misave="1">저장</button></div></div>`;
@@ -2208,6 +2210,7 @@ function openMailConn(after) {
       try {
         const d = await api('/api/admin/mailauth', { method: 'POST', body: JSON.stringify(sv ? { pass: pw.value.trim() } : { clear: true }) });
         pw.value = ''; if (ME) ME.mail = !!d.connected; drawMailConn();
+        if (d.connected && d.imapError) { msg.style.color = '#b42318'; msg.textContent = '보내기는 연결됐어요. 하지만 ' + d.imapError + ' (임시보관함 저장·메일 문의 읽기에 필요해요)'; (sv || cl).disabled = false; return; }
         msg.style.color = '#0c6b60'; msg.textContent = d.connected ? '연결됐어요. 이제 메일이 내 주소로 나가요.' : '연결을 해제했어요.';
         setTimeout(() => { m.hidden = true; if (d.connected && typeof m._after === 'function') m._after(); }, 900);
       } catch (err) { msg.style.color = '#b42318'; msg.textContent = err.message || '연결하지 못했습니다.'; }
