@@ -2213,16 +2213,17 @@ function openMail(u, kind = 'other') {
         const fi = m.querySelector('[data-mbfiles]'), files = fi ? [...fi.files] : [];
         if (files.length + (m._autoAtt ? 1 : 0) > 5) { msg.style.color = '#b42318'; msg.textContent = '첨부파일은 5개까지 넣을 수 있어요.'; return; }
         if (files.reduce((n, f) => n + f.size, 0) > 10 * 1024 * 1024) { msg.style.color = '#b42318'; msg.textContent = '첨부파일은 합쳐서 10MB까지 보낼 수 있어요.'; return; }
-        if (!confirm(`${ME.email} 주소로 바로 보냅니다.\n\n받는 사람: ${t}\n참조: ${val('cc') || '-'}\n제목: ${s}${files.length || m._autoAtt ? `\n첨부: ${[...(m._autoAtt ? [m._autoAtt.filename] : []), ...files.map(f => f.name)].join(', ')}` : ''}`)) return;
-        sb.disabled = true; sb.textContent = '보내는 중…'; msg.textContent = '';
+        const asDraft = sb.dataset.mbsend === 'draft', label = asDraft ? '임시보관함에 저장' : '보내기';
+        if (!confirm(`${asDraft ? `${ME.email} 메일의 임시보관함에 저장합니다 (보내지 않음).` : `${ME.email} 주소로 바로 보냅니다.`}\n\n받는 사람: ${t}\n참조: ${val('cc') || '-'}\n제목: ${s}${files.length || m._autoAtt ? `\n첨부: ${[...(m._autoAtt ? [m._autoAtt.filename] : []), ...files.map(f => f.name)].join(', ')}` : ''}`)) return;
+        sb.disabled = true; sb.textContent = asDraft ? '저장하는 중…' : '보내는 중…'; msg.textContent = '';
         try {
           const attachments = [...(m._autoAtt ? [m._autoAtt] : []), ...await Promise.all(files.map(f => new Promise((res, rej) => { const rd = new FileReader(); rd.onload = () => res({ filename: f.name, type: f.type || 'application/octet-stream', data: String(rd.result).split(',')[1] || '' }); rd.onerror = () => rej(new Error('파일을 읽지 못했습니다: ' + f.name)); rd.readAsDataURL(f); })))];
-          const d = await api('/api/admin/mail?id=' + encodeURIComponent(m._id), { method: 'POST', body: JSON.stringify({ to: t, cc: val('cc'), subject: s, body: val('body'), kind: m._kind, attachments }) });
+          const d = await api('/api/admin/mail?id=' + encodeURIComponent(m._id), { method: 'POST', body: JSON.stringify({ to: t, cc: val('cc'), subject: s, body: val('body'), kind: m._kind, attachments, ...(asDraft ? { draft: true } : {}) }) });
           if (current && current.id === m._id) current.mails = d.mails;
-          sb.textContent = '보냄 ✓'; msg.style.color = '#0c6b60'; msg.textContent = `${new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })} 발송 완료${d.from ? ` (보낸 주소 ${d.from})` : ''} · 요청 기록에 남김`;
-          if (typeof m._sent === 'function') m._sent();
+          sb.textContent = asDraft ? '저장됨 ✓' : '보냄 ✓'; msg.style.color = '#0c6b60'; msg.textContent = `${new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })} ${asDraft ? `임시보관함 저장 완료${d.from ? ` (${d.from})` : ''} · 네이버웍스에서 확인 후 보내 주세요` : `발송 완료${d.from ? ` (보낸 주소 ${d.from})` : ''}`} · 요청 기록에 남김`;
+          if (!asDraft && typeof m._sent === 'function') m._sent();
           setTimeout(() => { m.hidden = true; }, 1500);
-        } catch (err) { sb.disabled = false; sb.textContent = '보내기'; msg.style.color = '#b42318'; msg.textContent = err.message || '보내지 못했습니다.'; if (/내 메일이 연결되지|내 메일 연결의/.test(err.message || '') && ME) { if (/연결되지/.test(err.message)) ME.mail = false; drawMailConn(); } }
+        } catch (err) { sb.disabled = false; sb.textContent = label; msg.style.color = '#b42318'; msg.textContent = err.message || (asDraft ? '저장하지 못했습니다.' : '보내지 못했습니다.'); if (/내 메일이 연결되지|내 메일 연결의/.test(err.message || '') && ME) { if (/연결되지/.test(err.message)) ME.mail = false; drawMailConn(); } }
         return;
       }
       const c = e.target.closest('[data-mbc]'); if (!c) return; const v = c.dataset.mbc === 'all' ? [`받는 사람: ${val('to') || '-'}`, `참조: ${val('cc') || '-'}`, `제목: ${val('subject')}`, '', val('body')].join('\n') : val(c.dataset.mbc);
@@ -2231,12 +2232,12 @@ function openMail(u, kind = 'other') {
       (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => done(true), legacy); }); }
   m._id = current ? current.id : ''; m._kind = kind; m._sent = null; m._autoAtt = null;
   const f = (k, l, v) => `<label class="mb-f"><span>${l}</span><input data-mbv="${k}" value="${esc(v)}"><button type="button" class="btn ghost sm" data-mbc="${k}">복사</button></label>`;
-  m.innerHTML = `<div class="mb-card" role="dialog" aria-label="메일 초안"><div class="mb-h"><b>메일 초안</b><span class="hint">내용을 확인·수정하고 보내기를 누르면 ${ME && !ME.master ? `내 주소(${esc(ME.email)})` : '내 네이버웍스 주소'}로 바로 발송돼요. 참조의 contact@으로 팀도 함께 받아요. 첨부파일은 5개, 합쳐서 10MB까지.</span><button type="button" class="btn ghost sm" data-mbx="close">닫기</button></div>
+  m.innerHTML = `<div class="mb-card" role="dialog" aria-label="메일 초안"><div class="mb-h"><b>메일 초안</b><span class="hint">내용을 확인·수정하고 보내기를 누르면 ${ME && !ME.master ? `내 주소(${esc(ME.email)})` : '내 네이버웍스 주소'}로 바로 발송돼요. 임시보관함에 저장하면 보내지 않고 내 네이버웍스 임시보관함에 첨부까지 넣어 둬요. 참조의 contact@으로 팀도 함께 받아요. 첨부파일은 5개, 합쳐서 10MB까지.</span><button type="button" class="btn ghost sm" data-mbx="close">닫기</button></div>
     ${f('to', '받는 사람', to)}${f('cc', '참조', cc)}${f('subject', '제목', subj)}
     <label class="mb-f mb-b"><span>본문</span><textarea data-mbv="body" rows="12">${esc(body)}</textarea><button type="button" class="btn ghost sm" data-mbc="body">복사</button></label>
     ${m._id && (kind === 'reply' || kind === 'quote') ? '<label class="mb-f"><span>견적서</span><select data-mbq><option value="">첨부 안 함</option><option value="tour">Tour fee (Land + Hotel)</option><option value="land">Land fee</option><option value="hotel">Hotel fee</option></select><span class="hint mb-qmsg" style="align-self:center"></span></label>' : ''}
     <label class="mb-f"><span>첨부</span><input type="file" multiple data-mbfiles></label>
-    <div class="mb-a"><span class="mb-msg hint" style="flex:1;align-self:center"></span><a class="btn ghost" href="${esc(u)}" target="_blank" rel="noopener">메일 앱으로 열기</a><button type="button" class="btn ghost" data-mbc="all">전체 복사</button>${m._id ? '<button type="button" class="btn" data-mbsend="1">보내기</button>' : ''}</div></div>`;
+    <div class="mb-a"><span class="mb-msg hint" style="flex:1;align-self:center"></span><a class="btn ghost" href="${esc(u)}" target="_blank" rel="noopener">메일 앱으로 열기</a><button type="button" class="btn ghost" data-mbc="all">전체 복사</button>${m._id ? '<button type="button" class="btn ghost" data-mbsend="draft" title="보내지 않고 내 네이버웍스 임시보관함에 넣어 둡니다 (첨부 포함)">임시보관함에 저장</button><button type="button" class="btn" data-mbsend="1">보내기</button>' : ''}</div></div>`;
   m.hidden = false;
   if (en) { const ko = koLeft(subj + '\n' + body), mm = m.querySelector('.mb-msg'); if (ko.length && mm) { mm.style.color = '#b42318'; mm.textContent = `바이어 메일에 한국어가 있어요: ${ko.slice(0, 6).join(', ')} · 영어로 바꿔 주세요 (호텔이면 호텔 디렉토리에 영문명을 넣어 두면 자동으로 바뀝니다).`; } }
   return m;
