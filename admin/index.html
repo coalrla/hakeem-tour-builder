@@ -119,6 +119,7 @@ tr.gone td { color: var(--muted); }
 .tag.tchg { background: #fdebc8; color: #8a5a00; }
 /* VIP private requests and VIP buyers (2026-12-11) */
 .tag.tvip { background: #2b2417; color: #f0d58a; font-weight: 700; letter-spacing: .04em; }
+#drafts.on { background: #fff4e5; border-color: #f0a54a; color: #9a5b00; font-weight: 700; }
 .mailbox { margin: 10px 0; border: 1.5px solid #8fb3d9; background: #f4f8fd; border-radius: 10px; padding: 10px 12px; } .mailbox pre { white-space: pre-wrap; font: inherit; font-size: .85rem; max-height: 320px; overflow: auto; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 6px 0 0; } .tag.tmail { background: #e3eefa; color: #24548a; }
 #mibox table { width: 100%; border-collapse: collapse; font-size: .8rem; } #mibox td { border-top: 1px solid var(--line); padding: 4px 6px; vertical-align: top; } #mibox select { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: inherit; }
 .vipbox { margin: 10px 0; border: 1.5px solid #c9a24a; background: #fffaf0; border-radius: 10px; padding: 10px 12px; }
@@ -733,7 +734,7 @@ label.chip.bpick { border-color: #b42318 !important; color: #b42318 !important; 
 </style>
 </head>
 <body>
-<header><img src="../logo.png" alt="Hakeem Travel Korea" class="logo"><h1>Quote Requests</h1><nav class="tabs" id="tabs" hidden><button class="tab on" data-tab="list">견적 요청</button><button class="tab" data-tab="mine">내 투어</button><button class="tab" data-tab="builder">투어 빌더</button><button class="tab" data-tab="dir">업체·호텔</button><button class="tab" data-tab="rates">단가 관리</button><button class="tab" data-tab="places">장소 관리</button><button class="tab" data-tab="guides">가이드</button><button class="tab" data-tab="staffs">직원</button><button class="tab" data-tab="buyers">바이어</button><a class="tab" href="./ops.html" target="_blank" rel="noopener" style="text-decoration:none" title="Confirmed 투어의 예약·인보이스·가이드 비용 · 투어 운영 현황">투어 운영 ↗</a></nav><span class="sp"></span><span class="hint" id="whoami"></span><button class="btn ghost sm" id="mailin" type="button" hidden title="메일로 온 견적 문의를 자동으로 요청·초안으로 올리기">메일 문의</button><button class="btn ghost sm" id="mailconn" type="button" hidden title="네이버웍스 내 메일로 직접 발송">내 메일 연결</button><button class="btn ghost" id="logout" hidden>로그아웃</button></header>
+<header><img src="../logo.png" alt="Hakeem Travel Korea" class="logo"><h1>Quote Requests</h1><nav class="tabs" id="tabs" hidden><button class="tab on" data-tab="list">견적 요청</button><button class="tab" data-tab="mine">내 투어</button><button class="tab" data-tab="builder">투어 빌더</button><button class="tab" data-tab="dir">업체·호텔</button><button class="tab" data-tab="rates">단가 관리</button><button class="tab" data-tab="places">장소 관리</button><button class="tab" data-tab="guides">가이드</button><button class="tab" data-tab="staffs">직원</button><button class="tab" data-tab="buyers">바이어</button><a class="tab" href="./ops.html" target="_blank" rel="noopener" style="text-decoration:none" title="Confirmed 투어의 예약·인보이스·가이드 비용 · 투어 운영 현황">투어 운영 ↗</a></nav><span class="sp"></span><span class="hint" id="whoami"></span><button class="btn ghost sm" id="drafts" type="button" hidden title="자동으로 만든 견적 회신 초안 중 아직 안 보낸 것">임시보관함</button><button class="btn ghost sm" id="mailin" type="button" hidden title="메일로 온 견적 문의를 자동으로 요청·초안으로 올리기">메일 문의</button><button class="btn ghost sm" id="mailconn" type="button" hidden title="네이버웍스 내 메일로 직접 발송">내 메일 연결</button><button class="btn ghost" id="logout" hidden>로그아웃</button></header>
 <main>
   <form id="login" class="card" onsubmit="return false">
     <b>하킴 직원 전용</b>
@@ -775,7 +776,7 @@ label.chip.bpick { border-color: #b42318 !important; color: #b42318 !important; 
       <select id="fyr" title="접수 연도"><option value="">전체 연도</option></select>
       <select id="fmo" title="접수 월"><option value="">전체 월</option><option value="01">1월</option><option value="02">2월</option><option value="03">3월</option><option value="04">4월</option><option value="05">5월</option><option value="06">6월</option><option value="07">7월</option><option value="08">8월</option><option value="09">9월</option><option value="10">10월</option><option value="11">11월</option><option value="12">12월</option></select>
       <select id="fas"><option value="">전체 담당</option></select>
-      <select id="fvip" title="VIP 요청"><option value="">전체 요청</option><option value="vip">VIP 요청만</option></select>
+      <select id="fvip" title="VIP 요청 · 회신 초안"><option value="">전체 요청</option><option value="vip">VIP 요청만</option><option value="draft">임시보관함 (안 보낸 회신 초안)</option></select>
       <button class="btn ghost" id="reload">새로고침</button>
       <button class="btn ghost" id="csv">CSV 내보내기</button>
       <span class="count" id="count"></span>
@@ -1952,7 +1953,7 @@ async function load() {
     fillStaff(); draw();
     if (!BUY) api('/api/admin/buyers').then(x => { BUY = x; draw(); }).catch(() => {});
     { const im = (location.hash.match(/[#&]import=([^&]+)/) || [])[1]; if (im) { history.replaceState(null, '', location.pathname + location.search); try { bImport(bImportParse(im)); } catch (err) { alertBox('불러오지 못했습니다: ' + err.message); } } }
-    const op = new URLSearchParams(location.search).get('open'); if (op) { history.replaceState(null, '', location.pathname); open(op).catch(() => {}); }
+    const sp = new URLSearchParams(location.search), op = sp.get('open'), rp = sp.get('reply') === '1'; if (op) { history.replaceState(null, '', location.pathname); open(op).then(() => { if (rp) openDraftReply(); }).catch(() => {}); }
   } catch (e) {
     $('login').hidden = false; $('list').hidden = true; $('err').textContent = key ? KERR(e) : '';
     if (!e.status || e.status === 401) sessDel();
@@ -1977,7 +1978,7 @@ function coName(r) {
 function baseRows() {
   const q = $('q').value.trim().toLowerCase(), a = $('fas').value, fy = $('fyr').value, fm = $('fmo').value, fv = $('fvip').value;
   const mine = r => !!ME && ((ME.email && (r.firstByEmail || r.builtByEmail) === ME.email) || (!!ME.name && r.assignee === ME.name));
-  return rows.filter(r => (!fv || r.vip) && (!fy || String(r.createdAt || '').slice(0, 4) === fy) && (!fm || String(r.createdAt || '').slice(5, 7) === fm) && (!mineOnly || mine(r)) && (!a || (a === '-' ? !r.assignee : r.assignee === a)) && (!q || [r.id, coName(r), r.name, r.email, r.buyerCode].join(' ').toLowerCase().includes(q)));
+  return rows.filter(r => (!fv || (fv === 'draft' ? r.draftOpen : r.vip)) && (!fy || String(r.createdAt || '').slice(0, 4) === fy) && (!fm || String(r.createdAt || '').slice(5, 7) === fm) && (!mineOnly || mine(r)) && (!a || (a === '-' ? !r.assignee : r.assignee === a)) && (!q || [r.id, coName(r), r.name, r.email, r.buyerCode].join(' ').toLowerCase().includes(q)));
 }
 // list date: MM/DD and 24-hour time on two lines
 const fmtRow = iso => { if (!iso) return ''; const d = new Date(iso), p = n => String(n).padStart(2, '0'); return `${p(d.getMonth() + 1)}/${p(d.getDate())}<br><span class="sub">${p(d.getHours())}:${p(d.getMinutes())}</span>`; };
@@ -2031,7 +2032,7 @@ function draw() {
   $('count').textContent = mineOnly ? `내 투어 ${list.length}건 (내가 빌드했거나 담당인 것)` : `전체 ${live.length}건 중 ${list.length}건 · 신규 ${live.filter(r => r.status === 'new').length}건`;
   { const yrs = [...new Set(rows.map(r => String(r.createdAt || '').slice(0, 4)).filter(Boolean))].sort().reverse(), cy = $('fyr').value; $('fyr').innerHTML = '<option value="">전체 연도</option>' + yrs.map(y => `<option value="${y}"${y === cy ? ' selected' : ''}>${y}년</option>`).join(''); }
   let lastYr = '';
-  $('rows').innerHTML = (f === 'deleted' ? '' : '<tr class="newrow" data-newtour="1"><td colspan="11"><b>+ 새 투어 만들기</b><span>빈 투어로 시작 · 첫 저장 때 이 목록에 추가되고 Hotel·수배·Invoice 탭이 열림</span></td></tr>') + (list.length ? list.map(r => { const yr = String(r.createdAt || '').slice(0, 4), yh = yr !== lastYr ? `<tr class="yrow"><td colspan="11">${yr ? yr + '년' : '날짜 없음'}</td></tr>` : ''; lastYr = yr; return yh + `<tr data-id="${r.id}"><td class="rdt">${fmtRow(r.createdAt)}</td><td><b>${esc(coName(r) || '–')}</b>${r.vip ? ' <span class="tag tvip" title="VIP 바이어의 Private request">VIP</span>' : ''}${r.source === 'mail' ? ' <span class="tag tmail" title="메일로 온 문의를 자동으로 올린 요청 (AI 초안)">메일 문의</span>' : r.source === 'staff' ? ' <span class="tag">직원 작성</span>' : r.edited ? ' <span class="tag">수정</span>' : ''}${r.copyOf ? ` <span class="tag tcopy" title="${esc(r.copyOf)}의 복사본">복사본</span>` : ''}${r.changes ? ` <span class="tag tchg" title="바이어가 견적 수정을 요청했어요">수정 요청 ${r.changes}</span>` : ''}${r.revisionOf ? ` <span class="tag" title="이전 요청 ${esc(r.revisionOf)}">재요청</span>` : ''}${r.builtBy ? `<br><span class="hint">빌드: ${esc(r.builtBy)}</span>` : ''}${r.buyerCode ? `<br><span class="hint">${esc(r.buyerCode)}</span>` : ''}<br><span class="sub">${esc(r.name)}</span></td><td>${(([h, ...rt]) => `<span style="white-space:nowrap">${esc(h)}</span>${rt.length ? `<br><span class="sub">${rt.join(' · ').split(' → ').map(x => `<span style="white-space:nowrap">${esc(x)}</span>`).join(' → ')}</span>` : ''}`)(nd(r.trip).split(' · '))}</td><td>${fmt(r.arrival)}</td><td class="num">${r.pax}</td><td>${esc(r.tier)} · ${THEME[r.theme] || r.theme}</td><td class="num">${usd(r.perPerson)}</td><td class="num">${usd(r.total)}</td><td>${r.deletedAt ? `<span class="st ${r.status}">${STATUS[r.status] || r.status}</span>` : `<span class="st-wrap"><span class="st ${stOf(r)}">${({ new: 'New', land: 'Land', hotel: 'Hotel', booked: 'Confirmed', closed: 'Closed' })[stOf(r)] || esc(r.status)}&nbsp;▾</span><select class="st-sel" data-rst="${esc(r.id)}" title="상태 바꾸기">${[['new', 'New'], ['land', 'Land quoted'], ['hotel', 'Hotel quoted'], ['booked', 'Confirmed'], ['closed', 'Closed']].map(([k, l]) => `<option value="${k}"${stOf(r) === k ? ' selected' : ''}>${l}</option>`).join('')}</select></span>`}</td><td style="white-space:nowrap">${esc(r.assignee) || '<span class="sub">미지정</span>'}</td><td>${r.deletedAt ? `<span class="hint">${fmtT(r.deletedAt)} · ${esc(r.deletedBy || '')}</span>${ME && ME.master ? ` <button class="rdel" data-rrestore="${esc(r.id)}">복구</button>` : ''}` : canDel(r) ? `<button class="rdel" data-rdel="${esc(r.id)}" title="${r.source === 'staff' ? '내가 만든 투어 삭제 (목록에서 숨김, 관리자가 복구 가능)' : '관리자 삭제 (목록에서 숨김, 복구 가능)'}">삭제</button>` : ''}${r.deletedAt ? '' : `<button class="rdel rcopy" data-rcopy="${esc(r.id)}" title="이 투어와 같은 투어를 하나 더 만듭니다 (복사본으로 표시)">복사</button>`}</td></tr>`; }).join('')
+  $('rows').innerHTML = (f === 'deleted' ? '' : '<tr class="newrow" data-newtour="1"><td colspan="11"><b>+ 새 투어 만들기</b><span>빈 투어로 시작 · 첫 저장 때 이 목록에 추가되고 Hotel·수배·Invoice 탭이 열림</span></td></tr>') + (list.length ? list.map(r => { const yr = String(r.createdAt || '').slice(0, 4), yh = yr !== lastYr ? `<tr class="yrow"><td colspan="11">${yr ? yr + '년' : '날짜 없음'}</td></tr>` : ''; lastYr = yr; return yh + `<tr data-id="${r.id}"><td class="rdt">${fmtRow(r.createdAt)}</td><td><b>${esc(coName(r) || '–')}</b>${r.vip ? ' <span class="tag tvip" title="VIP 바이어의 Private request">VIP</span>' : ''}${r.draftOpen ? ' <span class="tag tchg" title="견적 회신 초안이 아직 안 나갔어요: 열어서 회신 초안 열기 → 보내기">회신 초안</span>' : ''}${r.source === 'mail' ? ' <span class="tag tmail" title="메일로 온 문의를 자동으로 올린 요청 (AI 초안)">메일 문의</span>' : r.source === 'staff' ? ' <span class="tag">직원 작성</span>' : r.edited ? ' <span class="tag">수정</span>' : ''}${r.copyOf ? ` <span class="tag tcopy" title="${esc(r.copyOf)}의 복사본">복사본</span>` : ''}${r.changes ? ` <span class="tag tchg" title="바이어가 견적 수정을 요청했어요">수정 요청 ${r.changes}</span>` : ''}${r.revisionOf ? ` <span class="tag" title="이전 요청 ${esc(r.revisionOf)}">재요청</span>` : ''}${r.builtBy ? `<br><span class="hint">빌드: ${esc(r.builtBy)}</span>` : ''}${r.buyerCode ? `<br><span class="hint">${esc(r.buyerCode)}</span>` : ''}<br><span class="sub">${esc(r.name)}</span></td><td>${(([h, ...rt]) => `<span style="white-space:nowrap">${esc(h)}</span>${rt.length ? `<br><span class="sub">${rt.join(' · ').split(' → ').map(x => `<span style="white-space:nowrap">${esc(x)}</span>`).join(' → ')}</span>` : ''}`)(nd(r.trip).split(' · '))}</td><td>${fmt(r.arrival)}</td><td class="num">${r.pax}</td><td>${esc(r.tier)} · ${THEME[r.theme] || r.theme}</td><td class="num">${usd(r.perPerson)}</td><td class="num">${usd(r.total)}</td><td>${r.deletedAt ? `<span class="st ${r.status}">${STATUS[r.status] || r.status}</span>` : `<span class="st-wrap"><span class="st ${stOf(r)}">${({ new: 'New', land: 'Land', hotel: 'Hotel', booked: 'Confirmed', closed: 'Closed' })[stOf(r)] || esc(r.status)}&nbsp;▾</span><select class="st-sel" data-rst="${esc(r.id)}" title="상태 바꾸기">${[['new', 'New'], ['land', 'Land quoted'], ['hotel', 'Hotel quoted'], ['booked', 'Confirmed'], ['closed', 'Closed']].map(([k, l]) => `<option value="${k}"${stOf(r) === k ? ' selected' : ''}>${l}</option>`).join('')}</select></span>`}</td><td style="white-space:nowrap">${esc(r.assignee) || '<span class="sub">미지정</span>'}</td><td>${r.deletedAt ? `<span class="hint">${fmtT(r.deletedAt)} · ${esc(r.deletedBy || '')}</span>${ME && ME.master ? ` <button class="rdel" data-rrestore="${esc(r.id)}">복구</button>` : ''}` : canDel(r) ? `<button class="rdel" data-rdel="${esc(r.id)}" title="${r.source === 'staff' ? '내가 만든 투어 삭제 (목록에서 숨김, 관리자가 복구 가능)' : '관리자 삭제 (목록에서 숨김, 복구 가능)'}">삭제</button>` : ''}${r.deletedAt ? '' : `<button class="rdel rcopy" data-rcopy="${esc(r.id)}" title="이 투어와 같은 투어를 하나 더 만듭니다 (복사본으로 표시)">복사</button>`}</td></tr>`; }).join('')
     : `<tr><td colspan="11" class="empty">${f === 'deleted' ? '삭제된 요청 없음.' : '견적 요청 없음.'}</td></tr>`);
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-openreq]'); if (b) open(b.dataset.openreq).catch(err => alert(KERR(err))); });
@@ -2049,6 +2050,8 @@ function mailInHTML(r) {
   const g = mi.guessed || {}, gl = [g.nights && '박수', g.pax && '인원', g.arrival && '날짜'].filter(Boolean);
   return `<div class="mailbox"><b>메일 문의</b> <span class="hint">메일로 온 문의를 AI가 읽어 만든 요청입니다. 투어 빌더 일정은 AI 초안이니 원문과 비교해 고치고 견적을 보내 주세요.${gl.length ? ` 메일에 없어 임시로 넣은 것: <b>${gl.join(', ')}</b>.` : ''}</span>
     ${mi.summary ? `<div style="margin-top:6px;white-space:pre-wrap">${esc(mi.summary)}</div>` : ''}${mi.note ? `<div class="hint" style="margin-top:4px"><b>초안 메모</b> ${esc(mi.note)}</div>` : ''}
+    ${mi.ack ? `<div class="hint">접수 답장: ${mi.ack.failed ? `실패 (${esc(mi.ack.failed)})` : `${esc(fmtT(mi.ack.at))} ${esc(mi.ack.to)}에게 보냄`}</div>` : ''}
+    ${mi.draft ? `<div style="margin-top:6px"><button type="button" class="btn sm" data-midraft="1">회신 초안 열기 (견적서 PDF 첨부)</button> <span class="hint">${mi.draft.sentAt ? `${esc(fmtT(mi.draft.sentAt))} 보냄` : '아직 안 보냄'} · ${esc(mi.draft.subject || '')}</span></div>` : mi.auto && mi.auto.state === 'pending' ? '<div class="hint">회신 초안 만드는 중…</div>' : mi.auto && mi.auto.why ? `<div class="hint">회신 초안 못 만듦: ${esc(mi.auto.why)}</div>` : ''}
     ${r.notify ? `<div class="hint">알림 메일: ${r.notify.sent ? `${esc(fmtT(r.notify.at))} ${esc((r.notify.to || []).join(', '))}에게 보냄` : `안 보냄 (${esc(r.notify.why || '')})`}</div>` : ''}
     <details style="margin-top:6px"><summary style="cursor:pointer;color:#24548a;font-weight:600">원문 보기 · ${esc(mi.from || '')} · ${esc(mi.subject || '')}</summary><div class="hint">${esc(mi.date || '')}${(mi.files || []).length ? ' · 첨부: ' + esc(mi.files.join(', ')) + ' (첨부 파일은 메일함에서 확인)' : ''} · 받은 메일함: ${esc(mi.account || '')}</div><pre>${esc(mi.text || '')}</pre></details></div>`;
 }
@@ -2077,16 +2080,17 @@ function drawMailIn(d, note) {
   const accs = d.accounts || [], has = accs.some(a => a.email === d.account);
   m.innerHTML = `<div class="mc-card" role="dialog" aria-label="메일 문의" style="background:#fff;border-radius:14px;width:min(640px,100%);padding:18px 20px;display:flex;flex-direction:column;gap:10px;font-size:.88rem">
     <b style="font-size:1.05rem;color:var(--brand)">메일 문의 자동 등록</b>
-    <div class="hint">고른 직원의 네이버웍스 받은 메일함을 5분마다 읽어서, 견적 문의 메일이면 보낸 사람에게 짧은 영어 접수 답장을 보내고, AI가 이 목록에 요청(<span class="tag tmail">메일 문의</span>)과 투어 빌더 초안을 만들어 견적서 PDF가 붙은 회신 초안을 그 메일함 임시보관함에 넣은 뒤 contact@로 알림 메일을 보냅니다. 견적 회신은 보내지 않습니다. 메일은 읽지 않음 상태로 그대로 둡니다. 처음 켜면 그때부터 오는 메일만 읽습니다.</div>
+    <div class="hint">고른 직원의 네이버웍스 받은 메일함을 5분마다 읽어서, 견적 문의 메일이면 보낸 사람에게 짧은 영어 접수 답장을 보내고, AI가 이 목록에 요청(<span class="tag tmail">메일 문의</span>)과 투어 빌더 초안·견적서 PDF·회신 초안을 만들어 contact@로 알림 메일(PDF 첨부, "회신 초안 열기" 링크)을 보냅니다. 견적 회신은 직원이 확인하고 보내기를 눌러야 나갑니다. 네이버웍스 POP3로 읽고 메일은 지우지 않습니다 (네이버웍스 POP3 설정의 "POP3로 읽어간 메일 읽음 표시"를 끄면 읽지 않음으로 남아요). 처음 켜면 그때부터 오는 메일만 읽습니다.</div>
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-mion ${d.on ? 'checked' : ''}> 켜기</label>
     <label>읽을 메일함 (contact@ 메일을 받는 직원, "내 메일 연결"이 된 직원만 보임)<br><select data-miacc><option value="">고르기</option>${accs.map(a => `<option value="${esc(a.email)}"${a.email === d.account ? ' selected' : ''}>${esc(a.name)} · ${esc(a.email)}</option>`).join('')}${d.account && !has ? `<option value="${esc(d.account)}" selected>${esc(d.account)} (메일 연결 안 됨)</option>` : ''}</select></label>
-    ${d.account && !has ? `<div class="hint" style="color:#b42318">${esc(d.account)} 메일이 연결되어 있지 않아 읽을 수 없어요. 그 직원이 admin에 본인 계정으로 로그인해서 오른쪽 위 "내 메일 연결"에 네이버웍스 외부 앱 비밀번호를 넣어야 해요 (네이버웍스 메일 › 환경설정 › POP3/IMAP/SMTP에서 IMAP 사용도 켜 두기).</div>` : ''}
-    ${d.account && has && accs.find(a => a.email === d.account).imap === false ? `<div class="hint" style="color:#b42318">${esc(d.account)} 메일은 보내기만 연결되고 IMAP 로그인이 안 돼요. 네이버웍스 메일 › 환경설정 › POP3/IMAP/SMTP에서 IMAP 사용을 켜고, 외부 앱 비밀번호를 새로 만들어 "내 메일 연결"을 다시 해 주세요.</div>` : ''}
+    ${d.account && !has ? `<div class="hint" style="color:#b42318">${esc(d.account)} 메일이 연결되어 있지 않아 읽을 수 없어요. 그 직원이 admin에 본인 계정으로 로그인해서 오른쪽 위 "내 메일 연결"에 네이버웍스 외부 앱 비밀번호를 넣어야 해요 (네이버웍스 메일 › 환경설정 › 고급 설정 › POP3/SMTP 사용도 켜 두기).</div>` : ''}
+    ${d.account && has && accs.find(a => a.email === d.account).imap === false ? `<div class="hint" style="color:#b42318">${esc(d.account)} 메일은 보내기만 연결되고 POP3 로그인이 안 돼요. 네이버웍스 메일 › 환경설정 › 고급 설정 › POP3/SMTP 사용을 켜고, 외부 앱 비밀번호를 새로 만들어 "내 메일 연결"을 다시 해 주세요.</div>` : ''}
     <div class="hint">마지막 확인: ${d.lastRun ? esc(fmtT(d.lastRun)) + (d.lastBy ? ' · ' + esc(d.lastBy) : '') : '아직 없음'}${d.lastError ? ` · <span style="color:#b42318">오류: ${esc(d.lastError)}</span>` : ''}</div>
     ${(d.log || []).length ? `<table>${d.log.map(l => `<tr><td style="white-space:nowrap">${esc(fmtT(l.at))}</td><td>${esc(l.from || '')}<br><span class="hint">${esc(l.subject || '')}</span></td><td>${l.id ? `<a href="#" data-miopen="${esc(l.id)}">${esc(l.id)}</a>` : `<span class="hint">${esc(l.skip || '')}</span>`}</td></tr>`).join('')}</table>` : ''}
     <div class="mc-a" style="display:flex;gap:8px;justify-content:flex-end;align-items:center"><span class="mi-msg hint" style="flex:1">${esc(note || '')}</span><button type="button" class="btn ghost" data-mix="1">닫기</button><button type="button" class="btn ghost" data-mirun="1" ${d.on && d.account ? '' : 'disabled'}>지금 가져오기</button><button type="button" class="btn" data-misave="1">저장</button></div></div>`;
 }
 $('mailin').addEventListener('click', () => openMailIn());
+$('drafts').addEventListener('click', () => { $('fvip').value = 'draft'; $('fst').value = ''; if (typeof showTab === 'function') showTab('list'); else { const t = document.querySelector('.tab[data-tab=list]'); if (t) t.click(); } draw(); });
 // the buyer's change requests, shown above the tabs until staff mark them done
 function chgHTML(r) {
   const L = r.changeReqs || []; if (!L.length) return '';
@@ -2196,6 +2200,7 @@ function drawMailConn() {
   const b = $('mailconn'); if (!b) return;
   b.hidden = !ME || ME.master;
   if ($('mailin')) $('mailin').hidden = !ME;
+  if ($('drafts')) { const n = rows.filter(r => r.draftOpen && !r.deletedAt).length; $('drafts').hidden = !ME; $('drafts').textContent = n ? `임시보관함 ${n}` : '임시보관함'; $('drafts').classList.toggle('on', !!n); }
   if (ME && !ME.master) { b.textContent = ME.mail ? '메일 연결됨 ✓' : '내 메일 연결'; b.classList.toggle('on', !!ME.mail); }
 }
 function openMailConn(after) {
@@ -2210,7 +2215,7 @@ function openMailConn(after) {
       try {
         const d = await api('/api/admin/mailauth', { method: 'POST', body: JSON.stringify(sv ? { pass: pw.value.trim() } : { clear: true }) });
         pw.value = ''; if (ME) ME.mail = !!d.connected; drawMailConn();
-        if (d.connected && d.imapError) { msg.style.color = '#b42318'; msg.textContent = '보내기는 연결됐어요. 하지만 ' + d.imapError + ' (임시보관함 저장·메일 문의 읽기에 필요해요)'; (sv || cl).disabled = false; return; }
+        if (d.connected && d.imapError) { msg.style.color = '#b42318'; msg.textContent = '보내기는 연결됐어요. 하지만 ' + d.imapError + ' (메일 문의 읽기에 필요해요)'; (sv || cl).disabled = false; return; }
         msg.style.color = '#0c6b60'; msg.textContent = d.connected ? '연결됐어요. 이제 메일이 내 주소로 나가요.' : '연결을 해제했어요.';
         setTimeout(() => { m.hidden = true; if (d.connected && typeof m._after === 'function') m._after(); }, 900);
       } catch (err) { msg.style.color = '#b42318'; msg.textContent = err.message || '연결하지 못했습니다.'; }
@@ -2267,10 +2272,11 @@ function openMail(u, kind = 'other') {
         sb.disabled = true; sb.textContent = asDraft ? '저장하는 중…' : '보내는 중…'; msg.textContent = '';
         try {
           const attachments = [...(m._autoAtt ? [m._autoAtt] : []), ...await Promise.all(files.map(f => new Promise((res, rej) => { const rd = new FileReader(); rd.onload = () => res({ filename: f.name, type: f.type || 'application/octet-stream', data: String(rd.result).split(',')[1] || '' }); rd.onerror = () => rej(new Error('파일을 읽지 못했습니다: ' + f.name)); rd.readAsDataURL(f); })))];
-          const d = await api('/api/admin/mail?id=' + encodeURIComponent(m._id), { method: 'POST', body: JSON.stringify({ to: t, cc: val('cc'), subject: s, body: val('body'), kind: m._kind, attachments, ...(asDraft ? { draft: true } : {}) }) });
+          const d = await api('/api/admin/mail?id=' + encodeURIComponent(m._id), { method: 'POST', body: JSON.stringify({ to: t, cc: val('cc'), subject: s, body: val('body'), kind: m._kind, attachments, ...(asDraft ? { draft: true } : {}), ...(m._inReply ? { inReply: true } : {}) }) });
           if (current && current.id === m._id) current.mails = d.mails;
           sb.textContent = asDraft ? '저장됨 ✓' : '보냄 ✓'; msg.style.color = '#0c6b60'; msg.textContent = `${new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })} ${asDraft ? `임시보관함 저장 완료${d.from ? ` (${d.from})` : ''} · 네이버웍스에서 확인 후 보내 주세요` : `발송 완료${d.from ? ` (보낸 주소 ${d.from})` : ''}`} · 요청 기록에 남김`;
           if (!asDraft && typeof m._sent === 'function') m._sent();
+          if (!asDraft && m._inReply && current && current.mailIn && current.mailIn.draft) { current.mailIn.draft.sentAt = new Date().toISOString(); const row = rows.find(x => x.id === current.id); if (row) row.draftOpen = false; if (typeof drawMailConn === 'function') drawMailConn(); }
           setTimeout(() => { m.hidden = true; }, 1500);
         } catch (err) { sb.disabled = false; sb.textContent = label; msg.style.color = '#b42318'; msg.textContent = err.message || (asDraft ? '저장하지 못했습니다.' : '보내지 못했습니다.'); if (/내 메일이 연결되지|내 메일 연결의/.test(err.message || '') && ME) { if (/연결되지/.test(err.message)) ME.mail = false; drawMailConn(); } }
         return;
@@ -2279,7 +2285,7 @@ function openMail(u, kind = 'other') {
       const done = ok => { const t = c.textContent; c.textContent = ok ? '복사됨 ✓' : '복사 실패'; setTimeout(() => { c.textContent = t; }, 1400); };
       const legacy = () => { const ta = document.createElement('textarea'); ta.value = v; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (_) {} ta.remove(); done(ok); };
       (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => done(true), legacy); }); }
-  m._id = current ? current.id : ''; m._kind = kind; m._sent = null; m._autoAtt = null;
+  m._id = current ? current.id : ''; m._kind = kind; m._sent = null; m._autoAtt = null; m._inReply = false;
   const f = (k, l, v) => `<label class="mb-f"><span>${l}</span><input data-mbv="${k}" value="${esc(v)}"><button type="button" class="btn ghost sm" data-mbc="${k}">복사</button></label>`;
   m.innerHTML = `<div class="mb-card" role="dialog" aria-label="메일 초안"><div class="mb-h"><b>메일 초안</b><span class="hint">내용을 확인·수정하고 보내기를 누르면 ${ME && !ME.master ? `내 주소(${esc(ME.email)})` : '내 네이버웍스 주소'}로 바로 발송돼요. 임시보관함에 저장하면 보내지 않고 내 네이버웍스 임시보관함에 첨부까지 넣어 둬요. 참조의 contact@으로 팀도 함께 받아요. 첨부파일은 5개, 합쳐서 10MB까지.</span><button type="button" class="btn ghost sm" data-mbx="close">닫기</button></div>
     ${f('to', '받는 사람', to)}${f('cc', '참조', cc)}${f('subject', '제목', subj)}
@@ -5560,6 +5566,23 @@ async function mbqMake(r, quote, mode, extra) {
       '', 'All prices are subject to availability at the time of booking.', 'Please let us know if you would like any changes.', '',
       'Best regards,', ...(staffEn(mailName()) ? [staffEn(mailName())] : []), 'Hakeem Travel Korea'].join('\n') };
 }
+// the automatic reply draft of a mail inquiry (kept on the request) in the mail dialog, with the quotation PDF made again; sent as a reply to the inquiry
+async function openDraftReply() {
+  const r = current, dr = r && r.mailIn && r.mailIn.draft; if (!dr) return;
+  const u = `mailto:${encodeURIComponent((dr.to || []).join(','))}?cc=${encodeURIComponent((dr.cc || []).join(','))}&subject=${encodeURIComponent(dr.subject || '')}&body=${encodeURIComponent(dr.body || '')}`;
+  const m = openMail(u, 'quote'); m._inReply = true;
+  if (dr.sentAt) { const mm = m.querySelector('.mb-msg'); if (mm) { mm.style.color = '#b42318'; mm.textContent = `이 회신은 ${fmtT(dr.sentAt)}에 이미 보냈어요. 다시 보내면 바이어가 한 번 더 받아요.`; } }
+  const qm = m.querySelector('.mb-qmsg') || m.querySelector('.mb-msg'), sb = m.querySelector('[data-mbsend="1"]'), sel = m.querySelector('[data-mbq]');
+  if (sel) sel.value = dr.mode || 'land';
+  if (sb) sb.disabled = true; if (qm) { qm.style.color = ''; qm.textContent = '견적서 PDF 만드는 중…'; }
+  try {
+    const d = await api('/api/admin/send?id=' + encodeURIComponent(r.id), { method: 'POST', body: JSON.stringify({ dry: true }) });
+    const out = await mbqMake(r, d.quote, dr.mode || 'land'); m._autoAtt = out.att;
+    if (qm) { qm.style.color = '#0c6b60'; qm.textContent = `첨부됨: ${out.att.filename} · 원문 메일에 대한 답장으로 나가요`; }
+  } catch (err) { if (qm) { qm.style.color = '#b42318'; qm.textContent = 'PDF를 만들지 못했어요: ' + (err.message || err); } }
+  finally { if (sb) sb.disabled = false; }
+}
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-midraft]')) openDraftReply(); });
 // automatic quotation draft for a mail inquiry (2026-12-15): a headless browser (hakeem-wix-site workflow "Auto quotation draft") opens this page
 // and calls this with a key that works for that one request only. It makes the quotation PDF like the mail dialog does (Tour fee when the hotels
 // have prices, else Land fee) and saves the reply, with the PDF, in the 임시보관함 of the inbox the inquiry came to. It never sends anything.
