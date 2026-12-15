@@ -4458,9 +4458,11 @@ function bmPts(d) {
   } else (d.adds || []).forEach(s => sight(s.key)); // a free day with places added
   return { P, miss };
 }
+// the city a day is spent in: a travel day with sightseeing goes with the city of its places (Jeonju sights on the Jeonju → Gyeongju day are in Jeonju)
+const bmDayCity = d => { const c = d.kind === 'transfer' && (d.adds || []).length ? bDayCity(d) : d.region; return c === 'seoul2' ? 'seoul' : c; };
 function bmSegs(days, per) {
   const out = [];
-  days.forEach((d, i) => { const r = d.region === 'seoul2' ? 'seoul' : d.region, last = out[out.length - 1]; if (last && last.r === r) last.days.push(i); else out.push({ r, region: d.region, days: [i] }); });
+  days.forEach((d, i) => { const r = bmDayCity(d), last = out[out.length - 1]; if (last && last.r === r) last.days.push(i); else out.push({ r, region: d.region, days: [i] }); });
   out.forEach(s => { s.empty = !s.days.some(i => per[i].P.length); });
   return out;
 }
@@ -4530,7 +4532,7 @@ async function bMapShow(fly) {
   const legs = (P, color, o) => bmLegs(P).forEach(l => { if (l.far && o.drives) return; L.polyline(l.far ? bmArc(l.a.ll, l.b.ll) : [l.a.ll, l.b.ll], { color, weight: l.far ? Math.min(o.w, 3) : o.w, opacity: o.op, dashArray: l.far ? '2 7' : null, lineCap: 'round' }).addTo(bmLayer); });
   shown.forEach(i => {
     const P = per[i].P; if (!P.length || i === bmDay) return;
-    const own = seg ? dayC(i) : bmRegC(days[i].region === 'seoul2' ? 'seoul' : days[i].region), color = one ? '#9aa3ad' : own;
+    const own = seg ? dayC(i) : bmRegC(bmDayCity(days[i])), color = one ? '#9aa3ad' : own;
     legs(P, color, one ? { w: 2, op: .45 } : { w: 3, op: .85 });
     P.forEach(p => { pins.push(one ? { ll: p.ll, dot: 1, color, tip: `Day ${i + 1} · ${p.name}`, day: i } : { ll: p.ll, label: String(i + 1), color: own, pt: p.pt, tip: `Day ${i + 1} · ${p.name}`, day: i }); if (!one) focus.push(p); });
   });
