@@ -3281,6 +3281,7 @@ var pendingReq = false; // set when "Request a quotation" opened the login, so t
 function hideGate() { document.getElementById('gate').hidden = true; document.body.classList.remove('gated'); pendingReq = false; }
 function onAuth(fresh) {
   try { localStorage.setItem(AUTH_KEY, JSON.stringify(authOf())); } catch {}
+  if (new URLSearchParams(location.search).get('back') === 'guide') { location.replace('guide/#feedback'); return; } // came from the guide page's "Log in to send"
   document.getElementById('gate').hidden = true; document.body.classList.remove('gated');
   const acct = document.getElementById('acct');
   document.getElementById('auth-btns').hidden = true;
@@ -4177,6 +4178,7 @@ function showMyVip(i) {
   let a = null; try { a = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null'); } catch {}
   if (a && a.email && a.token) { try { const r = await gateCall('/api/login', a); BUYER = r.buyer; TOKEN = r.token || ''; onAuth(false); return; } catch {} }
   vipInviteStart(); // an invite link opened before log-in
+  if (new URLSearchParams(location.search).get('login') === '1') showGate('in'); // link from the guide page
   // not logged in: the page stays open; the login opens from the header buttons or from "Request a quotation"
 })();
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.getElementById('gate').hidden) hideGate(); });
