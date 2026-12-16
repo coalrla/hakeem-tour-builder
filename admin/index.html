@@ -758,6 +758,10 @@ label.chip.bpick { border-color: #b42318 !important; color: #b42318 !important; 
 .bvm .bvm-r { display: flex; align-items: center; gap: 8px; margin: 3px 0; } .bvm .bvm-r label { min-width: 120px; display: inline-flex; gap: 5px; align-items: center; } .bvm .stepper input { width: 40px; } .bvm small { font-weight: 400; color: var(--muted); }
 .cstale { background: #FFF4E5; border: 1px solid #F5C27A; border-radius: 10px; padding: 8px 12px; margin: 8px 0; font-size: .84rem; color: #7a4a00; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; } .cstale b { color: #b45309; }
 .bap { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; } .bap-b { display: grid; } .bap-b:last-child { text-align: right; } .bap-b b { font-size: 1.35rem; line-height: 1.1; } .bap-l { font-size: .68rem; font-weight: 700; color: var(--muted); letter-spacing: .08em; } .bap-a { color: var(--muted); } .bap-s { margin-top: 6px; }
+#hpanel { position: fixed; z-index: 9999; overflow-y: auto; background: #fff; color: #222; border: 1px solid #c9ced6; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.18); font-size: 13px; display: none; }
+#hpanel .hi { padding: 6px 10px; cursor: pointer; border-bottom: 1px solid #f0f1f4; } #hpanel .hi:hover { background: #eef3ff; }
+#hpanel .hi b { font-weight: 700; } #hpanel .hi .t { color: #0a7a4f; font-weight: 600; font-size: 12px; } #hpanel .hi .d { color: #7a808c; font-size: 11.5px; }
+#hpanel .hi.has { background: #f3fbf7; }
 </style>
 </head>
 <body>
@@ -2779,7 +2783,7 @@ function drawWorkflow() {
         <label>City<select data-f="city">${Object.keys(CITY).map(c => `<option value="${c}"${h.city === c ? ' selected' : ''}>${CITY[c]}</option>`).join('')}</select></label>
         <label>Star<select data-f="star">${[['', 'All'], ['3', '3★'], ['4', '4★'], ['5', '5★']].map(([v, l]) => `<option value="${v}"${String(h.star || '') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
         <label>Room Type<select data-f="rtype" title="Rooms에서 정한 방타입이 자동으로 들어가요. 고르면 그 방이 있는 호텔만 목록에 나와요">${RT_LIST.map(([v, l]) => `<option value="${v}"${rtypeOf(h) === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
-        <label>Hotel<input data-f="name" list="${hotelListId(h)}" value="${esc(h.name)}" placeholder="${h.star ? h.star + '★ ' : ''}${rtypeOf(h) ? rtypeOf(h) + ' ' : ''}hotel (목록에서 선택)"></label>
+        <label>Hotel<input data-f="name" autocomplete="off" value="${esc(h.name)}" placeholder="${h.star ? h.star + '★ ' : ''}${rtypeOf(h) ? rtypeOf(h) + ' ' : ''}hotel (목록에서 선택)"></label>
         <label>Contact<input data-f="manager" value="${esc(h.manager)}" placeholder="담당자"></label>
         <label>Reservation email<input data-f="email" value="${esc(h.email)}" placeholder="reservation@hotel.com"></label>
       </div>
@@ -5584,7 +5588,7 @@ const contractTag = c => `${c.src || '요금표'} ${String(c.checked || '').slic
 const contractExact = name => { const C = DIR && DIR.hotelContracts && DIR.hotelContracts.hotels, k = norm(name); return (C && k && C.find(c => norm(c.name) === k)) || null; };
 // hotels with a rate sheet first in the hotel lists, then the rest of the directory
 const rateHotelsIn = (city, star) => ((DIR && DIR.hotelContracts && DIR.hotelContracts.hotels) || []).filter(c => c.city === city && (!star || String(c.star) === String(star)));
-const rateHotelOpts = (city, star, rt) => rateHotelsIn(city, star).filter(c => !rt || roomAvail(c.name, rt, 'contract') !== false).map(c => `<option value="${esc(c.name)}">✓ 요금표 · ${c.star}성 · ${esc(contractTag(c))}${c.until ? ' · ~' + esc(c.until.slice(2).replace(/-/g, '/')) : ''}</option>`).join('');
+const rateHotelOpts = (city, star, rt) => rateHotelsIn(city, star).filter(c => !rt || roomAvail(c.name, rt, 'contract') === true).map(c => `<option value="${esc(c.name)}">✓ 요금표 · ${c.star}성 · ${esc(contractTag(c))}${c.until ? ' · ~' + esc(c.until.slice(2).replace(/-/g, '/')) : ''}</option>`).join('');
 const notRateHotel = h => !contractOf(h.name) && !lotteOf(h.name);
 // where to go when the sheet does not cover the stay: the booking site the hotel is on, else the inquiry mail
 function hotelChannel(name) {
@@ -5596,7 +5600,7 @@ const channelLink = name => { const ch = hotelChannel(name); return ch ? ` <a cl
 // hotels booked on a chain's inbound site with live rates only (2026-12-15: Lotte L7 / Lotte City): no rates kept, rules checked instead
 const lotteOf = name => { const L = DIR && DIR.hotelContracts && DIR.hotelContracts.lotte, k = norm(name); if (!L || !k) return null; const h = L.hotels.find(x => norm(x.name) === k || (x.match || []).some(m => k.includes(norm(m)))); return h ? { L, h } : null; };
 const lotteHotelsIn = (city, star) => ((DIR && DIR.hotelContracts && DIR.hotelContracts.lotte && DIR.hotelContracts.lotte.hotels) || []).filter(x => x.city === city && (!star || String(x.star) === String(star)));
-const lotteOpts = (city, star, rt) => lotteHotelsIn(city, star).map(x => `<option value="${esc(x.name)}">◇ 롯데 통합예약 · ${x.star}성 · 실시간 요금${rt && roomAvail(x.name, rt, 'lotte') === null ? ' · 객실 확인 필요' : ''}</option>`).join('');
+const lotteOpts = (city, star, rt) => lotteHotelsIn(city, star).filter(x => !rt || roomAvail(x.name, rt, 'lotte') === true).map(x => `<option value="${esc(x.name)}">◇ 롯데 통합예약 · ${x.star}성 · 실시간 요금${rt && roomAvail(x.name, rt, 'lotte') === null ? ' · 객실 확인 필요' : ''}</option>`).join('');
 // what blocks booking this stay on the inbound site: cut-off, rooms a day, closed dates, booking / stay period
 function lotteCheck(name, ci, co, rooms) {
   const o = lotteOf(name); if (!o) return null; const { L, h } = o, today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), why = [];
@@ -5658,12 +5662,39 @@ function roomAvail(name, type, kind) {
 }
 const hotelListId = h => { const t = rtypeOf(h); return `dl-hotel-${h.city}${h.star ? '-' + h.star : ''}${RT_SPECIAL.includes(t) ? '~' + t : ''}`; };
 const starOfDir = x => { const m = String((x && x.star) || '').match(/[345]/); return m ? m[0] : ''; };
-function hotelDatalists() {
-  if (!DIR) return '';
-  const li = (hs, rt) => hs.filter(h => !rt || roomAvail(h.name, rt, 'dir') !== false).map(h => `<option value="${esc(h.name)}">${esc([h.star, h.area, h.verdict, rt && roomAvail(h.name, rt, 'dir') === null && '객실 확인 필요'].filter(Boolean).join(' · '))}</option>`).join('');
-  const one = (c, n, rt) => `<datalist id="dl-hotel-${c}${n ? '-' + n : ''}${rt ? '~' + rt : ''}">${rateHotelOpts(c, n, rt)}${lotteOpts(c, n, rt)}${li(hotelsIn(c).filter(h => (!n || starOfDir(h) === n) && notRateHotel(h)), rt)}</datalist>`;
-  return Object.keys(DCITY).map(c => ['', '3', '4', '5'].map(n => [''].concat(RT_SPECIAL).map(rt => one(c, n, rt)).join('')).join('')).join('');
+function hotelDatalists() { return ''; }
+// hotel picker: a list under the Hotel box; hotels that have the chosen Room Type (triple / family / quad) come first, in bold, with "트리플 있음" under the name
+const RT_KO = { TRP: '트리플', FAM: '패밀리', QUAD: '쿼드' };
+function hotelOptions(city, star) {
+  const out = [];
+  rateHotelsIn(city, star).forEach(c => out.push({ name: c.name, kind: 'contract', info: `✓ 요금표 · ${c.star}성 · ${contractTag(c)}${c.until ? ' · ~' + c.until.slice(2).replace(/-/g, '/') : ''}` }));
+  lotteHotelsIn(city, star).forEach(x => out.push({ name: x.name, kind: 'lotte', info: `◇ 롯데 통합예약 · ${x.star}성 · 실시간 요금` }));
+  hotelsIn(city).filter(h => (!star || starOfDir(h) === star) && notRateHotel(h)).forEach(h => out.push({ name: h.name, kind: 'dir', info: [h.star, h.area, h.verdict].filter(Boolean).join(' · ') }));
+  return out;
 }
+(function () {
+  let panel = null, cur = null, hide = 0;
+  const close = () => { if (panel) panel.style.display = 'none'; cur = null; };
+  function show(inp) {
+    const tr = inp.closest('tr'), h = tr && wf && wf.hotels && wf.hotels[+tr.dataset.i]; if (!h || !DIR) return;
+    const rt = rtypeOf(h), special = RT_SPECIAL.includes(rt), q = norm(inp.value);
+    let list = hotelOptions(h.city, h.star || '');
+    if (q && !list.some(o => norm(o.name) === q)) list = list.filter(o => norm(o.name).includes(q) || norm(o.info).includes(q));
+    list.forEach(o => { o.has = special && roomAvail(o.name, rt, o.kind) === true; });
+    if (special) list = list.filter(o => o.has).concat(list.filter(o => !o.has));
+    if (!panel) { panel = document.createElement('div'); panel.id = 'hpanel'; document.body.appendChild(panel); panel.addEventListener('mousedown', e => { const it = e.target.closest('[data-hn]'); if (!it || !cur) return; e.preventDefault(); cur.value = it.dataset.hn; const t = cur; close(); t.dispatchEvent(new Event('input', { bubbles: true })); }); }
+    panel.innerHTML = (list.map(o => `<div class="hi${o.has ? ' has' : ''}" data-hn="${esc(o.name)}">${o.has ? `<b>${esc(o.name)}</b><div class="t">${RT_KO[rt]} 있음</div>` : esc(o.name)}<div class="d">${esc(o.info)}</div></div>`).join('')) || '<div class="hi d">목록 없음 — 직접 입력할 수 있어요</div>';
+    const r = inp.getBoundingClientRect(); cur = inp;
+    panel.style.cssText = `display:block;left:${r.left}px;top:${r.bottom + 2}px;min-width:${Math.max(r.width, 300)}px`;
+    const room = window.innerHeight - r.bottom - 12; panel.style.maxHeight = Math.max(160, Math.min(380, room)) + 'px';
+  }
+  const isH = e => e.target && e.target.matches && e.target.matches('#wf input[data-f="name"]');
+  document.addEventListener('focusin', e => { if (isH(e)) { clearTimeout(hide); show(e.target); } });
+  document.addEventListener('input', e => { if (isH(e) && cur === e.target) show(e.target); });
+  document.addEventListener('focusout', e => { if (isH(e)) hide = setTimeout(close, 150); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  window.addEventListener('scroll', () => { if (cur) show(cur); }, true);
+})();
 // ③ vendor suggestions by category (guides and restaurants by the city in the item, restaurants by the guests' diet first)
 function opsVendorList(o, i) {
   if (!DIR) return '';
