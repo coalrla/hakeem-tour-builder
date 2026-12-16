@@ -585,6 +585,10 @@ tbody tr:hover { background: #faf8fd; }
 .bq-t { font-family: var(--font-display); font-weight: 700; font-size: 1.45rem; margin: 0; letter-spacing: -.01em; }
 .bq-in { font-family: var(--font-display); font-weight: 700; font-size: 1.15rem !important; width: 100%; height: 40px !important; border-radius: 10px !important; }
 .bq-route { color: var(--muted); font-size: .9rem; margin-top: 6px; }
+.bphead { margin: 16px 0 6px; padding: 7px 12px; border-left: 4px solid var(--brand); background: rgba(0,0,0,.045); border-radius: 0 6px 6px 0; font-weight: 700; font-size: .85rem; }
+.bphead small { font-weight: 500; color: var(--muted); margin-left: 8px; }
+.bpart { border-top: 1px dashed rgba(0,0,0,.2); padding-top: 10px; }
+.bpart input[type=date] { font: inherit; padding: 3px 6px; margin-left: 4px; }
 #builder .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 #builder .chip { font-size: .78rem; padding: 3px 10px; border-radius: 99px; background: var(--paper2); border: 1px solid var(--line); display: inline-flex; align-items: center; gap: 5px; }
 #builder .chip.chk { cursor: pointer; } #builder .chip.chk input { accent-color: var(--accent); margin: 0; }
@@ -1114,13 +1118,22 @@ function sightClosedOn(k, iso) {
   return r.wd.includes(w) || r.nth.some(([a, b]) => a === n && b === w) || r.md.includes(iso.slice(5));
 }
 const isoPlus = (a, n) => { const t = new Date(a + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+// dates of every day: part 1 starts on the Arrival date; a later part starts on its own date, else the day after the part before ends (sel.split / sel.parts, 2026-12-16)
+function dayDates(days, sel) {
+  const a = sel && sel.arrival; if (!/^\d{4}-\d{2}-\d{2}$/.test(a || '')) return days.map(() => '');
+  const ps = partsOf(sel), first = [], len = [], start = [];
+  days.forEach((d, i) => { const k = d.part || 0; if (first[k] === undefined) first[k] = i; len[k] = (len[k] || 0) + 1; });
+  ps.forEach((p, k) => { start[k] = k === 0 ? a : /^\d{4}-\d{2}-\d{2}$/.test(p.arrival || '') ? p.arrival : (start[k - 1] && len[k - 1] ? isoPlus(start[k - 1], len[k - 1]) : ''); });
+  return days.map((d, i) => { const k = d.part || 0; return start[k] ? isoPlus(start[k], i - (first[k] || 0)) : ''; });
+}
 // on a closing day the sight is taken out of that day (sel.arrival gives the dates); Gyeongbokgung is replaced with Changdeokgung (Tour condition)
 const CLOSED_ALT = { 'GYEONGBOKGUNG PALACE': 'CHANGDEOKGUNG PALACE (INCLUDING: SECRET GARDEN)', 'GYEONGBOKGUNG PALACE (INCLUDING: HANBOK RENTAL)': 'CHANGDEOKGUNG PALACE (INCLUDING: SECRET GARDEN)' };
 function dropClosed(days, sel) {
   const a = sel && sel.arrival; if (!/^\d{4}-\d{2}-\d{2}$/.test(a || '')) return days;
+  const dd = dayDates(days, sel);
   const used = new Set(days.flatMap(d => [...(d.kind === 'tour' ? d.stops || [] : []), ...(d.adds || [])].map(s => s.key)));
   days.forEach((d, i) => {
-    const iso = isoPlus(a, i);
+    const iso = dd[i]; if (!iso) return;
     const fix = list => (list || []).flatMap(s => {
       if (!sightClosedOn(s.key, iso)) return [s];
       const alt = CLOSED_ALT[s.key], ok = alt && alt in SIGHTS && !used.has(alt) && !sightClosedOn(alt, iso);
@@ -1322,7 +1335,7 @@ const MIN_STOPS = 4;
 const TIER_RANK = { B: 0, R: 1, L: 2 };
 const HANBOK_KEY = 'GYEONGBOKGUNG PALACE (INCLUDING: HANBOK RENTAL)';
 const hanbokOf = sel => typeof sel.hanbok === 'boolean' ? sel.hanbok : sel.tier === 'L';
-const mealKey = (d, m) => (d.slot || 't:' + (d.autoTitle || d.title)) + '|' + m; // a meal on one day, for sel.mealOff / sel.mealOn
+const mealKey = (d, m) => (d.slot || 't:' + (d.autoTitle || d.title) + (d.part ? '@' + d.part : '')) + '|' + m; // a meal on one day, for sel.mealOff / sel.mealOn
 const mealEdge = d => { const t = d.autoTitle || d.title; return d.kind === 'transfer' && (t === 'Departure' || t.startsWith('Arrival')); }; // arrival / departure day
 const REGION_NAME = { seoul: 'Seoul', jeju: 'Jeju', busan: 'Busan' };
 // Other cities that staff add in the admin tour builder (2026-12-15), e.g. Seoul → Jeonju → Gyeongju → Busan → Seoul.
@@ -1493,9 +1506,9 @@ function routeOf(sel) {
 const moveRoute = sel => routeOf(sel).map(stayRegion);
 // days that can carry a tour around a transfer, in order, as [from, to]: arrival ('arr' → first city), each change of city, departure (last city → 'dep')
 function movePairs(sel) {
-  const reg = moveRoute(sel), out = [['arr', reg[0]]];
+  const reg = moveRoute(sel), out = sel.noArr ? [] : [['arr', reg[0]]];
   reg.forEach((c, k) => { if (reg[k + 1] && reg[k + 1] !== c) out.push([c, reg[k + 1]]); });
-  out.push([reg[reg.length - 1], 'dep']);
+  if (!sel.noDep) out.push([reg[reg.length - 1], 'dep']);
   return out;
 }
 function moveTourRaw(sel, k) {
@@ -1529,7 +1542,24 @@ function movePicks(from, to, sel) {
   const m = (MODULES[p.city] || extraMods(p.city)).find(x => x.id === p.id);
   return resolveStops(m, sel).filter(s => !FLOAT_STOPS.includes(s.key)).map(s => ({ id: s.key, key: s.key, city: p.city, when: p.when, seasonal: !!s.seasonal, note: s.note || '', price: s.price || 0 }));
 }
+// ---- Arrival / Departure left out (sel.noArr / sel.noDep) and the tour in parts (sel.split = number of parts; sel.parts = parts 2.., each with its own cities, nights and start date). Admin tour builder only, 2026-12-16.
+function bPartOf(p) { return { seoul: true, jeju: false, busan: false, seoul2: false, order: ['seoul', 'jeju', 'busan', 'seoul2'], nSeoul: 3, nJeju: 2, nBusan: 2, nSeoul2: 1, arrival: '', ...(p || {}) }; }
+function partsOf(sel) { const n = (sel.split | 0) > 1 ? Math.min(6, sel.split | 0) : 1; return n > 1 ? [sel, ...Array.from({ length: n - 1 }, (_, i) => bPartOf((sel.parts || [])[i]))] : [sel]; }
+const isDepDay = d => !!d.dep; // the Departure day has no night; every other day has one
+const nightsOf = days => days.filter(d => !isDepDay(d)).length;
+// swaps / half days of one part: 'seoul@1:0' (part 2) -> 'seoul:0' for that part's own build
+function partKeys(o, k) { const out = {}; for (const [key, v] of Object.entries(o || {})) { const m = key.match(/^([^:@]+)@(\d+):(.*)$/); if (!m) { if (k === 0) out[key] = v; } else if (+m[2] === k) out[m[1] + ':' + m[3]] = v; } return out; }
 function buildItinerary(sel) {
+  const ps = partsOf(sel); if (ps.length < 2) return buildOne(sel);
+  const out = [], seen = []; // sights already used in an earlier part are not repeated
+  ps.forEach((p, k) => {
+    const sub = { ...sel, seoul: p.seoul, jeju: p.jeju, busan: p.busan, seoul2: p.seoul2, order: p.order, nSeoul: p.nSeoul, nJeju: p.nJeju, nBusan: p.nBusan, nSeoul2: p.nSeoul2, arrival: '', noArr: !!p.noArr, noDep: !!p.noDep, parts: null, split: 1, partIdx: k, seenInit: seen.slice(), swaps: partKeys(sel.swaps, k), half: partKeys(sel.half, k) };
+    if (k > 0) sub.moveTour = {};
+    const ds = buildOne(sub); ds.forEach(d => [...(d.kind === 'tour' ? d.stops || [] : []), ...(d.adds || [])].forEach(s => seen.push(s.key))); out.push(...ds);
+  });
+  return out;
+}
+function buildOne(sel) {
   const route = routeOf(sel), reg = route.map(stayRegion);
   const nights = { seoul: sel.nSeoul, jeju: sel.nJeju, busan: sel.nBusan, seoul2: sel.nSeoul2 || 1 };
   EXTRA_KEYS.forEach(c => { nights[c] = Math.max(1, +sel[STAY_NIGHTS[c]] || 1); });
@@ -1546,8 +1576,8 @@ function buildItinerary(sel) {
     transfers: ['ICN', 'BUS_STN'], tickets: [[`KTX Seoul–Busan (${lux ? '1st' : 'standard'} class)`, lux ? CONFIG.tickets.ktx1st : CONFIG.tickets.ktx]] });
   // starting in another city: land at Incheon and go on by private vehicle (vehicle for the day)
   if (isExtra(reg[0])) Object.assign(arrDay, { route: `Incheon → ${REGION_NAME[reg[0]]}`, lines: ['Arrive at Incheon International Airport', `Meet your driver and transfer to your hotel in ${REGION_NAME[reg[0]]} by private vehicle`, 'Hotel check-in and rest'], transfers: [], drive: reg[0] });
-  days.push(arrDay);
-  const seen = new Set(); // the same paid stop is not repeated on another day
+  if (!sel.noArr) days.push(arrDay);
+  const seen = new Set(sel.seenInit || []); // the same paid stop is not repeated on another day
   const reserved = Object.fromEntries(['seoul', 'jeju', 'busan', ...EXTRA_KEYS].map(c => [c, new Set()])), movePlan = {}; // city tours moved to a travel day
   movePairs(sel).forEach(([a, b]) => { // tours on arrival, travel and departure days come first
     const picks = movePicks(a, b, sel).filter(o => !seen.has(o.key));
@@ -1581,7 +1611,7 @@ function buildItinerary(sel) {
       return;
     }
     // a stay right after another stay in the same city has no travel day: all its nights are touring days
-    const tourDays = nights[st] - (idx > 0 && reg[idx - 1] === r ? 0 : 1);
+    const tourDays = nights[st] - (idx > 0 && reg[idx - 1] === r ? 0 : idx === 0 && sel.noArr ? 0 : 1); // no Arrival day: the first city's nights are all touring days
     const mods = pickModules(r, tourDays, sel);
     // Budget saves on guide and vehicle costs: the last touring day in each city becomes a free day (when the city has 3+ touring days).
     if (sel.tier === 'B' && tourDays >= CONFIG.budgetFreeDayFrom) mods[tourDays - 1] = null;
@@ -1637,7 +1667,7 @@ function buildItinerary(sel) {
     if (next && next !== r) days.push(withTour(moveDay(r, next, lux, sel), r, next));
   });
   const last = reg[reg.length - 1];
-  const dep = { kind: 'transfer', region: last, title: 'Departure', transfers: [], tickets: [] };
+  const dep = { kind: 'transfer', region: last, title: 'Departure', dep: true, transfers: [], tickets: [] };
   if (last === 'seoul') { dep.route = 'Seoul → Incheon'; dep.lines = ['Hotel check-out', 'Transfer to Incheon International Airport']; dep.transfers = ['ICN']; }
   if (last === 'jeju' && sel.depLocal) { dep.route = 'Jeju → Jeju Airport'; dep.lines = ['Hotel check-out', 'Transfer to Jeju International Airport']; dep.transfers = ['CJU']; }
   else if (last === 'jeju') { dep.route = 'Jeju → Seoul → Incheon'; dep.lines = ['Hotel check-out, transfer to Jeju Airport', 'Flight to Seoul Gimpo (economy class)', 'Transfer to Incheon International Airport']; dep.transfers = ['CJU', 'ICN']; dep.tickets = [['Domestic flight Jeju–Gimpo', CONFIG.tickets.flight]]; }
@@ -1645,7 +1675,8 @@ function buildItinerary(sel) {
   else if (last === 'busan') { dep.route = 'Busan → Seoul → Incheon'; dep.lines = ['Hotel check-out, transfer to Busan Station', `KTX bullet train to Seoul (${lux ? 'first' : 'standard'} class)`, 'Transfer to Incheon International Airport'];
     dep.transfers = ['BUS_STN', 'ICN']; dep.tickets = [[`KTX Busan–Seoul (${lux ? '1st' : 'standard'} class)`, lux ? CONFIG.tickets.ktx1st : CONFIG.tickets.ktx]]; }
   if (isExtra(last)) Object.assign(dep, { route: `${REGION_NAME[last]} → Incheon`, lines: ['Hotel check-out', 'Transfer to Incheon International Airport by private vehicle'], transfers: [], drive: last });
-  days.push(withTour(dep, last, 'dep'));
+  if (!sel.noDep) days.push(withTour(dep, last, 'dep'));
+  if (sel.partIdx) days.forEach(d => { d.part = sel.partIdx; if (d.slot) d.slot = d.slot.replace(/^([^:]+):/, `$1@${sel.partIdx}:`); if (d.kind !== 'tour') { delete d.moveKey; delete d.moveFrom; delete d.moveTo; } }); // part 2.. : own day keys; no travel-day tours
   const meals = (Array.isArray(sel.meals) ? sel.meals : []).filter(m => m === 'lunch' || m === 'dinner');
   // meals on touring days and travel days between cities (not the arrival day, free days or the departure day)
   // meals are on by default on touring days and travel days between cities (untick: sel.mealOff);
@@ -1910,7 +1941,7 @@ function applyRates(o, d, custom) {
 
 // ---- staff edits from the admin tour builder, applied on top of the engine's itinerary (admin page and server)
 // edits: { dayKey: { rm: [sight keys], add: [sight keys], ord: [sight keys in the staff's order] } }, order: { city: [slot, slot, …] } (touring / free days inside a city)
-const dayKey = d => d.slot || 't:' + (d.autoTitle || d.title); // a renamed day keeps the key of its automatic title
+const dayKey = d => d.slot || 't:' + (d.autoTitle || d.title) + (d.part ? '@' + d.part : ''); // a renamed day keeps the key of its automatic title
 // stops listed in ord come first in that order; anything not listed keeps its place after them
 const byOrd = (list, ord) => Array.isArray(ord) && ord.length ? list.map((s, i) => ({ s, i })).sort((a, b) => (((ord.indexOf(a.s.key) + 1) || 999) - ((ord.indexOf(b.s.key) + 1) || 999)) || a.i - b.i).map(x => x.s) : list;
 function applyEdits(days, sel, edits, order) {
@@ -2495,7 +2526,7 @@ function hotelGroups(hrow) {
 function wfSyncBuilder() {
   if (typeof bFrom === 'undefined' || !bFrom || !current || bFrom !== current.id || !wf) { bHotelFixed = null; return false; }
   const days = builtDays(), before = JSON.stringify([bHotels, bMarkup, bHotelFixed]);
-  bMarkup = +(wf.hotelMarkup ?? 10); bHotels = Array.from({ length: Math.max(0, days.length - 1) }, () => null);
+  bMarkup = +(wf.hotelMarkup ?? 10); bHotels = Array.from({ length: nightsOf(days) }, () => null);
   bStays(days).forEach(st => {
     const t0 = hotelTotals(), hs = wf.hotels.filter(x => x.city === st.city && x.offer && x.status !== 'no' && x.name && hotelNet(x) > 0 && (!t0.options || t0.offered.includes(x))), h = hs.find(x => x.status === 'ok') || hs[0];
     if (!h) return;
@@ -3902,7 +3933,7 @@ function bMarkPicks() {
 const BTHEME = Object.entries(THEME);
 const ORDERS = [['seoul', 'jeju', 'busan'], ['seoul', 'busan', 'jeju'], ['jeju', 'seoul', 'busan'], ['jeju', 'busan', 'seoul'], ['busan', 'seoul', 'jeju'], ['busan', 'jeju', 'seoul']];
 // a saved selection on top of the defaults; one saved before the second Seoul stay existed keeps its route (no seoul2)
-const bLoad = src => ({ ...bNew(), ...src, ...('seoul2' in (src || {}) ? {} : { seoul2: false }) });
+const bLoad = src => { const o = { ...bNew(), ...src, ...('seoul2' in (src || {}) ? {} : { seoul2: false }) }, c = o.stopOrd && o.stopOrd.__cfg; if (c) { try { Object.assign(o, JSON.parse([].concat(c).join(''))); } catch (_) {} const so = { ...o.stopOrd }; delete so.__cfg; o.stopOrd = so; } return o; }; // + the choices kept in stopOrd.__cfg (see bSelOut)
 const bNew = () => ({ market: 'other', country: '', season: 'spring', tier: 'R', concept: 'classic', pax: 10, seoul: true, jeju: true, busan: true, seoul2: true, order: ['seoul', 'jeju', 'busan', 'seoul2'], nSeoul: 4, nJeju: 3, nBusan: 3, nSeoul2: 1,
   swaps: {}, moveTour: {}, lotte: null, hanbok: null, meals: [], mealOff: {}, mealOn: {}, luggage: false, vehicle: 'std', addons: [] });
 let bSel = bNew(), bEdits = {}, bOrder = {}, bFrom = '', bFromReq = null, bRatesOK = false, bOpen = {};
@@ -4160,12 +4191,33 @@ function qdMode(s, mode) {
   return s;
 }
 document.addEventListener('click', e => { const m = $('bpdf-m'); if (m && !m.hidden && !e.composedPath().some(x => x.classList && x.classList.contains('bpdf-w'))) m.hidden = true; });
+// The server builds the quote with its own engine (no Arrival / Departure switch, no parts). Before the PDF is drawn, this page's itinerary, dates, hotel stays and the land-fee difference go into the quote.
+function bQuoteFix(q) {
+  const s = bSel; if (!q || !(s.noArr || s.noDep || (s.split | 0) > 1)) return;
+  const days = builtDays(), pr = q.price || {}, n = nightsOf(days);
+  const base = applyEdits(buildItinerary({ ...s, noArr: false, noDep: false, split: 1, parts: null, arrival: bArrival || '' }), s, bEdits, bOrder); // what the server priced
+  const dl = quoteFor(days, s).perPerson - quoteFor(base, s).perPerson;
+  if (dl && pr.landPerPerson > 0) { pr.landPerPerson += dl; pr.totalPerPerson += dl; pr.total += dl * (pr.pax || s.pax); if (pr.landWas) pr.landWas += dl; (pr.hotelOptions || []).forEach(o => { o.totalPerPerson += dl; o.total += dl * (pr.pax || s.pax); }); }
+  if ((q.itinerary || []).length) q.itinerary = days.map((d, i) => { const k = dayKey(d), all = [...(d.kind === 'tour' ? d.stops || [] : []), ...(d.adds || [])];
+    return { day: i + 1, date: bDD[i] || '', title: d.title, route: d.route || '', kind: d.kind, stops: d.kind === 'tour' ? d.stops.map(x => PRETTY(x.key)) : (d.lines || []), adds: (d.adds || []).map(a => PRETTY(a.key)),
+      seq: d.kind !== 'tour' && (d.adds || []).length ? moveSeq(d, d.mix).map(o => o.add ? PRETTY(o.k) : o.line) : null, meals: (d.meals || []).map(m => m === 'lunch' ? 'Lunch' : 'Dinner'),
+      extras: (s.addons || []).filter(a => (s.addonDay || {})[a] === k).map(a => CONFIG.addonPaid[a]), hl: { theme: all.filter(o => o.theme).map(o => PRETTY(o.key)), season: all.filter(o => o.seasonal).map(o => PRETTY(o.key)) } }; });
+  q.trip = { ...(q.trip || {}), arrival: bDD[0] || '', departure: bDD[days.length - 1] || '', nights: n, days: days.length, cities: partsOf(s).map(p => routeOf(p).map(c => `${REGION_NAME[stayRegion(c)]} ${p[STAY_NIGHTS[c]]}N`).join(' → ')).join('  |  ') };
+  if (/^\d+N\d+D /.test(q.title || '')) q.title = `${n}N${days.length}D Korea · ${[...new Set(partsOf(s).flatMap(p => routeOf(p).map(c => REGION_NAME[stayRegion(c)])))].join(' · ')}`;
+  if ((q.hotels || []).length) { // hotel stays by this page's nights (the server maps nights to its own days)
+    const RE = { SGL: 'Single', TWN: 'Twin', DBL: 'Double', TRP: 'Triple', FAM: 'Family', QUAD: 'Quad', SUITE: 'Suite' }, st = [];
+    days.forEach((d, i) => { if (isDepDay(d)) return; const h = bHotels[i]; if (!h || !h.name) return; const city = REGION_NAME[d.region] || '', rooms = (h.rooms || []).map(x => `${x.qty} ${RE[String(x.type).toUpperCase()] || x.type}`).join(', '), l = st[st.length - 1];
+      if (l && l.to === i - 1 && l.name === h.name && l.city === city && l.rooms === rooms && l.part === (d.part || 0)) l.to = i; else st.push({ city, name: h.name, star: h.star || 0, rooms, from: i, to: i, part: d.part || 0 }); });
+    q.hotels = st.map(x => ({ city: x.city, name: typeof hotelEn === 'function' ? hotelEn(x.name) : x.name, star: x.star, rooms: x.rooms, nights: x.to - x.from + 1, checkIn: bDD[x.from] || '', checkOut: bDD[x.from] ? addDays(bDD[x.from], x.to - x.from + 1) : '' }));
+  }
+}
 async function bPdf(mode) {
   const id = await bEnsureSaved(); if (!id) return;
-  try { const d = await api('/api/admin/send?id=' + encodeURIComponent(id), { method: 'POST', body: JSON.stringify({ dry: true, note: bNote }) }); if (bSlabOf(bSel).on) { const sl = slabSnap(builtDays(), bSel); if (sl.length) d.quote.slab = sl; } { const px = pxcSnap(builtDays(), bSel); if (px.length) d.quote.pxc = px; } qdShow(qdMode(d.quote, mode || 'tour')); }
+  try { const d = await api('/api/admin/send?id=' + encodeURIComponent(id), { method: 'POST', body: JSON.stringify({ dry: true, note: bNote }) }); if (bSlabOf(bSel).on) { const sl = slabSnap(builtDays(), bSel); if (sl.length) d.quote.slab = sl; } { const px = pxcSnap(builtDays(), bSel); if (px.length) d.quote.pxc = px; } bQuoteFix(d.quote); qdShow(qdMode(d.quote, mode || 'tour')); }
   catch (err) { alertBox(KERR(err)); }
 }
 async function bSend() {
+  if ((bSel.noArr || bSel.noDep || (bSel.split | 0) > 1) && !confirm('Arrival 제외 / 일정 나누기가 적용된 견적입니다. 「바이어에게 보내기」 견적서에는 아직 반영되지 않습니다 (서버 수정 필요). PDF로 내려받아 보내는 것을 권장합니다.\n\n그래도 이대로 보낼까요?')) return;
   const id = await bEnsureSaved(); if (!id) return;
   const r = bFromReq || {};
   if (!r.buyer || !r.buyer.email) { alertBox('가입 바이어가 연결되지 않은 투어입니다. 바이어 칸에 가입 바이어 이메일을 넣고 새로 저장하세요.'); return; }
@@ -4208,9 +4260,10 @@ function bCountryFrom(v) {
 const bReqBuyer = () => bFromReq ? [bFromReq.contact && bFromReq.contact.name, bFromReq.contact && bFromReq.contact.company, bFromReq.contact && bFromReq.contact.email, bFromReq.buyer && bFromReq.buyer.code].filter(Boolean).join(' · ') : '';
 const ROOMS = [['TWN', '트윈'], ['DBL', '더블'], ['SGL', '싱글'], ['TRP', '트리플'], ['FAM', '패밀리'], ['QUAD', '쿼드'], ['SUITE', '스위트']];
 const bHeads = () => (bSel.pax | 0) + (bSel.foc | 0);
-const bNightDate = i => bArrival ? addDays(bArrival, i) : '';
+let bDD = []; // date of every day of the built itinerary (parts have their own start dates)
+const bNightDate = i => bDD[i] !== undefined ? bDD[i] : (bArrival ? addDays(bArrival, i) : '');
 const bStarOf = name => { const x = dirHotel(name), m = String((x && x.star) || '').match(/[345]/); return m ? +m[0] : 0; };
-function bHotelsFor(days) { return Array.from({ length: Math.max(0, days.length - 1) }, (_, i) => bHotels[i] || null); }
+function bHotelsFor(days) { return days.map((d, i) => isDepDay(d) ? undefined : (bHotels[i] || null)).filter(x => x !== undefined); }
 // same rule as the server: nets x (1 + markup) at the rate-sheet exchange rate, per paying guest rounded up to US$5
 function bHotelQuote(days) {
   const nights = bHotelsFor(days), set = nights.filter(n => n && n.rooms.some(x => x.qty > 0 && x.net > 0));
@@ -4223,7 +4276,7 @@ function bHotelQuote(days) {
 // consecutive nights in the same city = one stay; a stay's hotel is written to each of its nights (server keeps nights)
 function bStays(days) {
   const out = [];
-  for (let i = 0; i < days.length - 1; i++) { const c = days[i].region, last = out[out.length - 1]; if (last && last.city === c) last.to = i; else out.push({ city: c, from: i, to: i }); }
+  for (let i = 0; i < days.length; i++) { if (isDepDay(days[i])) continue; const c = days[i].region, last = out[out.length - 1]; if (last && last.city === c && last.to === i - 1 && (days[last.to].part || 0) === (days[i].part || 0)) last.to = i; else out.push({ city: c, from: i, to: i }); }
   return out;
 }
 const bStayHotel = s => bHotels[s.from] || null;
@@ -4272,7 +4325,7 @@ function bRates() {
   if (!settings || !settings.defaults || !settings.defaults.vehicles) return false;
   applyRates(settings.rates, settings.defaults, settings.customSights || {}); SIGHT_INFO_OVR = settings.sightInfo || {}; return true;
 }
-function builtDays() { bSel.arrival = bArrival || ''; return applyEdits(buildItinerary(bSel), bSel, bEdits, bOrder); }
+function builtDays() { bSel.arrival = bArrival || ''; const days = applyEdits(buildItinerary(bSel), bSel, bEdits, bOrder); bDD = dayDates(days, bSel); return days; }
 const opt = (list, v) => list.map(([k, l]) => `<option value="${k}"${k === v ? ' selected' : ''}>${l}</option>`).join('');
 // default tour name from the basics (until staff type their own; clearing the box brings the default back)
 // meals chosen day by day: the first ticked day switches the meal on (sel.meals) and every other day off (sel.mealOff / mealOn)
@@ -4339,6 +4392,28 @@ function bAirports(s) {
 }
 const bStep = (attr, v, min, max, w) => `<div class="stepper"><button type="button" data-bstep="-1" aria-label="빼기">−</button><input type="number" min="${min}" max="${max}" ${attr} value="${v}"${w ? ` style="width:${w}px"` : ''}><button type="button" data-bstep="1" aria-label="더하기">+</button></div>`;
 const bSeg = (key, list, v, cls) => `<div class="seg ${cls}">${list.map(([k, l, sm]) => `<button type="button" class="opt" data-bseg="${key}" data-v="${k}" aria-pressed="${k === v}">${l}${sm ? `<small>${sm}</small>` : ''}</button>`).join('')}</div>`;
+// ---- panel: Arrival / Departure switch and tour parts
+const bPartRoute = (s, ko) => partsOf(s).map(p => routeOf(p).map(c => `${(ko ? CITY : CITY_EN)[c]} ${p[STAY_NIGHTS[c]]}${ko ? '박' : 'N'}`).join(' → ')).join(' | ');
+function bPartsFix() { const n = Math.max(0, (bSel.split | 0) - 1); bSel.parts = Array.from({ length: n }, (_, i) => bPartOf((bSel.parts || [])[i])); }
+function bPartHead(d, i, days) {
+  if ((bSel.split | 0) < 2) return ''; const k = d.part || 0; if (i && (days[i - 1].part || 0) === k) return '';
+  const ps = partsOf(bSel), p = ps[k] || bSel, dt = bNightDate(i);
+  return `<div class="bphead">구간 ${k + 1} · ${routeOf(p).map(c => `${CITY[c]} ${p[STAY_NIGHTS[c]]}박`).join(' → ')}${dt ? `<small>${fmt(dt)} 시작</small>` : ''}</div>`;
+}
+function bSplitCtl(s) {
+  const sp = (s.split | 0) > 1;
+  return `<div class="field bf-itin"><span class="label">${sp ? '구간 1 · ' : ''}Arrival · Departure <small class="hint">누르면 제외</small></span><div class="seg c2"><button type="button" class="opt" data-bapt="arr" aria-pressed="${!!s.noArr}" title="도착일(공항 픽업·호텔 체크인) 없이 첫날부터 투어">Arrival 제외</button><button type="button" class="opt" data-bapt="dep" aria-pressed="${!!s.noDep}" title="출국일(공항 샌딩) 없이 마지막 투어일로 끝">Departure 제외</button></div></div>
+    ${sp ? `<div class="field"><span class="label">일정 나누기 <small class="hint">구간 수</small></span>${bStep('data-bsplitn', s.split | 0, 2, 6)}<span class="hint">구간마다 도시·박수를 따로 정하고, 구간 사이 날짜는 일정에 넣지 않습니다</span></div>` : ''}`;
+}
+function bPartBoxes(s) {
+  if ((s.split | 0) < 2) return '';
+  return partsOf(s).slice(1).map((p, i) => { const k = i + 1;
+    const row = (c, j, arr) => { const on = c === 'seoul' ? p.seoul !== false : !!p[c]; return `<div class="bcrow${on ? '' : ' off'}"><label class="bc"><input type="checkbox" data-bpk="${k}|${c}"${on ? ' checked' : ''}> ${CITY[c]}</label><span class="bnl">박</span>${bStep(`data-bpn="${k}|${STAY_NIGHTS[c]}"`, p[STAY_NIGHTS[c]] || 1, 1, 99)}<span class="bmv"><button type="button" class="btn ghost sm" data-bpo="${k}|${c}|-1"${j === 0 ? ' disabled' : ''}>▲</button><button type="button" class="btn ghost sm" data-bpo="${k}|${c}|1"${j === arr.length - 1 ? ' disabled' : ''}>▼</button></span></div>`; };
+    return `<div class="field bpart"><span class="label">Cities · Nights · 구간 ${k + 1}</span><label class="hint" style="display:block;margin-bottom:6px">시작일 <input type="date" data-bpd="${k}" value="${esc(p.arrival || '')}">${p.arrival ? '' : ' 비우면 앞 구간 다음 날'}</label><div class="seg c2" style="margin-bottom:6px"><button type="button" class="opt" data-bapt="arr:${k}" aria-pressed="${!!p.noArr}">Arrival 제외</button><button type="button" class="opt" data-bapt="dep:${k}" aria-pressed="${!!p.noDep}">Departure 제외</button></div><div class="bcities">${orderOf(p).map(row).join('')}</div></div>`; }).join('');
+}
+// the server keeps only the settings it knows: the rest of this page's choices (Arrival / Departure, parts, slab, joining / leaving) travel in stopOrd.__cfg and come back with the saved request
+const bCfgPack = s => { const o = {}; if (s.noArr) o.noArr = 1; if (s.noDep) o.noDep = 1; if ((s.split | 0) > 1) { o.split = s.split | 0; o.parts = (s.parts || []).slice(0, o.split - 1); } if (bSlabOf(s).on) o.slab = s.slab; if ((s.pxc || []).length) o.pxc = s.pxc; return o; };
+function bSelOut() { const so = { ...(bSel.stopOrd || {}) }; delete so.__cfg; const c = bCfgPack(bSel); if (Object.keys(c).length) so.__cfg = JSON.stringify(c).match(/[\s\S]{1,110}/g).slice(0, 20); return { ...bSel, stopOrd: so }; }
 function bOptions(days) {
   const s = bSel, route = routeOf(s), hit = bBuyerHit();
   const staffTour = !bFrom || (bFromReq && bFromReq.source === 'staff'); // a tour staff made: buyer and name stay editable after saving
@@ -4360,9 +4435,11 @@ function bOptions(days) {
     ${bSlabField(s)}
     ${bPxcField(s)}
     ${headsOf(s) >= VEH_MAN_FROM ? bVehMan(s) : ''}
-    <div class="field bdp-wrap"><span class="label">Arrival</span><button type="button" class="bdp-in" data-bdp="open">${bArrival ? bDpLabel(bArrival) : '<span class="hint">날짜 선택</span>'}<i aria-hidden="true">▾</i></button><div class="bdp" id="bdp" hidden></div></div>
-    <div class="field"><span class="label">Cities · Nights</span>
+    <div class="field bdp-wrap"><span class="label">Arrival</span><div style="display:flex;gap:6px;align-items:stretch"><button type="button" class="bdp-in" data-bdp="open" style="flex:1;min-width:0">${bArrival ? bDpLabel(bArrival) : '<span class="hint">날짜 선택</span>'}<i aria-hidden="true">▾</i></button><button type="button" class="btn sm${(s.split | 0) > 1 ? '' : ' ghost'}" data-bsplit="1" title="일정을 여러 구간으로 나누기 (구간마다 도시·박수를 따로 선택)">${(s.split | 0) > 1 ? '나누기 해제' : '일정 나누기'}</button></div><div class="bdp" id="bdp" hidden></div></div>
+    ${bSplitCtl(s)}
+    <div class="field"><span class="label">Cities · Nights${(s.split | 0) > 1 ? ' · 구간 1' : ''}</span>
       <div class="bcities">${s.order.map(cityRow).join('')}</div>${xAdd}<span class="hint">⠿ 끌어서 도시 순서 변경 · ${route.map(c => CITY[c]).join(' → ')}${route.some(isExtra) ? ' · 추가 지역은 차량 이동, 투어일 관광지는 직접 추가' : ''}</span></div>
+    ${bPartBoxes(s)}
     ${bNoCity() ? '' : bAirports(s)}
     <div class="field bf-itin"><span class="label">Season</span>${bSeg('season', [['spring', '봄', '3–5월'], ['summer', '여름', '6–8월'], ['autumn', '가을', '9–11월'], ['winter', '겨울', '12–2월']], s.season, 'c4')}</div>
     <div class="field bf-itin"><span class="label">Tier</span>${bSeg('tier', BTIER, s.tier, 'c3')}</div>
@@ -4409,7 +4486,7 @@ function bDay(d, i, days) {
   const head = `<div class="bdh"><button class="bfold" data-bfold="${esc(fk)}" title="${folded ? '펼치기' : '접기'}">${folded ? '▸' : '▾'}</button><h4 class="bth"><input class="btitle${d.titleEdited ? ' on' : ''}" data-btitle="${esc(fk)}" value="${esc(d.title)}" placeholder="${esc(d.autoTitle || d.title)}" aria-label="Day ${i + 1} 제목" title="제목 직접 수정 (Enter) · 지우면 자동 제목${d.titleEdited ? `: ${esc(d.autoTitle)}` : ''}"> <span class="tag">${d.kind === 'tour' ? '투어' : d.kind === 'free' ? '자유' : '이동'}</span>${d.titleEdited ? `<button class="linkbtn" data-btreset="${esc(fk)}" title="${esc(d.autoTitle)}">자동 제목</button>` : ''}</h4>${swap}${move}${bMovePanel(d)}</div>`;
   if (folded) return `<div class="day bday folded${d.kind === 'transfer' ? ' move' : ''}" id="bd-${i}"><div class="n">${i + 1}</div><div>${head}
     <div class="bsum">${stopsAll.length ? `<b>${stopsAll.length}곳</b> · ${esc(stopsAll.slice(0, 4).map(s => sightLabel(s.key)).join(', '))}${stopsAll.length > 4 ? ' 외' : ''}${fee ? ` · 입장 ${krw(fee)}/인` : ''}` : esc(d.route || '')}${d.meals && d.meals.length ? ` · ${d.meals.map(m => m === 'lunch' ? '점심' : '저녁').join('·')}` : ''}${e.rm.length + e.add.length ? ` · <b>편집 ${e.rm.length + e.add.length}</b>` : ''}${(bSel.addons || []).filter(k => (bSel.addonDay || {})[k] === fk).map(k => ` · ${esc(CONFIG.addonPaid[k])}`).join('')}</div></div></div>`;
-  return `<div class="day bday${d.kind === 'transfer' ? ' move' : ''}" id="bd-${i}"><div class="n">${i + 1}${bArrival ? (dt => `<span class="bdt">${+dt.slice(5, 7)}/${+dt.slice(8, 10)} (${'일월화수목금토'[new Date(dt + 'T00:00:00Z').getUTCDay()]})</span>`)(addDays(bArrival, i)) : ''}</div><div>
+  return `<div class="day bday${d.kind === 'transfer' ? ' move' : ''}" id="bd-${i}"><div class="n">${i + 1}${bNightDate(i) ? (dt => `<span class="bdt">${+dt.slice(5, 7)}/${+dt.slice(8, 10)} (${'일월화수목금토'[new Date(dt + 'T00:00:00Z').getUTCDay()]})</span>`)(bNightDate(i)) : ''}</div><div>
     ${head}
     <div class="rt">${esc(d.route || '')}</div>${(() => { const q = bFromReq && bFromReq.dayRequests && bFromReq.dayRequests[dk(d)]; return q && q.length ? `<div class="breq">고객 요청 · ${q.map(esc).join(' · ')}</div>` : ''; })()}
     <ul class="bst">${list}</ul>${removed}${(d.closedOut || []).length ? `<div class="breq bclosed">휴관일이라 제외 · ${d.closedOut.map(x => { const [k, alt] = x.split('>'); return esc((sightInfo(k).ko || sightLabel(k)) + ` (${sightInfo(k).closed})` + (alt ? ' → ' + (sightInfo(alt).ko || sightLabel(alt)) : '')); }).join(' · ')}</div>` : ''}
@@ -4420,11 +4497,11 @@ function bDay(d, i, days) {
 function bPrice(days) {
   const s = bSel, q0 = quoteFor(days, s), hq = bSvc.on.hotel ? bHotelQuote(days) : null, hp = hq ? hq.perPerson : 0, ht = hq ? hq.total : 0, route = routeOf(s);
   const sq = bSvcQuote(), q = bSvc.on.itin ? q0 : { ...q0, perPerson: 0, total: 0 };
-  const n = days.length - 1, TH = Object.fromEntries(BTHEME), SE = Object.fromEntries(BSEASON), TI = Object.fromEntries(BTIER);
+  const n = nightsOf(days), TH = Object.fromEntries(BTHEME), SE = Object.fromEntries(BSEASON), TI = Object.fromEntries(BTIER);
   const veh = s.vehicle !== 'std' && q.upgrade !== 'std' ? CONFIG.upgrades[q.upgrade].label : vehicleKo(q.plan);
-  const routeEn = [bSvc.on.itin ? '' : bSvcNames(' + '), bNoCity() ? '' : `${n}N${n + 1}D · ${route.map(c => `${CITY_EN[c]} ${s[STAY_NIGHTS[c]]}N`).join(' → ')}`].filter(Boolean).join(' · ');
+  const routeEn = [bSvc.on.itin ? '' : bSvcNames(' + '), bNoCity() ? '' : `${n}N${days.length}D · ${bPartRoute(s, false)}`].filter(Boolean).join(' · ');
   const title = bFrom ? `<h2 class="bq-t bq-name" title="${esc(routeEn)}">${esc(bTitle || bAutoTitle())}</h2>`
-    : `<input id="b-title" class="bq-in" placeholder="투어 이름" title="기본 정보로 자동 지정 · 직접 고치면 그 이름으로 저장 (지우면 자동 이름으로 돌아감)" value="${esc(bTitle || bAutoTitle())}"><div class="bq-route">${n}박 ${n + 1}일 · ${route.map(c => `${CITY[c]} ${s[STAY_NIGHTS[c]]}박`).join(' → ')}</div>`;
+    : `<input id="b-title" class="bq-in" placeholder="투어 이름" title="기본 정보로 자동 지정 · 직접 고치면 그 이름으로 저장 (지우면 자동 이름으로 돌아감)" value="${esc(bTitle || bAutoTitle())}"><div class="bq-route">${n}박 ${days.length}일 · ${bPartRoute(s, true)}</div>`;
   const chips = `<div class="chips">${bSvc.on.itin ? '' : `${SVC_LBL.filter(([k]) => bSvc.on[k]).map(([, l]) => `<span class="chip">${l}</span>`).join('')}<span class="chip">${s.pax}명</span>`}${!bSvc.on.itin ? '' : `<span class="chip">${SE[s.season] || s.season}</span><span class="chip">${TI[s.tier] || s.tier}</span><span class="chip">${TH[s.concept] || s.concept}</span><span class="chip">${s.pax}명${focOf(s) ? ` + FOC ${focOf(s)}` : ''}</span><span class="chip">${esc(veh)}${q.plan.extraLuggage ? ' + 짐차' : ''}</span>
         <label class="chip chk"><input type="checkbox" data-bb="luggage"${s.luggage ? ' checked' : ''}> 짐 추가</label>`}</div>`;
   const left = `${title}
@@ -4481,9 +4558,9 @@ function drawBuilder() {
   $('builder').innerHTML = `<div class="bwrap${bSvc.on.itin ? '' : ' noitin'}">${bOptions(days)}<div class="bmain">${bPrice(days)}${bSvc.on.hotel ? bHotelsCard(days) : ''}${bSvcCard(days)}<div class="bitin bz-${bSel.season}"><div class="bith"><span class="label">Day-by-day itinerary · ${days.length - 1}박 ${days.length}일</span>${(() => { const all = days.flatMap(d => [...(d.kind === 'tour' ? d.stops || [] : []), ...(d.adds || [])]), t = all.some(x => x.theme), z = all.some(x => x.seasonal); return t || z ? `<span class="bhlk">${t ? `<b class="bhl t">${esc(THEME[bSel.concept])}</b> 테마 추천` : ''}${t && z ? ' · ' : ''}${z ? `<b class="bhl s">${esc(SEASON[bSel.season])}</b> 계절 한정` : ''}</span>` : ''; })()}<span class="sp"></span>${bStays(days).map(s => `<button class="bchip" data-bjump="bd-${s.from}">${CITY[s.city] || s.city} · D${s.from + 1}</button>`).join('')}<button class="bchip" data-bfoldall="1">모두 접기</button><button class="bchip" data-bfoldall="0">모두 펼치기</button></div>
     ${['seoul', 'jeju', 'busan', ...EXTRA_KEYS.filter(c => routeOf(bSel).includes(c))].map(c => `<datalist id="b-sights-${c}">${all.filter(k => placeFits(sightInfo(k).region, c)).map(k => { const f = sightInfo(k); return `<option value="${esc(sightLabel(k))}">${esc([f.ko, SIGHTS[k] ? krw(SIGHTS[k]) : '무료', f.rsv ? '예약 필요' : '', f.closed ? '휴관 ' + f.closed : ''].filter(Boolean).join(' · '))}</option>`; }).join('')}</datalist>`).join('')}
     ${DIR ? Object.keys(DCITY).map(c => ['', '3', '4', '5'].map(n => `<datalist id="b-hotel-${c}${n ? '-' + n : ''}">${rateHotelOpts(c, n)}${lotteOpts(c, n)}${hotelsIn(c).filter(h => (!n || String(bStarOf(h.name)) === n) && notRateHotel(h)).map(h => `<option value="${esc(h.name)}">${esc([h.star, h.area].filter(Boolean).join(' · '))}</option>`).join('')}</datalist>`).join('')).join('') : ''}
-    <div id="b-map-slot"></div><div class="bdays">${days.map((d, i) => bDay(d, i, days)).join('')}</div></div>${bPriceMore(days)}</div></div>`;
+    <div id="b-map-slot"></div><div class="bdays">${days.map((d, i) => bPartHead(d, i, days) + bDay(d, i, days)).join('')}</div></div>${bPriceMore(days)}</div></div>`;
   bLast = days;
-  if (wkFromReq && current && current.id === bFrom) wkMeta(current, { n: days.length - 1, pax: bSel.pax, foc: focOf(bSel), arrival: bArrival });
+  if (wkFromReq && current && current.id === bFrom) wkMeta(current, { n: nightsOf(days), pax: bSel.pax, foc: focOf(bSel), arrival: bArrival });
   if (bHeadHTML) $('builder').insertAdjacentHTML('afterbegin', bHeadHTML);
   if ($('wk-sum')) $('wk-sum').innerHTML = bSumHTML;
   bMarkPicks();
@@ -4673,7 +4750,7 @@ async function bAddSight(k, name, priceEl) {
 const alertBox = t => { const m = $('b-msg'); if (m) m.textContent = t; };
 function bText(days) {
   const q = quoteFor(days, bSel), tbl = bracketTable(days, bSel);
-  return [`${days.length - 1}N${days.length}D Korea · ${routeOf(bSel).map(c => `${CITY_EN[c]} ${bSel[STAY_NIGHTS[c]]}N`).join(' → ')} · ${bSel.pax} pax${focOf(bSel) ? ` + ${focOf(bSel)} FOC` : ''}`, '',
+  return [`${nightsOf(days)}N${days.length}D Korea · ${bPartRoute(bSel, false)} · ${bSel.pax} pax${focOf(bSel) ? ` + ${focOf(bSel)} FOC` : ''}`, '',
     ...days.map((d, i) => `Day ${i + 1}: ${d.title}${d.kind === 'tour' ? ' – ' + d.stops.map(s => sightLabel(s.key)).join(', ') : (d.adds || []).length ? ' – ' + d.adds.map(a => sightLabel(a.key)).join(', ') : ''}${(bSel.addons || []).filter(k => (bSel.addonDay || {})[k] === dk(d)).map(k => ` + ${CONFIG.addonPaid[k]}`).join('')}${(d.meals || []).length ? ` (${d.meals.join(' & ')})` : ''}`), '',
     ...(() => { const hs = bStays(days).map(s => { const h = bStayHotel(s), n = s.to - s.from + 1; return h && h.name ? `${CITY_EN[s.city]} ${n}N${bNightDate(s.from) ? ` (${bNightDate(s.from)} – ${addDays(bNightDate(s.from), n)})` : ''}: ${h.name}${h.rooms.length ? ' – ' + h.rooms.filter(x => x.qty > 0).map(x => `${x.qty} ${x.type}`).join(', ') : ''}` : ''; }).filter(Boolean); return hs.length ? ['', 'Hotels:', ...hs] : []; })(), '',
     ...(() => { const hq = bHotelQuote(days); return hq ? [`Land fee per person: US$ ${q.perPerson.toLocaleString('en-US')}`, `Hotel per person: US$ ${hq.perPerson.toLocaleString('en-US')}`, `Total per person (land + hotel): US$ ${(q.perPerson + hq.perPerson).toLocaleString('en-US')} for ${bSel.pax} paying pax${focOf(bSel) ? ` (+${focOf(bSel)} FOC)` : ''}`, '', 'Land fee per person by group size (hotel excluded):'] : [`Land fee per person (hotel excluded): US$ ${q.perPerson.toLocaleString('en-US')} for ${bSel.pax} paying pax${focOf(bSel) ? ` (+${focOf(bSel)} FOC)` : ''}`, '']; })(),
@@ -4760,7 +4837,7 @@ function bSvcSet(path, el) {
 const bHotelPayload = () => (wfSyncBuilder(), { arrival: bArrival, markup: +bMarkup || 0, nights: bHotelsFor(builtDays()), fixed: bHotelFixed });
 async function bSaveNew(go) {
   try {
-    const d = await api('/api/admin/draft', { method: 'POST', body: JSON.stringify({ sel: bSel, edits: bEdits, order: bOrder, hotels: bHotelPayload(), svc: bSvc, buyer: { email: bBuyerEmail(), country: bBuyerHit() ? '' : (bBuyer.country || bSel.country || '') }, title: (bTitle.trim() || bAutoTitle()), titleCustom: !!bTitle.trim() }) });
+    const d = await api('/api/admin/draft', { method: 'POST', body: JSON.stringify({ sel: bSelOut(), edits: bEdits, order: bOrder, hotels: bHotelPayload(), svc: bSvc, buyer: { email: bBuyerEmail(), country: bBuyerHit() ? '' : (bBuyer.country || bSel.country || '') }, title: (bTitle.trim() || bAutoTitle()), titleCustom: !!bTitle.trim() }) });
     bFrom = d.id; bTitle = bTitle.trim(); bFromReq = await api('/api/admin/get?id=' + encodeURIComponent(d.id)); bBuyer = bBuyerOf(bFromReq);
     try { rows = (await api('/api/admin/list')).rows; } catch {}
     const msg = `${d.id}로 저장 · ${d.svcQuote ? `서비스 ${money(d.svcQuote.total)}` : `지상비 1인 ${money(d.price.perPerson)}`}${d.hotelQuote ? ` + 호텔 ${money(d.hotelQuote.perPerson)}` : ''}`;
@@ -4779,7 +4856,7 @@ async function bGoWork(tab) {
 async function bSaveToRequest(auto) {
   const msg = $('b-msg'), sig = bSig(), id = bFrom; if (!auto) asManual++;
   try {
-    const d = await api('/api/admin/build?id=' + encodeURIComponent(bFrom), { method: 'POST', body: JSON.stringify({ sel: bSel, edits: bEdits, order: bOrder, hotels: bHotelPayload(), svc: bSvc, by: $('das') ? $('das').value : '', ...(bFromReq && bFromReq.source === 'staff' ? { buyer: { email: bBuyerEmail(), country: bBuyerHit() ? '' : (bBuyer.country || bSel.country || '') }, title: (bTitle.trim() || bAutoTitle()), titleCustom: !!bTitle.trim() } : {}) }) });
+    const d = await api('/api/admin/build?id=' + encodeURIComponent(bFrom), { method: 'POST', body: JSON.stringify({ sel: bSelOut(), edits: bEdits, order: bOrder, hotels: bHotelPayload(), svc: bSvc, by: $('das') ? $('das').value : '', ...(bFromReq && bFromReq.source === 'staff' ? { buyer: { email: bBuyerEmail(), country: bBuyerHit() ? '' : (bBuyer.country || bSel.country || '') }, title: (bTitle.trim() || bAutoTitle()), titleCustom: !!bTitle.trim() } : {}) }) });
     const fresh = await api('/api/admin/get?id=' + encodeURIComponent(id)); if (bFrom !== id) return; // another tour was opened meanwhile
     bFromReq = fresh; if (!current || current.id === id) current = bFromReq; bSavedSig = auto ? sig : bSig();
     const row = rows.find(x => x.id === bFrom); if (row) { row.perPerson = d.price.perPerson; row.total = d.price.total; row.pax = bSel.pax; row.edited = true; if (current.contact) { row.company = current.contact.company; row.name = current.contact.name; row.email = current.contact.email; } }
@@ -4794,6 +4871,10 @@ async function bSaveToRequest(auto) {
 const bOn = (type, fn, cap) => { $('builder').addEventListener(type, fn, cap); $('wk-bhot').addEventListener(type, fn, cap); $('wk-sum').addEventListener(type, fn, cap); };
 bOn('change', e => {
   const el = e.target, d = el.dataset;
+  if (d.bsplitn) { bSel.split = Math.max(2, Math.min(6, +el.value || 2)); bPartsFix(); drawBuilder(); return; }
+  if (d.bpd) { bPartsFix(); bSel.parts[+d.bpd - 1].arrival = /^\d{4}-\d{2}-\d{2}$/.test(el.value) ? el.value : ''; drawBuilder(); return; }
+  if (d.bpk) { const [k, c] = d.bpk.split('|'); bPartsFix(); const p = bSel.parts[+k - 1]; p[c] = el.checked; if (!p.seoul && !p.jeju && !p.busan && !p.seoul2) p.seoul = true; drawBuilder(); return; }
+  if (d.bpn) { const [k, f] = d.bpn.split('|'); bPartsFix(); bSel.parts[+k - 1][f] = Math.max(1, Math.min(99, +el.value || 1)); drawBuilder(); return; }
   if (d.bpc) { bPxcSet(el); drawBuilder(); return; }
   if (d.bslab) { bSlabSet(el); drawBuilder(); return; }
   if (d.bvm || d.bvmn) { bVehSet(el); return; }
@@ -4935,6 +5016,9 @@ bOn('click', e => {
   if (d.svdel) { const ks = d.svdel.split('.'), i = +ks.pop(); let o = bSvc; for (const k of ks) o = o[k]; o.splice(i, 1); drawBuilder(); return; }
   if (d.bpcadd) { bSel.pxc = [...bPxcOf(bSel), { t: 'join', day: 2, n: 1 }]; drawBuilder(); return; }
   if (d.bpcdel) { bSel.pxc = bPxcOf(bSel).filter((x, i) => i !== +d.bpcdel); drawBuilder(); return; }
+  if (d.bsplit) { if ((bSel.split | 0) > 1) bSel.split = 1; else { bSel.split = 2; bPartsFix(); } drawBuilder(); return; }
+  if (d.bapt) { const [w, k] = d.bapt.split(':'), f = w === 'arr' ? 'noArr' : 'noDep'; if (k) { bPartsFix(); const p = bSel.parts[+k - 1]; p[f] = !p[f]; } else bSel[f] = !bSel[f]; drawBuilder(); return; }
+  if (d.bpo) { const [k, c, dir] = d.bpo.split('|'); bPartsFix(); const p = bSel.parts[+k - 1], o = orderOf(p), i = o.indexOf(c), j = i + +dir; if (i >= 0 && j >= 0 && j < o.length) { [o[i], o[j]] = [o[j], o[i]]; p.order = o; } drawBuilder(); return; }
   if (d.bslabtgl) { bSel.slab = { ...bSlabOf(bSel), on: !bSlabOf(bSel).on }; drawBuilder(); return; }
   if (d.bpdfm) { if ($('bpdf-m')) $('bpdf-m').hidden = true; bPdf(d.bpdfm); return; }
   if (d.bsend) { bSend(); return; }
