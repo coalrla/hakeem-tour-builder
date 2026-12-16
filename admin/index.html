@@ -2019,7 +2019,7 @@ const STATUS = { new: 'New', land: 'Land quoted', quoted: 'Land quoted', hotel: 
 const SEASON = { spring: '봄', summer: '여름', autumn: '가을', winter: '겨울' };
 const MARKET = { 'Middle East': '중동', 'India': '인도', 'Other markets': '기타' };
 const nd = s => String(s).replace(/(\d+)N(\d+)D/, '$1박 $2일').replace(/ (\d+)N/g, ' $1박').replace(/Seoul/g, '서울').replace(/Jeju/g, '제주').replace(/Busan/g, '부산');
-const KERR = e => e.status === 401 ? '비밀번호 오류.' : e.status === 503 ? 'Wix에 ADMIN_PASSWORD 미설정.' : '불러오기 실패. 잠시 후 다시 시도.';
+const KERR = e => e.status === 401 ? '비밀번호 오류.' : e.status === 503 ? 'Wix에 ADMIN_PASSWORD 미설정.' : '불러오기 실패. 잠시 후 다시 시도. [' + (e.status ? '서버 ' + e.status : '화면 오류') + ': ' + String(e && e.message || e).slice(0, 160) + ']';
 let key = '', rows = [], current = null, staff = [], settings = null, ME = null, mineOnly = false;
 const SESS_MS = 12 * 3600e3;
 const sessGet = () => { try { const v = JSON.parse(localStorage.getItem('hk-admin') || 'null'); if (v && v.k && v.exp > Date.now()) return v.k; localStorage.removeItem('hk-admin'); } catch {} try { return sessionStorage.getItem('hk-admin') || ''; } catch { return ''; } };
@@ -2048,7 +2048,7 @@ async function load() {
     { const im = (location.hash.match(/[#&]import=([^&]+)/) || [])[1]; if (im) { history.replaceState(null, '', location.pathname + location.search); try { bImport(bImportParse(im)); } catch (err) { alertBox('불러오지 못했습니다: ' + err.message); } } }
     const sp = new URLSearchParams(location.search), op = sp.get('open'), rp = sp.get('reply') === '1'; if (op) { history.replaceState(null, '', location.pathname); open(op).then(() => { if (rp) openDraftReply(); }).catch(() => {}); }
   } catch (e) {
-    $('login').hidden = false; $('list').hidden = true; $('err').textContent = key ? KERR(e) : '';
+    console.error(e); $('login').hidden = false; $('list').hidden = true; $('err').textContent = key ? KERR(e) : '';
     if (!e.status || e.status === 401) sessDel();
   }
 }
@@ -5868,7 +5868,14 @@ $('buyers').addEventListener('click', async e => {
   catch (err) { $('by-msg').textContent = KERR(err); }
 });
 document.querySelectorAll('#tabs .tab[data-tab]').forEach(b => b.onclick = () => showTab(b.dataset.tab)); // the 투어 운영 link has no data-tab: it only opens its own page in a new tab
-$('go').onclick = () => { key = $('pw').value; load(); };
+$('go').onclick = () => {
+  key = $('pw').value;
+  if (!key) { $('err').textContent = '비밀번호를 입력해 주세요.'; return; }
+  $('err').textContent = '확인 중…';
+  const t = setTimeout(() => { if (!$('login').hidden && $('err').textContent === '확인 중…') $('err').textContent = '서버 응답이 없어요 (20초). 인터넷 연결을 확인하고 다시 시도해 주세요.'; }, 20000);
+  load().finally(() => clearTimeout(t));
+};
+$('pw').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('go').click(); } });
 // staff sign-in: email + 6-digit PIN; sign-up and new PIN need a code sent to the @hakeemtravel.com address
 const lgMsg = (t, ok) => { $('err').textContent = t; $('err').className = 'err' + (ok ? ' ok' : ''); };
 const lgVal = id => $(id).value.trim();
