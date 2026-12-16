@@ -226,7 +226,7 @@ tr.gone td { color: var(--muted); }
 .hl3 .hsum { padding-bottom: 8px; }
 .hcard label { display: grid; gap: 3px; font-size: .72rem; color: var(--muted); font-weight: 600; min-width: 0; }
 .hcard input, .hcard select { width: 100%; min-width: 0; }
-.hl1 { display: grid; grid-template-columns: 90px 80px minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1.6fr); gap: 8px; }
+.hl1 { display: grid; grid-template-columns: 90px 80px 110px minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1.6fr); gap: 8px; }
 .hl2 { display: grid; grid-template-columns: 150px 150px 110px minmax(0, 1fr); gap: 8px; align-items: end; }
 .hcard label.chk { display: flex; align-items: center; gap: 5px; font-size: .82rem; color: var(--ink); padding-bottom: 7px; white-space: nowrap; }
 .hcard label.chk input { width: auto; }
@@ -1112,6 +1112,7 @@ function closedRule(t) {
 }
 const CLOSED_RULES = {};
 function sightClosedOn(k, iso) {
+  if (FESTIVAL.keys.includes(k)) return !festivalOpenOn(iso);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return false;
   const t = sightInfo(k).closed; if (!t) return false;
   const r = CLOSED_RULES[t] || (CLOSED_RULES[t] = closedRule(t)), d = new Date(iso + 'T00:00:00Z'), w = d.getUTCDay(), n = Math.ceil(d.getUTCDate() / 7);
@@ -1126,14 +1127,34 @@ function dayDates(days, sel) {
   ps.forEach((p, k) => { start[k] = k === 0 ? a : /^\d{4}-\d{2}-\d{2}$/.test(p.arrival || '') ? p.arrival : (start[k - 1] && len[k - 1] ? isoPlus(start[k - 1], len[k - 1]) : ''); });
   return days.map((d, i) => { const k = d.part || 0; return start[k] ? isoPlus(start[k], i - (first[k] || 0)) : ''; });
 }
+// Ice Fishing Festival (Hwacheon) runs 9-31 January every year and is only offered inside those dates (Hakeem 2026-12-16).
+// With no arrival date, or on any day outside the window, its day becomes the snowy Nami Island day (a free day if that is already used) and its sights, the buyer's add-on and the day's tour choice are taken out.
+const FESTIVAL = { from: '01-09', to: '01-31', keys: ['HWACHEON SANCHEONEO ICE FESTIVAL (ICE FISHING)', 'GRILLED TROUT TASTING', 'ICE SLEDDING & ICE SCULPTURE PLAZA', 'SOYANGGANG SKYWALK'] };
+let FEST_OFF = false; // the admin page switches the rule off for a moment to rebuild the itinerary the server priced
+const festivalOpenOn = iso => FEST_OFF || (/^\d{4}-\d{2}-\d{2}$/.test(iso || '') && iso.slice(5) >= FESTIVAL.from && iso.slice(5) <= FESTIVAL.to);
+const festOk = (o, iso) => !o || o.id !== 'hwacheon' || festivalOpenOn(iso);
+const festivalIn = d => d.moduleId === 'hwacheon' || [...(d.stops || []), ...(d.adds || [])].some(s => FESTIVAL.keys.includes(s.key));
+function festivalOut(d, days, sel, used) {
+  const m = MODULES.seoul.find(x => x.id === 'namiwinter');
+  const free = m && !days.some(x => x !== d && x.moduleId === m.id) && (!m.seasons || m.seasons.includes(sel.season));
+  const stops = free ? resolveStops(m, sel).filter(x => !used.has(x.key)) : [];
+  d.festOut = true; d.stops = [];
+  if (!stops.length) return;
+  stops.forEach(x => used.add(x.key));
+  const gy = !!(m.goyang && stops.some(x => x.goyang));
+  Object.assign(d, { moduleId: m.id, swapped: true, seasonDay: true, area: 'seoul_gyeonggi', outOfSeoul: true, stops,
+    title: gy ? m.goyang.title : (m.titles && m.titles[sel.concept]) || m.title, blurb: (gy ? m.goyang.blurb : '') || (m.blurbs && m.blurbs[sel.concept]) || m.blurb,
+    route: `Seoul → Gapyeong${gy ? ' → Goyang' : ''} → Seoul` });
+}
 // on a closing day the sight is taken out of that day (sel.arrival gives the dates); Gyeongbokgung is replaced with Changdeokgung (Tour condition)
 const CLOSED_ALT = { 'GYEONGBOKGUNG PALACE': 'CHANGDEOKGUNG PALACE (INCLUDING: SECRET GARDEN)', 'GYEONGBOKGUNG PALACE (INCLUDING: HANBOK RENTAL)': 'CHANGDEOKGUNG PALACE (INCLUDING: SECRET GARDEN)' };
 function dropClosed(days, sel) {
-  const a = sel && sel.arrival; if (!/^\d{4}-\d{2}-\d{2}$/.test(a || '')) return days;
   const dd = dayDates(days, sel);
   const used = new Set(days.flatMap(d => [...(d.kind === 'tour' ? d.stops || [] : []), ...(d.adds || [])].map(s => s.key)));
   days.forEach((d, i) => {
-    const iso = dd[i]; if (!iso) return;
+    const iso = dd[i] || ''; d.iso = iso;
+    if (d.kind === 'tour' && d.moduleId === 'hwacheon' && !festivalOpenOn(iso)) festivalOut(d, days, sel, used);
+    if (!iso && !festivalIn(d)) return;
     const fix = list => (list || []).flatMap(s => {
       if (!sightClosedOn(s.key, iso)) return [s];
       const alt = CLOSED_ALT[s.key], ok = alt && alt in SIGHTS && !used.has(alt) && !sightClosedOn(alt, iso);
@@ -1146,6 +1167,7 @@ function dropClosed(days, sel) {
       if (!d.stops.length) Object.assign(d, { kind: 'free', moduleId: 'free', title: `Free day in ${REGION_NAME[d.region]}`, lines: ['The sights planned for this day are closed on this date', FREE_TIPS[d.region] || '', 'A guided day can be added on request'].filter(Boolean), transfers: [], tickets: [], meals: [], mealSlots: [] });
     }
     if ((d.adds || []).length) d.adds = fix(d.adds);
+    if (d.moveTour && /:hwacheon$/.test(d.moveTour) && !(d.adds || []).length) { delete d.moveTour; delete d.moveTitle; }
   });
   return days;
 }
@@ -1251,7 +1273,7 @@ const MODULES = {
     { id: 'hwacheon', area: 'gyeonggi', core: 1.5, seasons: ['winter'], seasonBoost: { winter: 3 }, w: { romantic: 2, family: 3, beauty: 2, education: 2 },
       title: 'Ice Fishing Festival',
       blurb: 'Ice fishing for trout on the frozen river, grilled on the spot, then sledding and the ice sculpture plaza, and the Soyanggang Skywalk on the way back.',
-      s: [['HWACHEON SANCHEONEO ICE FESTIVAL (ICE FISHING)', 'B', { note: 'Held in January (dates vary each year). Outside festival dates we visit Nami Island instead.' }],
+      s: [['HWACHEON SANCHEONEO ICE FESTIVAL (ICE FISHING)', 'B', { note: 'Held 9–31 January only. Outside these dates we visit Nami Island instead.' }],
           ['GRILLED TROUT TASTING', 'B'], ['ICE SLEDDING & ICE SCULPTURE PLAZA', 'B'], ['SOYANGGANG SKYWALK', 'B']] },
     { id: 'everland', area: 'gyeonggi', w: {}, title: 'Everland Theme Park', blurb: 'A full day at Korea’s largest theme park, with rides, the safari and seasonal festivals.', s: [['EVERLAND THEME PARK (INCLUDING: ONE DAY PASS)', 'B']] },
     { id: 'summerwater', area: 'gyeonggi', seasons: ['summer'], w: {}, title: 'Caribbean Bay Water Park', blurb: 'Wave pools and slides at Everland’s water park.', s: [['CARRIBBEAN BAY WATER PARK', 'B']] },
@@ -2445,21 +2467,13 @@ const CITY = { seoul: '서울', jeju: '제주', busan: '부산', seoul2: '서울
 EXTRA_KEYS.forEach(c => { CITY[c] = EXTRA_CITY[c].ko; CITY_EN[c] = EXTRA_CITY[c].en; }); // other cities (경주·전주·강릉…)
 const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 // English hotel names for buyer quotations (the company directory keeps Korean names)
-const HOTEL_EN = {"골든씨티호텔": "Golden City Hotel Dongdaemun", "MD호텔 독산": "MD Hotel Doksan", "더 리센츠호텔 동대문": "The Recents Hotel Dongdaemun", "88 호텔": "88 Hotel", "파크마린호텔": "Park Marine Hotel", "홈즈스테이 지밸리 가산": "Homes Stay G-Valley Gasan", "트레블로지 명동 남산": "Travelodge Myeongdong Namsan", "트레블로지 동대문 서울 호텔": "Travelodge Dongdaemun Seoul Hotel", "트래블로지 명동 을지로": "Travelodge Myeongdong Euljiro", "JK블라썸 호텔": "JK Blossom Hotel", "라마다 앙코르 김포 한강 호텔": "Ramada Encore by Wyndham Gimpo Han River", "광수호텔": "Kwangsu Hotel Haeundae", "스탠포드 호텔 명동": "Stanford Hotel Myeongdong", "프린스 호텔 서울": "Prince Hotel Seoul", "켄트호텔 광안리": "Kent Hotel Gwangalli", "켄싱턴 호텔 설악": "Kensington Hotel Seorak", "켄싱턴 호텔 평창": "Kensington Hotel Pyeongchang", "켄싱턴 리조트 경주": "Kensington Resort Gyeongju", "아스티 호텔 부산": "Asti Hotel Busan Station", "아스티 호텔": "Asti Hotel Busan Station", "아바니 센트럴 부산": "Avani Central Busan", "라마다 제주 시티홀": "Ramada by Wyndham Jeju City Hall", "제주 센트럴시티 호텔": "Jeju Central City Hotel", "그라벨 호텔 제주": "Grabel Hotel Jeju", "더 그랜드 롯데 서울": "The Grand Lotte Seoul", "더그랜드롯데 서울": "The Grand Lotte Seoul", "더 그랜드 롯데": "The Grand Lotte Seoul", "롯데시티호텔 김포공항": "Lotte City Hotel Gimpo Airport", "롯데시티호텔 구로": "Lotte City Hotel Guro", "롯데시티호텔 마포": "Lotte City Hotel Mapo", "롯데시티호텔 명동": "Lotte City Hotel Myeongdong", "L7 강남 바이 롯데호텔": "L7 Gangnam by Lotte", "L7 홍대 바이 롯데호텔": "L7 Hongdae by Lotte", "L7 명동 바이 롯데호텔": "L7 Myeongdong by Lotte", "L7 해운대 바이 롯데호텔": "L7 Haeundae by Lotte", "롯데호텔 서울": "Lotte Hotel Seoul", "더플라자 서울": "The Plaza Seoul, Autograph Collection", "노보텔 앰버서더 동대문": "Novotel Ambassador Seoul Dongdaemun", "노보텔 앰버서더 용산": "Novotel Ambassador Seoul Yongsan", "노보텔 앰버서더 강남": "Novotel Ambassador Seoul Gangnam", "포시즌스 호텔 서울": "Four Seasons Hotel Seoul", "더 신라호텔 서울": "The Shilla Seoul", "그랜드 하얏트 서울": "Grand Hyatt Seoul", "오크우드 프리미어 코엑스 센터": "Oakwood Premier Coex Center", "몬드리안 이태원": "Mondrian Seoul Itaewon", "웨스틴 조선 서울": "The Westin Josun Seoul", "더블트리 바이 힐튼 서울 판교": "DoubleTree by Hilton Seoul Pangyo", "시그니엘 서울": "Signiel Seoul", "그랜드 머큐어 앰버서더 호텔 앤 레지던스 서울 용산": "Grand Mercure Ambassador Hotel and Residences Seoul Yongsan", "페어몬트 앰배서더 서울 호텔": "Fairmont Ambassador Seoul", "JW 매리어트 호텔 서울": "JW Marriott Hotel Seoul", "앰배서더 풀만": "Pullman Ambassador Seoul Eastpole", "소피텔 앰버서더 서울": "Sofitel Ambassador Seoul Hotel & Serviced Residences", "그랜드 워커힐": "Grand Walkerhill Seoul", "파크 하얏트 서울": "Park Hyatt Seoul", "매리어트 이그제큐티브 아파트먼트": "Marriott Executive Apartments Seoul", "그랜드 인터컨티넨탈 서울 파르나스": "Grand InterContinental Seoul Parnas", "호텔 나루 서울 엠갤러리": "Hotel Naru Seoul - MGallery", "JW 메리어트 동대문 스퀘어": "JW Marriott Dongdaemun Square Seoul", "조선 팰리스 서울 강남": "Josun Palace, a Luxury Collection Hotel, Seoul Gangnam", "르메르디앙 서울 명동": "Le Méridien Seoul Myeongdong", "롯데호텔 월드": "Lotte Hotel World", "포포인츠 바이 쉐라톤 서울 구로": "Four Points by Sheraton Seoul, Guro", "나인트리 바이 파르나스 서울 명동 II": "Nine Tree by Parnas Seoul Myeongdong II", "코트야드 바이 메리어트 서울 타임스퀘어": "Courtyard by Marriott Seoul Times Square", "이비스 스타일 앰배서더 서울 용산": "ibis Styles Ambassador Seoul Yongsan", "롯데시티명동": "Lotte City Hotel Myeongdong", "롯데시티마포": "Lotte City Hotel Mapo", "롯데시티김포": "Lotte City Hotel Gimpo Airport", "L7 명동 바이 롯데": "L7 Myeongdong by Lotte", "L7 홍대 바이 롯데": "L7 Hongdae by Lotte", "L7 강남 바이 롯데": "L7 Gangnam by Lotte", "보코 서울 명동": "voco Seoul Myeongdong", "프레이저 플레이스 센트럴, 남대문": "Fraser Place Central Seoul", "소테츠 호텔즈 더 스프라지르 서울 명동": "Sotetsu Hotels The Splaisir Seoul Myeongdong", "글래드 마포/여의도": "GLAD Mapo / GLAD Yeouido", "삼정호텔": "Samjung Hotel", "머큐어 앰배서더 서울 마곡": "Mercure Ambassador Seoul Magok", "알로프트 명동": "Aloft Seoul Myeongdong", "포포인츠 바이 쉐라톤 서울 명동": "Four Points by Sheraton Josun, Seoul Myeongdong", "포포인츠 바이 쉐라톤 서울역": "Four Points by Sheraton Josun, Seoul Station", "포포인츠 바이 쉐라톤 서울 강남": "Four Points by Sheraton Seoul, Gangnam", "코트야드 메리어트 메리어트 서울 남대문": "Courtyard by Marriott Seoul Namdaemun", "서울가든 호텔": "Seoul Garden Hotel", "켄싱턴 호텔 여의도": "Kensington Hotel Yeouido", "나인트리 프리미어 로카우스 호텔 서울 용산": "Nine Tree Premier ROKAUS Hotel Seoul Yongsan", "L'escape Hotel 레스케이프, 럭셔리 컬렉션 호텔": "L'Escape Hotel", "신라스테이 전 지점": "Shilla Stay", "오라카이 인사동 스위츠": "Orakai Insadong Suites", "오라카이 송도 파크 호텔": "Orakai Songdo Park Hotel", "홀리데이 인 인천 송도 호텔": "Holiday Inn Incheon Songdo", "브릿지호텔인천송도": "Bridge Hotel Incheon Songdo", "롯데시티대전": "Lotte City Hotel Daejeon", "롯데시티구로": "Lotte City Hotel Guro", "롯데시티울산": "Lotte City Hotel Ulsan", "프레지던트 서울 호텔": "Hotel President Seoul", "오라카이 대학로 호텔": "Orakai Daehakro Hotel", "트래블로지 호텔": "Travelodge Seoul", "크라운 파크 호텔": "Crown Park Hotel Seoul", "스카이파크": "Hotel Skypark", "메이플레이스": "Mayplace Seoul", "베르누이 호텔": "Bernoulli Hotel", "호텔 카푸치노": "Hotel Cappuccino", "이비스 스타일 앰배서더 서울 강남": "ibis Styles Ambassador Seoul Gangnam", "알로프트 서울 강남": "Aloft Seoul Gangnam", "글래드 강남 삼성 코엑스 지점": "GLAD Gangnam COEX Center", "라마다 호텔 앤 스위트 서울 남대문": "Ramada Hotel & Suites by Wyndham Seoul Namdaemun", "호텔 아트리움": "Hotel Atrium Jongno", "WECO STAY (위코스테이)": "WECO STAY", "호텔 더 보타닉 세운 명동": "Hotel The Botanik Sewoon Myeongdong", "그랜드 머큐어 임피리얼 팰리스 서울 강남": "Grand Mercure Imperial Palace Seoul Gangnam", "세종호텔": "Sejong Hotel Seoul Myeongdong", "경원재 바이 워커힐": "Gyeongwonjae by Walkerhill", "스탠포드호텔 서울": "Stanford Hotel Seoul", "롯데호텔 부산": "Lotte Hotel Busan", "윈덤그랜드부산": "Wyndham Grand Busan", "파라다이스 부산": "Paradise Hotel Busan", "그랜드조선 부산": "Grand Josun Busan", "시그니엘 부산": "Signiel Busan", "파크 하얏트 부산": "Park Hyatt Busan", "웨스틴 조선 부산": "The Westin Josun Busan", "아스티 부산": "Asti Hotel Busan Station", "아바니 부산": "Avani Central Busan", "코오롱 씨클라우드": "Kolon Seacloud Hotel", "L7 해운대": "L7 Haeundae by Lotte", "신라스테이 해운대": "Shilla Stay Haeundae", "영무 파라드 호텔 해운대 비치": "Youngmoo Parade Hotel Haeundae Beach", "스탠포드 부산": "Stanford Hotel Busan", "부산 코모도 호텔": "Commodore Hotel Busan", "켄싱턴 호텔 부산": "Kensington Hotel Busan", "라마다 앙코르 부산역": "Ramada Encore by Wyndham Busan Station", "라발스 호텔 (La Valse)": "Lavalse Hotel", "솔라리아 니시테츠 부산 호텔": "Solaria Nishitetsu Hotel Busan", "라마다앙코르 바이 윈덤 부산 해운대": "Ramada Encore by Wyndham Busan Haeundae", "하얏트 플레이스 부산 연산": "Hyatt Place Busan Yeonsan", "롯데제주리조트": "Lotte Resort Jeju", "롯데리조트 아트 빌라스": "Lotte Resort Jeju Art Villas", "메종글래드 제주": "Maison Glad Jeju", "신라스테이": "Shilla Stay", "제주라마다플라자": "Ramada Plaza by Wyndham Jeju Ocean Front", "제주그랜드하얏트": "Grand Hyatt Jeju", "파르나스 호텔 제주": "Parnas Hotel Jeju", "롯데시티호텔 제주": "Lotte City Hotel Jeju", "라마다함덕": "Ramada Jeju Hamdeok", "아스타 제주": "Asta Hotel Jeju", "스카이파크 제주": "Hotel Skypark Jeju", "오션스위츠 제주 호텔": "Ocean Suites Jeju Hotel", "엠버퓨어힐 호텔&리조트": "Amber Pure Hill Hotel & Resort", "시리우스": "Sirius Hotel Jeju", "JW 마리어트": "JW Marriott Jeju Resort & Spa", "글로스터 제주": "Gloucester Hotel Jeju", "베스트 웨스턴 제주": "Best Western Jeju Hotel", "씨에스 호텔 앤 리조트": "The Seaes Hotel & Resort", "제주신화월드": "Jeju Shinhwa World", "제주 골드원 호텔 앤 스위트": "Jeju Gold One Hotel & Suites", "베이힐풀앤빌라": "Bay Hill Pool & Villa", "세인트존스 호텔": "St. John's Hotel Gangneung", "카시아 속초": "Cassia Sokcho", "라마다 속초": "Ramada by Wyndham Sokcho", "홀리데이인/인터콘티넨탈 알펜시아 리조트": "Holiday Inn / InterContinental Alpensia Pyeongchang Resort"};
-// Last resort for a Hangul hotel name that has no English entry: common words translated, the rest romanized (Revised Romanization), so nothing stays Korean in an English PDF
-const KO_WORD = [['호텔', ' Hotel '], ['리조트', ' Resort '], ['스테이', ' Stay '], ['레지던스', ' Residence '], ['게스트하우스', ' Guesthouse '], ['호스텔', ' Hostel '], ['펜션', ' Pension '], ['센트럴', ' Central '], ['시티', ' City '], ['파크', ' Park '], ['비치', ' Beach '], ['서울', ' Seoul '], ['부산', ' Busan '], ['제주', ' Jeju '], ['인천', ' Incheon '], ['명동', ' Myeongdong '], ['강남', ' Gangnam '], ['해운대', ' Haeundae '], ['동대문', ' Dongdaemun '], ['홍대', ' Hongdae '], ['속초', ' Sokcho '], ['경주', ' Gyeongju '], ['평창', ' Pyeongchang '], ['강릉', ' Gangneung '], ['여수', ' Yeosu '], ['전주', ' Jeonju '], ['대구', ' Daegu '], ['대전', ' Daejeon '], ['광주', ' Gwangju '], ['롯데', ' Lotte '], ['신라', ' Shilla '], ['그랜드', ' Grand '], ['바이', ' by ']];
-const KO_INI = ['g', 'kk', 'n', 'd', 'tt', 'r', 'm', 'b', 'pp', 's', 'ss', '', 'j', 'jj', 'ch', 'k', 't', 'p', 'h'], KO_VOW = ['a', 'ae', 'ya', 'yae', 'eo', 'e', 'yeo', 'ye', 'o', 'wa', 'wae', 'oe', 'yo', 'u', 'wo', 'we', 'wi', 'yu', 'eu', 'ui', 'i'], KO_FIN = ['', 'k', 'k', 'k', 'n', 'n', 'n', 't', 'l', 'k', 'm', 'p', 'l', 'l', 'p', 'l', 'm', 'p', 'p', 't', 't', 'ng', 't', 't', 'k', 't', 'p', 't'];
-const romanKo = n => {
-  let t = String(n || ''); for (const [k, v] of KO_WORD) t = t.split(k).join(v);
-  t = t.replace(/[가-힣]+/g, w => { let o = ''; for (const ch of w) { const c = ch.charCodeAt(0) - 44032; o += KO_INI[Math.floor(c / 588)] + KO_VOW[Math.floor((c % 588) / 28)] + KO_FIN[c % 28]; } return ' ' + o.charAt(0).toUpperCase() + o.slice(1) + ' '; });
-  return t.replace(/\s+/g, ' ').replace(/\s+([,.)\/&-])/g, '$1').replace(/([(\/&-])\s+/g, '$1').trim();
-};
+const HOTEL_EN = {"더 그랜드 롯데 서울": "The Grand Lotte Seoul", "더그랜드롯데 서울": "The Grand Lotte Seoul", "더 그랜드 롯데": "The Grand Lotte Seoul", "롯데시티호텔 김포공항": "Lotte City Hotel Gimpo Airport", "롯데시티호텔 구로": "Lotte City Hotel Guro", "롯데시티호텔 마포": "Lotte City Hotel Mapo", "롯데시티호텔 명동": "Lotte City Hotel Myeongdong", "L7 강남 바이 롯데호텔": "L7 Gangnam by Lotte", "L7 홍대 바이 롯데호텔": "L7 Hongdae by Lotte", "L7 명동 바이 롯데호텔": "L7 Myeongdong by Lotte", "L7 해운대 바이 롯데호텔": "L7 Haeundae by Lotte", "롯데호텔 서울": "Lotte Hotel Seoul", "더플라자 서울": "The Plaza Seoul, Autograph Collection", "노보텔 앰버서더 동대문": "Novotel Ambassador Seoul Dongdaemun", "노보텔 앰버서더 용산": "Novotel Ambassador Seoul Yongsan", "노보텔 앰버서더 강남": "Novotel Ambassador Seoul Gangnam", "포시즌스 호텔 서울": "Four Seasons Hotel Seoul", "더 신라호텔 서울": "The Shilla Seoul", "그랜드 하얏트 서울": "Grand Hyatt Seoul", "오크우드 프리미어 코엑스 센터": "Oakwood Premier Coex Center", "몬드리안 이태원": "Mondrian Seoul Itaewon", "웨스틴 조선 서울": "The Westin Josun Seoul", "더블트리 바이 힐튼 서울 판교": "DoubleTree by Hilton Seoul Pangyo", "시그니엘 서울": "Signiel Seoul", "그랜드 머큐어 앰버서더 호텔 앤 레지던스 서울 용산": "Grand Mercure Ambassador Hotel and Residences Seoul Yongsan", "페어몬트 앰배서더 서울 호텔": "Fairmont Ambassador Seoul", "JW 매리어트 호텔 서울": "JW Marriott Hotel Seoul", "앰배서더 풀만": "Pullman Ambassador Seoul Eastpole", "소피텔 앰버서더 서울": "Sofitel Ambassador Seoul Hotel & Serviced Residences", "그랜드 워커힐": "Grand Walkerhill Seoul", "파크 하얏트 서울": "Park Hyatt Seoul", "매리어트 이그제큐티브 아파트먼트": "Marriott Executive Apartments Seoul", "그랜드 인터컨티넨탈 서울 파르나스": "Grand InterContinental Seoul Parnas", "호텔 나루 서울 엠갤러리": "Hotel Naru Seoul - MGallery", "JW 메리어트 동대문 스퀘어": "JW Marriott Dongdaemun Square Seoul", "조선 팰리스 서울 강남": "Josun Palace, a Luxury Collection Hotel, Seoul Gangnam", "르메르디앙 서울 명동": "Le Méridien Seoul Myeongdong", "롯데호텔 월드": "Lotte Hotel World", "포포인츠 바이 쉐라톤 서울 구로": "Four Points by Sheraton Seoul, Guro", "나인트리 바이 파르나스 서울 명동 II": "Nine Tree by Parnas Seoul Myeongdong II", "코트야드 바이 메리어트 서울 타임스퀘어": "Courtyard by Marriott Seoul Times Square", "이비스 스타일 앰배서더 서울 용산": "ibis Styles Ambassador Seoul Yongsan", "롯데시티명동": "Lotte City Hotel Myeongdong", "롯데시티마포": "Lotte City Hotel Mapo", "롯데시티김포": "Lotte City Hotel Gimpo Airport", "L7 명동 바이 롯데": "L7 Myeongdong by Lotte", "L7 홍대 바이 롯데": "L7 Hongdae by Lotte", "L7 강남 바이 롯데": "L7 Gangnam by Lotte", "보코 서울 명동": "voco Seoul Myeongdong", "프레이저 플레이스 센트럴, 남대문": "Fraser Place Central Seoul", "소테츠 호텔즈 더 스프라지르 서울 명동": "Sotetsu Hotels The Splaisir Seoul Myeongdong", "글래드 마포/여의도": "GLAD Mapo / GLAD Yeouido", "삼정호텔": "Samjung Hotel", "머큐어 앰배서더 서울 마곡": "Mercure Ambassador Seoul Magok", "알로프트 명동": "Aloft Seoul Myeongdong", "포포인츠 바이 쉐라톤 서울 명동": "Four Points by Sheraton Josun, Seoul Myeongdong", "포포인츠 바이 쉐라톤 서울역": "Four Points by Sheraton Josun, Seoul Station", "포포인츠 바이 쉐라톤 서울 강남": "Four Points by Sheraton Seoul, Gangnam", "코트야드 메리어트 메리어트 서울 남대문": "Courtyard by Marriott Seoul Namdaemun", "서울가든 호텔": "Seoul Garden Hotel", "켄싱턴 호텔 여의도": "Kensington Hotel Yeouido", "나인트리 프리미어 로카우스 호텔 서울 용산": "Nine Tree Premier ROKAUS Hotel Seoul Yongsan", "L'escape Hotel 레스케이프, 럭셔리 컬렉션 호텔": "L'Escape Hotel", "신라스테이 전 지점": "Shilla Stay", "오라카이 인사동 스위츠": "Orakai Insadong Suites", "오라카이 송도 파크 호텔": "Orakai Songdo Park Hotel", "홀리데이 인 인천 송도 호텔": "Holiday Inn Incheon Songdo", "브릿지호텔인천송도": "Bridge Hotel Incheon Songdo", "롯데시티대전": "Lotte City Hotel Daejeon", "롯데시티구로": "Lotte City Hotel Guro", "롯데시티울산": "Lotte City Hotel Ulsan", "프레지던트 서울 호텔": "Hotel President Seoul", "오라카이 대학로 호텔": "Orakai Daehakro Hotel", "트래블로지 호텔": "Travelodge Seoul", "크라운 파크 호텔": "Crown Park Hotel Seoul", "스카이파크": "Hotel Skypark", "메이플레이스": "Mayplace Seoul", "베르누이 호텔": "Bernoulli Hotel", "호텔 카푸치노": "Hotel Cappuccino", "이비스 스타일 앰배서더 서울 강남": "ibis Styles Ambassador Seoul Gangnam", "알로프트 서울 강남": "Aloft Seoul Gangnam", "글래드 강남 삼성 코엑스 지점": "GLAD Gangnam COEX Center", "라마다 호텔 앤 스위트 서울 남대문": "Ramada Hotel & Suites by Wyndham Seoul Namdaemun", "호텔 아트리움": "Hotel Atrium Jongno", "WECO STAY (위코스테이)": "WECO STAY", "호텔 더 보타닉 세운 명동": "Hotel The Botanik Sewoon Myeongdong", "그랜드 머큐어 임피리얼 팰리스 서울 강남": "Grand Mercure Imperial Palace Seoul Gangnam", "세종호텔": "Sejong Hotel Seoul Myeongdong", "경원재 바이 워커힐": "Gyeongwonjae by Walkerhill", "스탠포드호텔 서울": "Stanford Hotel Seoul", "롯데호텔 부산": "Lotte Hotel Busan", "윈덤그랜드부산": "Wyndham Grand Busan", "파라다이스 부산": "Paradise Hotel Busan", "그랜드조선 부산": "Grand Josun Busan", "시그니엘 부산": "Signiel Busan", "파크 하얏트 부산": "Park Hyatt Busan", "웨스틴 조선 부산": "The Westin Josun Busan", "아스티 부산": "Asti Hotel Busan Station", "아바니 부산": "Avani Central Busan", "코오롱 씨클라우드": "Kolon Seacloud Hotel", "L7 해운대": "L7 Haeundae by Lotte", "신라스테이 해운대": "Shilla Stay Haeundae", "영무 파라드 호텔 해운대 비치": "Youngmoo Parade Hotel Haeundae Beach", "스탠포드 부산": "Stanford Hotel Busan", "부산 코모도 호텔": "Commodore Hotel Busan", "켄싱턴 호텔 부산": "Kensington Hotel Busan", "라마다 앙코르 부산역": "Ramada Encore by Wyndham Busan Station", "라발스 호텔 (La Valse)": "Lavalse Hotel", "솔라리아 니시테츠 부산 호텔": "Solaria Nishitetsu Hotel Busan", "라마다앙코르 바이 윈덤 부산 해운대": "Ramada Encore by Wyndham Busan Haeundae", "하얏트 플레이스 부산 연산": "Hyatt Place Busan Yeonsan", "롯데제주리조트": "Lotte Resort Jeju", "롯데리조트 아트 빌라스": "Lotte Resort Jeju Art Villas", "메종글래드 제주": "Maison Glad Jeju", "신라스테이": "Shilla Stay", "제주라마다플라자": "Ramada Plaza by Wyndham Jeju Ocean Front", "제주그랜드하얏트": "Grand Hyatt Jeju", "파르나스 호텔 제주": "Parnas Hotel Jeju", "롯데시티호텔 제주": "Lotte City Hotel Jeju", "라마다함덕": "Ramada Jeju Hamdeok", "아스타 제주": "Asta Hotel Jeju", "스카이파크 제주": "Hotel Skypark Jeju", "오션스위츠 제주 호텔": "Ocean Suites Jeju Hotel", "엠버퓨어힐 호텔&리조트": "Amber Pure Hill Hotel & Resort", "시리우스": "Sirius Hotel Jeju", "JW 마리어트": "JW Marriott Jeju Resort & Spa", "글로스터 제주": "Gloucester Hotel Jeju", "베스트 웨스턴 제주": "Best Western Jeju Hotel", "씨에스 호텔 앤 리조트": "The Seaes Hotel & Resort", "제주신화월드": "Jeju Shinhwa World", "제주 골드원 호텔 앤 스위트": "Jeju Gold One Hotel & Suites", "베이힐풀앤빌라": "Bay Hill Pool & Villa", "세인트존스 호텔": "St. John's Hotel Gangneung", "카시아 속초": "Cassia Sokcho", "라마다 속초": "Ramada by Wyndham Sokcho", "홀리데이인/인터콘티넨탈 알펜시아 리조트": "Holiday Inn / InterContinental Alpensia Pyeongchang Resort"};
 // English hotel name: exact match, else the longest listed name contained in it (e.g. '신라스테이 광화문' -> Shilla Stay), else as typed
 const hotelEn = n => {
   const find = s => { const k = String(s || '').trim(), c = k.replace(/\s+/g, ''); if (HOTEL_EN[k]) return HOTEL_EN[k]; let best = ''; for (const x of Object.keys(HOTEL_EN)) { const y = x.replace(/\s+/g, ''); if (y.length > best.replace(/\s+/g, '').length && (c.includes(y) || y === c)) best = x; } return best ? HOTEL_EN[best] : ''; };
   let r = find(n); if (r) return r;
   try { for (const o of [contractOf(n), (lotteOf(n) || {}).h]) if (o) for (const a of [o.name, ...(o.match || [])]) { r = find(a); if (r) return r; } } catch (_) {} // a hotel named differently on the rate sheets / the chain's booking site
-  return /[가-힣]/.test(String(n || '')) ? romanKo(n) : n;
+  return n;
 };
 const COUNTRY_DEFAULT = { India: 'IND' };
 // nationality code shown to suppliers: the short codes the trade uses (UAE, KSA, UK), ISO3 for the rest
@@ -2764,7 +2778,8 @@ function drawWorkflow() {
       <div class="hl1">
         <label>City<select data-f="city">${Object.keys(CITY).map(c => `<option value="${c}"${h.city === c ? ' selected' : ''}>${CITY[c]}</option>`).join('')}</select></label>
         <label>Star<select data-f="star">${[['', 'All'], ['3', '3★'], ['4', '4★'], ['5', '5★']].map(([v, l]) => `<option value="${v}"${String(h.star || '') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
-        <label>Hotel<input data-f="name" list="${hotelListId(h)}" value="${esc(h.name)}" placeholder="${h.star ? h.star + '★ ' : ''}hotel (목록에서 선택)"></label>
+        <label>Room Type<select data-f="rtype" title="Rooms에서 정한 방타입이 자동으로 들어가요. 고르면 그 방이 있는 호텔만 목록에 나와요">${RT_LIST.map(([v, l]) => `<option value="${v}"${rtypeOf(h) === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+        <label>Hotel<input data-f="name" list="${hotelListId(h)}" value="${esc(h.name)}" placeholder="${h.star ? h.star + '★ ' : ''}${rtypeOf(h) ? rtypeOf(h) + ' ' : ''}hotel (목록에서 선택)"></label>
         <label>Contact<input data-f="manager" value="${esc(h.manager)}" placeholder="담당자"></label>
         <label>Reservation email<input data-f="email" value="${esc(h.email)}" placeholder="reservation@hotel.com"></label>
       </div>
@@ -2993,6 +3008,7 @@ $('wf').addEventListener('input', e => {
     const tr = el.closest('tr'), i = +tr.dataset.i, j = +el.dataset.r, r = wf.hotels[i].rooms[j], f = el.dataset.rf;
     const h = wf.hotels[i];
     r[f] = f === 'type' ? el.value : +el.value || 0;
+    if (f === 'type') { delete h._rt; const sel = tr.querySelector('[data-f="rtype"]'), nm = tr.querySelector('[data-f="name"]'); if (sel) sel.value = rtypeOf(h); if (nm) { nm.setAttribute('list', hotelListId(h)); nm.placeholder = `${h.star ? h.star + '★ ' : ''}${rtypeOf(h) ? rtypeOf(h) + ' ' : ''}hotel (목록에서 선택)`; } }
     if (f === 'type' && h.rooms.length === 1) { r.qty = autoQty(r.type, current); const q = tr.querySelector(`[data-r="${j}"][data-rf="qty"]`); if (q) q.value = r.qty; }
     if (f === 'type' || f === 'quote' || f === 'occ') { recalcHotel(h); if (f === 'quote' && !r.quote) { r.net = 0; r.rate = 0; } hotelRatesRefresh(tr, h); }
     if (f === 'net' && r.net > 0) { r.rate = sellRate(r.net); tr.querySelector(`[data-r="${j}"][data-rf="rate"]`).value = r.rate; }
@@ -3000,6 +3016,14 @@ $('wf').addEventListener('input', e => {
   }
   else if (el.dataset.f) {
     const tr = el.closest('tr'), h = wf.hotels[+tr.dataset.i], f = el.dataset.f;
+    if (f === 'rtype') {
+      h._rt = el.value;
+      const act = h.rooms.filter(r => r.qty > 0);
+      if (el.value && h.rooms.length === 1) { h.rooms[0].type = el.value; h.rooms[0].qty = autoQty(el.value, current); recalcHotel(h); drawWorkflow(); $('w-saved').textContent = '저장 안 됨'; return; }
+      if (el.value && act.length === 1) { act[0].type = el.value; act[0].qty = autoQty(el.value, current); recalcHotel(h); drawWorkflow(); $('w-saved').textContent = '저장 안 됨'; return; }
+      const nm = tr.querySelector('[data-f="name"]'); nm.setAttribute('list', hotelListId(h)); nm.placeholder = `${h.star ? h.star + '★ ' : ''}${el.value ? el.value + ' ' : ''}hotel (목록에서 선택)`;
+      $('w-saved').textContent = '저장 안 됨'; return;
+    }
     h[f] = el.type === 'checkbox' ? el.checked : f === 'bfp' ? +el.value || 0 : el.value;
     if (f === 'bfm') { recalcHotel(h); drawWorkflow(); $('w-saved').textContent = '저장 안 됨'; return; }
     if (f === 'tax' || f === 'bfp' || f === 'bft') { recalcHotel(h); hotelRatesRefresh(tr, h); }
@@ -4214,9 +4238,11 @@ function qdMode(s, mode) {
 document.addEventListener('click', e => { const m = $('bpdf-m'); if (m && !m.hidden && !e.composedPath().some(x => x.classList && x.classList.contains('bpdf-w'))) m.hidden = true; });
 // The server builds the quote with its own engine (no Arrival / Departure switch, no parts). Before the PDF is drawn, this page's itinerary, dates, hotel stays and the land-fee difference go into the quote.
 function bQuoteFix(q) {
-  const s = bSel; if (!q || !(s.noArr || s.noDep || (s.split | 0) > 1)) return;
+  const s = bSel; if (!q) return;
   const days = builtDays(), pr = q.price || {}, n = nightsOf(days);
-  const base = applyEdits(buildItinerary({ ...s, noArr: false, noDep: false, split: 1, parts: null, arrival: bArrival || '' }), s, bEdits, bOrder); // what the server priced
+  if (!(s.noArr || s.noDep || (s.split | 0) > 1 || days.some(d => d.festOut))) return;
+  const srvFest = (q.itinerary || []).some(x => [...(x.stops || []), ...(x.adds || [])].some(t => /ice festival|ice fishing/i.test(String(t)))); // the server's own itinerary still has the festival (it has no date rule yet)
+  let base; FEST_OFF = srvFest; try { base = applyEdits(buildItinerary({ ...s, noArr: false, noDep: false, split: 1, parts: null, arrival: bArrival || '' }), s, bEdits, bOrder); } finally { FEST_OFF = false; } // what the server priced
   const dl = quoteFor(days, s).perPerson - quoteFor(base, s).perPerson;
   if (dl && pr.landPerPerson > 0) { pr.landPerPerson += dl; pr.totalPerPerson += dl; pr.total += dl * (pr.pax || s.pax); if (pr.landWas) pr.landWas += dl; (pr.hotelOptions || []).forEach(o => { o.totalPerPerson += dl; o.total += dl * (pr.pax || s.pax); }); }
   if ((q.itinerary || []).length) q.itinerary = days.map((d, i) => { const k = dayKey(d), all = [...(d.kind === 'tour' ? d.stops || [] : []), ...(d.adds || [])];
@@ -4483,7 +4509,7 @@ function bHotelsCard(days) {
 // travel day between cities: add a tour before leaving / after arriving (same choices as the buyer page)
 function bMovePanel(d) {
   if (!d.moveKey) return '';
-  const s = bSel, opts = moveTourOptions(d.moveFrom, d.moveTo, s), pick = moveTourPick(d.moveFrom, d.moveTo, s);
+  const s = bSel, opts = moveTourOptions(d.moveFrom, d.moveTo, s).filter(o => festOk(o, d.iso)), pick0 = moveTourPick(d.moveFrom, d.moveTo, s), pick = festOk(pick0, d.iso) ? pick0 : null;
   const kx = ktxMoveCity(d.moveFrom, d.moveTo) ? `<label class="bmv-on" title="서울↔${EXTRA_CITY[ktxMoveCity(d.moveFrom, d.moveTo)].ko} 구간을 차량 대신 KTX로 (기사·가이드는 역에서 미팅)"><input type="checkbox" data-bmvk="${d.moveKey}"${s.moveMode && s.moveMode[d.moveKey] === 'ktx' ? ' checked' : ''}>KTX로 이동</label> ` : '';
   if (!opts.length && !CITY[d.moveFrom] && !CITY[d.moveTo]) return kx ? `<span class="bmvp">${kx}</span>` : '';
   const group = (city, when) => `<optgroup label="${CITY[city]} ${when === 'before' ? '출발 전' : '도착 후'}"><option value="${city}:own"${pick && pick.value === city + ':own' ? ' selected' : ''}>이동일 투어 (관광지 직접 추가)</option>${opts.filter(o => o.city === city).map(o => { const taken = moveTourTaken(d.moveFrom, d.moveTo, o.value, s); return `<option value="${o.value}"${pick && pick.value === o.value ? ' selected' : ''}${taken ? ' disabled' : ''}>${esc(o.title)}${taken ? ' (다른 이동일에 있음)' : ''}</option>`; }).join('')}</optgroup>`;
@@ -4494,7 +4520,7 @@ function bDay(d, i, days) {
   const same = days.map((x, j) => ({ x, j })).filter(o => o.x.slot && bStay(o.x) === bStay(d));
   const pos = same.findIndex(o => o.j === i);
   const move = d.slot ? `<span class="bmv"><button class="btn ghost sm" data-bup="${i}"${pos <= 0 ? ' disabled' : ''}>▲</button><button class="btn ghost sm" data-bdn="${i}"${pos < 0 || pos >= same.length - 1 ? ' disabled' : ''}>▼</button></span>` : '';
-  const swap = d.slot ? `<select data-bswap="${d.slot}">${swapOptions(d.region, bSel).map(o => `<option value="${o.id}"${o.id === d.moduleId ? ' selected' : ''}>${esc(o.title)}${o.out ? ' (근교)' : ''}</option>`).join('')}<option value="free"${d.moduleId === 'free' ? ' selected' : ''}>자유일 (가이드·차량 없음)</option></select>` : '';
+  const swap = d.slot ? `<select data-bswap="${d.slot}">${swapOptions(d.region, bSel).filter(o => festOk(o, d.iso)).map(o => `<option value="${o.id}"${o.id === d.moduleId ? ' selected' : ''}>${esc(o.title)}${o.out ? ' (근교)' : ''}</option>`).join('')}<option value="free"${d.moduleId === 'free' ? ' selected' : ''}>자유일 (가이드·차량 없음)</option></select>` : '';
   const tSeq = d.kind !== 'tour' && (d.adds || []).length ? moveSeq(d, d.mix) : null, sn = tSeq ? tSeq.length : (d.kind === 'tour' ? d.stops : (d.adds || [])).length; // a transfer day with a tour: steps and places in one list
   const so = j => sn > 1 ? `<span class="bso"><button title="위로" data-bso="${esc(fk)}|${j}|-1"${j === 0 ? ' disabled' : ''}>▲</button><button title="아래로" data-bso="${esc(fk)}|${j}|1"${j === sn - 1 ? ' disabled' : ''}>▼</button></span>` : '<span></span>';
   const stop = (s, where, j) => `<li${s.added || s.theme || s.seasonal ? ` class="${[s.added && 'add', s.theme && 'hl-t', s.seasonal && 'hl-s'].filter(Boolean).join(' ')}"` : ''}${sn > 1 ? ` draggable="true" data-bdrag="${esc(fk)}|${j}" title="끌어서 순서 바꾸기"` : ''}><span>${sn > 1 ? `${so(j)} <i class="bgrip" aria-hidden="true">⠿</i>` : ''}${esc(sightLabel(s.key))}${s.theme ? `<b class="bhl t">${esc(THEME[bSel.concept] || bSel.concept)}</b>` : ''}${s.seasonal ? `<b class="bhl s">${esc(SEASON[bSel.season] || bSel.season)}</b>` : ''}${where ? ` <em>${where}</em>` : ''}${placeMemo(s.key) ? `<small class="pm">${esc(placeMemo(s.key))}</small>` : ''}${d.hanbokOpt && /^GYEONGBOKGUNG PALACE/.test(s.key) ? `<label class="bhb"><input type="checkbox" data-bb="hanbok"${hanbokOf(bSel) ? ' checked' : ''}>한복 +US$${CONFIG.hanbokUSD}/인</label>` : ''}</span><span class="num">${s.price ? krw(s.price) : '–'}${s.key === HANBOK_KEY ? ` + US$${CONFIG.hanbokUSD}` : ''}</span><button class="rx" title="빼기" data-brm="${esc(dk(d))}|${esc(s.key)}">✕</button></li>`;
@@ -5558,7 +5584,7 @@ const contractTag = c => `${c.src || '요금표'} ${String(c.checked || '').slic
 const contractExact = name => { const C = DIR && DIR.hotelContracts && DIR.hotelContracts.hotels, k = norm(name); return (C && k && C.find(c => norm(c.name) === k)) || null; };
 // hotels with a rate sheet first in the hotel lists, then the rest of the directory
 const rateHotelsIn = (city, star) => ((DIR && DIR.hotelContracts && DIR.hotelContracts.hotels) || []).filter(c => c.city === city && (!star || String(c.star) === String(star)));
-const rateHotelOpts = (city, star) => rateHotelsIn(city, star).map(c => `<option value="${esc(c.name)}">✓ 요금표 · ${c.star}성 · ${esc(contractTag(c))}${c.until ? ' · ~' + esc(c.until.slice(2).replace(/-/g, '/')) : ''}</option>`).join('');
+const rateHotelOpts = (city, star, rt) => rateHotelsIn(city, star).filter(c => !rt || roomAvail(c.name, rt, 'contract') !== false).map(c => `<option value="${esc(c.name)}">✓ 요금표 · ${c.star}성 · ${esc(contractTag(c))}${c.until ? ' · ~' + esc(c.until.slice(2).replace(/-/g, '/')) : ''}</option>`).join('');
 const notRateHotel = h => !contractOf(h.name) && !lotteOf(h.name);
 // where to go when the sheet does not cover the stay: the booking site the hotel is on, else the inquiry mail
 function hotelChannel(name) {
@@ -5570,7 +5596,7 @@ const channelLink = name => { const ch = hotelChannel(name); return ch ? ` <a cl
 // hotels booked on a chain's inbound site with live rates only (2026-12-15: Lotte L7 / Lotte City): no rates kept, rules checked instead
 const lotteOf = name => { const L = DIR && DIR.hotelContracts && DIR.hotelContracts.lotte, k = norm(name); if (!L || !k) return null; const h = L.hotels.find(x => norm(x.name) === k || (x.match || []).some(m => k.includes(norm(m)))); return h ? { L, h } : null; };
 const lotteHotelsIn = (city, star) => ((DIR && DIR.hotelContracts && DIR.hotelContracts.lotte && DIR.hotelContracts.lotte.hotels) || []).filter(x => x.city === city && (!star || String(x.star) === String(star)));
-const lotteOpts = (city, star) => lotteHotelsIn(city, star).map(x => `<option value="${esc(x.name)}">◇ 롯데 통합예약 · ${x.star}성 · 실시간 요금</option>`).join('');
+const lotteOpts = (city, star, rt) => lotteHotelsIn(city, star).map(x => `<option value="${esc(x.name)}">◇ 롯데 통합예약 · ${x.star}성 · 실시간 요금${rt && roomAvail(x.name, rt, 'lotte') === null ? ' · 객실 확인 필요' : ''}</option>`).join('');
 // what blocks booking this stay on the inbound site: cut-off, rooms a day, closed dates, booking / stay period
 function lotteCheck(name, ci, co, rooms) {
   const o = lotteOf(name); if (!o) return null; const { L, h } = o, today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), why = [];
@@ -5611,12 +5637,32 @@ function hotelInfo(h) {
   const cl = contractLine(h, h.checkIn, h.checkOut), cok = cl && !/객실 문의 필요|날짜를 넣으면/.test(cl), chl = h.name && !cok ? channelLink(h.name) : '';
   return `${x ? `<b>${esc(bits.join(' · '))}</b>${remark(x) ? `<br>${esc(remark(x))}` : ''}` : (DIR ? (contractOf(h.name) ? '' : '목록에 없는 호텔') : '')}${cl}${cok ? ` <button class="btn ghost sm" data-hct="1">회신 요금 칸에 넣기</button>` : ''}${chl ? `${cl ? '' : '<br>'}${chl}` : ''}${h.name ? lotteLine(h.name, h.checkIn, h.checkOut, h.rooms.reduce((a, r) => a + (r.qty | 0), 0)) : ''}${est ? `<br>기준 요금(세금 10% 포함, 1실 1박 평균) ${krw(est)} <button class="btn ghost sm" data-hest="${esc(String(est))}">회신 요금 칸에 넣기</button>` : ''}`;
 }
-const hotelListId = h => `dl-hotel-${h.city}${h.star ? '-' + h.star : ''}`;
+// Room Type filter on the hotel list: triple / family / quad rooms are not at every hotel; SGL, TWN and DBL are everywhere
+const RT_LIST = [['', 'All'], ['SGL', 'SGL 싱글'], ['TWN', 'TWN 트윈'], ['DBL', 'DBL 더블'], ['TRP', 'TRP 트리플'], ['FAM', 'FAM 패밀리'], ['QUAD', 'QUAD 쿼드']];
+const RT_SPECIAL = ['TRP', 'FAM', 'QUAD'], RT_FLAG = { TRP: 'triple', FAM: 'familyTwin', QUAD: 'quad' };
+const rtOfText = t => { const s = String(t || '').toUpperCase(); return /QUAD/.test(s) ? 'QUAD' : /FAM/.test(s) ? 'FAM' : /TRP|TRIPLE/.test(s) ? 'TRP' : /SGL|SINGLE/.test(s) ? 'SGL' : /DBL|DOUBLE/.test(s) ? 'DBL' : /TWN|TWIN/.test(s) ? 'TWN' : ''; };
+// the type shown in the dropdown: a manual pick, else what the Rooms pills ask for (a special type first, then the most rooms)
+function rtypeOf(h) {
+  if (h._rt !== undefined) return h._rt;
+  const rs = (h.rooms || []).filter(r => r.qty > 0 && rtOfText(r.type)); if (!rs.length) return '';
+  const sp = rs.find(r => rtOfText(r.type) === 'QUAD') || rs.find(r => rtOfText(r.type) === 'FAM') || rs.find(r => rtOfText(r.type) === 'TRP');
+  return rtOfText((sp || rs.slice().sort((a, b) => b.qty - a.qty)[0]).type);
+}
+// true = has it, false = does not, null = not known
+function roomAvail(name, type, kind) {
+  if (!RT_SPECIAL.includes(type)) return true;
+  const d = dirHotel(name), v = d ? String(d[RT_FLAG[type]] || '').trim().toUpperCase() : '';
+  if (kind === 'contract') { const c = contractOf(name); if (c && (c.rooms || []).some(r => (r.codes || []).includes(type))) return true; return v.startsWith('O') ? true : false; }
+  if (kind === 'lotte') return null;
+  return v.startsWith('O') ? true : v.startsWith('X') ? false : null;
+}
+const hotelListId = h => { const t = rtypeOf(h); return `dl-hotel-${h.city}${h.star ? '-' + h.star : ''}${RT_SPECIAL.includes(t) ? '~' + t : ''}`; };
 const starOfDir = x => { const m = String((x && x.star) || '').match(/[345]/); return m ? m[0] : ''; };
 function hotelDatalists() {
   if (!DIR) return '';
-  const li = hs => hs.map(h => `<option value="${esc(h.name)}">${esc([h.star, h.area, h.verdict].filter(Boolean).join(' · '))}</option>`).join('');
-  return Object.keys(DCITY).map(c => `<datalist id="dl-hotel-${c}">${rateHotelOpts(c)}${lotteOpts(c)}${li(hotelsIn(c).filter(notRateHotel))}</datalist>${['3', '4', '5'].map(n => `<datalist id="dl-hotel-${c}-${n}">${rateHotelOpts(c, n)}${lotteOpts(c, n)}${li(hotelsIn(c).filter(h => starOfDir(h) === n && notRateHotel(h)))}</datalist>`).join('')}`).join('');
+  const li = (hs, rt) => hs.filter(h => !rt || roomAvail(h.name, rt, 'dir') !== false).map(h => `<option value="${esc(h.name)}">${esc([h.star, h.area, h.verdict, rt && roomAvail(h.name, rt, 'dir') === null && '객실 확인 필요'].filter(Boolean).join(' · '))}</option>`).join('');
+  const one = (c, n, rt) => `<datalist id="dl-hotel-${c}${n ? '-' + n : ''}${rt ? '~' + rt : ''}">${rateHotelOpts(c, n, rt)}${lotteOpts(c, n, rt)}${li(hotelsIn(c).filter(h => (!n || starOfDir(h) === n) && notRateHotel(h)), rt)}</datalist>`;
+  return Object.keys(DCITY).map(c => ['', '3', '4', '5'].map(n => [''].concat(RT_SPECIAL).map(rt => one(c, n, rt)).join('')).join('')).join('');
 }
 // ③ vendor suggestions by category (guides and restaurants by the city in the item, restaurants by the guests' diet first)
 function opsVendorList(o, i) {

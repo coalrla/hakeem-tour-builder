@@ -1720,19 +1720,41 @@ function closedRule(t) {
 }
 const CLOSED_RULES = {};
 function sightClosedOn(k, iso) {
+  if (FESTIVAL.keys.includes(k)) return !festivalOpenOn(iso);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return false;
   const t = sightInfo(k).closed; if (!t) return false;
   const r = CLOSED_RULES[t] || (CLOSED_RULES[t] = closedRule(t)), d = new Date(iso + 'T00:00:00Z'), w = d.getUTCDay(), n = Math.ceil(d.getUTCDate() / 7);
   return r.wd.includes(w) || r.nth.some(([a, b]) => a === n && b === w) || r.md.includes(iso.slice(5));
 }
 const isoPlus = (a, n) => { const t = new Date(a + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+// Ice Fishing Festival (Hwacheon) runs 9-31 January every year and is only offered inside those dates (Hakeem 2026-12-16).
+// With no arrival date, or on any day outside the window, its day becomes the snowy Nami Island day (a free day if that is already used) and its sights, the buyer's add-on and the day's tour choice are taken out.
+const FESTIVAL = { from: '01-09', to: '01-31', keys: ['HWACHEON SANCHEONEO ICE FESTIVAL (ICE FISHING)', 'GRILLED TROUT TASTING', 'ICE SLEDDING & ICE SCULPTURE PLAZA', 'SOYANGGANG SKYWALK'] };
+let FEST_OFF = false; // the admin page switches the rule off for a moment to rebuild the itinerary the server priced
+const festivalOpenOn = iso => FEST_OFF || (/^\d{4}-\d{2}-\d{2}$/.test(iso || '') && iso.slice(5) >= FESTIVAL.from && iso.slice(5) <= FESTIVAL.to);
+const festOk = (o, iso) => !o || o.id !== 'hwacheon' || festivalOpenOn(iso);
+const festivalIn = d => d.moduleId === 'hwacheon' || [...(d.stops || []), ...(d.adds || [])].some(s => FESTIVAL.keys.includes(s.key));
+function festivalOut(d, days, sel, used) {
+  const m = MODULES.seoul.find(x => x.id === 'namiwinter');
+  const free = m && !days.some(x => x !== d && x.moduleId === m.id) && (!m.seasons || m.seasons.includes(sel.season));
+  const stops = free ? resolveStops(m, sel).filter(x => !used.has(x.key)) : [];
+  d.festOut = true; d.stops = [];
+  if (!stops.length) return;
+  stops.forEach(x => used.add(x.key));
+  const gy = !!(m.goyang && stops.some(x => x.goyang));
+  Object.assign(d, { moduleId: m.id, swapped: true, seasonDay: true, area: 'seoul_gyeonggi', outOfSeoul: true, stops,
+    title: gy ? m.goyang.title : (m.titles && m.titles[sel.concept]) || m.title, blurb: (gy ? m.goyang.blurb : '') || (m.blurbs && m.blurbs[sel.concept]) || m.blurb,
+    route: `Seoul → Gapyeong${gy ? ' → Goyang' : ''} → Seoul` });
+}
 // on a closing day the sight is taken out of that day (sel.arrival gives the dates); Gyeongbokgung is replaced with Changdeokgung (Tour condition)
 const CLOSED_ALT = { 'GYEONGBOKGUNG PALACE': 'CHANGDEOKGUNG PALACE (INCLUDING: SECRET GARDEN)', 'GYEONGBOKGUNG PALACE (INCLUDING: HANBOK RENTAL)': 'CHANGDEOKGUNG PALACE (INCLUDING: SECRET GARDEN)' };
 function dropClosed(days, sel) {
-  const a = sel && sel.arrival; if (!/^\d{4}-\d{2}-\d{2}$/.test(a || '')) return days;
+  const a = sel && sel.arrival, dated = /^\d{4}-\d{2}-\d{2}$/.test(a || '');
   const used = new Set(days.flatMap(d => [...(d.kind === 'tour' ? d.stops || [] : []), ...(d.adds || [])].map(s => s.key)));
   days.forEach((d, i) => {
-    const iso = isoPlus(a, i);
+    const iso = dated ? isoPlus(a, i) : ''; d.iso = iso;
+    if (d.kind === 'tour' && d.moduleId === 'hwacheon' && !festivalOpenOn(iso)) festivalOut(d, days, sel, used);
+    if (!iso && !festivalIn(d)) return;
     const fix = list => (list || []).flatMap(s => {
       if (!sightClosedOn(s.key, iso)) return [s];
       const alt = CLOSED_ALT[s.key], ok = alt && alt in SIGHTS && !used.has(alt) && !sightClosedOn(alt, iso);
@@ -1745,6 +1767,7 @@ function dropClosed(days, sel) {
       if (!d.stops.length) Object.assign(d, { kind: 'free', moduleId: 'free', title: `Free day in ${REGION_NAME[d.region]}`, lines: ['The sights planned for this day are closed on this date', FREE_TIPS[d.region] || '', 'A guided day can be added on request'].filter(Boolean), transfers: [], tickets: [], meals: [], mealSlots: [] });
     }
     if ((d.adds || []).length) d.adds = fix(d.adds);
+    if (d.moveTour && /:hwacheon$/.test(d.moveTour) && !(d.adds || []).length) { delete d.moveTour; delete d.moveTitle; }
   });
   return days;
 }
@@ -1850,7 +1873,7 @@ const MODULES = {
     { id: 'hwacheon', area: 'gyeonggi', core: 1.5, seasons: ['winter'], seasonBoost: { winter: 3 }, w: { romantic: 2, family: 3, beauty: 2, education: 2 },
       title: 'Ice Fishing Festival',
       blurb: 'Ice fishing for trout on the frozen river, grilled on the spot, then sledding and the ice sculpture plaza, and the Soyanggang Skywalk on the way back.',
-      s: [['HWACHEON SANCHEONEO ICE FESTIVAL (ICE FISHING)', 'B', { note: 'Held in January (dates vary each year). Outside festival dates we visit Nami Island instead.' }],
+      s: [['HWACHEON SANCHEONEO ICE FESTIVAL (ICE FISHING)', 'B', { note: 'Held 9–31 January only. Outside these dates we visit Nami Island instead.' }],
           ['GRILLED TROUT TASTING', 'B'], ['ICE SLEDDING & ICE SCULPTURE PLAZA', 'B'], ['SOYANGGANG SKYWALK', 'B']] },
     { id: 'everland', area: 'gyeonggi', w: {}, title: 'Everland Theme Park', blurb: 'A full day at Korea’s largest theme park, with rides, the safari and seasonal festivals.', s: [['EVERLAND THEME PARK (INCLUDING: ONE DAY PASS)', 'B']] },
     { id: 'summerwater', area: 'gyeonggi', seasons: ['summer'], w: {}, title: 'Caribbean Bay Water Park', blurb: 'Wave pools and slides at Everland’s water park.', s: [['CARRIBBEAN BAY WATER PARK', 'B']] },
@@ -2367,7 +2390,7 @@ const usd = n => '$' + n.toLocaleString('en-US');
 const ADDONS = [
   { g: 'Winter specials', sub: 'December to February', seasons: ['winter'], items: [
     { id: 'ski', name: 'Ski Day', d: 'One-day class with a pro instructor; skis, boots and poles included. About 2 hours from Seoul.' },
-    { id: 'hwacheon', name: 'Hwacheon Ice Festival', d: 'Ice fishing for trout, grilled on the spot, plus ice sledding. January only.', skip: 'HWACHEON' } ] },
+    { id: 'hwacheon', name: 'Hwacheon Ice Festival', d: 'Ice fishing for trout, grilled on the spot, plus ice sledding. Offered for 9–31 January dates only.', skip: 'HWACHEON', festival: true } ] },
   { g: 'Beauty', sub: 'we book · you pay at the venue', themes: ['beauty', 'wellness'], items: [
     { id: 'color', name: 'Personal Color Analysis', d: 'One-on-one draping to find your best shades.', skip: 'PERSONAL COLOR' },
     { id: 'nail', name: 'Nail Art & Hair Styling', d: 'Seoul-style nails and a salon blow-out.' },
@@ -2383,7 +2406,7 @@ const ADDONS = [
 const addonPick = new Set();
 function visibleAddons(days) {
   const keys = days.flatMap(d => (d.stops || []).map(s => s.key)).join('|');
-  const ok = x => (!x.seasons || x.seasons.includes(sel.season)) && (!x.notMarket || !x.notMarket.includes(sel.market)) && !(x.skip && keys.includes(x.skip));
+  const ok = x => (!x.seasons || x.seasons.includes(sel.season)) && (!x.notMarket || !x.notMarket.includes(sel.market)) && !(x.skip && keys.includes(x.skip)) && (!x.festival || days.some(d => (d.kind === 'tour' || d.kind === 'free') && festivalOpenOn(d.iso)));
   const groups = ADDONS.filter(ok).map(g => ({ ...g, items: g.items.filter(ok) })).filter(g => g.items.length);
   return groups.sort((a, b) => (b.themes && b.themes.includes(sel.concept) ? 1 : 0) - (a.themes && a.themes.includes(sel.concept) ? 1 : 0));
 }
@@ -2592,7 +2615,7 @@ document.addEventListener('click', e => {
 function swapSelect(d, days) {
   if (!d.slot) return '';
   const used = new Set(days.filter(x => x.region === d.region && x.slot !== d.slot && x.moduleId && x.moduleId !== 'free').map(x => x.moduleId));
-  const opts = swapOptions(d.region, sel).map(o => `<option value="${o.id}"${o.id === d.moduleId ? ' selected' : ''}${used.has(o.id) ? ' disabled' : ''}>${o.title}${o.out ? ' (out of Seoul)' : ''}</option>`);
+  const opts = swapOptions(d.region, sel).filter(o => festOk(o, d.iso)).map(o => `<option value="${o.id}"${o.id === d.moduleId ? ' selected' : ''}${used.has(o.id) ? ' disabled' : ''}>${o.title}${o.out ? ' (out of Seoul)' : ''}</option>`);
   opts.push(`<option value="free"${d.moduleId === 'free' ? ' selected' : ''}>Free day (no guide or vehicle)</option>`);
   return `<label class="swap"><span>Change</span><select data-slot="${d.slot}" aria-label="Change this day">${opts.join('')}</select></label>`;
 }
@@ -2604,7 +2627,7 @@ document.addEventListener('change', e => {
   if (e.target.id === 'dep-local') { sel.depLocal = e.target.checked; render(); return; }
   if (e.target.dataset.meal) { const k = e.target.dataset.meal, f = e.target.dataset.edge ? 'mealOn' : 'mealOff', on = e.target.dataset.edge ? e.target.checked : !e.target.checked; sel[f] ||= {}; if (on) sel[f][k] = true; else delete sel[f][k]; render(); return; }
   if ((e.target.dataset.mvOn || e.target.dataset.mv) && sel.stopOrd) delete sel.stopOrd['mv:' + (e.target.dataset.mvOn || e.target.dataset.mv)]; // a new tour starts in the default order
-  if (e.target.dataset.mvOn) { const k = e.target.dataset.mvOn; if (e.target.checked) { const [f, to] = k.split('>'); const o = moveTourOptions(f, to, sel).find(x => !moveTourTaken(f, to, x.value, sel)); if (o) sel.moveTour[k] = o.value; } else delete sel.moveTour[k]; render(); return; }
+  if (e.target.dataset.mvOn) { const k = e.target.dataset.mvOn; if (e.target.checked) { const [f, to] = k.split('>'); const dd = (lastDays || []).find(x => x.moveKey === k), o = moveTourOptions(f, to, sel).filter(x => festOk(x, dd && dd.iso)).find(x => !moveTourTaken(f, to, x.value, sel)); if (o) sel.moveTour[k] = o.value; } else delete sel.moveTour[k]; render(); return; }
   if (e.target.dataset.mv) { sel.moveTour[e.target.dataset.mv] = e.target.value; render(); return; }
   const s = e.target.closest('select[data-slot]'); if (!s) return;
   sel.swaps[s.dataset.slot] = s.value; render();
@@ -2631,7 +2654,7 @@ function moveLines(d) {
 }
 function movePanel(d) {
   if (!d.moveKey) return '';
-  const opts = moveTourOptions(d.moveFrom, d.moveTo, sel), pick = moveTourPick(d.moveFrom, d.moveTo, sel);
+  const opts = moveTourOptions(d.moveFrom, d.moveTo, sel).filter(o => festOk(o, d.iso)), pick0 = moveTourPick(d.moveFrom, d.moveTo, sel), pick = festOk(pick0, d.iso) ? pick0 : null;
   const group = (city, when) => `<optgroup label="${when === 'before' ? `Before leaving ${CITY_NAME[city]}` : `After arriving in ${CITY_NAME[city]}`}">${opts.filter(o => o.city === city).map(o => {
     const taken = moveTourTaken(d.moveFrom, d.moveTo, o.value, sel);
     return `<option value="${o.value}"${pick && pick.value === o.value ? ' selected' : ''}${taken ? ' disabled' : ''}>${o.title}${taken ? ' (on another day)' : ''}</option>`; }).join('')}</optgroup>`;
