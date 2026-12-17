@@ -2603,10 +2603,13 @@ function hotelCities() {
     const city = CITY_EN[h.city] || h.city; let c = out.find(x => x.city === city);
     if (!c) out.push(c = { city, cityKey: h.city, ranges: [], hotels: [], first: '9999' });
     const rs = rangesOf(h); rs.forEach(r => { if (!c.ranges.some(x => x.checkIn === r.checkIn && x.checkOut === r.checkOut)) c.ranges.push(r); if (r.checkIn < c.first) c.first = r.checkIn; });
-    const name = typeof hotelEn === 'function' ? hotelEn(h.name) : h.name, key = String(name).trim().toLowerCase(), x = c.hotels.find(y => y.key === key);
-    if (x) { // same hotel again (another option card, or a 2nd card for the later stay): one line; a card with other dates adds its nights and price
-      const sig = JSON.stringify(rs); if (!x.sigs.includes(sig)) { x.sigs.push(sig); x.sum += hotelSum(h); x.nights += hN(h); x.ss += cardSS(h, pax); }
-    } else c.hotels.push({ key, okey: String(h.name || '').trim().toLowerCase(), sigs: [JSON.stringify(rs)], name, star: +h.star || 0, rooms: roomsEn(h), nights: hN(h), sum: hotelSum(h), ss: cardSS(h, pax) });
+    const name = typeof hotelEn === 'function' ? hotelEn(h.name) : h.name, key = String(name).trim().toLowerCase(), sig = JSON.stringify(rs), rooms = roomsEn(h), x = c.hotels.find(y => y.key === key && (!y.sigs.includes(sig) || y.rooms === rooms));
+    if (x) { // same hotel again: a card with other dates (the later stay) adds its nights and price to that line; the same dates and the same rooms is a repeat, shown once
+      if (!x.sigs.includes(sig)) { x.sigs.push(sig); x.sum += hotelSum(h); x.nights += hN(h); x.ss += cardSS(h, pax); }
+    } else { // the same hotel on the same dates but with other rooms (standard / suite / family …) is another option of its own: every card is shown in the PDF (2026-12-17)
+      const base = String(h.name || '').trim().toLowerCase(), more = c.hotels.some(y => y.key === key);
+      c.hotels.push({ key, okey: more ? base + '|' + rooms : base, sigs: [sig], name, star: +h.star || 0, rooms, nights: hN(h), sum: hotelSum(h), ss: cardSS(h, pax) });
+    }
   }
   const pc = wf.hotelPickCity || {};
   return out.sort((a, b) => a.first < b.first ? -1 : a.first > b.first ? 1 : 0).map(c => ({ city: c.city, cityKey: c.cityKey, ranges: c.ranges.sort((a, b) => a.checkIn < b.checkIn ? -1 : 1), nights: c.ranges.reduce((a, r) => a + r.nights, 0),
@@ -2768,8 +2771,10 @@ function hotelTotals() {
   const groups = [];
   for (const h of all) {
     let g = groups.find(x => x.city === h.city); if (!g) groups.push(g = { city: h.city, list: [] });
-    const key = String(h.name || '').trim().toLowerCase(), sig = `${h.checkIn || ''}|${h.checkOut || ''}|${h.ci2 || ''}|${h.co2 || ''}`;
-    let c = g.list.find(x => x.key === key); if (!c) g.list.push(c = { key, name: h.name, cards: [], sigs: [] });
+    const base = String(h.name || '').trim().toLowerCase(), sig = `${h.checkIn || ''}|${h.checkOut || ''}|${h.ci2 || ''}|${h.co2 || ''}`, rs = roomsEn(h);
+    // same hotel + same dates + other rooms (standard / suite / family …) = a candidate of its own, not a repeat (2026-12-17); other dates = the later stay of the same candidate
+    let c = g.list.find(x => x.base === base && (!x.sigs.includes(sig) || x.rs === rs));
+    if (!c) { const same = g.list.filter(x => x.base === base); g.list.push(c = { key: same.length ? base + '|' + rs : base, base, rs, name: h.name, disp: h.name, cards: [], sigs: [] }); if (same.length) { c.disp = `${h.name} · ${rs}`; same.forEach(x => { x.disp = `${x.name} · ${x.rs}`; }); } }
     if (!c.sigs.includes(sig)) { c.sigs.push(sig); c.cards.push(h); }
   }
   // cities in trip order (earliest check-in first), not in the order the hotel cards were added
@@ -2778,7 +2783,7 @@ function hotelTotals() {
   if (groups.every(g => g.list.length < 2)) return { ...priced(groups.flatMap(g => g.list.flatMap(c => c.cards))), landTotal, options: null };
   const combos = groups.reduce((acc, g) => acc.flatMap(a => g.list.map((c, i) => [...a, [i, c]])), [[]]);
   const short = n => String(typeof hotelEn === 'function' ? hotelEn(n) : n || '').replace(/\s*(hotel|호텔)\s*/gi, ' ').trim().split(/\s+/).slice(0, 3).join(' '); // English names: these labels go into buyer mails and PDFs
-  let options = combos.map(a => ({ key: a.map(x => x[0]).join('-'), label: a.filter((x, k) => groups[k].list.length > 1).map(x => short(x[1].name)).join(' · ') || 'Hotels', ...priced(a.flatMap(x => x[1].cards)) }));
+  let options = combos.map(a => ({ key: a.map(x => x[0]).join('-'), label: a.filter((x, k) => groups[k].list.length > 1).map(x => short(x[1].name) + (x[1].disp !== x[1].name ? ' ' + x[1].rs : '')).join(' · ') || 'Hotels', ...priced(a.flatMap(x => x[1].cards)) }));
   if (options.length > 24) { const so = [...options].sort((a, b) => a.pp - b.pp); options = [so[0], so[so.length - 1]]; } // too many to list: cheapest and dearest
   // confirmed hotel per city (wf.hotelPickCity = { city: hotel name key }); a city with no pick yet takes its first hotel
   // confirmed hotel per city (wf.hotelPickCity = { city: hotel name key }); a city not confirmed yet is priced at its cheapest hotel and shown as "from" (US$ …~)
@@ -2786,7 +2791,7 @@ function hotelTotals() {
   const open = groups.filter(g => g.list.length > 1 && !g.list.some(c => c.key === pc[g.city])).map(g => g.city);
   const want = groups.map(g => { const i = g.list.findIndex(c => c.key === pc[g.city]); return i >= 0 ? i : g.list.reduce((b, c, k) => cost(c) < cost(g.list[b]) ? k : b, 0); }).join('-');
   const pick = options.find(o => o.key === want) || priced(groups.flatMap((g, k) => g.list[+want.split('-')[k]].cards)) && { key: want, label: '', ...priced(groups.flatMap((g, k) => g.list[+want.split('-')[k]].cards)) };
-  return { ...pick, landTotal, options, pick: pick.key, open, groups: groups.map((g, k) => ({ city: g.city, pick: open.includes(g.city) ? -1 : +want.split('-')[k], list: g.list.map(c => ({ key: c.key, name: c.name, sum: c.cards.reduce((a, h) => a + hotelSum(h), 0) })) })) };
+  return { ...pick, landTotal, options, pick: pick.key, open, groups: groups.map((g, k) => ({ city: g.city, pick: open.includes(g.city) ? -1 : +want.split('-')[k], list: g.list.map(c => ({ key: c.key, name: c.disp || c.name, sum: c.cards.reduce((a, h) => a + hotelSum(h), 0) })) })) };
 }
 function renderWorkflow() {
   wf = current.workflow ? JSON.parse(JSON.stringify(current.workflow)) : defaultWorkflow(current); costDirty = false; wfFollowSig = '';
