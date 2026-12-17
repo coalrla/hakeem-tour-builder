@@ -783,6 +783,9 @@ label.chip.bpick { border-color: #b42318 !important; color: #b42318 !important; 
 .pg .pg-dh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.pg .pg-sl{list-style:none;padding:0;margin:6px 0 0}.pg .pg-sl li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:2px 0}.pg .pg-sl .btn,.pg .pg-mv .btn{padding:0 6px;min-height:24px;font-size:.75rem}.pg .pg-sl em{font-size:.7rem;color:#2e7d32;font-style:normal}
 .pg .pg-cities{flex-wrap:nowrap;overflow-x:auto}.pg .pg-cr{flex:0 0 auto;white-space:nowrap}.pg .pg-cr label{display:inline-flex;align-items:center;gap:4px;margin:0;white-space:nowrap}.pg .pg-cr input[type=number]{width:56px!important;min-width:0;text-align:center}
 .bprog{flex-wrap:wrap;max-width:100%}.bprog select,.bprog input{flex:1 1 120px;max-width:100%}.bprog .btn{flex:0 1 auto;white-space:normal;max-width:100%}
+.gd { display: block; margin-top: 5px; padding: 5px 8px; background: #f5f2fb; border: 1px solid #e4dcf3; border-radius: 6px; font-size: .78rem; line-height: 1.5; }
+.gd .gdr { margin-top: 3px; } .gd .gdw { display: inline-block; font-weight: 600; color: var(--brand); margin-right: 6px; } .gd .gdl { margin-left: 2px; } .gd .gdl b { font-weight: 600; }
+.gd .btn.sm { margin: 1px 2px; }
 </style>
 </head>
 <body>
@@ -4383,6 +4386,7 @@ function bStayHotelHTML(s, si) {
     ${x ? `<div class="hint">${esc([x.star, x.area, x.manager, x.verdict].filter(Boolean).join(' · '))}</div>` : ''}
     ${cl || (h && h.name && hotelChannel(h.name)) ? `<div class="hint">${cl.replace(/^<br>/, '')}${h && h.name && !ct ? channelLink(h.name) : ''}</div>` : ''}
     ${h && h.name && lotteOf(h.name) ? `<div class="hint">${lotteLine(h.name, date, date && addDays(date, n), h.rooms.reduce((a, r) => a + (r.qty | 0), 0)).replace(/^<br>/, '')}</div>` : ''}
+    ${h && h.name ? `<div class="hint">${gdLine(h.name, s.city, date, date && addDays(date, n), gdAdultsOf(h))}</div>` : ''}
     ${rooms}
     ${h ? `<div class="bhf"><button class="btn ghost sm" data-bhadd="${si}">+ 객실</button>
       ${ct && h.rooms.some(x => !x.net) ? `<button class="btn ghost sm" data-bhct="${si}" title="${esc(contractTag(ct.hotel))} · 조식 포함 금액">요금표 넣기</button>` : est && h.rooms.some(x => !x.net) ? `<button class="btn ghost sm" data-bhest="${si}|${est}">기준요금 ${krw(est)} 넣기</button>` : h.name && !date ? '<span class="hint">도착일을 넣으면 날짜·기준요금이 나옵니다</span>' : ''}
@@ -5898,12 +5902,87 @@ function contractLine(h, ci, co) {
   return `<br>요금표 (${esc(contractTag(c))}, 1실 1박 평균, 세금 포함·조식 별도): ${h.rooms.map((r, j) => `${esc(r.type)} ${xs[j].exact ? '' : `(${esc(xs[j].room.label)}) `}${krw(xs[j].avg)}`).join(' · ')}${xs[0].bf ? ` · 조식 1인 ${krw(xs[0].bf)}` : ' · 조식 요금 없음'}${contractSrc(c)}`;
 }
 const starOf = h => { if (/^[345]$/.test(String(h.star || ''))) return +h.star; const x = dirHotel(h.name); const m = String((x && x.star) || '').match(/[345]/) || String((current && current.hotel || []).join(' ')).match(/[345]/); return m ? +m[0] : null; };
+// ---- Gondola live hotel rates: reference only (a person looks at the public online price and availability) ----
+// Read through the Wix server (/_functions/gondola), which holds the approved Gondola login. Nothing is booked.
+const GD_API = 'https://www.hakeemtravel.com/_functions/gondola';
+const GD = { cache: {}, busy: {}, ctx: {}, ids: {}, n: 0, tries: {}, conn: '', err: {} };
+function gdFetch(body) {
+  return fetch(GD_API, { method: 'POST', headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...body, key }) })
+    .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(j.error || '조회에 실패했습니다.'); e.status = r.status; throw e; } return j; });
+}
+// guests per room, one query per distinct number (a triple room is not the same search as a twin)
+const gdAdultsOf = h => [...new Set(((h && h.rooms) || []).map(r => Math.max(1, Math.min(9, roomOcc(r)))))].sort((x, y) => x - y).slice(0, 3);
+const gdMoney = (cur, v) => cur === 'KRW' ? krw(v) : `${cur} ${Math.round(v).toLocaleString('en-US')}`;
+// one rate line: the average per night of the stay total (taxes included), so it can sit beside the sheet rates
+const gdPer = (x, n) => gdMoney(x.cur, x.total / Math.max(1, n));
+function gdPick(rates) { // KRW first (the sheets are in won), then the cheapest of each kind
+  const krwOnly = rates.filter(x => x.cur === 'KRW'), use = krwOnly.length ? krwOnly : rates, low = f => use.filter(f).sort((a, b) => a.total - b.total)[0];
+  return { non: low(x => !x.refundable), ref: low(x => x.refundable), bf: low(x => x.bf) };
+}
+function gdRoomLine(room, n) {
+  const p = gdPick(room.rates);
+  const ref = p.ref ? `환불가능 ${gdPer(p.ref, n)}${p.ref.until ? ` (${mmdd(p.ref.until.slice(0, 10))} ${p.ref.until.slice(11)}까지 무료취소)` : ''}` : '환불가능 요금 없음';
+  const bf = p.bf ? `조식 포함 ${gdPer(p.bf, n)}${p.bf.refundable ? '' : ' (환불불가)'}` : '조식 포함 요금 없음';
+  return `<div class="gdl"><b>${esc(room.name)}</b> · ${ref} · ${bf}</div>`;
+}
+function gdBody(k) {
+  const c = GD.ctx[k], id = GD.ids[k];
+  if (!c) return '';
+  if (GD.busy[k]) return '<span class="hint">곤돌라에서 조회 중… (몇 초 걸립니다)</span>';
+  const e = GD.err[k], ent = GD.cache[k], r = ent && ent.r, btn = (t, cls) => `<button class="btn ghost sm" data-gd="${id}">${t}</button>`;
+  if (e) return `<span class="hint">${esc(e)}</span> ${btn('다시 조회')}`;
+  if (!r) return `${btn('Gondola 실시간 요금')} <span class="hint">일반 온라인가 · 참고용</span>`;
+  if (r.connected === false) {
+    if (GD.conn) return `<a href="${esc(GD.conn)}" target="_blank" rel="noopener">여기를 눌러 곤돌라에서 승인하세요</a> <span class="hint">(읽기 전용 · 승인 후 이 화면에서 다시 조회)</span>`;
+    return r.master ? `<span class="hint">곤돌라가 아직 연결되지 않았습니다.</span> <button class="btn sm" data-gdconn="1">Gondola 연결 (관리자, 처음 1번)</button>` : '<span class="hint">곤돌라가 아직 연결되지 않았습니다. 관리자(마스터) 로그인에서 한 번 연결해야 합니다.</span>';
+  }
+  const head = `<b>Gondola 실시간</b> <span class="hint">일반 온라인가 · 총액÷박수 · 참고용${ent.at ? ' · 조회 ' + fmtT(ent.at) : ''}</span> ${btn('다시 조회')}`;
+  if (!r.found) return `${head}<div class="gdl">곤돌라에서 이 호텔을 찾지 못했습니다.${(r.candidates || []).length ? ' 비슷한 호텔: ' + r.candidates.map(x => `<button class="btn ghost sm" data-gdpick="${id}|${x.id}" data-gdname="${esc(x.name)}">${esc(x.name)}</button>`).join(' ') : ''}</div>`;
+  const hn = r.hotel && r.hotel.name && r.hotel.name.toLowerCase() !== c.name.toLowerCase() ? `<div class="hint">곤돌라 호텔명: ${esc(r.hotel.name)}</div>` : '';
+  const rows = (r.results || []).map(x => {
+    const lab = `<span class="gdw">성인 ${x.adults}명(1실)</span>`;
+    if (x.status === 'ok') return `<div class="gdr">${lab}${x.rooms.slice(0, 5).map(m => gdRoomLine(m, r.nights)).join('')}${x.rooms.length > 5 ? `<div class="hint">외 ${x.rooms.length - 5}개 객실</div>` : ''}</div>`;
+    if (x.status === 'pending') return `<div class="gdr">${lab}<div class="hint">아직 불러오는 중입니다. 잠시 후 다시 조회해 주세요.</div></div>`;
+    return `<div class="gdr">${lab}<div class="gdl">이 날짜·인원으로 곤돌라에서 예약 가능한 객실이 없습니다. <span class="hint">(곤돌라가 직접 예약하는 요금만 보여서, 다른 경로에 객실이 있을 수 있습니다)</span></div></div>`;
+  }).join('');
+  return head + hn + rows;
+}
+function gdRedraw(k) { document.querySelectorAll('[data-gdbox]').forEach(el => { if (el.dataset.gdbox === String(GD.ids[k])) el.innerHTML = gdBody(k); }); }
+// the placeholder + button for one hotel stay; the result stays after the screen redraws
+function gdLine(name, cityCode, ci, co, adults) {
+  if (!name) return '';
+  const city = DCITY[cityCode] || 'Seoul', en = typeof hotelEn === 'function' ? hotelEn(name) : name, k = [en, city, ci, co, adults.join(',')].join('|');
+  if (!(k in GD.ids)) GD.ids[k] = ++GD.n;
+  GD.ctx[k] = { name: en, city, ci, co, adults };
+  if (!ci || !co || co <= ci) return `<span class="gd" data-gdbox="${GD.ids[k]}"><span class="hint">Gondola 실시간 요금: 도착일·체크아웃을 넣으면 조회할 수 있습니다</span></span>`;
+  return `<span class="gd" data-gdbox="${GD.ids[k]}">${gdBody(k)}</span>`;
+}
+async function gdRun(k, pick) {
+  const c = GD.ctx[k]; if (!c || GD.busy[k]) return;
+  GD.busy[k] = true; delete GD.err[k]; gdRedraw(k);
+  try {
+    const r = await gdFetch({ action: 'rates', hotel: c.name, city: c.city, checkIn: c.ci, checkOut: c.co, adults: c.adults, ...(pick ? { hotelId: pick.id, hotelName: pick.name } : {}) });
+    GD.cache[k] = { r, at: r.at || new Date().toISOString() };
+    if (r.retry && !GD.tries[k + 'r']) { GD.tries[k + 'r'] = 1; GD.busy[k] = false; return gdRun(k); } // the saved login was refused once: try again
+    if ((r.results || []).some(x => x.status === 'pending') && (GD.tries[k] = (GD.tries[k] || 0) + 1) <= 2) setTimeout(() => gdRun(k), 3500); // prices still arriving
+  } catch (e) { GD.err[k] = e.status === 401 ? '다시 로그인해 주세요.' : e.message || '조회에 실패했습니다.'; }
+  GD.busy[k] = false; gdRedraw(k);
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-gd],[data-gdpick],[data-gdconn]'); if (!b) return;
+  e.preventDefault();
+  const byId = n => Object.keys(GD.ids).find(x => GD.ids[x] === +n);
+  if (b.dataset.gdconn) { b.disabled = true; try { GD.conn = (await gdFetch({ action: 'connect' })).url || ''; } catch (er) { alert(er.message || '연결 주소를 만들지 못했습니다.'); } Object.keys(GD.ids).forEach(gdRedraw); return; }
+  if (b.dataset.gdpick) { const [n, id] = b.dataset.gdpick.split('|'), k = byId(n); GD.tries[k] = 0; gdRun(k, { id: +id, name: b.dataset.gdname || '' }); return; }
+  const k = byId(b.dataset.gd); if (k) { GD.tries[k] = 0; gdRun(k); }
+});
+
 function hotelInfo(h) {
   const x = dirHotel(h.name);
   const est = hotelRateEstimate(h.city, starOf(h), h.checkIn, h.checkOut);
   const bits = x ? [x.star, x.area, x.contract === 'O' && '계약 요금표 있음', x.triple === 'O' && '트리플', x.familyTwin && x.familyTwin !== 'X' && `패밀리트윈 ${x.familyTwin}`, x.quad && x.quad !== 'X' && `쿼드 ${x.quad}`, x.phone && `☎ ${x.phone}`].filter(Boolean) : [];
   const cl = contractLine(h, h.checkIn, h.checkOut), cok = cl && !/객실 문의 필요|날짜를 넣으면/.test(cl), chl = h.name && !cok ? channelLink(h.name) : '';
-  return `${x ? `<b>${esc(bits.join(' · '))}</b>${remark(x) ? `<br>${esc(remark(x))}` : ''}` : (DIR ? (contractOf(h.name) ? '' : '목록에 없는 호텔') : '')}${cl}${cok ? ` <button class="btn ghost sm" data-hct="1">회신 요금 칸에 넣기</button>` : ''}${chl ? `${cl ? '' : '<br>'}${chl}` : ''}${h.name ? lotteLine(h.name, h.checkIn, h.checkOut, h.rooms.reduce((a, r) => a + (r.qty | 0), 0)) : ''}${est ? `<br>기준 요금(세금 10% 포함, 1실 1박 평균) ${krw(est)} <button class="btn ghost sm" data-hest="${esc(String(est))}">회신 요금 칸에 넣기</button>` : ''}`;
+  return `${x ? `<b>${esc(bits.join(' · '))}</b>${remark(x) ? `<br>${esc(remark(x))}` : ''}` : (DIR ? (contractOf(h.name) ? '' : '목록에 없는 호텔') : '')}${cl}${cok ? ` <button class="btn ghost sm" data-hct="1">회신 요금 칸에 넣기</button>` : ''}${chl ? `${cl ? '' : '<br>'}${chl}` : ''}${h.name ? lotteLine(h.name, h.checkIn, h.checkOut, h.rooms.reduce((a, r) => a + (r.qty | 0), 0)) : ''}${est ? `<br>기준 요금(세금 10% 포함, 1실 1박 평균) ${krw(est)} <button class="btn ghost sm" data-hest="${esc(String(est))}">회신 요금 칸에 넣기</button>` : ''}${h.name ? gdLine(h.name, h.city, h.checkIn, h.checkOut, gdAdultsOf(h)) : ''}`;
 }
 // Room Type filter on the hotel list: triple / family / quad rooms are not at every hotel; SGL, TWN and DBL are everywhere
 const RT_LIST = [['', 'All'], ['SGL', 'SGL 싱글'], ['TWN', 'TWN 트윈'], ['DBL', 'DBL 더블'], ['TRP', 'TRP 트리플'], ['FAM', 'FAM 패밀리'], ['QUAD', 'QUAD 쿼드']];
