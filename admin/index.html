@@ -2901,10 +2901,17 @@ function drawWorkflow() {
 // ---- emails (opened in the mail app; nothing is sent automatically)
 // who signs the mail: the signed-in staff member, else the request's 담당 (assignee)
 const mailName = () => (ME && !ME.master && ME.name) || (current && current.assignee) || ($('das') && $('das').value) || '';
+// greeting for the hotel's Contact: a name with a title is used as typed ("김동석 지배인" -> "김동석 지배인님"); a bare name gets 매니저 ("김동석" -> "김동석 매니저님")
+const HOTEL_TITLE = /(매니저|지배인|지점장|팀장|부장|과장|차장|대리|사원|주임|실장|이사|상무|전무|대표|사장|담당|컨시어지|manager|director|\bGM\b|executive|supervisor|sales|reservation)/i;
+function hotelCall(m) {
+  m = String(m || '').trim().replace(/님$/, '').trim();
+  if (!m) return '담당자님';
+  return (HOTEL_TITLE.test(m) ? m : m + ' 매니저') + '님';
+}
 function hotelMail(h) {
   const n = hN(h), pax = headsR(current);
   const subject = `[하킴트래블코리아] 객실 문의_${h.checkIn ? MON[+h.checkIn.slice(5, 7) - 1] : 'TBD'}_${n}N_${ccShow(wf.country) || 'TBD'}_${pax}PAX_${h.name || '호텔명'}`;
-  const body = [`안녕하십니까 ${h.manager ? h.manager + ' 지배인님' : '담당자님'},`, `하킴 트래블 코리아 ${mailName() ? mailName() + '입니다.' : '입니다.'}`, '',
+  const body = [`안녕하십니까 ${hotelCall(h.manager)},`, `하킴 트래블 코리아 ${mailName() ? mailName() + '입니다.' : '입니다.'}`, '',
     '아래와 같은 일정으로 예약 가능 여부와 단체 금액 확인 부탁드립니다.', '',
     ...(h.ci2 ? [`* 지점: ${h.name || '-'}`, `* 객실 타입: ${roomsKo(h)} (객실 구성 변동 가능)`, `* 투숙 인원: 성인 ${pax}명${h.breakfast ? ', 조식 포함' : ''}`,
       `* 손님 국적: ${ccShow(wf.country) || MARKET[current.options.market] || '-'}`, '',
