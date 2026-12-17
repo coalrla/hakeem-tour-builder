@@ -1439,7 +1439,7 @@ function swapOptions(region, sel) {
   if (isExtra(region)) return [...extraMods(region).map(m => ({ id: m.id, title: m.title, out: false })), { id: 'own', title: `${REGION_NAME[region]} tour`, out: false }]; // 'own' = staff add the places
   return SWAPPABLE[region].map(id => MODULES[region].find(m => m.id === id))
     .filter(m => m && (!m.seasons || m.seasons.includes(sel.season)))
-    .map(m => ({ id: m.id, title: (m.titles && m.titles[sel.concept]) || (m.seasonTitles && m.seasonTitles[sel.season]) || m.title, out: region === 'seoul' && m.area === 'gyeonggi' }));
+    .map(m => ({ id: m.id, title: (m.titles && m.titles[sel.concept]) || (m.seasonTitles && m.seasonTitles[sel.season]) || m.title, out: region === 'seoul' && m.area === 'gyeonggi', owner: m.owner }));
 }
 function swapModule(region, id, sel) {
   if (id === 'free') return null;
@@ -4508,7 +4508,6 @@ function bOptions(days) {
     ${bSvcSwitch()}
     <div class="field"><span class="label">Buyer</span>${buyer}</div>
     ${bFrom && staffTour ? `<div class="field"><span class="label">Tour name</span><input id="b-title" value="${esc(bTitle || bAutoTitle())}" placeholder="투어 이름" title="도시·날짜·바이어가 바뀌면 자동으로 바뀜 · 직접 고치면 그 이름으로 고정 (지우면 자동 이름으로 돌아감)" style="width:100%"><span class="hint">${bTitle ? '직접 정한 이름 · 지우면 자동 이름' : '자동 이름 · 도시·날짜·바이어를 바꾸면 따라 바뀌고 Save 때 저장'}</span></div>` : ''}
-    ${progBuilderField()}
     <div class="field bf-itin"><span class="label">Market (차량 기준)</span>${bSeg('market', [['mideast', '중동'], ['india', '인도'], ['other', '기타']], s.market, 'c3')}</div>
     <div class="field two"><div><span class="label">PAX</span>${bStep('data-bnum="pax"', s.pax, 1, 84)}</div>${B_HAS_FOC ? `<div><span class="label">FOC</span>${bStep('data-bnum="foc"', s.foc || 0, 0, 5)}</div>` : ''}</div>
     ${bSlabField(s)}
@@ -4552,7 +4551,7 @@ function bDay(d, i, days) {
   const same = days.map((x, j) => ({ x, j })).filter(o => o.x.slot && bStay(o.x) === bStay(d));
   const pos = same.findIndex(o => o.j === i);
   const move = d.slot ? `<span class="bmv"><button class="btn ghost sm" data-bup="${i}"${pos <= 0 ? ' disabled' : ''}>▲</button><button class="btn ghost sm" data-bdn="${i}"${pos < 0 || pos >= same.length - 1 ? ' disabled' : ''}>▼</button></span>` : '';
-  const swap = d.slot ? `<select data-bswap="${d.slot}">${swapOptions(d.region, bSel).filter(o => festOk(o, d.iso)).map(o => `<option value="${o.id}"${o.id === d.moduleId ? ' selected' : ''}>${esc(o.title)}${o.out ? ' (근교)' : ''}</option>`).join('')}<option value="free"${d.moduleId === 'free' ? ' selected' : ''}>자유일 (가이드·차량 없음)</option></select>` : '';
+  const swap = d.slot ? `<select data-bswap="${d.slot}">${progSwapOpts(swapOptions(d.region, bSel).filter(o => festOk(o, d.iso)), d.moduleId, '자유일 (가이드·차량 없음)')}</select>` : '';
   const tSeq = d.kind !== 'tour' && (d.adds || []).length ? moveSeq(d, d.mix) : null, sn = tSeq ? tSeq.length : (d.kind === 'tour' ? d.stops : (d.adds || [])).length; // a transfer day with a tour: steps and places in one list
   const so = j => sn > 1 ? `<span class="bso"><button title="위로" data-bso="${esc(fk)}|${j}|-1"${j === 0 ? ' disabled' : ''}>▲</button><button title="아래로" data-bso="${esc(fk)}|${j}|1"${j === sn - 1 ? ' disabled' : ''}>▼</button></span>` : '<span></span>';
   const stop = (s, where, j) => `<li${s.added || s.theme || s.seasonal ? ` class="${[s.added && 'add', s.theme && 'hl-t', s.seasonal && 'hl-s'].filter(Boolean).join(' ')}"` : ''}${sn > 1 ? ` draggable="true" data-bdrag="${esc(fk)}|${j}" title="끌어서 순서 바꾸기"` : ''}><span>${sn > 1 ? `${so(j)} <i class="bgrip" aria-hidden="true">⠿</i>` : ''}${esc(sightLabel(s.key))}${s.theme ? `<b class="bhl t">${esc(THEME[bSel.concept] || bSel.concept)}</b>` : ''}${s.seasonal ? `<b class="bhl s">${esc(SEASON[bSel.season] || bSel.season)}</b>` : ''}${where ? ` <em>${where}</em>` : ''}${placeMemo(s.key) ? `<small class="pm">${esc(placeMemo(s.key))}</small>` : ''}${d.hanbokOpt && /^GYEONGBOKGUNG PALACE/.test(s.key) ? `<label class="bhb"><input type="checkbox" data-bb="hanbok"${hanbokOf(bSel) ? ' checked' : ''}>한복 +US$${CONFIG.hanbokUSD}/인</label>` : ''}</span><span class="num">${s.price ? krw(s.price) : '–'}${s.key === HANBOK_KEY ? ` + US$${CONFIG.hanbokUSD}` : ''}</span><button class="rx" title="빼기" data-brm="${esc(dk(d))}|${esc(s.key)}">✕</button></li>`;
@@ -4996,7 +4995,6 @@ bOn('keydown', e => { if (e.key === 'Enter' && e.target.dataset.btitle !== undef
 // ---- Tour programs tab (2026-12-17): 추천 Program per market (what a buyer sees by default: Seoul 4 · Jeju 3 · Busan 3 · Seoul 1) and the staff's own day Sets and whole Programs.
 // A day Set is one day's bundle of sights; it joins the day-tour list of the builder (★ name). A whole Program is a trip set-up that staff apply to a quotation with the "Program 적용" button.
 const progBox = () => document.getElementById('pg-host');
-let bProgEdit = null;
 let PROGS = [], progsLoaded = false, progView = { tab: 'reco', market: 'other', season: 'spring', concept: 'classic', who: 'mine', edit: null, show: '' };
 const PROG_KEYS = ['order', 'seoul', 'jeju', 'busan', 'seoul2', 'nSeoul', 'nJeju', 'nBusan', 'nSeoul2', 'concept', 'swaps', 'moveTour', 'meals', 'mealOn', 'mealOff', 'hanbok', 'luggage', ...EXTRA_KEYS.flatMap(c => [c, 'n' + c[0].toUpperCase() + c.slice(1)])];
 const PROG_CITY = { seoul: '서울', jeju: '제주', busan: '부산' }, PROG_MKT = { any: '모든 시장', mideast: '중동', india: '인도', other: '기타' };
@@ -5005,8 +5003,8 @@ const progMine = p => !!ME && (ME.master || (!!ME.email && p.ownerEmail === ME.e
 function progApplyDaySets() {
   for (const c of ['seoul', 'jeju', 'busan']) { MODULES[c] = MODULES[c].filter(m => !m.progId); SWAPPABLE[c] = SWAPPABLE[c].filter(id => !/^ps_/.test(id)); }
   PROGS.filter(p => p.kind === 'day' && p.day && MODULES[p.day.city]).forEach(p => {
-    const c = p.day.city, id = 'ps_' + p.id, stops = p.day.stops.filter(k => SIGHTS[k]); if (!stops.length) return;
-    MODULES[c].push({ id, progId: p.id, area: 'city', only: ['__ps'], w: {}, title: '★ ' + p.name, blurb: p.day.blurb || stops.map(PRETTY).join(', '), s: stops.map(k => [k, 'B']) });
+    const c = p.day.city, id = 'ps_' + p.id, stops = p.day.stops.filter(k => k in SIGHTS); if (!stops.length) return;
+    MODULES[c].push({ id, progId: p.id, area: 'city', only: ['__ps'], w: {}, title: p.name, owner: p.owner || '', blurb: p.day.blurb || stops.map(PRETTY).join(', '), s: stops.map(k => [k, 'B']) });
     SWAPPABLE[c].push(id);
   });
 }
@@ -5056,14 +5054,14 @@ function drawPrograms() {
       <div class="pg-days">${days.map((d, i) => progDayHTML(d, i + 1)).join('') || '<div class="hint">일정을 만들지 못했어요.</div>'}</div>`;
   } else if (v.edit) body = progEditHTML();
   else {
-    const list = PROGS.filter(p => !p.rec && (v.who === 'all' || progMine(p))).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
-    body = `<div class="pg-ctl"><div>${progSeg('data-pgwho', [['mine', '내 것'], ['all', '전체 직원']], v.who)}</div><div class="pg-act"><button class="btn" data-pgnew="day">+ 새 하루 Set</button><button class="btn" data-pgnew="full">+ 새 전체 Program</button></div></div>
-      <div class="hint">하루 Set은 투어 빌더의 날짜별 투어 목록에 <b>★ 이름</b>으로 나타나요. 전체 Program은 <b>추천 Program</b>에서 시작해 투어 빌더 화면에서 고치고, 견적의 투어 빌더에서 <b>Program 적용</b> 버튼으로 불러와요.</div>
+    const list = PROGS.filter(p => !p.rec && p.kind === 'day' && (v.who === 'all' || progMine(p))).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+    body = `<div class="pg-ctl"><div>${progSeg('data-pgwho', [['mine', '내 것'], ['all', '전체 직원']], v.who)}</div><div class="pg-act"><button class="btn" data-pgnew="day">+ 새 Day Set</button></div></div>
+      <div class="hint">여기서 저장한 Day Set은 각 견적 투어 빌더의 날짜별 투어 목록에서 기본 투어 아래, <b>(내 이름)</b> 구분자 밑에 나타나요. 다른 직원의 Day Set은 보이지 않아요.</div>
       <div class="pg-list">${list.map(p => `<div class="pg-card"><div class="pg-ct"><b>${esc(p.name)}</b><span class="pg-tag">${p.kind === 'day' ? '하루 Set · ' + (PROG_CITY[p.day.city] || '') : '전체 Program'}</span><span class="pg-tag m">${esc(PROG_MKT[p.market] || '')}</span></div>
         <div class="pg-meta">${esc(p.owner || '')} · ${esc(String(p.updatedAt || '').slice(0, 10))}${p.note ? ' · ' + esc(p.note) : ''}</div>
         <div class="pg-sub">${p.kind === 'day' ? esc((p.day.stops || []).map(PRETTY).join(' · ')) : esc(progRouteText(p.sel || {}))}</div>
         ${v.show === p.id && p.kind === 'full' ? `<div class="pg-days">${progDays({ ...bNew(), ...(p.sel || {}), market: p.market === 'any' ? 'other' : p.market, arrival: '' }, p.edits, (p.sel || {}).__bOrder).map((d, i) => progDayHTML(d, i + 1)).join('')}</div>` : ''}
-        <div class="pg-act"><button class="btn" data-pgview="${p.id}">${v.show === p.id ? '접기' : '보기'}</button>${progMine(p) ? `<button class="btn" data-pgedit="${p.id}">수정</button><button class="btn" data-pgdel="${p.id}">삭제</button>` : ''}<button class="btn" data-pgdup="${p.id}">복제</button></div></div>`).join('') || '<div class="hint">아직 만든 Program이 없어요. 위의 버튼으로 만들어 보세요.</div>'}</div>`;
+        <div class="pg-act"><button class="btn" data-pgview="${p.id}">${v.show === p.id ? '접기' : '보기'}</button>${progMine(p) ? `<button class="btn" data-pgedit="${p.id}">수정</button><button class="btn" data-pgdel="${p.id}">삭제</button>` : ''}<button class="btn" data-pgdup="${p.id}">복제</button></div></div>`).join('') || '<div class="hint">아직 만든 Day Set이 없어요. 위의 버튼으로 만들어 보세요.</div>'}</div>`;
   }
   box.innerHTML = `<div class="card pg"><div class="pg-top"><h3>투어 프로그램</h3>${tabs}</div><div id="pg-msg" class="hint"></div>${body}</div>`;
 }
@@ -5159,40 +5157,6 @@ function progOnChange(e) {
 }
 document.addEventListener('click', e => { if (progBox() && progBox().contains(e.target)) progOnClick(e); });
 document.addEventListener('change', e => { if (progBox() && progBox().contains(e.target)) progOnChange(e); });
-// ---- builder: apply a Program to this quotation / save this quotation's set-up as a Program
-function progForBuilder() {
-  const asg = (bFromReq && bFromReq.assignee) || '', me = (ME && ME.name) || '';
-  const fulls = PROGS.filter(p => p.kind === 'full' && p.sel);
-  return { asg, me, byAsg: asg ? fulls.filter(p => p.owner === asg) : [], byMe: me && me !== asg ? fulls.filter(p => p.owner === me) : [] };
-}
-function progBuilderField() {
-  if (bProgEdit) return '';
-  if (!progsLoaded) progLoad().then(() => { if (!$('builder').hidden || !$('wk-trip').hidden) drawBuilder(); });
-  const g = progForBuilder(), opt = list => list.map(p => `<option value="${p.id}">${esc(p.name)}${p.market !== 'any' ? ' · ' + PROG_MKT[p.market] : ''}</option>`).join('');
-  const has = g.byAsg.length || g.byMe.length;
-  return `<div class="field"><span class="label">Program</span>
-    ${has ? `<div class="bprog"><select id="b-prog"><option value="">Program 고르기</option>${g.byAsg.length ? `<optgroup label="담당 ${esc(g.asg)}">${opt(g.byAsg)}</optgroup>` : ''}${g.byMe.length ? `<optgroup label="내 Program">${opt(g.byMe)}</optgroup>` : ''}</select><button type="button" class="btn" data-bprogapply="1">Program 적용</button></div>`
-      : `<span class="hint">${g.asg ? `담당 ${esc(g.asg)}의 Program이 아직 없어요.` : '담당자를 지정하면 그 직원의 Program을 고를 수 있어요.'}</span>`}
-    <div class="bprog"><input id="b-progname" placeholder="이 일정을 Program으로 저장 (이름)" maxlength="80"><button type="button" class="btn" data-bprogsave="1">내 Program으로 저장</button></div></div>`;
-}
-function bApplyProgram(id) {
-  const p = PROGS.find(x => x.id === id && x.kind === 'full'); if (!p) return;
-  if ((bSel.split | 0) > 1 && !confirm('구간 나누기가 설정된 견적이에요. Program을 적용하면 구간 나누기가 해제돼요. 계속할까요?')) return;
-  if (!confirm(`"${p.name}" Program을 적용할까요?\n도시·박수·일정 구성이 바뀌고, 바이어·인원·도착일·호텔 선택은 그대로예요.`)) return;
-  delete bSel.split; delete bSel.parts;
-  for (const k of PROG_KEYS) if (k in (p.sel || {})) bSel[k] = JSON.parse(JSON.stringify(p.sel[k]));
-  bEdits = JSON.parse(JSON.stringify(p.edits || {})); bOrder = JSON.parse(JSON.stringify((p.sel || {}).__bOrder || {})); bSel.stopOrd = { ...(bSel.stopOrd || {}) };
-  bSel.order = orderOf(bSel); drawBuilder();
-}
-async function bSaveProgram() {
-  const nm = ($('b-progname') && $('b-progname').value || '').trim(); if (!nm) { alert('Program 이름을 입력해 주세요.'); return; }
-  const sel = {}; PROG_KEYS.forEach(k => { if (k in bSel) sel[k] = JSON.parse(JSON.stringify(bSel[k])); });
-  const edits = JSON.parse(JSON.stringify(bEdits || {}));
-  try { const d = await api('/api/admin/programs', { method: 'POST', body: JSON.stringify({ program: { kind: 'full', name: nm, market: ['mideast', 'india', 'other'].includes(bSel.market) ? bSel.market : 'any', sel, edits } }) }); PROGS = d.programs || PROGS; progsLoaded = true; progApplyDaySets(); drawBuilder(); alert('내 Program으로 저장했어요. 투어 프로그램 탭에서 볼 수 있어요.'); }
-  catch (e) { alert(KERR(e)); }
-}
-bOn('click', e => { const b = e.target.closest && e.target.closest('[data-bprogapply], [data-bprogsave]'); if (!b) return; if (b.dataset.bprogapply) { const s = $('b-prog'); if (s && s.value) bApplyProgram(s.value); } else bSaveProgram(); });
-
 // ---- editing a Program right here (no switch to the builder): city/nights, day tours, day order, add / remove / reorder places
 function progWork(o) {
   const sel = { ...bNew(), market: o.market === 'any' || !o.market ? 'other' : o.market, arrival: '' }, src = o.sel || {};
@@ -5206,7 +5170,7 @@ function progDayEditHTML(p, sel, d, i, days) {
   const fk = dayKey(d), e = p.edits[fk] || { rm: [], add: [] }, stay = String(d.slot || '').split(':')[0];
   const same = days.map((x, j) => ({ x, j })).filter(o => o.x.slot && String(o.x.slot).split(':')[0] === stay), pos = same.findIndex(o => o.j === i);
   const mv = d.slot ? `<span class="pg-mv"><button class="btn" data-pgdu="${i}"${pos <= 0 ? ' disabled' : ''} title="이 도시 안에서 위로">▲</button><button class="btn" data-pgdd="${i}"${pos < 0 || pos >= same.length - 1 ? ' disabled' : ''} title="아래로">▼</button></span>` : '';
-  const swap = d.slot ? `<select data-pgswap="${d.slot}">${swapOptions(d.region, sel).map(o => `<option value="${o.id}"${o.id === d.moduleId ? ' selected' : ''}>${esc(o.title)}${o.out ? ' (근교)' : ''}</option>`).join('')}<option value="free"${d.moduleId === 'free' ? ' selected' : ''}>자유일</option></select>` : '';
+  const swap = d.slot ? `<select data-pgswap="${d.slot}">${swapOptions(d.region, sel).filter(o => !/^ps_/.test(o.id)).map(o => `<option value="${o.id}"${o.id === d.moduleId ? ' selected' : ''}>${esc(o.title)}${o.out ? ' (근교)' : ''}</option>`).join('')}<option value="free"${d.moduleId === 'free' ? ' selected' : ''}>자유일</option></select>` : '';
   const list = d.kind === 'tour' ? (d.stops || []) : (d.adds || []), canOrder = d.kind === 'tour' || d.kind === 'free', canAdd = d.kind === 'tour' || d.kind === 'free' || (d.kind === 'transfer' && d.moveFrom);
   const li = list.map((x, j) => `<li><span>${canOrder && list.length > 1 ? `<button class="btn" data-pgso="${esc(fk)}|${j}|-1"${j === 0 ? ' disabled' : ''}>▲</button><button class="btn" data-pgso="${esc(fk)}|${j}|1"${j === list.length - 1 ? ' disabled' : ''}>▼</button> ` : ''}${esc(PRETTY(x.key))}${x.added ? ' <em>추가</em>' : ''}</span><button class="btn" data-pgrm="${esc(fk)}|${esc(x.key)}" title="빼기">✕</button></li>`).join('');
   const removed = (e.rm || []).length ? `<div class="hint">뺀 곳: ${e.rm.map(k => `${esc(PRETTY(k))} <button class="linkbtn" data-pgback="${esc(fk)}|${esc(k)}">되돌리기</button>`).join(' · ')}</div>` : '';
@@ -5246,6 +5210,16 @@ function progWorkClick(d, p) {
     const ed = progEd(p, k); ed.rm = (ed.rm || []).filter(x => x !== hit); ed.add.push(hit); drawPrograms(); return true;
   }
   return false;
+}
+
+// day-tour dropdown of a quotation: the standard tours, then 자유일, then each staff member's Day Sets under a "(이름)" group
+function progSwapOpts(opts, cur, freeLabel) {
+  const me = (typeof ME !== 'undefined' && ME && ME.name) || '', o1 = o => `<option value="${o.id}"${o.id === cur ? ' selected' : ''}>${esc(o.title)}${o.out ? ' (근교)' : ''}</option>`;
+  const mine = o => !ME || ME.master || !me || o.owner === me || o.id === cur; // staff see only their own Day Sets (a Set already chosen in this quotation stays visible)
+  const base = opts.filter(o => !/^ps_/.test(o.id)), sets = opts.filter(o => /^ps_/.test(o.id) && mine(o)), g = {};
+  sets.forEach(o => { (g[o.owner || '(이름 없음)'] ||= []).push(o); });
+  const names = Object.keys(g).sort((a, b) => (b === me) - (a === me) || a.localeCompare(b));
+  return base.map(o1).join('') + `<option value="free"${cur === 'free' ? ' selected' : ''}>${freeLabel}</option>` + names.map(n => `<optgroup label="(${esc(n)})">${g[n].map(o1).join('')}</optgroup>`).join('');
 }
 
 // drag a sight to reorder it within its day (same result as ▲▼: edits[day].ord)
@@ -6006,7 +5980,7 @@ function placeMemo(key) {
   return hit ? hit.memo : '';
 }
 // ---- the directory tab
-const DTABS = [['hotels', '호텔'], ['guides', '가이드'], ['restaurants', '식당'], ['transport', '교통'], ['experiences', '체험'], ['places', '장소'], ['partners', '바이어'], ['hotelRates', '호텔 요금 기준'], ['hotelContracts', '호텔별 요금표']];
+const DTABS = [['hotels', '호텔'], ['restaurants', '식당'], ['transport', '교통'], ['experiences', '체험'], ['places', '장소'], ['partners', '바이어'], ['hotelRates', '호텔 요금 기준'], ['hotelContracts', '호텔별 요금표']];
 const DCOLS = {
   hotels: [['name', '이름'], ['city', '도시'], ['area', '지역'], ['star', '등급'], ['verdict', '추천/비추천'], ['target', '추천 대상'], ['reason', '추천 이유'], ['manager', '담당자'], ['phone', '연락처'], ['email', '이메일']],
   guides: [['name', '이름'], ['city', '도시'], ['langs', '언어'], ['drive', '드라이빙'], ['verdict', '추천/비추천'], ['target', '추천 대상'], ['reason', '추천 이유'], ['phone', '연락처'], ['rate', '요금']],
