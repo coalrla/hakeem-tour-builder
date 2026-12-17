@@ -779,6 +779,9 @@ label.chip.bpick { border-color: #b42318 !important; color: #b42318 !important; 
 
 .pe-bar{position:sticky;top:0;z-index:30;border:2px solid #3c639b;background:#f3f7fd;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
 .pe-bar .pe-f{display:flex;gap:6px;flex-wrap:wrap}.pe-bar .pe-f input{width:200px;text-align:left}.pe-bar .pe-a{display:flex;gap:6px;align-items:center}
+
+.pg .pg-dh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.pg .pg-sl{list-style:none;padding:0;margin:6px 0 0}.pg .pg-sl li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:2px 0}.pg .pg-sl .btn,.pg .pg-mv .btn{padding:0 6px;min-height:24px;font-size:.75rem}.pg .pg-sl em{font-size:.7rem;color:#2e7d32;font-style:normal}
+.pg .pg-cities{flex-wrap:nowrap;overflow-x:auto}.pg .pg-cr{flex:0 0 auto;white-space:nowrap}.pg .pg-cr label{display:inline-flex;align-items:center;gap:4px;margin:0;white-space:nowrap}.pg .pg-cr input[type=number]{width:56px!important;min-width:0;text-align:center}
 </style>
 </head>
 <body>
@@ -5036,13 +5039,14 @@ function drawPrograms() {
   const v = progView, box = progBox();
   const tabs = progSeg('data-pgtab', [['reco', '추천 Program'], ['mine', '직원 Program · Day Set']], v.tab);
   let body = '';
-  if (v.tab === 'reco') {
+  if (v.edit && v.edit.kind === 'full') body = progWorkHTML();
+  else if (v.tab === 'reco') {
     const bs = progBase(v.market), sel = { ...bs.sel, season: v.season }, days = progDays(sel, bs.edits, bs.order);
     body = `<div class="pg-ctl"><div><span class="pg-l">Market</span>${progSeg('data-pgmkt', [['mideast', '중동'], ['india', '인도'], ['other', '기타']], v.market)}</div>
       <div><span class="pg-l">미리보기 Season</span>${progSeg('data-pgseason', PG_SEASONS, v.season)}</div></div>
       <div class="pg-sum"><b>${esc(PROG_MKT[v.market])} 추천 Program</b> · ${esc(progRouteText(sel))} · ${bs.saved ? `저장된 추천 (${esc(bs.rec.owner || '')} · ${esc(String(bs.rec.updatedAt || '').slice(0, 10))})` : '기본 세팅 (아직 고친 적 없음)'}</div>
       <div class="pg-act"><button class="btn pri" data-pgrecedit="1">추천 Program 수정</button>${bs.saved ? '<button class="btn" data-pgrecreset="1">기본 세팅으로 되돌리기</button>' : ''}</div>
-      <div class="hint">수정은 투어 빌더 화면에서 그대로 해요 (도시·박수, 날짜별 투어 바꾸기, 방문지 추가·빼기·순서). 직원 Program은 이 추천에서 시작해요.</div>
+      <div class="hint">여기서 바로 고칠 수 있어요 (도시·박수, 날짜별 투어, 날짜·장소 순서, 장소 추가·빼기). 직원 Program은 이 추천에서 시작해요.</div>
       <div class="pg-days">${days.map((d, i) => progDayHTML(d, i + 1)).join('') || '<div class="hint">일정을 만들지 못했어요.</div>'}</div>`;
   } else if (v.edit) body = progEditHTML();
   else {
@@ -5063,6 +5067,7 @@ function progBlank(kind) {
     : { kind: 'full', name: '', market: 'any', note: '', sel: Object.fromEntries(PROG_KEYS.map(k => [k, JSON.parse(JSON.stringify(bNew()[k] ?? (k === 'swaps' || k === 'moveTour' || k === 'mealOn' || k === 'mealOff' ? {} : null)))]).filter(([, x]) => x !== null)), edits: {}, view: { season: 'spring' } };
 }
 function progEditHTML() {
+  if (progView.edit.kind === 'full') return progWorkHTML();
   const p = progView.edit, mk = progSeg('data-pgf-mkt', Object.entries(PROG_MKT), p.market);
   const head = `<div class="pg-form"><label>이름<input id="pg-name" value="${esc(p.name)}" maxlength="80" placeholder="예) 궁궐·한옥 하루"></label>
     <div><span class="pg-l">추천 시장 (표시용)</span>${mk}</div><label>메모<input id="pg-note" value="${esc(p.note || '')}" maxlength="300" placeholder="선택"></label></div>`;
@@ -5089,15 +5094,16 @@ const progKeyOf = name => { const n = String(name || '').trim().toLowerCase(); r
 function progMsg(t) { const m = $('pg-msg'); if (m) m.textContent = t || ''; }
 function progReadForm() {
   const p = progView.edit, v = id => { const e = $(id); return e ? e.value : ''; };
-  p.name = v('pg-name').trim(); p.note = v('pg-note').trim(); if (p.kind === 'day') p.day.blurb = v('pg-blurb').trim();
+  if ($('pg-name')) { p.name = v('pg-name').trim(); p.note = v('pg-note').trim(); } if (p.kind === 'day') p.day.blurb = v('pg-blurb').trim();
 }
 async function progSave() {
   const p = progView.edit; progReadForm();
+  if (p.rec) p.name = '추천 Program';
   if (!p.name) { progMsg('이름을 입력해 주세요.'); return; }
   if (p.kind === 'day' && !p.day.stops.length) { progMsg('방문지를 한 곳 이상 넣어 주세요.'); return; }
   progMsg('저장 중…');
-  const out = { id: p.id, kind: p.kind, name: p.name, market: p.market, note: p.note };
-  if (p.kind === 'day') out.day = p.day; else { out.sel = p.sel; out.edits = p.edits || {}; }
+  const out = { id: p.id || undefined, kind: p.kind, name: p.name, market: p.market, note: p.note };
+  if (p.kind === 'day') out.day = p.day; else { const sel = {}; PROG_KEYS.forEach(k => { if (k in p.sel) sel[k] = JSON.parse(JSON.stringify(p.sel[k])); }); sel.__bOrder = JSON.parse(JSON.stringify(p.order || {})); out.sel = sel; out.edits = p.edits || {}; if (p.rec) out.rec = true; }
   try { const d = await api('/api/admin/programs', { method: 'POST', body: JSON.stringify({ program: out }) }); PROGS = d.programs || PROGS; progApplyDaySets(); progView.edit = null; drawPrograms(); progMsg('저장했어요.'); }
   catch (e) { progMsg(KERR(e)); }
 }
@@ -5108,23 +5114,24 @@ function progOnClick(e) {
   if (d.pgseason) { v.season = d.pgseason; drawPrograms(); return; }
   if (d.pgtheme) { v.concept = d.pgtheme; drawPrograms(); return; }
   if (d.pgwho) { v.who = d.pgwho; drawPrograms(); return; }
-  if (d.pgrecedit) { const bs = progBase(v.market); progStartEdit({ id: bs.rec ? bs.rec.id : '', name: '추천 Program', market: v.market, rec: true, sel: bs.sel, edits: bs.edits, order: bs.order, season: v.season }); return; }
+  if (d.pgrecedit) { const bs = progBase(v.market); v.edit = progWork({ id: bs.rec ? bs.rec.id : '', name: '추천 Program', market: v.market, rec: true, sel: bs.sel, edits: bs.edits, order: bs.order, season: v.season }); drawPrograms(); return; }
   if (d.pgrecreset) { if (!confirm(`${PROG_MKT[v.market]} 추천 Program을 기본 세팅으로 되돌릴까요?`)) return; const r = progRecOf(v.market); if (!r) return;
     api('/api/admin/programs', { method: 'POST', body: JSON.stringify({ del: r.id }) }).then(x => { PROGS = x.programs || []; progApplyDaySets(); drawPrograms(); }).catch(er => progMsg(KERR(er))); return; }
-  if (d.pgnew === 'full') { const m = ['mideast', 'india', 'other'].includes(v.market) ? v.market : 'other', bs = progBase(m); progStartEdit({ name: '', market: m, sel: bs.sel, edits: bs.edits, order: bs.order }); return; }
+  if (d.pgnew === 'full') { const m = ['mideast', 'india', 'other'].includes(v.market) ? v.market : 'other', bs = progBase(m); v.edit = progWork({ name: '', market: m, sel: bs.sel, edits: bs.edits, order: bs.order }); drawPrograms(); return; }
   if (d.pgnew) { v.edit = progBlank(d.pgnew); drawPrograms(); return; }
   if (d.pgview) { const p = PROGS.find(x => x.id === d.pgview); if (!p) return;
     if (p.kind === 'full') { v.show = v.show === p.id ? '' : p.id; drawPrograms(); return; }
     const c = JSON.parse(JSON.stringify(p)); if (!progMine(p)) c.readonly = true; v.edit = c; drawPrograms(); return; }
   if (d.pgedit || d.pgdup) {
     const p = PROGS.find(x => x.id === (d.pgedit || d.pgdup)); if (!p) return;
-    if (p.kind === 'full') { progStartEdit({ id: d.pgdup ? '' : p.id, name: d.pgdup ? p.name + ' (복사)' : p.name, market: p.market, note: p.note, sel: p.sel, edits: p.edits, order: (p.sel || {}).__bOrder }); return; }
+    if (p.kind === 'full') { v.edit = progWork({ id: d.pgdup ? '' : p.id, name: d.pgdup ? p.name + ' (복사)' : p.name, market: p.market, note: p.note, sel: p.sel, edits: p.edits, order: (p.sel || {}).__bOrder }); drawPrograms(); return; }
     const c = JSON.parse(JSON.stringify(p)); if (d.pgdup) { delete c.id; c.name += ' (복사)'; }
     v.edit = c; drawPrograms(); return;
   }
   if (d.pgdel) { const p = PROGS.find(x => x.id === d.pgdel); if (!p) return; if (!confirm(`"${p.name}"을(를) 삭제할까요?`)) return;
     api('/api/admin/programs', { method: 'POST', body: JSON.stringify({ del: p.id }) }).then(r => { PROGS = r.programs || []; progApplyDaySets(); drawPrograms(); }).catch(er => progMsg(KERR(er))); return; }
   if (!v.edit) return; const p = v.edit;
+  if (p.kind === 'full' && progWorkClick(d, p)) return;
   if (d.pgcancel) { v.edit = null; drawPrograms(); return; }
   if (d.pgsave) { progSave(); return; }
   if (d.pgfMkt) { progReadForm(); p.market = d.pgfMkt; drawPrograms(); return; }
@@ -5180,43 +5187,60 @@ async function bSaveProgram() {
 }
 bOn('click', e => { const b = e.target.closest && e.target.closest('[data-bprogapply], [data-bprogsave]'); if (!b) return; if (b.dataset.bprogapply) { const s = $('b-prog'); if (s && s.value) bApplyProgram(s.value); } else bSaveProgram(); });
 
-// ---- editing a Program in the tour builder itself (same screen and same edits as a quotation): 추천 Program per market, or a staff Program that starts from it
-function progStartEdit(o) {
-  bProgEdit = { id: o.id || '', name: o.name || '', market: o.market || 'other', note: o.note || '', rec: !!o.rec };
-  bBuyer = { id: '', dom: '', country: '' }; bSel = bNew(); bSvc = SVC_DEF(); bHotels = []; bArrival = ''; bMarkup = 10; bTitle = ''; bNote = ''; bFold = {}; bAddOpen = {}; bFrom = ''; bFromReq = null;
-  const src = o.sel || {};
-  for (const k of PROG_KEYS) if (k in src) bSel[k] = JSON.parse(JSON.stringify(src[k]));
-  bSel.market = bProgEdit.market === 'any' ? 'other' : bProgEdit.market; if (o.season) bSel.season = o.season;
-  bEdits = JSON.parse(JSON.stringify(o.edits || {})); bOrder = JSON.parse(JSON.stringify(o.order || src.__bOrder || {})); bSel.order = orderOf(bSel);
-  showTab('builder');
+// ---- editing a Program right here (no switch to the builder): city/nights, day tours, day order, add / remove / reorder places
+function progWork(o) {
+  const sel = { ...bNew(), market: o.market === 'any' || !o.market ? 'other' : o.market, arrival: '' }, src = o.sel || {};
+  for (const k of PROG_KEYS) if (k in src) sel[k] = JSON.parse(JSON.stringify(src[k]));
+  sel.order = orderOf(sel);
+  return { kind: 'full', id: o.id || '', name: o.name || '', market: o.market || 'other', note: o.note || '', rec: !!o.rec, sel, edits: JSON.parse(JSON.stringify(o.edits || {})), order: JSON.parse(JSON.stringify(o.order || src.__bOrder || {})), view: { season: o.season || 'spring' } };
 }
-function progEditBar() {
-  const old = document.getElementById('pe-bar'); if (old) old.remove();
-  if (!bProgEdit) return;
-  if (bFrom || bFromReq) { bProgEdit = null; return; }
-  const pe = bProgEdit, host = $('builder'); if (!host || host.hidden) return;
-  const el = document.createElement('div'); el.id = 'pe-bar'; el.className = 'card pe-bar';
-  el.innerHTML = pe.rec ? `<div><b>${esc(PROG_MKT[pe.market])} 추천 Program 수정 중</b> <span class="hint">아래 투어 빌더에서 평소처럼 고치고 저장하세요. 바이어·인원·호텔·가격은 저장되지 않아요.</span></div>`
-    : `<div><b>${pe.id ? 'Program 수정 중' : '새 Program'}</b> <span class="hint">추천 Program에서 시작했어요. 평소처럼 고치고 저장하세요. 바이어·인원·호텔·가격은 저장되지 않아요.</span></div>
-      <div class="pe-f"><input id="b-pe-name" value="${esc(pe.name)}" placeholder="Program 이름" maxlength="80"><select id="b-pe-mkt">${Object.entries(PROG_MKT).map(([k, l]) => `<option value="${k}"${k === pe.market ? ' selected' : ''}>${l}</option>`).join('')}</select><input id="b-pe-note" value="${esc(pe.note)}" placeholder="메모 (선택)" maxlength="300"></div>`;
-  el.insertAdjacentHTML('beforeend', `<div class="pe-a"><button class="btn pri" data-bpesave="1">${pe.rec ? '추천 Program 저장' : 'Program 저장'}</button><button class="btn" data-bpecancel="1">취소</button><span class="hint" id="pe-msg"></span></div>`);
-  host.insertBefore(el, host.firstChild);
+let progLast = [];
+const progEd = (p, k) => (p.edits[k] ||= { rm: [], add: [] });
+function progDayEditHTML(p, sel, d, i, days) {
+  const fk = dayKey(d), e = p.edits[fk] || { rm: [], add: [] }, stay = String(d.slot || '').split(':')[0];
+  const same = days.map((x, j) => ({ x, j })).filter(o => o.x.slot && String(o.x.slot).split(':')[0] === stay), pos = same.findIndex(o => o.j === i);
+  const mv = d.slot ? `<span class="pg-mv"><button class="btn" data-pgdu="${i}"${pos <= 0 ? ' disabled' : ''} title="이 도시 안에서 위로">▲</button><button class="btn" data-pgdd="${i}"${pos < 0 || pos >= same.length - 1 ? ' disabled' : ''} title="아래로">▼</button></span>` : '';
+  const swap = d.slot ? `<select data-pgswap="${d.slot}">${swapOptions(d.region, sel).map(o => `<option value="${o.id}"${o.id === d.moduleId ? ' selected' : ''}>${esc(o.title)}${o.out ? ' (근교)' : ''}</option>`).join('')}<option value="free"${d.moduleId === 'free' ? ' selected' : ''}>자유일</option></select>` : '';
+  const list = d.kind === 'tour' ? (d.stops || []) : (d.adds || []), canOrder = d.kind === 'tour' || d.kind === 'free', canAdd = d.kind === 'tour' || d.kind === 'free' || (d.kind === 'transfer' && d.moveFrom);
+  const li = list.map((x, j) => `<li><span>${canOrder && list.length > 1 ? `<button class="btn" data-pgso="${esc(fk)}|${j}|-1"${j === 0 ? ' disabled' : ''}>▲</button><button class="btn" data-pgso="${esc(fk)}|${j}|1"${j === list.length - 1 ? ' disabled' : ''}>▼</button> ` : ''}${esc(PRETTY(x.key))}${x.added ? ' <em>추가</em>' : ''}</span><button class="btn" data-pgrm="${esc(fk)}|${esc(x.key)}" title="빼기">✕</button></li>`).join('');
+  const removed = (e.rm || []).length ? `<div class="hint">뺀 곳: ${e.rm.map(k => `${esc(PRETTY(k))} <button class="linkbtn" data-pgback="${esc(fk)}|${esc(k)}">되돌리기</button>`).join(' · ')}</div>` : '';
+  const add = canAdd ? `<div class="pg-add"><input data-pgaddin="${esc(fk)}" list="pg-slist" placeholder="장소 추가 (목록에서 고르기)" autocomplete="off"><button class="btn" data-pgadd="${esc(fk)}">추가</button></div>` : '';
+  return `<div class="pg-day ${d.kind}"><div class="pg-n">Day ${i + 1}</div><div class="pg-b"><div class="pg-dh"><b>${esc(d.title)}</b>${mv}${swap}</div>${d.route ? `<div class="pg-rt">${esc(d.route)}</div>` : ''}${li ? `<ul class="pg-sl">${li}</ul>` : ''}${removed}${add}</div></div>`;
 }
-const __drawBuilder0 = drawBuilder; drawBuilder = function () { const r = __drawBuilder0.apply(this, arguments); try { progEditBar(); } catch (_) {} return r; };
-function progBackToList() { bProgEdit = null; pSub = 'prog'; rView = 'places'; showTab('places'); }
-async function bProgEditSave() {
-  const pe = bProgEdit; if (!pe) return; if (bFrom || bFromReq) { alert('견적을 연 상태에서는 저장할 수 없어요.'); return; }
-  const v = id => ($(id) ? $(id).value.trim() : ''), name = pe.rec ? '추천 Program' : v('b-pe-name'), mk = pe.rec ? pe.market : ($('b-pe-mkt') ? $('b-pe-mkt').value : pe.market);
-  if (!name) { alert('Program 이름을 입력해 주세요.'); return; }
-  const sel = {}; PROG_KEYS.forEach(k => { if (k in bSel) sel[k] = JSON.parse(JSON.stringify(bSel[k])); }); sel.__bOrder = JSON.parse(JSON.stringify(bOrder || {}));
-  const msg = $('pe-msg'); if (msg) msg.textContent = '저장 중…';
-  try {
-    const d = await api('/api/admin/programs', { method: 'POST', body: JSON.stringify({ program: { id: pe.id || undefined, kind: 'full', name, market: mk, note: pe.rec ? '' : v('b-pe-note'), rec: pe.rec || undefined, sel, edits: JSON.parse(JSON.stringify(bEdits || {})) } }) });
-    PROGS = d.programs || PROGS; progsLoaded = true; progApplyDaySets();
-    progView.tab = pe.rec ? 'reco' : 'mine'; if (pe.rec) progView.market = mk; bProgEdit = null; pSub = 'prog'; rView = 'places'; showTab('places');
-  } catch (e) { if (msg) msg.textContent = KERR(e); else alert(KERR(e)); }
+function progWorkHTML() {
+  const p = progView.edit, s = p.sel, sel = { ...s, market: p.market === 'any' ? 'other' : p.market, season: p.view.season, arrival: '' }, days = progDays(sel, p.edits, p.order); progLast = days;
+  const mk = progSeg('data-pgf-mkt', Object.entries(PROG_MKT), p.market);
+  const head = p.rec ? `<h3>${esc(PROG_MKT[p.market])} 추천 Program 수정</h3>`
+    : `<h3>${p.id ? 'Program 수정' : '새 Program'} <span class="hint">추천 Program에서 시작했어요</span></h3><div class="pg-form"><label>이름<input id="pg-name" value="${esc(p.name)}" maxlength="80" placeholder="예) 중동 VIP 5박"></label><div><span class="pg-l">시장</span>${mk}</div><label>메모<input id="pg-note" value="${esc(p.note || '')}" maxlength="300" placeholder="선택"></label></div>`;
+  const row = (c, label) => `<div class="pg-cr"><label><input type="checkbox" data-pgc="${c}" ${(c === 'seoul' ? s.seoul !== false : s[c]) ? 'checked' : ''}> ${label}</label><input type="number" min="1" max="30" data-pgn="${c}" value="${s['n' + c[0].toUpperCase() + c.slice(1)] || 1}"> 박</div>`;
+  return `<div class="pg-ed">${head}
+    <div class="pg-form"><div><span class="pg-l">도시 · 박수 (순서: ${esc((s.order || []).map(c => c === 'seoul2' ? '서울 2' : PROG_CITY[c] || c).join(' → '))})</span><div class="pg-cities">${row('seoul', '서울')}${row('jeju', '제주')}${row('busan', '부산')}${row('seoul2', '서울 (마지막)')}</div></div>
+    <div><span class="pg-l">Theme</span>${progSeg('data-pgf-theme', BTHEME, s.concept)}</div>
+    <div><span class="pg-l">미리보기 Season (날짜에 따라 가능한 투어가 달라져요)</span>${progSeg('data-pgf-season', PG_SEASONS, p.view.season)}</div></div>
+    <div class="hint">날짜별로 투어를 바꾸고, 날짜 순서(▲▼)·장소 추가(목록에서 고르기)·빼기(✕)·장소 순서(▲▼)를 고칠 수 있어요. 바이어·인원·호텔·가격은 저장되지 않아요.</div>
+    <datalist id="pg-slist">${Object.keys(SIGHTS).sort().map(k => `<option value="${esc(PRETTY(k))}"></option>`).join('')}</datalist>
+    <div class="pg-days">${days.map((d, i) => progDayEditHTML(p, sel, d, i, days)).join('')}</div>
+    <div class="pg-act"><button class="btn pri" data-pgsave="1">${p.rec ? '추천 Program 저장' : '저장'}</button><button class="btn" data-pgcancel="1">취소</button></div></div>`;
 }
-document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-bpesave],[data-bpecancel]'); if (!b) return; if (b.dataset.bpesave) bProgEditSave(); else if (!bProgEdit || confirm('고친 내용을 저장하지 않고 닫을까요?')) progBackToList(); });
+function progWorkClick(d, p) {
+  const keyOf = v => { const n = String(v || '').trim().toLowerCase(); return Object.keys(SIGHTS).find(k => PRETTY(k).toLowerCase() === n || k.toLowerCase() === n); };
+  const dayOf = k => progLast.find(x => dayKey(x) === k);
+  if (d.pgdu !== undefined || d.pgdd !== undefined) {
+    const i = +(d.pgdu ?? d.pgdd), day = progLast[i]; if (!day) return true; const stay = String(day.slot).split(':')[0], order = progLast.filter(x => x.slot && String(x.slot).split(':')[0] === stay).map(x => x.slot), a = order.indexOf(day.slot), b = d.pgdu !== undefined ? a - 1 : a + 1;
+    if (b >= 0 && b < order.length) { [order[a], order[b]] = [order[b], order[a]]; p.order[stay] = order; } drawPrograms(); return true;
+  }
+  if (d.pgso) { const q = d.pgso.split('|'), dir = +q.pop(), j = +q.pop(), k = q.join('|'), day = dayOf(k); if (!day) return true; const keys = (day.kind === 'tour' ? day.stops : (day.adds || [])).map(x => x.key), t = j + dir; if (t >= 0 && t < keys.length) { [keys[j], keys[t]] = [keys[t], keys[j]]; progEd(p, k).ord = keys; } drawPrograms(); return true; }
+  if (d.pgrm) { const [k, key] = d.pgrm.split('|'), ed = progEd(p, k); if (ed.add.includes(key)) ed.add.splice(ed.add.indexOf(key), 1); else ed.rm.push(key); drawPrograms(); return true; }
+  if (d.pgback) { const [k, key] = d.pgback.split('|'); progEd(p, k).rm = progEd(p, k).rm.filter(x => x !== key); drawPrograms(); return true; }
+  if (d.pgadd) {
+    const k = d.pgadd, inp = document.querySelector(`[data-pgaddin="${CSS.escape(k)}"]`), hit = keyOf(inp && inp.value), day = dayOf(k);
+    if (!hit) { progMsg('목록에 있는 장소 이름을 골라 주세요. (새 장소는 단가 관리에서 먼저 추가)'); return true; }
+    if (day && [...(day.stops || []), ...(day.adds || [])].some(x => x.key === hit)) { progMsg(`${PRETTY(hit)}: 이미 이 날 일정에 있어요.`); return true; }
+    const f = sightInfo(hit), city = day ? bDayCity(day) : ''; if (day && !placeFits(f.region, city)) { progMsg(`${f.ko || PRETTY(hit)}: ${REG_KO[f.region]} 관광지라 ${CITY[city] || city} 일정에는 넣을 수 없어요.`); return true; }
+    const ed = progEd(p, k); ed.rm = (ed.rm || []).filter(x => x !== hit); ed.add.push(hit); drawPrograms(); return true;
+  }
+  return false;
+}
 
 // drag a sight to reorder it within its day (same result as ▲▼: edits[day].ord)
 let bDrag = null;

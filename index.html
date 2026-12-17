@@ -2366,6 +2366,21 @@ const SEASON_NAME = { spring: 'Spring', summer: 'Summer', autumn: 'Autumn', wint
 const TIER_NAME = { B: 'Budget', R: 'Regular', L: 'Luxury' };
 const CONCEPT_NAME = { classic: 'Classic Korea', family: 'Family', romantic: 'Couple', beauty: 'K-Beauty', wellness: 'Wellness', tech: 'Tech & Innovation', education: 'Education' };
 const sel = { market: 'other', country: '', foc: 0, meals: [], moveTour: {}, vehicle: 'std', season: 'spring', tier: 'R', concept: 'classic', pax: 10, seoul: true, jeju: true, busan: true, seoul2: true, order: ['seoul', 'jeju', 'busan', 'seoul2'], nSeoul: 4, nJeju: 3, nBusan: 3, nSeoul2: 1, swaps: {}, lotte: null, hanbok: null, mealOff: {}, mealOn: {}, luggage: false, depLocal: false, addons: [] };
+// ---- 추천 Program (2026-12-17): staff keep one recommended trip per market on the admin page (장소 관리 › 투어 프로그램); /api/recommended sends it.
+// It is the first itinerary a buyer sees for the market. Anything the buyer already changed is left alone; 'swap-reset' goes back to it. No recommendation saved (or no answer) = the built-in default.
+const REC_K = ['order', 'seoul', 'jeju', 'busan', 'seoul2', 'nSeoul', 'nJeju', 'nBusan', 'nSeoul2', 'swaps', 'moveTour', 'stopOrd', 'stopOff', ...EXTRA_KEYS.flatMap(c => [c, 'n' + c[0].toUpperCase() + c.slice(1)])];
+const REC_DEF = JSON.parse(JSON.stringify(Object.fromEntries(REC_K.filter(k => k in sel).map(k => [k, sel[k]]))));
+let RECS = null, recMarket = '';
+const recVals = () => JSON.stringify(REC_K.filter(k => k !== 'order').map(k => sel[k])); // 'order' follows the city switches
+let recSnap = recVals();
+function recSync() {
+  if (!RECS || recMarket === sel.market) return false;
+  const untouched = !recSnap || recVals() === recSnap; recMarket = sel.market; if (!untouched) return false;
+  const r = RECS[sel.market] && RECS[sel.market].sel;
+  for (const k of REC_K) { if (r && k in r) sel[k] = JSON.parse(JSON.stringify(r[k])); else if (k in REC_DEF) sel[k] = JSON.parse(JSON.stringify(REC_DEF[k])); else delete sel[k]; }
+  if (!Array.isArray(sel.order) || !sel.order.length) sel.order = REC_DEF.order.slice();
+  recSnap = recVals(); return true;
+}
 (function initSeason() { const m = new Date().getMonth(); sel.season = m >= 2 && m <= 4 ? 'spring' : m <= 7 && m >= 5 ? 'summer' : m >= 8 && m <= 10 ? 'autumn' : 'winter'; })();
 
 const SMALL = new Set(['AND', 'OF', 'THE', 'AT', 'TO', 'IN', 'BY', 'WITH', 'FOR']);
@@ -2524,6 +2539,7 @@ function localQuote(days) {
 }
 let lastDays = null, lastQ = null, renderSeq = 0;
 function render() {
+  if (recSync()) { syncButtons(); recSnap = recVals(); }
   renderRooms();
   sel.arrival = document.getElementById('f-dates').value || ''; // closing days of the sights follow the dates
   const days = buildItinerary(sel);
@@ -3032,6 +3048,7 @@ function peakList(ym) {
 // lines for the chosen stay (arrival..departure, ISO): [{ k: kind, t: text }]
 const peakNotes = (a, b) => peakIn(a, b).map(p => ({ k: peakKind(p), t: PK_KIND[peakKind(p)].note(`${peakName(p)} (${peakSpan(p)})`) }));
 const isoOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+hkFetch('/api/recommended').then(r => r.ok ? r.json() : null).then(j => { const v = j && (j.rec || (j.data && j.data.rec)); if (v && typeof v === 'object') { RECS = v; render(); } }).catch(() => {});
 hkFetch('/api/calendar').then(r => r.ok ? r.json() : null).then(j => { const v = j && (j.peak || (j.data && j.data.peak)); if (!Array.isArray(v)) return;
   PEAK = v.filter(p => p && /^\d{4}-\d{2}-\d{2}$/.test(p.from) && /^\d{4}-\d{2}-\d{2}$/.test(p.to)).map(p => ({ from: p.from, to: p.to, label: String(p.label || '').replace(/[<>]/g, ''), kind: p.kind }));
   document.dispatchEvent(new Event('hk-peak')); }).catch(() => {});
@@ -3175,7 +3192,7 @@ document.addEventListener('click', e => { const a = e.target.closest('[data-mail
     <label class="mb-f mb-b"><span>Message</span><textarea readonly data-mbv="body" rows="12">${x(body)}</textarea><button type="button" class="btn ghost" data-mbc="body">Copy</button></label>
     <div class="mb-a"><a class="btn" href="${x(a.href)}" target="_blank" rel="noopener">Open mail app</a><button type="button" class="btn ghost" data-mbc="all">Copy all</button></div></div>`;
   m.hidden = false; });
-document.getElementById('swap-reset').addEventListener('click', () => { sel.swaps = {}; sel.moveTour = {}; sel.stopOrd = {}; sel.half = {}; render(); });
+document.getElementById('swap-reset').addEventListener('click', () => { sel.swaps = {}; sel.moveTour = {}; sel.stopOrd = {}; sel.stopOff = {}; sel.half = {}; recMarket = ''; recSnap = ''; render(); });
 // the order of places inside a day: drag a place up or down (kept in sel.stopOrd, sent with the request like the other choices)
 buildItinerary = (orig => s => { const days = orig(s), so = s.stopOrd || {};
   days.forEach(d => { const ord = d.kind === 'tour' && so[d.slot || 't:' + d.title]; if (!Array.isArray(ord) || !ord.length) return;
