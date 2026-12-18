@@ -766,7 +766,17 @@ body.gated, body.vw-open { overflow: hidden; }
 .side .hotels .form > * { min-width: 0; }
 .btn.big { font-size: 1.05rem; padding: 13px 26px; }
 .price button.ask-btn { font: inherit; font-weight: 700; }
-body.qv-on main, body.qv-on .intro, body.qv-on .mini { display: none !important; }
+body.qv-on main, body.qv-on .intro, body.qv-on .mini, body.qv-on .pkgs, body.qv-on .pkg-bar { display: none !important; }
+.cb-card .cb-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 18px; }
+.cb-lbl { display: block; font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.cb-logo { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; } .cb-logo .cb-lbl { flex-basis: 100%; margin-bottom: 0; }
+.cb-lbox { min-width: 140px; min-height: 52px; display: grid; place-items: center; border: 1.5px dashed var(--line); border-radius: 10px; padding: 6px 10px; }
+.cb-lbox img { max-width: 220px; max-height: 52px; display: block; }
+.cb-ins { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin-bottom: 6px; } .cb-ins label { display: flex; align-items: center; gap: 6px; font-size: .92rem; }
+.cb-ins input { width: 86px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+#qd-host .qd-hd img, #qd-host .qd-pbox { cursor: pointer; }
+@media (max-width: 700px) { .cb-card .cb-row { grid-template-columns: 1fr; } }
+@media print { .cb-card, .hp-card { display: none !important; } #qd-host .qd-hd img, #qd-host .qd-pbox { cursor: auto; } }
 .qv { max-width: 980px; margin: 18px auto 24px; padding: 0 20px; display: grid; gap: 14px; }
 .qv[hidden] { display: none; }
 .qv-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
@@ -3673,9 +3683,59 @@ async function showMy() {
 }
 function showMyQuote(i, j) {
   const s = MY.items[i].quotes[j], qv = document.getElementById('qv');
-  qv.innerHTML = `<div class="qv-bar"><button type="button" class="btn ghost" id="my-back">← My quotations</button><span class="sp"></span><button type="button" class="btn ghost" id="qv-pdf">Save as PDF</button><a class="btn ghost" href="${document.getElementById('wa-btn').href}" target="_blank" rel="noopener">WhatsApp us</a></div>${hpPanel(s)}<div class="card" style="padding:0;overflow:hidden">${quoteDoc(s)}</div>`;
+  qv.innerHTML = `<div class="qv-bar"><button type="button" class="btn ghost" id="my-back">← My quotations</button><span class="sp"></span><button type="button" class="btn ghost" id="qv-pdf">Save as PDF</button><a class="btn ghost" href="${document.getElementById('wa-btn').href}" target="_blank" rel="noopener">WhatsApp us</a></div>${hpPanel(s)}${cbPanel(s)}<div class="card" id="qd-host" style="padding:0;overflow:hidden">${quoteDoc(cbPriced(s))}</div>`;
   qv.dataset.openq = `${i}|${j}`; window.scrollTo(0, 0);
 }
+// ---- the agency's own copy (2026-12-18): their logo on top (double-click the logo, or "Add your logo") and their own price for their client
+// (a markup in % and/or US$ per guest, double-click the price box). The markup stays in this browser (localStorage, per quotation) and is
+// never sent to us; it is only offered on co-branded copies, so a marked-up price never goes out under Hakeem's name and contacts.
+const CB_KEY = ref => 'hk-mk:' + ref;
+function cbMark(s) { try { const v = JSON.parse(localStorage.getItem(CB_KEY(s.ref || '')) || 'null'); return v && typeof v === 'object' ? { pct: Math.max(0, Math.min(100, +v.pct || 0)), add: Math.max(0, Math.min(5000, +v.add || 0)) } : { pct: 0, add: 0 }; } catch { return { pct: 0, add: 0 }; } }
+const cbOn = s => s.coBrand !== false && /^data:image\/(png|jpeg|webp);base64,/.test(s.partnerLogo || '');
+function cbPriced(s) {
+  const m = cbMark(s); if (!cbOn(s) || (!m.pct && !m.add)) return s;
+  const c = JSON.parse(JSON.stringify(s)), p = c.price || {}, px = Math.max(1, +p.pax || 1), f = v => v ? Math.ceil(v * (1 + m.pct / 100) / 5) * 5 : v;
+  (c.services || []).forEach(x => { if (x.unit) { x.unit = f(x.unit); x.amount = x.unit * (x.qty || 1); } else x.amount = f(x.amount); });
+  const svT = (c.services || []).length ? c.services.reduce((a, x) => a + (x.amount || 0), 0) : f(p.servicesTotal || 0), svP = svT ? Math.ceil(svT / px) : 0;
+  const land = p.landPerPerson ? f(p.landPerPerson) + m.add : 0, hotel = p.hotelPerPerson ? f(p.hotelPerPerson) : 0, extra = !land && m.add ? m.add : 0; // no land fee (services only): the US$ per guest goes on the total
+  Object.assign(p, { landPerPerson: land, landWas: null, hotelPerPerson: p.hotelPerPerson ? hotel : p.hotelPerPerson, servicesTotal: svT + extra * px, servicesPerPerson: svP + extra, totalPerPerson: land + hotel + svP + extra, total: (land + hotel) * px + svT + extra * px });
+  if (Array.isArray(p.hotelOptions)) p.hotelOptions = p.hotelOptions.map(o => { const h = f(o.hotelPerPerson || 0); return { ...o, hotelPerPerson: h, totalPerPerson: land + h + svP + extra, total: (land + h) * px + svT + extra * px }; });
+  (c.hotelCities || []).forEach(ct => (ct.hotels || []).forEach(h => { h.perPerson = f(h.perPerson); }));
+  return c;
+}
+function cbPanel(s) {
+  if (s.coBrand === false) return '';
+  const on = cbOn(s), m = cbMark(s);
+  return `<div class="card cb-card"><h3 style="margin:0">Your copy for your client</h3><p class="q-note" style="margin:6px 0 12px">Put your logo on top and set your own price, then press <b>Save as PDF</b>. These changes are only on your copy: our quotation to you stays the same, and we never see your price.</p>
+    <div class="cb-row"><div class="cb-logo"><span class="cb-lbl">Your logo</span><div class="cb-lbox">${on ? `<img src="${esc(s.partnerLogo)}" alt="Your logo">` : '<span class="hint">No logo yet</span>'}</div><label class="btn ghost cb-up">${on ? 'Change logo' : 'Add your logo'}<input type="file" id="cb-logo" accept="image/png,image/jpeg,image/webp" hidden></label></div>
+    <div class="cb-mk"><span class="cb-lbl">Your price for your client</span><div class="cb-ins"><label><input type="number" id="cb-pct" min="0" max="100" step="1" inputmode="decimal" value="${m.pct || ''}" placeholder="0"${on ? '' : ' disabled'}> % markup</label><label>+ US$ <input type="number" id="cb-add" min="0" max="5000" step="5" inputmode="numeric" value="${m.add || ''}" placeholder="0"${on ? '' : ' disabled'}> per guest</label></div>
+    <span class="hint">${on ? 'Every price in the quotation changes, rounded up to US$ 5. Leave both at 0 to show our price.' : 'Add your logo first, so your client sees your company and not ours.'}</span></div></div>
+    <span class="prof-msg" id="cb-msg"></span></div>`;
+}
+function cbOpen() { const qv = document.getElementById('qv'), [i, j] = (qv.dataset.openq || '').split('|').map(Number), it = MY && MY.items[i]; return it && it.quotes[j] ? { i, j, s: it.quotes[j] } : null; }
+document.addEventListener('input', e => {
+  if (e.target.id !== 'cb-pct' && e.target.id !== 'cb-add') return;
+  const o = cbOpen(); if (!o) return;
+  const pct = Math.max(0, Math.min(100, +document.getElementById('cb-pct').value || 0)), add = Math.max(0, Math.min(5000, +document.getElementById('cb-add').value || 0));
+  try { if (pct || add) localStorage.setItem(CB_KEY(o.s.ref || ''), JSON.stringify({ pct, add })); else localStorage.removeItem(CB_KEY(o.s.ref || '')); } catch {}
+  document.getElementById('qd-host').innerHTML = quoteDoc(cbPriced(o.s));
+});
+document.addEventListener('change', async e => {
+  if (e.target.id !== 'cb-logo' || !e.target.files[0]) return;
+  const o = cbOpen(), m = document.getElementById('cb-msg'); if (!o) return; m.className = 'prof-msg ok'; m.textContent = 'Uploading your logo…';
+  try {
+    const u = await logoData(e.target.files[0]); const d = window.HK_PREVIEW ? { logo: u } : await profileCall({ op: 'logo', logo: u }); const lg = d.logo ?? u;
+    MY.items.forEach(it => (it.quotes || []).forEach(q => { q.partnerLogo = lg; })); // the logo is kept in My profile and goes on every quotation
+    showMyQuote(o.i, o.j); const m2 = document.getElementById('cb-msg'); if (m2) { m2.className = 'prof-msg ok'; m2.textContent = 'Saved. Your logo is now on all your quotations (you can change it in My profile).'; }
+  } catch (err) { m.className = 'prof-msg err'; m.textContent = err.message; }
+  e.target.value = '';
+});
+// double-click the logo to change it, or the price box to set your price
+document.addEventListener('dblclick', e => {
+  if (!e.target.closest('#qd-host') || !document.getElementById('cb-logo')) return;
+  if (e.target.closest('.qd-hd img')) { document.getElementById('cb-logo').click(); return; }
+  if (e.target.closest('.qd-pbox, .qd-big')) { const x = document.getElementById('cb-pct'); if (x && !x.disabled) { x.scrollIntoView({ behavior: 'smooth', block: 'center' }); x.focus(); x.select(); } else document.getElementById('cb-logo').click(); }
+});
 // ---- hotels sent unconfirmed: the buyer picks one hotel per city (2026-12-11); staff see it on the Hotel tab
 function hpPanel(s) {
   const C = (s.hotelCities || []).filter(c => (c.hotels || []).length > 1 && c.cityKey); if (!C.length) return '';
