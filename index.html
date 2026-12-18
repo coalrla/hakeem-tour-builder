@@ -715,9 +715,6 @@ body.gated, body.vw-open { overflow: hidden; }
 .day ul.stops li.theme::before, .day ul.stops li.seasonal::before { left: -13px; top: calc(4px + .5em); }
 .dctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); }
 .dctl:empty { display: none; }
-.day .dwarn { margin: 8px 0 6px; padding: 8px 12px; max-width: 68ch; border-left: 3px solid var(--gold); border-radius: 6px; background: var(--gold-soft); font-size: .9rem; line-height: 1.5; }
-.day .dwarn b { color: var(--gold); }
-@media print { .day .dwarn { display: none; } }
 .dtop { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px 14px; flex-wrap: wrap; }
 .dtop .swap { margin-left: auto; }
 .dtop .mv { margin-left: auto; }
@@ -1543,7 +1540,7 @@ const SIGHTS = {
   "NATIONAL MUSEUM OF KOREA": 0, "GWANGJANG MARKET": 0, "HANSIK KOREAN COOKING CLASS": 99999,
   "LOTTE WORLD THEME PARK": 99999, "LOTTE WORLD MALL (INCLUDING: LOTTE AQUARIUM)": 0,
   "YEOUIDO HAN RIVER PARK": 0, "BANPO BRIDGE RAINBOW FOUNTAIN SHOW": 0,
-  "CHANGDEOKGUNG PALACE (INCLUDING: SECRET GARDEN)": 0, "HANEUL PARK (PINK MUHLY)": 0, "NAMSANGOL HANOK VILLAGE": 0, "SEOUL FOREST": 0,
+  "CHANGDEOKGUNG PALACE (INCLUDING: SECRET GARDEN)": 0, "CHANGDEOKGUNG PALACE": 0, "HANEUL PARK (PINK MUHLY)": 0, "NAMSANGOL HANOK VILLAGE": 0, "SEOUL FOREST": 0,
   "HYUNDAI PREMIUM OUTLET - GIMPO BRANCH": 0, "RICE FLOWER'S FARMER (GOCHUJANG+STONE MILL COFFEE+BIBIMBAB)": 99999, "AEGIBONG PEACE ECOPARK": 0,
   "HWACHEON SANCHEONEO ICE FESTIVAL (ICE FISHING)": 0, "SOYANGGANG SKYWALK": 0, "GRILLED TROUT TASTING": 0, "ICE SLEDDING & ICE SCULPTURE PLAZA": 0, // est.: festival ticket and skywalk fee (returned partly as local vouchers)
   "DONGDAEMUN DESIGN PLAZA (DDP)": 0, "KOREA TRADITIONAL TEA EXPERIENCE": 99999, "KOREAN TEMPLE FOOD": 0, "SARYEONI FOREST": 0, "CHUIDASEON TEA MEDITATION (SEONGSAN)": 99999,
@@ -1622,6 +1619,7 @@ const SIGHT_META = {
   "YEOUIDO HAN RIVER PARK": ["여의도 한강공원", "seoul", 0, ""],
   "BANPO BRIDGE RAINBOW FOUNTAIN SHOW": ["반포대교 달빛무지개분수", "seoul", 0, ""],
   "CHANGDEOKGUNG PALACE (INCLUDING: SECRET GARDEN)": ["창덕궁 (후원 포함)", "seoul", 1, "월"],
+  "CHANGDEOKGUNG PALACE": ["창덕궁 (후원 불포함)", "seoul", 0, "월"],
   "HANEUL PARK (PINK MUHLY)": ["하늘공원 (핑크뮬리)", "seoul", 0, ""],
   "NAMSANGOL HANOK VILLAGE": ["남산골 한옥마을", "seoul", 0, "월"],
   "SEOUL FOREST": ["서울숲", "seoul", 0, ""],
@@ -1750,7 +1748,8 @@ function festivalOut(d, days, sel, used) {
     route: `Seoul → Gapyeong${gy ? ' → Goyang' : ''} → Seoul` });
 }
 // on a closing day the sight is taken out of that day (sel.arrival gives the dates); Gyeongbokgung is replaced with Changdeokgung (Tour condition)
-const CLOSED_ALT = { 'GYEONGBOKGUNG PALACE': 'CHANGDEOKGUNG PALACE (INCLUDING: SECRET GARDEN)', 'GYEONGBOKGUNG PALACE (INCLUDING: HANBOK RENTAL)': 'CHANGDEOKGUNG PALACE (INCLUDING: SECRET GARDEN)' };
+// palace only, without the Secret Garden (Hakeem 2026-12-18); not used when the itinerary already has Changdeokgung with the garden
+const CLOSED_ALT = { 'GYEONGBOKGUNG PALACE': 'CHANGDEOKGUNG PALACE', 'GYEONGBOKGUNG PALACE (INCLUDING: HANBOK RENTAL)': 'CHANGDEOKGUNG PALACE' };
 function dropClosed(days, sel) {
   const a = sel && sel.arrival, dated = /^\d{4}-\d{2}-\d{2}$/.test(a || '');
   const used = new Set(days.flatMap(d => [...(d.kind === 'tour' ? d.stops || [] : []), ...(d.adds || [])].map(s => s.key)));
@@ -1760,7 +1759,7 @@ function dropClosed(days, sel) {
     if (!iso && !festivalIn(d)) return;
     const fix = list => (list || []).flatMap(s => {
       if (!sightClosedOn(s.key, iso)) return [s];
-      const alt = CLOSED_ALT[s.key], ok = alt && alt in SIGHTS && !used.has(alt) && !sightClosedOn(alt, iso);
+      const alt = CLOSED_ALT[s.key], ok = alt && alt in SIGHTS && !used.has(alt) && !used.has('CHANGDEOKGUNG PALACE (INCLUDING: SECRET GARDEN)') && !sightClosedOn(alt, iso);
       (d.closedOut = d.closedOut || []).push(ok ? s.key + '>' + alt : s.key);
       if (ok) { used.add(alt); return [{ ...s, key: alt, price: SIGHTS[alt] ?? 0, note: '', closedAlt: s.key }]; }
       return [];
@@ -2243,6 +2242,16 @@ function buildItinerary(sel) {
         mods.splice(0, mods.length, ...keep.map(k => k.m)); changed.clear(); keep.forEach((k, i) => { if (k.ch) changed.add(i); });
       }
     }
+    // DMZ closing days (Mondays, Hakeem 2026-12-18): with an arrival date the DMZ day never falls on one. It changes places with the nearest
+    // day of this stay that is open (that day's tour, and a buyer's change, move with it); with none, the next unused tour of the city is used.
+    if (/^\d{4}-\d{2}-\d{2}$/.test(sel.arrival || '')) {
+      const dmzShut = k => sightClosedOn('DMZ PEACE TOUR', isoPlus(sel.arrival, days.length + k)), di = mods.findIndex((x, k) => x && x.id === 'dmz' && dmzShut(k));
+      if (di >= 0) {
+        const dj = mods.map((_, k) => k).filter(k => k !== di && !dmzShut(k)).sort((a, b) => Math.abs(a - di) - Math.abs(b - di) || a - b)[0];
+        if (dj !== undefined) { [mods[di], mods[dj]] = [mods[dj], mods[di]]; const ci = changed.has(di), cj = changed.has(dj); changed.delete(di); changed.delete(dj); if (ci) changed.add(dj); if (cj) changed.add(di); }
+        else { mods[di] = pickModules(r, tourDays + 8, sel).find(x => !mods.includes(x) && !reserved[r].has(x.id) && x.id !== 'dmz') || null; changed.delete(di); }
+      }
+    }
     for (let i = 0; i < tourDays; i++) {
       let m = mods[i]; const slot = `${st}:${i}`, swapped = changed.has(i);
       // a day whose sights all went to the travel-day tour takes the next unused tour of the city instead
@@ -2631,20 +2640,13 @@ document.addEventListener('click', e => {
   const x = e.target.closest('.req-x'); if (x) { dayReq[x.dataset.k].splice(+x.dataset.j, 1); renderDays(lastDays); updateRequest(); }
 });
 // ---- day swaps: each touring/free day can be replaced by another day tour in the same city
-// DMZ closing days (Mon and weekday public holidays, from the rates page): the DMZ sights are taken out of that date (dropClosed), so the buyer is told why
-// and the DMZ choice in "Change" says it is closed on that day (Hakeem 2026-12-18). Public holidays are not worked out, so only the weekday rule shows.
-const DMZ_KEYS = ['DMZ PEACE TOUR', 'THE 3RD INFILTRATION TUNNEL', 'DORASAN OBSERVATORY'];
+// DMZ closing days (Mondays, Hakeem 2026-12-18): the itinerary never puts the DMZ there (buildItinerary), and "Change" does not offer it on such a day.
+const dmzShutOn = iso => !!iso && sightClosedOn('DMZ PEACE TOUR', iso);
 const dmzClosedWhen = iso => new Date(iso + 'T00:00:00Z').getUTCDay() === 1 ? 'on Mondays' : 'on this date';
-function dmzWarn(d) {
-  const out = (d.closedOut || []).map(x => x.split('>')[0]).filter(k => DMZ_KEYS.includes(k));
-  if (!d.iso || !out.length) return '';
-  const names = out.filter(k => k !== 'DMZ PEACE TOUR').map(k => pretty(k).replace(/\b3RD\b/, '3rd')), list = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
-  return `<p class="dwarn" role="note"><b>The DMZ is closed ${dmzClosedWhen(d.iso)}.</b> ${list ? `${list} can't be visited on this day. ` : ''}To include ${names.length > 1 ? 'them' : 'it'}, move the DMZ tour to another day.</p>`;
-}
 function swapSelect(d, days) {
   if (!d.slot) return '';
   const used = new Set(days.filter(x => x.region === d.region && x.slot !== d.slot && x.moduleId && x.moduleId !== 'free').map(x => x.moduleId));
-  const opts = swapOptions(d.region, sel).filter(o => festOk(o, d.iso)).map(o => `<option value="${o.id}"${o.id === d.moduleId ? ' selected' : ''}${used.has(o.id) ? ' disabled' : ''}>${o.title}${(n => n.length ? ` (${n.join(', ')})` : '')([o.out && 'out of Seoul', o.id === 'dmz' && d.iso && sightClosedOn('DMZ PEACE TOUR', d.iso) && 'closed ' + dmzClosedWhen(d.iso)].filter(Boolean))}</option>`);
+  const opts = swapOptions(d.region, sel).filter(o => festOk(o, d.iso)).map(o => `<option value="${o.id}"${o.id === d.moduleId ? ' selected' : ''}${used.has(o.id) || (o.id === 'dmz' && dmzShutOn(d.iso)) ? ' disabled' : ''}>${o.title}${(n => n.length ? ` (${n.join(', ')})` : '')([o.out && 'out of Seoul', o.id === 'dmz' && dmzShutOn(d.iso) && 'closed ' + dmzClosedWhen(d.iso)].filter(Boolean))}</option>`);
   opts.push(`<option value="free"${d.moduleId === 'free' ? ' selected' : ''}>Free day (no guide or vehicle)</option>`);
   return `<label class="swap"><span>Change</span><select data-slot="${d.slot}" aria-label="Change this day">${opts.join('')}</select></label>`;
 }
@@ -2710,7 +2712,7 @@ function renderDays(days) {
       : moveLines(d).join('');
     const dd = dayDate(i), ctl = [swapSelect(d, days), movePanel(d)].join('');
     return `<article class="day${d.kind !== 'tour' ? ' move' : ''}"${d.kind === 'tour' ? ` data-dk="${encodeURIComponent(d.slot || 't:' + d.title)}"` : d.moveKey && (d.adds || []).length ? ` data-dk="${encodeURIComponent(moveDk(d))}"` : ''}><div class="dn">Day<b>${i + 1}</b>${dd ? `<span class="dd">${dd}</span>` : ''}</div><div class="dbody">
-      <div class="dtop"><h4>${d.title}</h4>${ctl}</div><div class="dmeta">${tag}${d.swapped ? '<span class="tag chg">Changed</span>' : ''}${d.route ? `<span class="rt">${d.route}</span>` : ''}${dayPts(d).length ? `<button type="button" class="dmap-btn" data-dmap="${i}" aria-expanded="${mapOpen.has(i)}">Map</button>` : ''}</div>${d.blurb ? `<p class="bl">${d.blurb}</p>` : ''}${dmzWarn(d)}<ul class="stops">${items}${reqItems(d)}</ul>${dayPts(d).length ? `<div class="dmap" id="dmap-${i}"${mapOpen.has(i) ? '' : ' hidden'}></div>` : ''}<div class="dctl">${d.lotteOpt ? `<label class="lotte-opt"><input type="checkbox" id="lotte-on"${d.stops.some(s => s.key === 'LOTTE WORLD THEME PARK') ? ' checked' : ''}> Add Lotte World theme park (rides & parades, about half a day)</label>` : ''}${d.hanbokOpt ? `<label class="lotte-opt"><input type="checkbox" id="hanbok-on"${d.stops.some(s => s.key === HANBOK_KEY) ? ' checked' : ''}> Wear hanbok at Gyeongbokgung Palace</label>` : ''}${mealOpt(d)}${reqInput(d)}</div></div></article>`;
+      <div class="dtop"><h4>${d.title}</h4>${ctl}</div><div class="dmeta">${tag}${d.swapped ? '<span class="tag chg">Changed</span>' : ''}${d.route ? `<span class="rt">${d.route}</span>` : ''}${dayPts(d).length ? `<button type="button" class="dmap-btn" data-dmap="${i}" aria-expanded="${mapOpen.has(i)}">Map</button>` : ''}</div>${d.blurb ? `<p class="bl">${d.blurb}</p>` : ''}<ul class="stops">${items}${reqItems(d)}</ul>${dayPts(d).length ? `<div class="dmap" id="dmap-${i}"${mapOpen.has(i) ? '' : ' hidden'}></div>` : ''}<div class="dctl">${d.lotteOpt ? `<label class="lotte-opt"><input type="checkbox" id="lotte-on"${d.stops.some(s => s.key === 'LOTTE WORLD THEME PARK') ? ' checked' : ''}> Add Lotte World theme park (rides & parades, about half a day)</label>` : ''}${d.hanbokOpt ? `<label class="lotte-opt"><input type="checkbox" id="hanbok-on"${d.stops.some(s => s.key === HANBOK_KEY) ? ' checked' : ''}> Wear hanbok at Gyeongbokgung Palace</label>` : ''}${mealOpt(d)}${reqInput(d)}</div></div></article>`;
   }).join('');
   drawMaps(days);
 }
