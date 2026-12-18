@@ -69,6 +69,30 @@ button, input, textarea { font: inherit; color: inherit; }
 
 .intro { max-width: 1240px; margin: 0 auto; padding: 28px 20px 0; display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 20px 24px; align-items: start; }
 .intro-txt { grid-column: 1 / -1; }
+/* special packages (2026-12-18): staff publish them on the admin page (투어 프로그램 › 스페셜 패키지); a card starts the builder from that trip */
+.pkgs { max-width: 1240px; margin: 0 auto; padding: 18px 20px 0; }
+.pkgs[hidden] { display: none; }
+.pkgs-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 10px; }
+.pkgs-h h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 1.35rem; }
+.pkgs-h span { color: var(--muted); font-size: .88rem; }
+.pkg-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(250px, 300px); gap: 14px; overflow-x: auto; padding: 2px 2px 10px; scroll-snap-type: x proximity; }
+.pkg-row { padding: 4px 4px 12px; }
+.pkg { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; scroll-snap-align: start; text-align: left; font: inherit; color: inherit; padding: 0; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.pkg:hover, .pkg:focus-visible { border-color: var(--accent); box-shadow: 0 6px 18px rgba(91, 61, 145, .14); }
+.pkg.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.pkg-ph { position: relative; aspect-ratio: 16 / 9; background: var(--accent-soft); }
+.pkg-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pkg-ph small { position: absolute; right: 6px; bottom: 4px; font-size: .62rem; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .7); }
+.pkg-b { padding: 12px 14px 14px; display: grid; gap: 5px; flex: 1; align-content: start; }
+.pkg-b b { font-size: 1.02rem; line-height: 1.3; }
+.pkg-b p { margin: 0; color: var(--muted); font-size: .87rem; line-height: 1.45; }
+.pkg-m { font-size: .8rem; color: var(--accent); font-weight: 600; }
+.pkg-go { margin-top: 6px; font-size: .86rem; font-weight: 700; color: var(--accent); }
+.pkg.on .pkg-go::before { content: "✓ "; }
+.pkg-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; max-width: 1240px; margin: 10px auto 0; padding: 9px 16px; border: 1.5px solid var(--accent); border-radius: 12px; background: var(--accent-soft); font-size: .9rem; }
+.pkg-bar[hidden] { display: none; }
+body.vip-on .pkgs, body.vip-on .pkg-bar { display: none !important; }
+@media (max-width: 700px) { .pkgs { padding: 14px 14px 0; } .pkgs-h { display: block; } .pkgs-h h2 { font-size: 1.2rem; } .pkgs-h span { display: block; font-size: .82rem; margin-top: 2px; } .pkg-row { grid-auto-columns: 78%; } .pkg-ph { aspect-ratio: 2 / 1; } }
 .intro-side { display: grid; gap: 24px; min-width: 0; }
 .intro h1 { margin-top: 0; }
 @media (max-width: 900px) { .intro { grid-template-columns: 1fr; } }
@@ -1219,6 +1243,8 @@ html.tall-frame .itin-map:not(.full) { position: static; }
   <p>Choose the season, group size, style and cities.<br>Get a day-by-day itinerary and send it to us for your quotation.<br>Hotels are quoted separately.</p>
   </div>
 </section>
+<section class="pkgs" id="pkgs" hidden aria-label="Special packages"></section>
+<div class="pkg-bar" id="pkg-bar" hidden></div>
 <div class="mini" id="mini" hidden><span id="mini-t"></span><b id="mini-p"></b></div>
 <nav class="mtabs" id="mtabs" aria-label="Sections"><div class="mtabs-sum" id="mtabs-sum"></div><div class="mtabs-row" role="tablist"><button type="button" role="tab" data-mt="plan" class="on">Plan</button><button type="button" role="tab" data-mt="hotels">Hotels</button><button type="button" role="tab" data-mt="itin">Itinerary</button><button type="button" role="tab" data-mt="notes">Notes</button><button type="button" role="tab" data-mt="req">Request</button></div></nav>
 
@@ -2383,9 +2409,11 @@ const sel = { market: 'other', country: '', foc: 0, meals: [], moveTour: {}, veh
 const REC_K = ['order', 'seoul', 'jeju', 'busan', 'seoul2', 'nSeoul', 'nJeju', 'nBusan', 'nSeoul2', 'swaps', 'moveTour', 'stopOrd', 'stopOff', ...EXTRA_KEYS.flatMap(c => [c, 'n' + c[0].toUpperCase() + c.slice(1)])];
 const REC_DEF = JSON.parse(JSON.stringify(Object.fromEntries(REC_K.filter(k => k in sel).map(k => [k, sel[k]]))));
 let RECS = null, recMarket = '';
+let PKGS = [], PKG_ON = '', PKG_WANT = (() => { try { return new URLSearchParams(location.search).get('pkg') || ''; } catch { return ''; } })(); // special packages (2026-12-18): PKG_ON = the package the buyer started from
 const recVals = () => JSON.stringify(REC_K.filter(k => k !== 'order').map(k => sel[k])); // 'order' follows the city switches
 let recSnap = recVals();
 function recSync() {
+  if (PKG_ON) { recMarket = sel.market; return false; } // a special package stays when the buyer changes the country
   if (!RECS || recMarket === sel.market) return false;
   const untouched = !recSnap || recVals() === recSnap; recMarket = sel.market; if (!untouched) return false;
   const r = RECS[sel.market] && RECS[sel.market].sel;
@@ -3014,7 +3042,7 @@ function mapFull(on) {
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('itin-map').classList.contains('full')) mapFull(false); });
 // saved locations, read once; the maps appear when they arrive
-hkFetch('/api/geo').then(r => r.ok ? r.json() : null).then(j => { const g = j && (j.geo || (j.data && j.data.geo)); if (g && typeof g === 'object') { GEO = g; const ph = j.photos || (j.data && j.data.photos); if (ph && typeof ph === 'object') PHOTO = ph; if (lastDays) renderDays(lastDays); } }).catch(() => {});
+hkFetch('/api/geo').then(r => r.ok ? r.json() : null).then(j => { const g = j && (j.geo || (j.data && j.data.geo)); if (g && typeof g === 'object') { GEO = g; const ph = j.photos || (j.data && j.data.photos); if (ph && typeof ph === 'object') { PHOTO = ph; renderPkgs(); } if (lastDays) renderDays(lastDays); } }).catch(() => {});
 
 function requestText(days, q) {
   const v = id => document.getElementById(id).value.trim();
@@ -3064,6 +3092,47 @@ function peakList(ym) {
 const peakNotes = (a, b) => peakIn(a, b).map(p => ({ k: peakKind(p), t: PK_KIND[peakKind(p)].note(`${peakName(p)} (${peakSpan(p)})`) }));
 const isoOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 hkFetch('/api/recommended').then(r => r.ok ? r.json() : null).then(j => { const v = j && (j.rec || (j.data && j.data.rec)); if (v && typeof v === 'object') { RECS = v; render(); } }).catch(() => {});
+// ---- special packages (2026-12-18): /api/packages = staff-published trips (English title, line, photo, trip set-up). A card fills the builder
+// with that trip as a starting point; the buyer can change anything and the request carries the package (r.pkg). ?pkg=<id> opens one directly
+// (links from the homepage and mails).
+const PKG_K = ['order', 'seoul', 'jeju', 'busan', 'seoul2', 'nSeoul', 'nJeju', 'nBusan', 'nSeoul2', 'swaps', 'moveTour', 'stopOrd', 'stopOff', 'concept', 'meals', 'mealOn', 'mealOff', 'hanbok', 'luggage'];
+const pkgNights = k => ['nSeoul', 'nJeju', 'nBusan', 'nSeoul2'].reduce((n, x, i) => n + ((['seoul', 'jeju', 'busan', 'seoul2'][i] === 'seoul' ? k.sel.seoul !== false : k.sel[['seoul', 'jeju', 'busan', 'seoul2'][i]]) ? +k.sel[x] || 0 : 0), 0);
+const pkgCities = k => [...new Set((k.sel.order || []).filter(c => c === 'seoul' ? k.sel.seoul !== false : k.sel[c]).map(c => ({ seoul: 'Seoul', seoul2: 'Seoul', jeju: 'Jeju', busan: 'Busan' })[c]).filter(Boolean))].join(' · ');
+function pkgPhoto(k) {
+  if (k.photo) return { u: k.photo, credit: '' };
+  try { const days = buildItinerary({ ...JSON.parse(JSON.stringify(sel)), ...JSON.parse(JSON.stringify(k.sel)), arrival: '' }); for (const d of days) for (const st of d.stops || []) { const ph = PHOTO[st.key]; if (ph && ph.u && !ph.off) return { u: ph.u, credit: 'Korea Tourism Organization' }; } } catch {}
+  return null;
+}
+function renderPkgs() {
+  const box = document.getElementById('pkgs'); if (!box) return;
+  box.hidden = !PKGS.length || document.body.classList.contains('vip-on'); if (!PKGS.length) { box.innerHTML = ''; return; }
+  box.innerHTML = `<div class="pkgs-h"><h2>Special packages</h2><span>Start from one of our trips, then change anything you like.</span></div><div class="pkg-row">${PKGS.map(k => { const ph = pkgPhoto(k), n = pkgNights(k);
+    return `<button type="button" class="pkg${PKG_ON === k.id ? ' on' : ''}" data-pkg="${esc(k.id)}" aria-pressed="${PKG_ON === k.id}"><div class="pkg-ph">${ph ? `<img src="${esc(ph.u)}" alt="" loading="lazy" referrerpolicy="no-referrer">${ph.credit ? `<small>${esc(ph.credit)}</small>` : ''}` : ''}</div><div class="pkg-b"><b>${esc(k.title)}</b>${k.tagline ? `<p>${esc(k.tagline)}</p>` : ''}<span class="pkg-m">${[n ? `${n} nights` : '', pkgCities(k), k.best].filter(Boolean).map(esc).join(' · ')}</span><span class="pkg-go">${PKG_ON === k.id ? 'Your starting point' : 'Start with this trip'}</span></div></button>`; }).join('')}</div>`;
+}
+function pkgBar() {
+  const el = document.getElementById('pkg-bar'), k = PKGS.find(x => x.id === PKG_ON); el.hidden = !k;
+  el.innerHTML = k ? `<span>Starting from <b>${esc(k.title)}</b>. Change anything below, then press <b>Request a quotation</b>.</span><button type="button" class="linkbtn" id="pkg-x">Start from scratch</button>` : '';
+}
+function pkgApply(id, scroll) {
+  const k = PKGS.find(x => x.id === id); if (!k) return;
+  const r = k.sel || {};
+  for (const key of PKG_K) { if (key in r) sel[key] = JSON.parse(JSON.stringify(r[key])); else if (key in REC_DEF) sel[key] = JSON.parse(JSON.stringify(REC_DEF[key])); }
+  if (!Array.isArray(sel.order) || !sel.order.length) sel.order = REC_DEF.order.slice();
+  sel.order = orderOf(sel);
+  if (k.tier) sel.tier = k.tier;
+  if (k.season && !document.getElementById('f-dates').value) sel.season = k.season; // an arrival date already chosen keeps its own season
+  PKG_ON = k.id; recMarket = sel.market;
+  syncButtons(); render(); recSnap = recVals(); renderPkgs(); pkgBar();
+  if (scroll) { const t = document.getElementById('pkg-bar'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+}
+function pkgClear() { // the trip stays as it is; only the package label goes. "Reset" in the itinerary goes back to the usual start
+  PKG_ON = ''; renderPkgs(); pkgBar();
+}
+document.addEventListener('click', e => {
+  const c = e.target.closest('[data-pkg]'); if (c) { pkgApply(c.dataset.pkg, true); return; }
+  if (e.target.closest('#pkg-x')) { pkgClear(); sel.swaps = {}; sel.moveTour = {}; sel.stopOrd = {}; sel.stopOff = {}; recMarket = ''; recSnap = ''; render(); }
+});
+hkFetch('/api/packages').then(r => r.ok ? r.json() : null).then(j => { const v = j && (j.packages || (j.data && j.data.packages)); if (Array.isArray(v)) { PKGS = v.filter(k => k && k.id && k.title && k.sel && typeof k.sel === 'object'); renderPkgs(); if (PKG_WANT && PKGS.some(k => k.id === PKG_WANT)) { pkgApply(PKG_WANT, true); PKG_WANT = ''; } } }).catch(() => {});
 hkFetch('/api/calendar').then(r => r.ok ? r.json() : null).then(j => { const v = j && (j.peak || (j.data && j.data.peak)); if (!Array.isArray(v)) return;
   PEAK = v.filter(p => p && /^\d{4}-\d{2}-\d{2}$/.test(p.from) && /^\d{4}-\d{2}-\d{2}$/.test(p.to)).map(p => ({ from: p.from, to: p.to, label: String(p.label || '').replace(/[<>]/g, ''), kind: p.kind }));
   document.dispatchEvent(new Event('hk-peak')); }).catch(() => {});
@@ -3416,7 +3485,7 @@ function requestPayload() {
   const v = id => document.getElementById(id).value.trim(), picked = id => [...document.querySelectorAll(`#${id} input:checked`)].map(x => x.value);
   return { sel, auth: authOf(), arrival: document.getElementById('f-dates').value,
     hotel: picked('f-hotel'), rooms: roomsNow().filter(r => r.qty > 0).map(({ auto, ...r }) => r), meals: sel.meals.map(m => m[0].toUpperCase() + m.slice(1)), diet: picked('f-diet').filter(x => x !== 'Other'), dietOther: picked('f-diet').includes('Other') ? v('f-diet-other') : '',
-    addons: pickedAddonNames(), notes: v('f-notes'), dayRequests: dayReq, website: v('f-website'), ...(REVISE ? { revisionOf: REVISE } : {}) };
+    addons: pickedAddonNames(), notes: v('f-notes'), dayRequests: dayReq, website: v('f-website'), ...(REVISE ? { revisionOf: REVISE } : {}), ...(PKG_ON ? { pkg: PKG_ON } : {}) };
 }
 async function doRequest(btn) {
   if (!BUYER) { showGate('in'); gateMsg('Please log in or sign up to see your quotation.', true); pendingReq = true; return; }
@@ -3773,7 +3842,7 @@ function editAgain(i) {
   const arr = s.arrival && new Date(s.arrival + 'T00:00:00') >= tmr ? s.arrival : ''; // a past date is cleared
   document.getElementById('f-dates').value = arr; document.getElementById('f-date-show').value = arr ? fmtDate(arrival()) : '';
   if (typeof cIn !== 'undefined') cIn.value = cName(sel.country);
-  REVISE = x.id; lastReq = null; reviseBar();
+  REVISE = x.id; lastReq = null; reviseBar(); PKG_ON = ''; renderPkgs(); pkgBar();
   hideQuote(); syncButtons(); render(); if (typeof renderRooms === 'function') renderRooms();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
