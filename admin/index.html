@@ -887,7 +887,7 @@ const CONFIG = {
   // the buyer can ask for extra luggage (sel.luggage) and gets the luggage van on arrival and departure.
   plans: {
     mideast: [[3, 'staria', 'staria', 0], [5, 'solati', 'staria', 0], [6, 'solati', 'solati', 0], [10, 'solati', 'solati', 1], [20, 'bus', 'bus', 0], [42, 'bus', 'bus', 1], [50, 'bus', 'bus', 0, 2], [84, 'bus', 'bus', 2, 2]],
-    india: [[4, 'staria', 'staria', 0], [5, 'solati', 'staria', 0], [8, 'solati', 'solati', 0], [10, 'solati', 'solati', 1], [12, 'bus', 'bus', 1], [40, 'bus', 'bus', 0], [42, 'bus', 'bus', 0], [50, 'bus', 'bus', 0, 2], [84, 'bus', 'bus', 2, 2]],
+    india: [[4, 'staria', 'staria', 0], [5, 'solati', 'staria', 0], [8, 'solati', 'solati', 0], [10, 'solati', 'solati', 1], [40, 'bus', 'bus', 0], [42, 'bus', 'bus', 0], [50, 'bus', 'bus', 0, 2], [84, 'bus', 'bus', 2, 2]],
   },
   // Price brackets: each is priced at its smallest group size. Cut where the vehicle plan or the margin changes.
   brackets: [[1, 1], [2, 2], [3, 3], [4, 4], [5, 5], [6, 6], [7, 8], [9, 10], [11, 12], [13, 20], [21, 40], [41, 42], [43, 50], [51, 60], [61, 70], [71, 84]],
@@ -909,8 +909,8 @@ const COUNTY_PAX = [11, 13], countyFits = (a, b = a) => a >= COUNTY_PAX[0] && b 
 const countyFor = (sel, a, b = a) => !!(sel && sel.county) && countyFits(a, b);
 function planFor(pax, market, luggage, man, county) {
   const row = CONFIG.plans[planMarket(market)].find(r => pax <= r[0]) || CONFIG.plans.india[CONFIG.plans.india.length - 1];
-  const c = county && countyFits(pax); // County: one vehicle for transfers and touring; the luggage van follows the group-size table
-  return vehManPlan({ pickup: c ? 'county' : row[1], tour: c ? 'county' : row[2], luggage: !!row[3] || !!luggage, extraLuggage: !row[3] && !!luggage, n: c ? 1 : row[4] || 1, wing: !c && row[3] === 2 }, pax, man); // n = buses (one guide each); wing = 2.5 t wing-body luggage truck
+  const c = county && countyFits(pax); // County: one vehicle for transfers and touring, always with the luggage van on arrival and departure
+  return vehManPlan({ pickup: c ? 'county' : row[1], tour: c ? 'county' : row[2], luggage: c || !!row[3] || !!luggage, extraLuggage: !c && !row[3] && !!luggage, n: c ? 1 : row[4] || 1, wing: !c && row[3] === 2 }, pax, man); // n = buses (one guide each); wing = 2.5 t wing-body luggage truck
 }
 // big groups (43+ travelling): staff set the vehicles themselves in the admin tour builder (sel.vehMan = { bus, solati, staria, guides, lug: 'wing' | 'van' | '' })
 const VEH_MAN_FROM = 43, VEH_MAN_TYPES = ['bus', 'solati', 'staria'];
