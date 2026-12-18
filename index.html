@@ -774,7 +774,7 @@ body.qv-on main, body.qv-on .intro, body.qv-on .mini, body.qv-on .pkgs, body.qv-
 .cb-lbox img { max-width: 220px; max-height: 52px; display: block; }
 .cb-ins { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin-bottom: 6px; } .cb-ins label { display: flex; align-items: center; gap: 6px; font-size: .92rem; }
 .cb-ins input { width: 86px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
-#qd-host .qd-hd img, #qd-host .qd-pbox { cursor: pointer; }
+#qd-host .qd-hd img { cursor: pointer; }
 @media (max-width: 700px) { .cb-card .cb-row { grid-template-columns: 1fr; } }
 @media print { .cb-card, .hp-card { display: none !important; } #qd-host .qd-hd img, #qd-host .qd-pbox { cursor: auto; } }
 .qv { max-width: 980px; margin: 18px auto 24px; padding: 0 20px; display: grid; gap: 14px; }
@@ -3689,11 +3689,12 @@ function showMyQuote(i, j) {
 // ---- the agency's own copy (2026-12-18): their logo on top (double-click the logo, or "Add your logo") and their own price for their client
 // (a markup in % and/or US$ per guest, double-click the price box). The markup stays in this browser (localStorage, per quotation) and is
 // never sent to us; it is only offered on co-branded copies, so a marked-up price never goes out under Hakeem's name and contacts.
+const CB_PRICE = false; // the agency's own price: on hold until the CEO decides (Talia 2026-12-18); true shows the markup boxes again
 const CB_KEY = ref => 'hk-mk:' + ref;
 function cbMark(s) { try { const v = JSON.parse(localStorage.getItem(CB_KEY(s.ref || '')) || 'null'); return v && typeof v === 'object' ? { pct: Math.max(0, Math.min(100, +v.pct || 0)), add: Math.max(0, Math.min(5000, +v.add || 0)) } : { pct: 0, add: 0 }; } catch { return { pct: 0, add: 0 }; } }
 const cbOn = s => s.coBrand !== false && /^data:image\/(png|jpeg|webp);base64,/.test(s.partnerLogo || '');
 function cbPriced(s) {
-  const m = cbMark(s); if (!cbOn(s) || (!m.pct && !m.add)) return s;
+  const m = cbMark(s); if (!CB_PRICE || !cbOn(s) || (!m.pct && !m.add)) return s;
   const c = JSON.parse(JSON.stringify(s)), p = c.price || {}, px = Math.max(1, +p.pax || 1), f = v => v ? Math.ceil(v * (1 + m.pct / 100) / 5) * 5 : v;
   (c.services || []).forEach(x => { if (x.unit) { x.unit = f(x.unit); x.amount = x.unit * (x.qty || 1); } else x.amount = f(x.amount); });
   const svT = (c.services || []).length ? c.services.reduce((a, x) => a + (x.amount || 0), 0) : f(p.servicesTotal || 0), svP = svT ? Math.ceil(svT / px) : 0;
@@ -3706,10 +3707,10 @@ function cbPriced(s) {
 function cbPanel(s) {
   if (s.coBrand === false) return '';
   const on = cbOn(s), m = cbMark(s);
-  return `<div class="card cb-card"><h3 style="margin:0">Your copy for your client</h3><p class="q-note" style="margin:6px 0 12px">Put your logo on top and set your own price, then press <b>Save as PDF</b>. These changes are only on your copy: our quotation to you stays the same, and we never see your price.</p>
+  return `<div class="card cb-card"><h3 style="margin:0">Your copy for your client</h3><p class="q-note" style="margin:6px 0 12px">${CB_PRICE ? 'Put your logo on top and set your own price, then press <b>Save as PDF</b>. These changes are only on your copy: our quotation to you stays the same, and we never see your price.' : 'Put your logo on top, then press <b>Save as PDF</b>. Your client sees your company at the top, with us as your partner in Korea.'}</p>
     <div class="cb-row"><div class="cb-logo"><span class="cb-lbl">Your logo</span><div class="cb-lbox">${on ? `<img src="${esc(s.partnerLogo)}" alt="Your logo">` : '<span class="hint">No logo yet</span>'}</div><label class="btn ghost cb-up">${on ? 'Change logo' : 'Add your logo'}<input type="file" id="cb-logo" accept="image/png,image/jpeg,image/webp" hidden></label></div>
-    <div class="cb-mk"><span class="cb-lbl">Your price for your client</span><div class="cb-ins"><label><input type="number" id="cb-pct" min="0" max="100" step="1" inputmode="decimal" value="${m.pct || ''}" placeholder="0"${on ? '' : ' disabled'}> % markup</label><label>+ US$ <input type="number" id="cb-add" min="0" max="5000" step="5" inputmode="numeric" value="${m.add || ''}" placeholder="0"${on ? '' : ' disabled'}> per guest</label></div>
-    <span class="hint">${on ? 'Every price in the quotation changes, rounded up to US$ 5. Leave both at 0 to show our price.' : 'Add your logo first, so your client sees your company and not ours.'}</span></div></div>
+    ${CB_PRICE ? `<div class="cb-mk"><span class="cb-lbl">Your price for your client</span><div class="cb-ins"><label><input type="number" id="cb-pct" min="0" max="100" step="1" inputmode="decimal" value="${m.pct || ''}" placeholder="0"${on ? '' : ' disabled'}> % markup</label><label>+ US$ <input type="number" id="cb-add" min="0" max="5000" step="5" inputmode="numeric" value="${m.add || ''}" placeholder="0"${on ? '' : ' disabled'}> per guest</label></div>
+    <span class="hint">${on ? 'Every price in the quotation changes, rounded up to US$ 5. Leave both at 0 to show our price.' : 'Add your logo first, so your client sees your company and not ours.'}</span></div>` : ''}</div>
     <span class="prof-msg" id="cb-msg"></span></div>`;
 }
 function cbOpen() { const qv = document.getElementById('qv'), [i, j] = (qv.dataset.openq || '').split('|').map(Number), it = MY && MY.items[i]; return it && it.quotes[j] ? { i, j, s: it.quotes[j] } : null; }
@@ -3734,7 +3735,7 @@ document.addEventListener('change', async e => {
 document.addEventListener('dblclick', e => {
   if (!e.target.closest('#qd-host') || !document.getElementById('cb-logo')) return;
   if (e.target.closest('.qd-hd img')) { document.getElementById('cb-logo').click(); return; }
-  if (e.target.closest('.qd-pbox, .qd-big')) { const x = document.getElementById('cb-pct'); if (x && !x.disabled) { x.scrollIntoView({ behavior: 'smooth', block: 'center' }); x.focus(); x.select(); } else document.getElementById('cb-logo').click(); }
+  if (CB_PRICE && e.target.closest('.qd-pbox, .qd-big')) { const x = document.getElementById('cb-pct'); if (x && !x.disabled) { x.scrollIntoView({ behavior: 'smooth', block: 'center' }); x.focus(); x.select(); } else document.getElementById('cb-logo').click(); }
 });
 // ---- hotels sent unconfirmed: the buyer picks one hotel per city (2026-12-11); staff see it on the Hotel tab
 function hpPanel(s) {
