@@ -4308,7 +4308,9 @@ function bQuoteFix(q) {
   const srvFest = (q.itinerary || []).some(x => [...(x.stops || []), ...(x.adds || [])].some(t => /ice festival|ice fishing/i.test(String(t)))); // the server's own itinerary still has the festival (it has no date rule yet)
   let base; FEST_OFF = srvFest; try { base = applyEdits(buildItinerary({ ...s, noArr: false, noDep: false, split: 1, parts: null, arrival: bArrival || '' }), s, bEdits, bOrder); } finally { FEST_OFF = false; } // what the server priced
   const dl = quoteFor(days, s).perPerson - quoteFor(base, s).perPerson;
-  if (dl && pr.landPerPerson > 0) { pr.landPerPerson += dl; pr.totalPerPerson += dl; pr.total += dl * (pr.pax || s.pax); if (pr.landWas) pr.landWas += dl; (pr.hotelOptions || []).forEach(o => { o.totalPerPerson += dl; o.total += dl * (pr.pax || s.pax); }); }
+  // 2026-12-21: a Land Fee staff set (직원 지정, same rule as the server) is already for THIS itinerary, so the Arrival/Departure price difference is not added on top of it (585 became 710)
+  const wl = (current && current.workflow && current.workflow.land) || {}, staffLand = (wl.manual === true || (wl.manual === undefined && +wl.perPerson > 0 && current.price && +wl.perPerson !== +current.price.perPerson)) && +wl.perPerson > 0;
+  if (dl && !staffLand && pr.landPerPerson > 0) { pr.landPerPerson += dl; pr.totalPerPerson += dl; pr.total += dl * (pr.pax || s.pax); if (pr.landWas) pr.landWas += dl; (pr.hotelOptions || []).forEach(o => { o.totalPerPerson += dl; o.total += dl * (pr.pax || s.pax); }); }
   if ((q.itinerary || []).length) q.itinerary = days.map((d, i) => { const k = dayKey(d), all = [...(d.kind === 'tour' ? d.stops || [] : []), ...(d.adds || [])];
     return { day: i + 1, date: bDD[i] || '', title: d.title, route: d.route || '', kind: d.kind, stops: d.kind === 'tour' ? d.stops.map(x => PRETTY(x.key)) : (d.lines || []), adds: (d.adds || []).map(a => PRETTY(a.key)),
       seq: d.kind !== 'tour' && (d.adds || []).length ? moveSeq(d, d.mix).map(o => o.add ? PRETTY(o.k) : o.line) : null, meals: (d.meals || []).map(m => m === 'lunch' ? 'Lunch' : 'Dinner'),
