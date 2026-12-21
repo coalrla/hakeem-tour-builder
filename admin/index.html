@@ -142,8 +142,14 @@ tr.gone td { color: var(--muted); }
 .tag.tchg { background: #fdebc8; color: #8a5a00; }
 .tag.tworks { background: #e3f0e6; color: #1f6b3a; text-decoration: none; text-transform: none; } .tag.tworks:hover { background: #cfe8d6; }
 /* WORKS mail split view: the mail opens as a window on the left 1/4 of the screen, this page moves to the right 3/4 */
-html.wm-split body { padding-left: var(--wmL, 0px); } html.wm-split #mailbox, html.wm-split #mcbox { left: var(--wmL, 0px); }
-#wm-bar { position: fixed; left: var(--wmL, 0px); top: 0; z-index: 320; background: #1f6b3a; color: #fff; font-size: 12px; padding: 3px 8px; border-radius: 0 0 6px 0; display: flex; gap: 8px; align-items: center; } #wm-bar[hidden] { display: none; } #wm-bar button { font: inherit; color: #fff; background: rgba(255,255,255,.18); border: 0; border-radius: 4px; padding: 1px 6px; cursor: pointer; }
+/* ✉ WORKS mail split view: the mail on the left 1/4 inside this page, the admin on the right 3/4 */
+html.wm-split body { padding-left: var(--wmL, 25vw); } html.wm-split #mailbox, html.wm-split #mcbox { left: var(--wmL, 25vw); }
+#wm-pane { position: fixed; left: 0; top: 0; bottom: 0; width: var(--wmL, 25vw); z-index: 330; background: #fff; border-right: 2px solid #1f6b3a; box-shadow: 2px 0 12px rgba(0,0,0,.08); display: flex; flex-direction: column; font-size: 13px; } #wm-pane[hidden] { display: none; }
+#wm-pane .wm-hd { background: #1f6b3a; color: #fff; padding: 6px 8px; display: flex; gap: 6px; align-items: center; } #wm-pane .wm-hd b { flex: 1; font-size: 13px; }
+#wm-pane .wm-hd a, #wm-pane .wm-hd button { font: inherit; font-size: 12px; color: #fff; background: rgba(255,255,255,.18); border: 0; border-radius: 4px; padding: 2px 7px; cursor: pointer; text-decoration: none; white-space: nowrap; }
+#wm-pane .wm-meta { padding: 8px 10px; border-bottom: 1px solid #e3e0ea; line-height: 1.45; word-break: break-word; } #wm-pane .wm-meta .s { font-weight: 700; font-size: 14px; margin-bottom: 3px; } #wm-pane .wm-meta .h { color: #666; font-size: 12px; }
+#wm-pane iframe { flex: 1; width: 100%; border: 0; background: #fff; } #wm-pane .wm-msg { padding: 14px 10px; color: #555; line-height: 1.5; } #wm-pane .wm-msg pre { white-space: pre-wrap; word-break: break-word; font: inherit; color: #222; }
+#wm-pane .wm-drag { position: absolute; top: 0; right: -5px; width: 8px; bottom: 0; cursor: col-resize; }
 .wmail { margin: 8px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: .9rem; } .wmail .tag { margin-left: 0; font-size: .78rem; padding: 2px 9px; } .wmail input { min-width: 280px; padding: 5px 8px; }
 /* VIP private requests and VIP buyers (2026-12-11) */
 .tag.tvip { background: #2b2417; color: #f0d58a; font-weight: 700; letter-spacing: .04em; }
@@ -2245,46 +2251,62 @@ function vipHTML(r) {
 // NAVER WORKS mail number(s) of its mail; a click opens the original mail in WORKS (in a browser signed in to the WORKS account that got it).
 // Staff add or fix them on the work screen with a number or a pasted WORKS mail link (POP3 gives no web mail number, so no automatic fill).
 const WORKS_MAIL = id => `https://mail.worksmobile.com/read/popup?nMailId=${encodeURIComponent(id)}&folderSN=0`;
-const worksTags = L => (L || []).map(m => ` <a class="tag tworks" href="${WORKS_MAIL(m)}" target="_blank" rel="noopener" title="NAVER WORKS 메일을 화면 왼쪽 1/4에 열기 (Ctrl+클릭은 새 탭)">✉ ${esc(m)}</a>`).join('');
-// Split view (2026-12-21, Hakeem: "새창 말고 왼쪽에 1/4은 메일 화면 오른쪽 3/4는 원래 화면"). WORKS mail sends X-Frame-Options: SAMEORIGIN,
-// so it cannot be shown inside this page (iframe). Instead the mail opens in one reused popup window placed on the left 1/4 of the screen,
-// and while it is open this page leaves that strip empty (padding) so the admin shows in the right 3/4. A browser cannot move or resize
-// its own normal tab, so the strip is measured from where this window sits on the screen; Ctrl/Shift/middle click keeps a normal new tab.
-// Note: this page's own top-level `async function open(id)` replaces window.open, so the browser's real open is taken from a blank frame.
-function winOpen(...a) {
-  let f = document.getElementById('hk-native-open');
-  if (!f) { f = document.createElement('iframe'); f.id = 'hk-native-open'; f.hidden = true; f.setAttribute('aria-hidden', 'true'); document.body.appendChild(f); }
-  return f.contentWindow.open(...a);
+const worksTags = L => (L || []).map(m => ` <a class="tag tworks" href="${WORKS_MAIL(m)}" target="_blank" rel="noopener" title="메일을 화면 왼쪽 1/4에 보기 (다시 누르면 닫힘 · Ctrl+클릭은 새 탭)">✉ ${esc(m)}</a>`).join('');
+// Split view (2026-12-21, Hakeem: "새창 말고 왼쪽에 1/4은 메일 화면 오른쪽 3/4는 원래 화면"). WORKS web mail sends X-Frame-Options: SAMEORIGIN,
+// so it cannot be framed, and a separate window only floats over the admin (first try, PR 52: Hakeem saw it as just a new window).
+// So the mail is read by the server through the WORKS Mail API (/api/admin/worksmail, the mailbox connected under 메일 문의 › WORKS 연결)
+// and shown in a panel on the left 1/4 of this page, the admin moving to the right 3/4. The mail body is shown in a sandboxed frame (no scripts).
+// If the API can't read it: the mail text kept by the mail intake (mailIn.text) when this request has it, and a button for the WORKS window.
+// Ctrl/Shift/middle click keeps the normal new tab. The panel's right edge can be dragged; the width is remembered.
+let wmCur = '', wmReq = 0;
+const wmWidth = () => { const w = +localStorage.getItem('hk-wm-w') || 0; return w >= 15 && w <= 60 ? w : 25; };
+function wmShow(on) {
+  const root = document.documentElement; root.classList.toggle('wm-split', on);
+  if (on) root.style.setProperty('--wmL', wmWidth() + 'vw'); else root.style.removeProperty('--wmL');
+  let p = $('wm-pane');
+  if (!p) { p = document.createElement('aside'); p.id = 'wm-pane'; document.body.appendChild(p); }
+  p.hidden = !on; if (!on) { p.innerHTML = ''; wmCur = ''; }
+  return p;
 }
-let wmWin = null, wmTimer = 0;
-function wmLayout() {
-  const on = wmWin && !wmWin.closed, root = document.documentElement;
-  let bar = $('wm-bar');
-  if (!on) { root.classList.remove('wm-split'); root.style.removeProperty('--wmL'); if (bar) bar.hidden = true; clearInterval(wmTimer); wmTimer = 0; wmWin = null; return; }
-  // the mail window is another site, so its position cannot be read: use where it was placed (left 1/4 of this screen)
-  const mailRight = (screen.availLeft || 0) + Math.max(360, Math.round(screen.availWidth / 4));
-  const cover = Math.max(0, Math.min(Math.round(window.innerWidth / 2), mailRight - window.screenX)); // part of this window behind the mail
-  root.classList.toggle('wm-split', cover > 0); root.style.setProperty('--wmL', cover + 'px');
-  if (!bar) { bar = document.createElement('div'); bar.id = 'wm-bar'; bar.innerHTML = '✉ 메일 분할 보기 <button type="button" data-wmclose="1">메일 닫기</button>'; document.body.appendChild(bar); }
-  bar.hidden = false;
+function wmOpenWin(url) { // WORKS's own page in a window on the left 1/4 of the screen (signed-in WORKS, attachments, reply)
+  const W = screen.availWidth, H = screen.availHeight, w = Math.max(360, Math.round(W / 4));
+  const win = winOpen(url, 'hk-works-mail', `popup=yes,left=${screen.availLeft || 0},top=${screen.availTop || 0},width=${w},height=${H}`);
+  if (win) win.focus(); else winOpen(url, '_blank');
 }
-function openWorksSplit(url) {
-  const W = screen.availWidth, H = screen.availHeight, L = screen.availLeft || 0, T = screen.availTop || 0, w = Math.max(360, Math.round(W / 4));
-  wmWin = winOpen(url, 'hk-works-mail', `popup=yes,left=${L},top=${T},width=${w},height=${H}`);
-  if (!wmWin) return false; // popup blocked: fall back to the normal new tab
-  try { wmWin.moveTo(L, T); wmWin.resizeTo(w, H); } catch (e) { }
-  wmWin.focus(); wmLayout(); setTimeout(wmLayout, 600);
-  if (!wmTimer) wmTimer = setInterval(wmLayout, 1000); // notices the mail window being closed and this window being moved
-  return true;
+async function wmOpen(id) {
+  id = String(id); const url = WORKS_MAIL(id), mine = ++wmReq;
+  const p = wmShow(true); wmCur = id;
+  const head = `<div class="wm-hd"><b>✉ WORKS 메일 ${esc(id)}</b><button type="button" data-wmwin="${esc(id)}" title="WORKS 화면을 화면 왼쪽 1/4 창으로 열기 (첨부·답장)">WORKS에서 열기 ↗</button><button type="button" data-wmclose="1" title="메일 닫기">✕</button></div><div class="wm-drag" title="끌어서 너비 조절"></div>`;
+  p.innerHTML = head + '<div class="wm-msg">메일을 불러오는 중…</div>';
+  let d; try { d = await api('/api/admin/worksmail', { method: 'POST', body: JSON.stringify({ id }) }); } catch (err) { d = { error: KERR(err), open: true }; }
+  if (mine !== wmReq || wmCur !== id) return; // another mail was opened meanwhile
+  if (d.mail) {
+    const m = d.mail, html = /<\w+[^>]*>/.test(m.body) ? m.body : `<pre style="white-space:pre-wrap;font:13px/1.5 system-ui,sans-serif">${esc(m.body)}</pre>`;
+    p.innerHTML = head + `<div class="wm-meta"><div class="s">${esc(m.subject || '(제목 없음)')}</div><div class="h">보낸 사람 ${esc(m.from)}<br>받는 사람 ${esc(m.to)}${m.cc ? `<br>참조 ${esc(m.cc)}` : ''}<br>${esc(m.at ? fmtT(m.at) : '')}${(m.files || []).length ? `<br>첨부 ${m.files.map(f => esc(f.name)).join(', ')} <span>(첨부는 "WORKS에서 열기")</span>` : ''}</div></div><iframe sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" title="메일 본문"></iframe>`;
+    p.querySelector('iframe').srcdoc = `<!doctype html><meta charset="utf-8"><base target="_blank"><style>body{margin:10px;font:13px/1.5 system-ui,sans-serif;word-break:break-word}img{max-width:100%;height:auto}table{max-width:100%}</style>${html}`;
+    return;
+  }
+  const mi = current && (current.worksMailIds || []).includes(id) && current.mailIn && current.mailIn.text ? current.mailIn : null;
+  p.innerHTML = head + `<div class="wm-msg">${esc(d.error || '메일을 읽지 못했습니다.')}<br><button type="button" class="btn sm" data-wmwin="${esc(id)}" style="margin-top:8px">WORKS 창으로 열기 (화면 왼쪽 1/4)</button>${mi ? `<div style="margin-top:12px;border-top:1px solid #e3e0ea;padding-top:10px"><b>메일 접수 때 저장된 원문</b><div class="hint">${esc(mi.from || '')} · ${esc(mi.subject || '')} · ${esc(mi.date || '')}</div><pre>${esc(mi.text)}</pre></div>` : ''}</div>`;
 }
 document.addEventListener('click', e => {
-  if (e.target.closest('[data-wmclose]')) { try { wmWin && wmWin.close(); } catch (err) { } wmWin = null; wmLayout(); return; }
-  const a = e.target.closest('a.tworks, a[href^="https://mail.worksmobile.com/"]'); // list tags, work screen, 전체 현황 cards
+  if (e.target.closest('[data-wmclose]')) { wmReq++; wmShow(false); return; }
+  const w = e.target.closest('[data-wmwin]'); if (w) { wmOpenWin(WORKS_MAIL(w.dataset.wmwin)); return; }
+  const a = e.target.closest('a.tworks');
   if (!a || e.button !== 0 || e.ctrlKey || e.shiftKey || e.metaKey || e.altKey) return;
-  if (openWorksSplit(a.href)) e.preventDefault();
-  else if (!sessionStorage.getItem('hk-wm-blocked')) { sessionStorage.setItem('hk-wm-blocked', '1'); alert('브라우저가 팝업을 막아서 메일이 새 탭으로 열려요.\n주소창 오른쪽의 팝업 차단 아이콘을 눌러 이 사이트의 팝업을 "항상 허용"으로 바꾸면 화면 왼쪽 1/4 창으로 열려요.'); }
+  const id = (a.href.match(/nMailId=(\d+)/) || [])[1]; if (!id) return;
+  e.preventDefault(); e.stopPropagation();
+  if (wmCur === id && $('wm-pane') && !$('wm-pane').hidden) { wmReq++; wmShow(false); return; } // a second click on the same mail closes it
+  wmOpen(id);
+}, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && wmCur && !document.querySelector('#mailbox:not([hidden]), #mcbox:not([hidden])')) { wmReq++; wmShow(false); } });
+document.addEventListener('pointerdown', e => { // drag the panel's right edge to change its width (15–60% of the screen)
+  if (!e.target.classList || !e.target.classList.contains('wm-drag')) return;
+  e.preventDefault(); const fr = $('wm-pane').querySelector('iframe'); if (fr) fr.style.pointerEvents = 'none';
+  const mv = ev => { const w = Math.min(60, Math.max(15, ev.clientX / window.innerWidth * 100)); document.documentElement.style.setProperty('--wmL', w.toFixed(1) + 'vw'); localStorage.setItem('hk-wm-w', w.toFixed(1)); };
+  const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); if (fr) fr.style.pointerEvents = ''; };
+  addEventListener('pointermove', mv); addEventListener('pointerup', up);
 });
-window.addEventListener('resize', () => { if (wmWin) wmLayout(); });
 function worksMailHTML(r) {
   const L = r.worksMailIds || [];
   return `<div class="wmail"><b>WORKS 메일</b>${L.length ? worksTags(L) : ' <span class="hint">연결된 메일 없음</span>'} <button type="button" class="btn ghost sm" data-wmedit="1">${L.length ? '고치기' : '메일 연결'}</button><span class="wm-ed" hidden><input id="wm-in" value="${esc(L.join(', '))}" placeholder="메일 번호 또는 WORKS 메일 링크 (여러 개는 쉼표)"> <button type="button" class="btn sm" data-wmsave="1">저장</button></span></div>`;
