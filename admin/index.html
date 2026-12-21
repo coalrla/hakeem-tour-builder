@@ -114,6 +114,40 @@ tbody tr:hover { background: var(--brand-soft); }
 .st.land, .st.hotel { background: var(--gold-soft); color: var(--gold); } .st.hotel { background: #e6eef8; color: #3c639b; }
 .st.booked { background: var(--ok-soft); color: var(--ok); } .st.closed { background: #eceff1; color: var(--muted); }
 .st-wrap { position: relative; display: inline-block; } .st-wrap .st { display: block; width: 104px; box-sizing: border-box; white-space: normal; line-height: 1.25; text-align: center; padding: 3px 6px; border-radius: 10px; } .st-wrap select.st-sel { position: absolute; inset: 0; width: 100% !important; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; } .st-wrap:hover .st { filter: brightness(.95); }
+/* 담당 dashboard (2026-12-21): 미지정 · 내 담당 · one card per staff member, click = 담당 filter */
+.dash2 { margin-top: -4px; } .dash2 .dc { --dc: #6b5a8c; } .dash2 .dc.dfree { --dc: #b3261e; } .dash2 .dc.dfree .dn { color: #b3261e; } .dash2 .dc.dme { --dc: var(--brand); }
+.dash-h { font-size: .74rem; font-weight: 700; color: var(--muted); margin: 0 0 6px; letter-spacing: .04em; }
+.rclaim { border: 1.5px solid var(--brand); background: var(--brand-soft, #f3eefb); color: var(--brand); border-radius: 8px; font: inherit; font-size: .75rem; font-weight: 700; padding: 3px 9px; cursor: pointer; white-space: nowrap; }
+.rclaim:hover { background: var(--brand); color: #fff; } .rclaim:disabled { opacity: .5; cursor: default; }
+/* one tour, several entries (2026-12-21): the newest is the row, the others fold under it */
+.gtog { display: inline-block; margin-left: 6px; font-size: .7rem; font-weight: 700; color: #5b3d91; background: #f3eefb; border: 1px solid #d9cdee; border-radius: 99px; padding: 1px 8px; cursor: pointer; vertical-align: 2px; white-space: nowrap; }
+.gtog:hover { border-color: #5b3d91; } tr.gsub td { background: #faf8fd; } tr.gsub td:first-child { border-left: 3px solid #d9cdee; }
+.bar .grpchk { font-size: .8rem; color: var(--muted); white-space: nowrap; display: inline-flex !important; flex-direction: row !important; align-items: center; gap: 5px; width: auto !important; margin: 0; } .bar .grpchk input { width: auto !important; min-width: 0; padding: 0; margin: 0; }
+/* admin 홈 (2026-12-21): the logo opens it. Counts and next steps only, no money */
+#homelogo { cursor: pointer; }
+.hm-sum { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin: 0 0 16px; }
+.hm-sum .dc { --dc: #6b5a8c; } .hm-sum .dc.red { --dc: #b3261e; } .hm-sum .dc.red .dn { color: #b3261e; } .hm-sum .dc.me { --dc: var(--brand); } .hm-sum .dc.soon { --dc: #3c639b; }
+.hm-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.hm-box { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; } .hm-box h3 { margin: 0 0 8px; font-size: .95rem; display: flex; gap: 8px; align-items: baseline; } .hm-box h3 small { color: var(--muted); font-weight: 600; font-size: .78rem; } .hm-box h3 .sp { flex: 1; }
+.hm-row { display: flex; gap: 10px; align-items: flex-start; padding: 8px 4px; border-top: 1px solid #f0edf5; cursor: pointer; font-size: .85rem; } .hm-row:first-of-type { border-top: 0; } .hm-row:hover { background: #faf8fd; }
+.hm-row .d { width: 74px; flex: none; color: var(--muted); font-size: .78rem; } .hm-row .b { flex: 1; min-width: 0; } .hm-row .b b { word-break: break-word; }
+.hm-chip { display: inline-block; font-size: .72rem; font-weight: 700; border-radius: 99px; padding: 1px 8px; margin: 3px 4px 0 0; background: #f3eefb; color: #5b3d91; } .hm-chip.warn { background: #fdecea; color: #b3261e; } .hm-chip.wait { background: #fff4dc; color: #8a6514; } .hm-chip.ok { background: var(--ok-soft); color: var(--ok); }
+.hm-empty { color: var(--muted); font-size: .84rem; padding: 6px 4px; }
+.hm-inq .ib-card { margin-bottom: 8px; }
+@media (max-width: 900px) { .hm-grid { grid-template-columns: 1fr; } }
+/* 문의 tab (2026-12-21): mail inquiries as a board. 새 문의 → 맡음 → 견적 진행 (→ 닫힘); a card is taken with 맡기, then it is a quotation */
+.inqn { display: inline-block; min-width: 18px; margin-left: 4px; padding: 0 5px; border-radius: 99px; background: #b3261e; color: #fff; font-size: .7rem; font-weight: 700; line-height: 18px; text-align: center; vertical-align: 1px; }
+.ib-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 12px; } .ib-top .hint { flex: 1; }
+.ib { display: grid; grid-template-columns: repeat(3, minmax(240px, 1fr)); gap: 12px; align-items: start; }
+.ib-col { background: #f4f1f8; border-radius: 12px; padding: 10px; min-height: 120px; } .ib-col h3 { margin: 2px 4px 10px; font-size: .86rem; display: flex; gap: 6px; align-items: center; } .ib-col h3 small { color: var(--muted); font-weight: 600; }
+.ib-col.c-new h3 { color: #b3261e; }
+.ib-card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; font-size: .84rem; }
+.ib-card.hl { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft, #efe7fa); }
+.ib-card .t { font-weight: 700; margin: 2px 0; word-break: break-word; } .ib-card .m { color: var(--muted); font-size: .76rem; } .ib-card .sm2 { color: #3a3a46; margin-top: 6px; white-space: pre-wrap; max-height: 5.4em; overflow: hidden; font-size: .8rem; }
+.ib-card .acts { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 8px; } .ib-card .who { font-weight: 700; color: #5b3d91; }
+.ib-card .ghostb { border: 1px solid var(--line); background: #fff; border-radius: 8px; font: inherit; font-size: .75rem; padding: 3px 9px; cursor: pointer; } .ib-card .ghostb:hover { border-color: var(--brand); color: var(--brand); }
+.ib-closed { margin-top: 14px; } .ib-closed summary { cursor: pointer; color: var(--muted); font-size: .84rem; }
+@media (max-width: 900px) { .ib { grid-template-columns: 1fr; } }
 /* request list dashboard: one card per status, click = filter */
 .dash { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 0 0 14px; }
 .dc { text-align: left; font: inherit; cursor: pointer; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px 10px; display: flex; flex-direction: column; gap: 2px; position: relative; overflow: hidden; transition: border-color .15s, box-shadow .15s; }
@@ -790,7 +824,7 @@ label.chip.bpick { border-color: #b42318 !important; color: #b42318 !important; 
 </style>
 </head>
 <body>
-<header><img src="../logo.png" alt="Hakeem Travel Korea" class="logo"><h1>Quote Requests</h1><nav class="tabs" id="tabs" hidden><button class="tab on" data-tab="list">견적 요청</button><button class="tab" data-tab="mine">내 투어</button><button class="tab" data-tab="builder">투어 빌더</button><button class="tab" data-tab="dir">업체·호텔</button><button class="tab" data-tab="rates">단가 관리</button><button class="tab" data-tab="places">장소 관리</button><button class="tab" data-tab="guides">가이드</button><button class="tab" data-tab="staffs">직원</button><button class="tab" data-tab="buyers">바이어</button><a class="tab" href="./ops.html" target="_blank" rel="noopener" style="text-decoration:none" title="Confirmed 투어의 예약·인보이스·가이드 비용 · 투어 운영 현황">투어 운영 ↗</a></nav><span class="sp"></span><span class="hint" id="whoami"></span><button class="btn ghost sm" id="drafts" type="button" hidden title="자동으로 만든 견적 회신 초안 중 아직 안 보낸 것">임시보관함</button><button class="btn ghost sm" id="fbbtn" type="button" hidden title="투어 빌더 안내 페이지(/guide)에서 바이어가 보낸 의견·질문·기능 요청">바이어 의견</button><button class="btn ghost sm" id="mailin" type="button" hidden title="메일로 온 견적 문의를 자동으로 요청·초안으로 올리기">메일 문의</button><button class="btn ghost sm" id="mailconn" type="button" hidden title="네이버웍스 내 메일로 직접 발송">내 메일 연결</button><button class="btn ghost" id="logout" hidden>로그아웃</button></header>
+<header><img src="../logo.png" alt="Hakeem Travel Korea" class="logo" id="homelogo" title="admin 홈"><h1>Quote Requests</h1><nav class="tabs" id="tabs" hidden><button class="tab" data-tab="inq" title="메일로 온 문의: 여기서 맡으면 견적 요청 목록에 올라갑니다">문의<span class="inqn" id="inqn" hidden></span></button><button class="tab on" data-tab="list">견적 요청</button><button class="tab" data-tab="mine">내 투어</button><button class="tab" data-tab="builder">투어 빌더</button><button class="tab" data-tab="dir">업체·호텔</button><button class="tab" data-tab="rates">단가 관리</button><button class="tab" data-tab="places">장소 관리</button><button class="tab" data-tab="guides">가이드</button><button class="tab" data-tab="staffs">직원</button><button class="tab" data-tab="buyers">바이어</button><a class="tab" href="./ops.html" target="_blank" rel="noopener" style="text-decoration:none" title="Confirmed 투어의 예약·인보이스·가이드 비용 · 투어 운영 현황">투어 운영 ↗</a></nav><span class="sp"></span><span class="hint" id="whoami"></span><button class="btn ghost sm" id="drafts" type="button" hidden title="자동으로 만든 견적 회신 초안 중 아직 안 보낸 것">임시보관함</button><button class="btn ghost sm" id="fbbtn" type="button" hidden title="투어 빌더 안내 페이지(/guide)에서 바이어가 보낸 의견·질문·기능 요청">바이어 의견</button><button class="btn ghost sm" id="mailin" type="button" hidden title="메일로 온 견적 문의를 자동으로 요청·초안으로 올리기">메일 문의</button><button class="btn ghost sm" id="mailconn" type="button" hidden title="네이버웍스 내 메일로 직접 발송">내 메일 연결</button><button class="btn ghost" id="logout" hidden>로그아웃</button></header>
 <main>
   <form id="login" class="card" onsubmit="return false">
     <b>하킴 직원 전용</b>
@@ -824,8 +858,12 @@ label.chip.bpick { border-color: #b42318 !important; color: #b42318 !important; 
   </form>
   <section id="staffs" hidden></section>
 
+  <section id="home" hidden></section>
+  <section id="inq" hidden></section>
   <section id="list" hidden>
     <div class="dash" id="dash"></div>
+    <div class="dash-h" id="dash2h">담당 (진행 중)</div>
+    <div class="dash dash2" id="dash2"></div>
     <div class="bar">
       <input id="q" placeholder="회사·이름·이메일 검색">
       <select id="fst" hidden><option value="">전체 상태</option><option value="new">New</option><option value="land">Land quoted</option><option value="hotel">Hotel quoted</option><option value="booked">Confirmed</option><option value="closed">Closed</option><option value="deleted">삭제됨</option></select>
@@ -835,6 +873,7 @@ label.chip.bpick { border-color: #b42318 !important; color: #b42318 !important; 
       <select id="fvip" title="VIP 요청 · 회신 초안"><option value="">전체 요청</option><option value="vip">VIP 요청만</option><option value="draft">임시보관함 (안 보낸 회신 초안)</option></select>
       <button class="btn ghost" id="reload">새로고침</button>
       <button class="btn ghost" id="csv">CSV 내보내기</button>
+      <label class="grpchk" title="같은 메일·같은 불러오기·재요청·복사본, 또는 같은 바이어의 같은 도착일·일정을 한 줄로 묶어 보여 줍니다. 묶인 줄의 '+N건'을 누르면 펼쳐집니다."><input type="checkbox" id="fgrp"> 같은 투어 묶기</label>
       <span class="count" id="count"></span>
     </div>
     <div class="card" style="padding:0;overflow:auto">
@@ -855,6 +894,7 @@ label.chip.bpick { border-color: #b42318 !important; color: #b42318 !important; 
       <div class="wk-id"><div class="wk-t" id="wk-title"></div><div class="wk-m" id="wk-meta"></div></div>
       <span class="sp" style="flex:1"></span>
       <label class="wk-f">담당 <select id="das"></select></label>
+      <button class="rclaim" id="wk-claim" hidden title="담당이 없는 요청을 내가 맡습니다. 동시에 눌러도 한 명만 담당이 됩니다.">내가 맡기</button>
       <label class="wk-f">Status <select id="dst"><option value="new">New</option><option value="land">Land quoted</option><option value="hotel">Hotel quoted</option><option value="booked">Confirmed</option><option value="closed">Closed</option></select></label>
       <button class="btn" id="wk-send" title="바이어 계정의 My quotation으로 견적 보내기">바이어에게 보내기</button>
       <a class="btn ghost" id="reply" href="#">메일 답장</a>
@@ -2093,7 +2133,8 @@ async function load() {
     if (!BUY) api('/api/admin/buyers').then(x => { BUY = x; draw(); }).catch(() => {});
     api('/api/admin/feedback').then(x => { FB = x.list || []; drawMailConn(); if (new URLSearchParams(location.search).get('feedback') === '1') { history.replaceState(null, '', location.pathname); openFeedback(); } }).catch(() => {});
     { const im = (location.hash.match(/[#&]import=([^&]+)/) || [])[1]; if (im) { history.replaceState(null, '', location.pathname + location.search); try { bImport(bImportParse(im)); } catch (err) { alertBox('불러오지 못했습니다: ' + err.message); } } }
-    const sp = new URLSearchParams(location.search), op = sp.get('open'), rp = sp.get('reply') === '1'; if (op) { history.replaceState(null, '', location.pathname); open(op).then(() => { if (rp) openDraftReply(); }).catch(() => {}); }
+    const sp = new URLSearchParams(location.search), iq = sp.get('inq'); if (iq) { history.replaceState(null, '', location.pathname); inqHL = iq; showTab('inq'); }
+    const op = sp.get('open'), rp = sp.get('reply') === '1', cl = sp.get('claim') === '1'; if (op) { history.replaceState(null, '', location.pathname); open(op).then(() => { if (rp) openDraftReply(); else if (cl) claimFromLink(); }).catch(() => {}); }
   } catch (e) {
     console.error(e); $('login').hidden = false; $('list').hidden = true; $('err').textContent = key ? KERR(e) : '';
     if (!e.status || e.status === 401) sessDel();
@@ -2115,8 +2156,14 @@ function coName(r) {
   const p = k.split('.'); let i = p.length - 2; if (i > 0 && ['co', 'com', 'net', 'org', 'ac', 'gov', 'edu', 'ne', 'or'].includes(p[i])) i--;
   const w = p[Math.max(0, i)] || k; return w.charAt(0).toUpperCase() + w.slice(1);
 }
+// a mail inquiry nobody has taken yet is in the 문의 tab, not in the quotation list (2026-12-21)
+const isInq = r => r.source === 'mail' && !r.assignee;
 function baseRows() {
   const q = $('q').value.trim().toLowerCase(), a = $('fas').value, fy = $('fyr').value, fm = $('fmo').value, fv = $('fvip').value;
+  if (fv !== 'draft') return baseRows0(q, a, fy, fm, fv).filter(r => !isInq(r));
+  return baseRows0(q, a, fy, fm, fv);
+}
+function baseRows0(q, a, fy, fm, fv) {
   const mine = r => !!ME && ((ME.email && (r.firstByEmail || r.builtByEmail) === ME.email) || (!!ME.name && r.assignee === ME.name));
   return rows.filter(r => (!fv || (fv === 'draft' ? r.draftOpen : r.vip)) && (!fy || String(r.createdAt || '').slice(0, 4) === fy) && (!fm || String(r.createdAt || '').slice(5, 7) === fm) && (!mineOnly || mine(r)) && (!a || (a === '-' ? !r.assignee : r.assignee === a)) && (!q || [r.id, coName(r), r.name, r.email, r.buyerCode].join(' ').toLowerCase().includes(q)));
 }
@@ -2169,14 +2216,155 @@ function exportCSV() {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   a.download = `hakeem-quote-requests-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
+// ---- 담당 (2026-12-21): a request nobody has shows "맡기"; the server lets only one person take it, and replacing a 담당 is asked first
+const canClaim = () => !!ME && !ME.master && !!ME.name;
+async function setAssignee(id, to, { claim = false, from } = {}) {
+  const row = rows.find(x => x.id === id), body = claim ? { claim: true } : { assignee: to, from: from ?? ((current && current.id === id ? current.assignee : row && row.assignee) || '') };
+  try {
+    const d = await api('/api/admin/status?id=' + encodeURIComponent(id), { method: 'POST', body: JSON.stringify(body) });
+    if (row) row.assignee = d.assignee; if (current && current.id === id) current.assignee = d.assignee;
+    return d.assignee;
+  } catch (e) {
+    if (e.status === 409) { try { rows = (await api('/api/admin/list')).rows; } catch {} const now = (rows.find(x => x.id === id) || {}).assignee || ''; if (current && current.id === id) current.assignee = now; alert(e.message); return null; }
+    alert(KERR(e)); return null;
+  }
+}
+const drawClaimBtn = () => { const b = $('wk-claim'); if (b) b.hidden = !(current && !current.assignee && canClaim() && !current.deletedAt); };
+async function claimFromLink() {
+  if (!current) return;
+  if (current.assignee) { alert(current.assignee === (ME && ME.name) ? '이미 내가 담당인 요청입니다.' : `이미 ${current.assignee}님이 맡은 요청입니다.`); return; }
+  if (!canClaim()) { alert('직원 계정으로 로그인해야 맡을 수 있어요.'); return; }
+  if (confirm(`${current.id} 요청을 내가 맡을까요?`)) { const v = await setAssignee(current.id, ME.name, { claim: true }); if (v !== null) { $('das').value = v; drawClaimBtn(); } else { $('das').value = current.assignee || ''; drawClaimBtn(); } }
+}
+// ---- admin 홈 (2026-12-21): 요약 · 내가 할 일 · 새 문의 · 다가오는 일정 (7일). Opened by the logo; the first screen stays the list.
+const DAY = 864e5, dOf = iso => { const t = new Date(String(iso).length === 10 ? iso + 'T00:00:00' : iso); return isNaN(t) ? null : t; };
+const daysFrom = iso => { const t = dOf(iso); if (!t) return null; const a = new Date(); a.setHours(0, 0, 0, 0); const b = new Date(t); b.setHours(0, 0, 0, 0); return Math.round((b - a) / DAY); };
+function myTodo(r) { // the next steps on one of my tours, most urgent first
+  const t = r.todo || {}, out = [], st = stOf(r), ago = t.quoteAt ? -daysFrom(t.quoteAt) : null;
+  if (r.changes) out.push(['warn', `바이어 수정 요청 ${r.changes}건`]);
+  if (r.draftOpen) out.push(['warn', '회신 초안 검토·보내기']);
+  if (st === 'new' && !t.quoteAt && !r.draftOpen) out.push(['', '견적 만들어 보내기']);
+  if (t.hAsk) out.push(['wait', `호텔 회신 대기 ${t.hAsk}`]);
+  if (t.hTodo && st !== 'new') out.push(['', `호텔 문의 전 ${t.hTodo}`]);
+  if ((st === 'land' || st === 'hotel') && ago !== null && ago >= 3) out.push(['wait', `바이어 회신 대기 (견적 ${ago}일 전)`]);
+  if (st === 'booked' && t.opsOpen) out.push(['warn', `수배 미완료 ${t.opsOpen}${t.vehOpen ? ` (차량 ${t.vehOpen})` : ''}`]);
+  return out;
+}
+function drawHome() {
+  drawInqBadge();
+  const me = canClaim() ? ME.name : '', live = rows.filter(r => !r.deletedAt && stOf(r) !== 'closed');
+  const inq = live.filter(isInq), mine = me ? live.filter(r => r.assignee === me) : [], todo = mine.map(r => [r, myTodo(r)]).filter(([, l]) => l.length);
+  const soon = live.filter(r => !isInq(r)).map(r => { const a = daysFrom(r.arrival), d = daysFrom(r.departure); return [r, a, d]; }).filter(([, a, d]) => (a !== null && a >= 0 && a <= 7) || (d !== null && d >= 0 && d <= 7)).sort((x, y) => String(x[0].arrival).localeCompare(String(y[0].arrival)));
+  const card = (k, cls, label, n, sub) => `<button type="button" class="dc ${cls}" data-hgo="${k}"><span class="dl">${label}</span><span class="dn">${n}<small>건</small></span><span class="ds">${sub}</span></button>`;
+  const when = n => n === 0 ? '오늘' : n === 1 ? '내일' : `${n}일 뒤`;
+  const row = (r, side, chips) => `<div class="hm-row" data-hopen="${esc(r.id)}"><div class="d">${side}</div><div class="b"><b>${esc(coName(r) || r.name || '–')}</b> <span class="sub">${esc(nd(r.trip))} · ${r.pax}명 · ${esc(r.id)}</span><div>${chips}</div></div></div>`;
+  $('home').innerHTML = `<div class="hm-sum">
+      ${card('inq', 'red', '새 문의 · 담당 없음', inq.length, '누르면 문의 탭')}
+      ${me ? card('mine', 'me', '내 담당 · 진행 중', mine.length, '누르면 내 견적만') : ''}
+      ${me ? card('todo', '', '내가 할 일', todo.length, '아래 목록') : ''}
+      ${card('soon', 'soon', '7일 안 도착·출발', soon.length, '아래 일정')}</div>
+    <div class="hm-grid"><div>
+      ${me ? `<div class="hm-box" id="hm-todo"><h3>내가 할 일 <small>내가 맡은 건 중 다음 행동이 필요한 것</small></h3>${todo.length ? todo.map(([r, l]) => row(r, r.arrival ? `도착<br>${esc(r.arrival.slice(5).replace('-', '/'))}` : '도착 미정', l.map(([c, t]) => `<span class="hm-chip ${c}">${esc(t)}</span>`).join(''))).join('') : '<div class="hm-empty">지금 할 일이 없어요.</div>'}</div>` : '<div class="hm-box"><h3>내가 할 일</h3><div class="hm-empty">직원 계정으로 로그인하면 내가 맡은 건의 할 일이 보여요.</div></div>'}
+      <div class="hm-box" id="hm-soon"><h3>다가오는 일정 <small>7일 안 도착·출발</small></h3>${soon.length ? soon.map(([r, a, d]) => { const t = r.todo || {}, hotelOpen = (t.hTodo || 0) + (t.hAsk || 0);
+        return row(r, a !== null && a >= 0 && a <= 7 ? `<b>도착 ${when(a)}</b><br>${esc((r.arrival || '').slice(5).replace('-', '/'))}` : `출발 ${when(d)}<br>${esc((r.departure || '').slice(5).replace('-', '/'))}`,
+          `<span class="hm-chip ${stOf(r) === 'booked' ? 'ok' : 'wait'}">${({ new: 'New', land: 'Land quoted', hotel: 'Hotel quoted', booked: 'Confirmed' })[stOf(r)] || esc(r.status)}</span>${r.assignee ? `<span class="hm-chip">담당 ${esc(r.assignee)}</span>` : '<span class="hm-chip warn">담당 없음</span>'}${hotelOpen ? `<span class="hm-chip warn">호텔 미확정 ${hotelOpen}</span>` : ''}${t.vehOpen ? `<span class="hm-chip warn">차량 미확정 ${t.vehOpen}</span>` : ''}${t.opsOpen && t.opsOpen > (t.vehOpen || 0) ? `<span class="hm-chip wait">수배 미완료 ${t.opsOpen - (t.vehOpen || 0)}</span>` : ''}`); }).join('') : '<div class="hm-empty">7일 안에 도착·출발하는 투어가 없어요.</div>'}</div>
+    </div><div>
+      <div class="hm-box hm-inq"><h3>새 문의 <small>먼저 누른 한 명만 맡아요</small><span class="sp"></span><button class="btn ghost sm" data-hgo="inq">문의 탭 전체 →</button></h3>${inq.length ? inq.slice(0, 6).map(inqCard).join('') + (inq.length > 6 ? `<div class="hm-empty">외 ${inq.length - 6}건은 문의 탭에서</div>` : '') : '<div class="hm-empty">담당 없는 새 문의가 없어요.</div>'}</div>
+    </div></div>`;
+}
+$('homelogo').addEventListener('click', () => { if (!key || $('tabs').hidden) return; showTab('home'); });
+$('home').addEventListener('click', async e => {
+  const g = e.target.closest('[data-hgo]');
+  if (g) { const k = g.dataset.hgo;
+    if (k === 'inq') showTab('inq');
+    else if (k === 'mine') { showTab('list'); if (ME && ME.name) { if (![...$('fas').options].some(o => o.value === ME.name)) $('fas').insertAdjacentHTML('beforeend', `<option>${esc(ME.name)}</option>`); $('fas').value = ME.name; $('fst').value = ''; draw(); } }
+    else { const el = $(k === 'todo' ? 'hm-todo' : 'hm-soon'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    return; }
+  const o = e.target.closest('[data-hopen]'); if (o && !e.target.closest('button')) { showTab('list'); open(o.dataset.hopen).catch(err => alert(KERR(err))); return; }
+  const b = e.target.closest('button[data-iqclaim],button[data-iqopen],button[data-iqpeek],button[data-iqclose]'); if (!b) return;
+  const d = b.dataset;
+  if (d.iqclaim) { b.disabled = true; b.textContent = '맡는 중…'; await setAssignee(d.iqclaim, ME.name, { claim: true }); drawHome(); return; }
+  if (d.iqopen || d.iqpeek) { showTab('list'); open(d.iqopen || d.iqpeek).catch(err => alert(KERR(err))); return; }
+  if (d.iqclose) { const row = rows.find(x => x.id === d.iqclose); if (!row || !confirm('견적 문의가 아닌 메일로 닫을까요? (닫힘으로 옮겨지고, 다시 열 수 있어요)')) return;
+    try { await api('/api/admin/status?id=' + encodeURIComponent(d.iqclose), { method: 'POST', body: JSON.stringify({ status: 'closed' }) }); row.status = 'closed'; } catch (err) { alert(KERR(err)); } drawHome(); }
+});
+// ---- 문의 tab
+let inqHL = '';
+function drawInqBadge() { const n = rows.filter(r => isInq(r) && !r.deletedAt && stOf(r) !== 'closed').length; $('inqn').hidden = !n; $('inqn').textContent = n; }
+function inqCard(r) {
+  const m = r.mail || {}, mine = ME && ME.name && r.assignee === ME.name;
+  const acts = r.assignee
+    ? `<span class="who">담당 ${esc(r.assignee)}${mine ? ' (나)' : ''}</span><button class="rclaim" data-iqopen="${esc(r.id)}">견적 열기 →</button>`
+    : `${canClaim() ? `<button class="rclaim" data-iqclaim="${esc(r.id)}" title="먼저 누른 한 명만 담당이 됩니다. 맡으면 견적 요청 목록에 올라갑니다.">맡기</button>` : '<span class="m">직원 계정으로 로그인하면 맡을 수 있어요</span>'}<button class="ghostb" data-iqpeek="${esc(r.id)}" title="맡기 전에 원문·AI 초안 보기">원문 보기</button>${stOf(r) !== 'closed' ? `<button class="ghostb" data-iqclose="${esc(r.id)}" title="견적 문의가 아니면 닫기 (닫힘으로 이동, 다시 열 수 있음)">견적 아님</button>` : `<button class="ghostb" data-iqreopen="${esc(r.id)}">다시 열기</button>`}`;
+  return `<div class="ib-card${inqHL === r.id ? ' hl' : ''}" id="iq-${esc(r.id)}"><div class="m">${fmtT(r.createdAt)} · ${esc(m.account ? m.account.split('@')[0] + ' 메일함' : '메일')}${m.ack ? ' · 접수 답장 보냄' : ''}${r.draftOpen ? ' · <b style="color:#8a6514">회신 초안 있음</b>' : m.auto === 'pending' ? ' · 초안 만드는 중' : ''}</div>
+    <div class="t">${esc(coName(r) || m.from || r.name || '–')}</div><div class="m">${esc(m.from || r.email || '')}</div><div class="m">제목: ${esc(m.subject || '')}</div>
+    ${m.summary ? `<div class="sm2">${esc(m.summary)}</div>` : ''}<div class="m" style="margin-top:4px">${esc(nd(r.trip))} · ${r.pax}명${r.arrival ? ' · 도착 ' + esc(r.arrival) : ''} · ${esc(r.id)}</div>
+    <div class="acts">${acts}</div></div>`;
+}
+function drawInq() {
+  drawInqBadge();
+  const all = rows.filter(r => r.source === 'mail' && !r.deletedAt), closed = all.filter(r => stOf(r) === 'closed'), open = all.filter(r => stOf(r) !== 'closed');
+  const cols = [['c-new', '새 문의', '아직 담당 없음 · 맡기를 누르면 내 건', open.filter(r => !r.assignee)], ['c-mine', '맡음 · 견적 작성 중', '담당이 견적을 만드는 중 (New)', open.filter(r => r.assignee && stOf(r) === 'new')], ['c-q', '견적 진행', 'Land·Hotel quoted · Confirmed', open.filter(r => r.assignee && stOf(r) !== 'new')]];
+  const myOnly = !!$('ib-mine') && $('ib-mine').checked, keep = r => !myOnly || !r.assignee || (ME && r.assignee === ME.name);
+  $('inq').innerHTML = `<div class="ib-top"><span class="hint">메일로 온 견적 문의가 자동으로 여기 들어옵니다 (AI가 견적 초안·접수 답장을 미리 만들어 둠). 새 문의에서 <b>맡기</b>를 누르면 담당이 되고 그때 견적 요청 목록에 올라갑니다. 동시에 눌러도 한 명만 맡아요.</span><label class="grpchk"><input type="checkbox" id="ib-mine"${myOnly ? ' checked' : ''}> 내 것만</label><button class="btn ghost sm" id="ib-reload">새로고침</button></div>
+    <div class="ib">${cols.map(([c, h, tip, l]) => { l = l.filter(keep); return `<div class="ib-col ${c}"><h3>${h} <small>${l.length}건</small></h3><div class="m hint" style="margin:-6px 4px 8px">${tip}</div>${l.map(inqCard).join('') || '<div class="hint" style="padding:6px 4px">없음</div>'}</div>`; }).join('')}</div>
+    ${closed.length ? `<details class="ib-closed"><summary>닫힘 ${closed.length}건 (견적 아님·Closed)</summary><div class="ib" style="margin-top:8px"><div class="ib-col">${closed.map(inqCard).join('')}</div></div></details>` : ''}`;
+  if (inqHL) { const el = $('inq').querySelector('#iq-' + CSS.escape(inqHL)); if (el) el.scrollIntoView({ block: 'center' }); }
+}
+$('inq').addEventListener('change', e => { if (e.target.id === 'ib-mine') drawInq(); });
+$('inq').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'ib-reload') { try { rows = (await api('/api/admin/list')).rows; } catch (err) { alert(KERR(err)); } drawInq(); return; }
+  const d = b.dataset;
+  if (d.iqclaim) { b.disabled = true; b.textContent = '맡는 중…'; const v = await setAssignee(d.iqclaim, ME.name, { claim: true }); inqHL = d.iqclaim; drawInq(); if (v) { const x = $('inq').querySelector(`#iq-${CSS.escape(d.iqclaim)} .who`); if (x) x.textContent += ' · 견적 요청 목록에 올라감'; } return; }
+  if (d.iqopen || d.iqpeek) { const id = d.iqopen || d.iqpeek; showTab('list'); open(id).catch(err => alert(KERR(err))); return; }
+  if (d.iqclose || d.iqreopen) {
+    const id = d.iqclose || d.iqreopen, row = rows.find(x => x.id === id); if (!row) return;
+    if (d.iqclose && !confirm('견적 문의가 아닌 메일로 닫을까요? (닫힘으로 옮겨지고, 다시 열 수 있어요)')) return;
+    try { await api('/api/admin/status?id=' + encodeURIComponent(id), { method: 'POST', body: JSON.stringify({ status: d.iqclose ? 'closed' : 'new' }) }); row.status = d.iqclose ? 'closed' : 'new'; } catch (err) { alert(KERR(err)); }
+    drawInq(); return;
+  }
+});
+function drawDash2() {
+  const live = rows.filter(r => !r.deletedAt && stOf(r) !== 'closed' && !isInq(r)), a = $('fas').value;
+  const names = [...new Set([...staff, ...live.map(r => r.assignee).filter(Boolean)])].filter(n => live.some(r => r.assignee === n) || staff.includes(n));
+  const card = (v, label, list, cls) => `<button type="button" class="dc ${cls || ''}${a === v ? ' on' : ''}" data-das="${esc(v)}"><span class="dl">${esc(label)}</span><span class="dn">${list.length}<small>건</small></span><span class="ds">${(n => n ? `<b>New ${n}</b>` : 'New 0')(list.filter(r => r.status === 'new').length)}</span></button>`;
+  const me = canClaim() ? ME.name : '';
+  $('dash2').innerHTML = card('-', '미지정', live.filter(r => !r.assignee), 'dfree') + (me ? card(me, '내 담당', live.filter(r => r.assignee === me), 'dme') : '') + names.filter(n => n !== me).map(n => card(n, n, live.filter(r => r.assignee === n))).join('');
+}
+$('dash2').onclick = e => { const b = e.target.closest('[data-das]'); if (!b) return; const v = b.dataset.das; if (![...$('fas').options].some(o => o.value === v)) $('fas').insertAdjacentHTML('beforeend', `<option>${esc(v)}</option>`); $('fas').value = $('fas').value === v ? '' : v; draw(); };
+// ---- same tour, several entries (2026-12-21): the same mail inquiry, the same import, 재요청 (revisionOf), a copy for the same buyer,
+// or the same buyer with the same arrival date and trip. Only the grouping of the list changes: every entry keeps its own row and buttons.
+const grpOn = () => { try { return localStorage.getItem('hk-group') !== '0'; } catch { return true; } };
+const grpOpen = new Set();
+function tourGroups(all) {
+  const up = {}, find = x => (up[x] === undefined || up[x] === x ? (up[x] = x) : (up[x] = find(up[x]))), join = (a, b) => { if (a && b) up[find(a)] = find(b); };
+  const byKey = {}, ids = new Set(all.map(r => r.id)), who = r => coKey(r.email) || (r.company ? 'c:' + String(r.company).trim().toLowerCase() : '') || (r.name ? 'n:' + String(r.name).trim().toLowerCase() : '');
+  for (const r of all) {
+    find(r.id);
+    const keys = [r.mailKey && 'm:' + r.mailKey, r.importKey && 'i:' + r.importKey, r.arrival && who(r) && `t:${who(r)}|${r.arrival}|${r.trip}`].filter(Boolean);
+    for (const k of keys) { if (byKey[k]) join(r.id, byKey[k]); else byKey[k] = r.id; }
+    if (r.revisionOf && ids.has(r.revisionOf)) join(r.id, r.revisionOf);
+    if (r.copyOf && ids.has(r.copyOf)) { const o = all.find(x => x.id === r.copyOf); if (o && who(o) && who(o) === who(r)) join(r.id, r.copyOf); }
+  }
+  const g = {}; for (const r of all) g[r.id] = find(r.id); return g;
+}
 function draw() {
   if ($('fst').value === 'deleted' && !(ME && ME.master)) $('fst').value = '';
-  const list = filtered(), f = $('fst').value, live = rows.filter(r => !r.deletedAt);
-  drawDash();
+  const f = $('fst').value, live = rows.filter(r => !r.deletedAt && !isInq(r));
+  let list = filtered(); drawInqBadge();
+  drawDash(); drawDash2();
+  // grouping: the newest entry of a tour is its row; the others follow it, folded unless opened
+  const gsize = {}, gOf = {};
+  if (grpOn() && f !== 'deleted') {
+    const g = tourGroups(rows.filter(r => !r.deletedAt)), seen = new Map();
+    for (const r of list) { const k = g[r.id] || r.id; gOf[r.id] = k; if (!seen.has(k)) seen.set(k, []); seen.get(k).push(r); }
+    list = [...seen.values()].flatMap(m => { gsize[m[0].id] = m.length; return m.map((r, i) => i ? Object.assign(r, { _sub: m[0].id }) : Object.assign(r, { _sub: '' })); });
+  } else list.forEach(r => { r._sub = ''; });
   $('count').textContent = mineOnly ? `내 투어 ${list.length}건 (내가 빌드했거나 담당인 것)` : `전체 ${live.length}건 중 ${list.length}건 · 신규 ${live.filter(r => r.status === 'new').length}건`;
   { const yrs = [...new Set(rows.map(r => String(r.createdAt || '').slice(0, 4)).filter(Boolean))].sort().reverse(), cy = $('fyr').value; $('fyr').innerHTML = '<option value="">전체 연도</option>' + yrs.map(y => `<option value="${y}"${y === cy ? ' selected' : ''}>${y}년</option>`).join(''); }
   let lastYr = '';
-  $('rows').innerHTML = (f === 'deleted' ? '' : '<tr class="newrow" data-newtour="1"><td colspan="11"><b>+ 새 투어 만들기</b><span>빈 투어로 시작 · 첫 저장 때 이 목록에 추가되고 Hotel·수배·Invoice 탭이 열림</span></td></tr>') + (list.length ? list.map(r => { const yr = String(r.createdAt || '').slice(0, 4), yh = yr !== lastYr ? `<tr class="yrow"><td colspan="11">${yr ? yr + '년' : '날짜 없음'}</td></tr>` : ''; lastYr = yr; return yh + `<tr data-id="${r.id}"><td class="rdt">${fmtRow(r.createdAt)}</td><td><b>${esc(coName(r) || '–')}</b>${r.vip ? ' <span class="tag tvip" title="VIP 바이어의 Private request">VIP</span>' : ''}${r.pkg ? ` <span class="tag tpkg" title="바이어가 스페셜 패키지 '${esc(r.pkg)}'에서 시작한 요청">패키지</span>` : ''}${r.draftOpen ? ' <span class="tag tchg" title="견적 회신 초안이 아직 안 나갔어요: 열어서 회신 초안 열기 → 보내기">회신 초안</span>' : ''}${r.source === 'mail' ? ' <span class="tag tmail" title="메일로 온 문의를 자동으로 올린 요청 (AI 초안)">메일 문의</span>' : r.source === 'staff' ? ' <span class="tag">직원 작성</span>' : r.edited ? ' <span class="tag">수정</span>' : ''}${r.copyOf ? ` <span class="tag tcopy" title="${esc(r.copyOf)}의 복사본">복사본</span>` : ''}${r.changes ? ` <span class="tag tchg" title="바이어가 견적 수정을 요청했어요">수정 요청 ${r.changes}</span>` : ''}${r.revisionOf ? ` <span class="tag" title="이전 요청 ${esc(r.revisionOf)}">재요청</span>` : ''}${r.builtBy ? `<br><span class="hint">빌드: ${esc(r.builtBy)}</span>` : ''}${r.buyerCode ? `<br><span class="hint">${esc(r.buyerCode)}</span>` : ''}<br><span class="sub">${esc(r.name)}</span></td><td>${(([h, ...rt]) => `<span style="white-space:nowrap">${esc(h)}</span>${rt.length ? `<br><span class="sub">${rt.join(' · ').split(' → ').map(x => `<span style="white-space:nowrap">${esc(x)}</span>`).join(' → ')}</span>` : ''}`)(nd(r.trip).split(' · '))}</td><td>${fmt(r.arrival)}</td><td class="num">${r.pax}</td><td>${esc(r.tier)} · ${THEME[r.theme] || r.theme}</td>${feeCells(r)}<td>${r.deletedAt ? `<span class="st ${r.status}">${STATUS[r.status] || r.status}</span>` : `<span class="st-wrap"><span class="st ${stOf(r)}">${({ new: 'New', land: 'Land', hotel: 'Hotel', booked: 'Confirmed', closed: 'Closed' })[stOf(r)] || esc(r.status)}&nbsp;▾</span><select class="st-sel" data-rst="${esc(r.id)}" title="상태 바꾸기">${[['new', 'New'], ['land', 'Land quoted'], ['hotel', 'Hotel quoted'], ['booked', 'Confirmed'], ['closed', 'Closed']].map(([k, l]) => `<option value="${k}"${stOf(r) === k ? ' selected' : ''}>${l}</option>`).join('')}</select></span>`}</td><td style="white-space:nowrap">${esc(r.assignee) || '<span class="sub">미지정</span>'}</td><td>${r.deletedAt ? `<span class="hint">${fmtT(r.deletedAt)} · ${esc(r.deletedBy || '')}</span>${ME && ME.master ? ` <button class="rdel" data-rrestore="${esc(r.id)}">복구</button>` : ''}` : canDel(r) ? `<button class="rdel" data-rdel="${esc(r.id)}" title="${r.source === 'staff' ? '내가 만든 투어 삭제 (목록에서 숨김, 관리자가 복구 가능)' : '관리자 삭제 (목록에서 숨김, 복구 가능)'}">삭제</button>` : ''}${r.deletedAt ? '' : `<button class="rdel rcopy" data-rcopy="${esc(r.id)}" title="이 투어와 같은 투어를 하나 더 만듭니다 (복사본으로 표시)">복사</button>`}</td></tr>`; }).join('')
+  $('rows').innerHTML = (f === 'deleted' ? '' : '<tr class="newrow" data-newtour="1"><td colspan="11"><b>+ 새 투어 만들기</b><span>빈 투어로 시작 · 첫 저장 때 이 목록에 추가되고 Hotel·수배·Invoice 탭이 열림</span></td></tr>') + (list.length ? list.map(r => { if (r._sub && !grpOpen.has(r._sub)) return ''; const yr = String(r.createdAt || '').slice(0, 4), yh = !r._sub && yr !== lastYr ? `<tr class="yrow"><td colspan="11">${yr ? yr + '년' : '날짜 없음'}</td></tr>` : ''; if (!r._sub) lastYr = yr; const gn = gsize[r.id] || 1; return yh + `<tr data-id="${r.id}"${r._sub ? ' class="gsub"' : ''}><td class="rdt">${fmtRow(r.createdAt)}</td><td><b>${esc(coName(r) || '–')}</b>${gn > 1 ? `<span class="gtog" data-gtog="${esc(r.id)}" title="같은 투어로 보이는 요청 ${gn}건 (같은 메일·불러오기·재요청·복사본, 또는 같은 바이어·도착일·일정). 눌러서 ${grpOpen.has(r.id) ? '접기' : '펼치기'}">${grpOpen.has(r.id) ? '▾' : '▸'} 같은 투어 ${gn}건</span>` : ''}${r.vip ? ' <span class="tag tvip" title="VIP 바이어의 Private request">VIP</span>' : ''}${r.pkg ? ` <span class="tag tpkg" title="바이어가 스페셜 패키지 '${esc(r.pkg)}'에서 시작한 요청">패키지</span>` : ''}${r.draftOpen ? ' <span class="tag tchg" title="견적 회신 초안이 아직 안 나갔어요: 열어서 회신 초안 열기 → 보내기">회신 초안</span>' : ''}${r.source === 'mail' ? ' <span class="tag tmail" title="메일로 온 문의를 자동으로 올린 요청 (AI 초안)">메일 문의</span>' : r.source === 'staff' ? ' <span class="tag">직원 작성</span>' : r.edited ? ' <span class="tag">수정</span>' : ''}${r.copyOf ? ` <span class="tag tcopy" title="${esc(r.copyOf)}의 복사본">복사본</span>` : ''}${r.changes ? ` <span class="tag tchg" title="바이어가 견적 수정을 요청했어요">수정 요청 ${r.changes}</span>` : ''}${r.revisionOf ? ` <span class="tag" title="이전 요청 ${esc(r.revisionOf)}">재요청</span>` : ''}${r.builtBy ? `<br><span class="hint">빌드: ${esc(r.builtBy)}</span>` : ''}${r.buyerCode ? `<br><span class="hint">${esc(r.buyerCode)}</span>` : ''}<br><span class="sub">${esc(r.name)}</span></td><td>${(([h, ...rt]) => `<span style="white-space:nowrap">${esc(h)}</span>${rt.length ? `<br><span class="sub">${rt.join(' · ').split(' → ').map(x => `<span style="white-space:nowrap">${esc(x)}</span>`).join(' → ')}</span>` : ''}`)(nd(r.trip).split(' · '))}</td><td>${fmt(r.arrival)}</td><td class="num">${r.pax}</td><td>${esc(r.tier)} · ${THEME[r.theme] || r.theme}</td>${feeCells(r)}<td>${r.deletedAt ? `<span class="st ${r.status}">${STATUS[r.status] || r.status}</span>` : `<span class="st-wrap"><span class="st ${stOf(r)}">${({ new: 'New', land: 'Land', hotel: 'Hotel', booked: 'Confirmed', closed: 'Closed' })[stOf(r)] || esc(r.status)}&nbsp;▾</span><select class="st-sel" data-rst="${esc(r.id)}" title="상태 바꾸기">${[['new', 'New'], ['land', 'Land quoted'], ['hotel', 'Hotel quoted'], ['booked', 'Confirmed'], ['closed', 'Closed']].map(([k, l]) => `<option value="${k}"${stOf(r) === k ? ' selected' : ''}>${l}</option>`).join('')}</select></span>`}</td><td style="white-space:nowrap">${esc(r.assignee) || (canClaim() && !r.deletedAt ? `<button class="rclaim" data-rclaim="${esc(r.id)}" title="이 요청을 내가 맡습니다 (동시에 눌러도 한 명만 담당)">맡기</button>` : '<span class="sub">미지정</span>')}</td><td>${r.deletedAt ? `<span class="hint">${fmtT(r.deletedAt)} · ${esc(r.deletedBy || '')}</span>${ME && ME.master ? ` <button class="rdel" data-rrestore="${esc(r.id)}">복구</button>` : ''}` : canDel(r) ? `<button class="rdel" data-rdel="${esc(r.id)}" title="${r.source === 'staff' ? '내가 만든 투어 삭제 (목록에서 숨김, 관리자가 복구 가능)' : '관리자 삭제 (목록에서 숨김, 복구 가능)'}">삭제</button>` : ''}${r.deletedAt ? '' : `<button class="rdel rcopy" data-rcopy="${esc(r.id)}" title="이 투어와 같은 투어를 하나 더 만듭니다 (복사본으로 표시)">복사</button>`}</td></tr>`; }).join('')
     : `<tr><td colspan="11" class="empty">${f === 'deleted' ? '삭제된 요청 없음.' : '견적 요청 없음.'}</td></tr>`);
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-openreq]'); if (b) open(b.dataset.openreq).catch(err => alert(KERR(err))); });
@@ -2282,7 +2470,7 @@ async function open(id) {
   await loadDirectory();
   const r = current, o = r.options;
   $('wk-chg').innerHTML = vipHTML(r) + mailInHTML(r) + chgHTML(r);
-  $('dst').value = r.status; fillStaff(); $('das').value = r.assignee || '';
+  $('dst').value = r.status; fillStaff(); $('das').value = r.assignee || ''; drawClaimBtn();
   $('reply').href = `mailto:${encodeURIComponent(r.contact.email)}?cc=contact@hakeemtravel.com&subject=${encodeURIComponent(`Your Korea tour quotation – ${r.trip.nights}N${r.trip.days}D – ${o.pax} pax`)}&body=${encodeURIComponent([`Dear ${r.contact.name || 'Sir/Madam'},`, '', 'Thank you for your request.', '', ...((r.quotes || []).length ? [`Your quotation ${r.quotes[r.quotes.length - 1].no} is ready. Please sign in and open "My quotations" to view or download it as a PDF:`, 'https://www.hakeemtravel.com/tour-builder', ''] : []), '', 'Best regards,', ...(staffEn(mailName()) ? [staffEn(mailName())] : []), 'Hakeem Travel Korea'].join('\n'))}`;
   const line = (k, v) => v ? `<div><b>${k}</b>${v}</div>` : '';
   $('sheet').innerHTML = `
@@ -3542,8 +3730,8 @@ function showTab(tab) {
   mineOnly = tab === 'mine'; if (mineOnly) tab = 'list';
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === (mineOnly ? 'mine' : tab)));
   $('staffs').hidden = tab !== 'staffs'; if (tab === 'staffs') openStaffs();
-  $('list').hidden = tab !== 'list'; $('rates').hidden = tab !== 'rates' && tab !== 'places'; $('builder').hidden = tab !== 'builder'; $('dir').hidden = tab !== 'dir'; $('buyers').hidden = tab !== 'buyers'; $('guides').hidden = tab !== 'guides'; $('detail').style.display = 'none';
-  if (tab === 'rates' || tab === 'places') { rView = tab; openRates(); } else if (tab === 'builder') openBuilder(); else if (tab === 'dir') openDirectory(); else if (tab === 'buyers') openBuyers(); else if (tab === 'guides') openGuides(); else if (tab === 'list') draw();
+  $('list').hidden = tab !== 'list'; $('inq').hidden = tab !== 'inq'; $('home').hidden = tab !== 'home'; $('rates').hidden = tab !== 'rates' && tab !== 'places'; $('builder').hidden = tab !== 'builder'; $('dir').hidden = tab !== 'dir'; $('buyers').hidden = tab !== 'buyers'; $('guides').hidden = tab !== 'guides'; $('detail').style.display = 'none';
+  if (tab === 'rates' || tab === 'places') { rView = tab; openRates(); } else if (tab === 'builder') openBuilder(); else if (tab === 'dir') openDirectory(); else if (tab === 'buyers') openBuyers(); else if (tab === 'guides') openGuides(); else if (tab === 'list') draw(); else if (tab === 'inq') drawInq(); else if (tab === 'home') drawHome();
 }
 async function openRates() {
   try { settings = await api('/api/admin/settings'); } catch (e) { $('rates').innerHTML = `<div class="card">${KERR(e)}</div>`; return; }
@@ -6355,7 +6543,13 @@ $('staffs').addEventListener('change', async e => {
 $('logout').onclick = () => { key = ''; sessDel(); location.reload(); };
 $('reload').onclick = load;
 $('q').oninput = draw; $('fst').onchange = draw; $('fas').onchange = draw; $('fyr').onchange = draw; $('fmo').onchange = draw; $('fvip').onchange = draw; $('csv').onclick = exportCSV;
-$('das').onchange = async () => { const v = $('das').value; try { await api('/api/admin/status?id=' + encodeURIComponent(current.id), { method: 'POST', body: JSON.stringify({ assignee: v }) }); current.assignee = v; const row = rows.find(x => x.id === current.id); if (row) row.assignee = v; } catch (e) { $('das').value = current.assignee || ''; } };
+$('das').onchange = async () => {
+  const v = $('das').value, cur = current.assignee || '';
+  if (cur && v !== cur && !confirm(`지금 담당은 ${cur}님입니다. ${v ? v + '님으로' : '미지정으로'} 바꿀까요?`)) { $('das').value = cur; return; }
+  const got = await setAssignee(current.id, v, { from: cur }); $('das').value = got ?? (current.assignee || ''); drawClaimBtn();
+};
+$('wk-claim').onclick = async () => { const b = $('wk-claim'); b.disabled = true; const v = await setAssignee(current.id, ME.name, { claim: true }); b.disabled = false; $('das').value = current.assignee || ''; drawClaimBtn(); if (v) $('count').textContent = `${current.id} 담당: ${v}`; };
+$('fgrp').checked = grpOn(); $('fgrp').onchange = () => { try { localStorage.setItem('hk-group', $('fgrp').checked ? '1' : '0'); } catch {} draw(); };
 $('rows').addEventListener('change', async e => {
   const sl = e.target.closest('[data-rst]'); if (!sl) return;
   const id = sl.dataset.rst, v = sl.value, row = rows.find(x => x.id === id); if (!row) return;
@@ -6379,6 +6573,8 @@ async function copyReq(id, btn) {
 }
 $('rows').onclick = async e => {
   if (e.target.closest('[data-rst]')) return;
+  const gt = e.target.closest('[data-gtog]'); if (gt) { e.stopPropagation(); const k = gt.dataset.gtog; if (grpOpen.has(k)) grpOpen.delete(k); else grpOpen.add(k); draw(); return; }
+  const cb = e.target.closest('[data-rclaim]'); if (cb) { e.stopPropagation(); cb.disabled = true; cb.textContent = '맡는 중…'; await setAssignee(cb.dataset.rclaim, ME.name, { claim: true }); draw(); return; }
   const cp = e.target.closest('[data-rcopy]'); if (cp) { e.stopPropagation(); await copyReq(cp.dataset.rcopy, cp); return; }
   if (e.target.closest('[data-newtour]')) { newTour(); return; }
   const d = e.target.closest('[data-rdel],[data-rrestore]');
