@@ -2191,8 +2191,8 @@ function vipHTML(r) {
     <dl>${row('도착', v.arrival || '미정')}${row('박수', v.nights + '박')}${row('인원', v.pax + '명')}${row('아동', v.children)}${row('도시', (v.cities || []).join(', '))}${row('경로', v.route)}${row('호텔', v.hotel)}${row('희망 호텔', v.hotelNames)}${row('객실', v.rooms)}${row('차량', v.vehicleLabel)}${row('가이드 언어', v.guide)}${row('체험', [...(v.extras || []), v.extraOther].filter(Boolean).join(', '))}${row('식사', [...(v.diet || []), v.dietOther].filter(Boolean).join(', '))}${row('예산/인', v.budget)}${row('메모', v.notes)}</dl>${(v.chat || []).length ? `<details class="vipchat"><summary>컨시어지 대화 ${v.chat.length}개 보기 (바이어가 요청 전에 나눈 대화)</summary>${v.chat.map(m => `<div class="vc ${m.role === 'user' ? 'me' : ''}"><b>${m.role === 'user' ? '바이어' : '컨시어지'}</b> ${esc(String(m.text || ''))}</div>`).join('')}</details>` : ''}</div>`;
 }
 // WORKS mail links (2026-12-21, Hakeem: "투어견적 관리자 사이트에 메일 링크로 자동 연결", like the work dashboard): each request can hold the
-// NAVER WORKS mail number(s) of its mail; a click opens the original mail in WORKS (in a browser signed in to WORKS). Mail inquiries get theirs
-// automatically (server: from the mail intake); staff can add or fix them on the work screen with a number or a pasted WORKS mail link.
+// NAVER WORKS mail number(s) of its mail; a click opens the original mail in WORKS (in a browser signed in to the WORKS account that got it).
+// Staff add or fix them on the work screen with a number or a pasted WORKS mail link (POP3 gives no web mail number, so no automatic fill).
 const WORKS_MAIL = id => `https://mail.worksmobile.com/read/popup?nMailId=${encodeURIComponent(id)}&folderSN=0`;
 const worksTags = L => (L || []).map(m => ` <a class="tag tworks" href="${WORKS_MAIL(m)}" target="_blank" rel="noopener" title="NAVER WORKS에서 원본 메일 열기">✉ ${esc(m)}</a>`).join('');
 function worksMailHTML(r) {
