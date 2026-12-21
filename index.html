@@ -1481,10 +1481,10 @@ html.tall-frame .itin-map:not(.full) { position: static; }
           <li>The menu and itinerary are subject to change depending on local conditions.</li>
           <li>Prices are based on adult rates.</li>
           <li class="tc-red">Child policy (3–12 years): twin sharing 100%, extra bed 75%, no bed 50%; infant (0–24 months): no charge, no service provided.</li>
-          <li>Individual schedules are not permitted within this itinerary.</li>
+          <li>Guests travel together; separate activities during touring hours are not included.</li>
           <li>Unused services are non-refundable.</li>
-          <li>In the event that a passenger is denied entry at the international airport, the tour fare is non-refundable.</li>
-          <li class="tc-yel">Tour cancellations must be notified at least 14 days prior to the scheduled departure date; otherwise, the tour fare is non-refundable.</li>
+          <li>If a guest is denied entry into Korea, the tour fare is non-refundable.</li>
+          <li class="tc-yel">Cancellations must be made at least 14 days before the tour starts. Later cancellations are non-refundable.</li>
         </ul>
       </div>
     </section>
@@ -3606,7 +3606,7 @@ function qdLists(s) {
   const it = (s.itinerary || []).length;
   return { included: inc, excluded: exc,
     remarks: [`This quotation is valid until ${qdValid(s.sentAt)}.`, ...((s.hotels || []).length || (s.hotelCities || []).length ? ['Hotel rates are subject to availability at the time of booking.'] : []), ...(it ? ['This tour is limited to 10 hours per day. An additional fee of USD 80 per extra hour will apply.', 'Please note that the itinerary is subject to change depending on local conditions.'] : [])],
-    conditions: it ? ['Gyeongbokgung Palace may be replaced with Changdeokgung Palace on Tuesdays.', 'The menu and itinerary are subject to change depending on local conditions.', 'The above prices are based on adult rates.', 'Child policy (3–12 years): twin sharing 100%, extra bed 75%, no bed 50%; infant (0–24 months): no charge, no service provided.', 'Individual schedules are not permitted within this itinerary.', 'Unused services are non-refundable.', 'In the event that a passenger is denied entry at the international airport, the tour fare is non-refundable.', 'Tour cancellations must be notified at least 14 days prior to the scheduled departure date; otherwise, the tour fare is non-refundable.'] : [] };
+    conditions: it ? ['Gyeongbokgung Palace may be replaced with Changdeokgung Palace on Tuesdays.', 'The menu and itinerary are subject to change depending on local conditions.', 'The above prices are based on adult rates.', 'Child policy (3–12 years): twin sharing 100%, extra bed 75%, no bed 50%; infant (0–24 months): no charge, no service provided.', 'Guests travel together; separate activities during touring hours are not included.', 'Unused services are non-refundable.', 'If a guest is denied entry into Korea, the tour fare is non-refundable.', 'Cancellations must be made at least 14 days before the tour starts. Later cancellations are non-refundable.'] : [] };
 }
 const qdText = s => { const a = qdLists(s), m = s.manual || {}; for (const k of Object.keys(a)) if (Array.isArray(m[k]) && m[k].length) a[k] = m[k]; return a; };
 function quoteDoc(s) {
