@@ -141,6 +141,9 @@ tr.gone td { color: var(--muted); }
 /* the buyer's change requests (My quotations → Request changes) */
 .tag.tchg { background: #fdebc8; color: #8a5a00; }
 .tag.tworks { background: #e3f0e6; color: #1f6b3a; text-decoration: none; text-transform: none; } .tag.tworks:hover { background: #cfe8d6; }
+/* WORKS mail split view: the mail opens as a window on the left 1/4 of the screen, this page moves to the right 3/4 */
+html.wm-split body { padding-left: var(--wmL, 0px); } html.wm-split #mailbox, html.wm-split #mcbox { left: var(--wmL, 0px); }
+#wm-bar { position: fixed; left: var(--wmL, 0px); top: 0; z-index: 320; background: #1f6b3a; color: #fff; font-size: 12px; padding: 3px 8px; border-radius: 0 0 6px 0; display: flex; gap: 8px; align-items: center; } #wm-bar[hidden] { display: none; } #wm-bar button { font: inherit; color: #fff; background: rgba(255,255,255,.18); border: 0; border-radius: 4px; padding: 1px 6px; cursor: pointer; }
 .wmail { margin: 8px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: .9rem; } .wmail .tag { margin-left: 0; font-size: .78rem; padding: 2px 9px; } .wmail input { min-width: 280px; padding: 5px 8px; }
 /* VIP private requests and VIP buyers (2026-12-11) */
 .tag.tvip { background: #2b2417; color: #f0d58a; font-weight: 700; letter-spacing: .04em; }
@@ -2194,7 +2197,45 @@ function vipHTML(r) {
 // NAVER WORKS mail number(s) of its mail; a click opens the original mail in WORKS (in a browser signed in to the WORKS account that got it).
 // Staff add or fix them on the work screen with a number or a pasted WORKS mail link (POP3 gives no web mail number, so no automatic fill).
 const WORKS_MAIL = id => `https://mail.worksmobile.com/read/popup?nMailId=${encodeURIComponent(id)}&folderSN=0`;
-const worksTags = L => (L || []).map(m => ` <a class="tag tworks" href="${WORKS_MAIL(m)}" target="_blank" rel="noopener" title="NAVER WORKS에서 원본 메일 열기">✉ ${esc(m)}</a>`).join('');
+const worksTags = L => (L || []).map(m => ` <a class="tag tworks" href="${WORKS_MAIL(m)}" target="_blank" rel="noopener" title="NAVER WORKS 메일을 화면 왼쪽 1/4에 열기 (Ctrl+클릭은 새 탭)">✉ ${esc(m)}</a>`).join('');
+// Split view (2026-12-21, Hakeem: "새창 말고 왼쪽에 1/4은 메일 화면 오른쪽 3/4는 원래 화면"). WORKS mail sends X-Frame-Options: SAMEORIGIN,
+// so it cannot be shown inside this page (iframe). Instead the mail opens in one reused popup window placed on the left 1/4 of the screen,
+// and while it is open this page leaves that strip empty (padding) so the admin shows in the right 3/4. A browser cannot move or resize
+// its own normal tab, so the strip is measured from where this window sits on the screen; Ctrl/Shift/middle click keeps a normal new tab.
+// Note: this page's own top-level `async function open(id)` replaces window.open, so the browser's real open is taken from a blank frame.
+function winOpen(...a) {
+  let f = document.getElementById('hk-native-open');
+  if (!f) { f = document.createElement('iframe'); f.id = 'hk-native-open'; f.hidden = true; f.setAttribute('aria-hidden', 'true'); document.body.appendChild(f); }
+  return f.contentWindow.open(...a);
+}
+let wmWin = null, wmTimer = 0;
+function wmLayout() {
+  const on = wmWin && !wmWin.closed, root = document.documentElement;
+  let bar = $('wm-bar');
+  if (!on) { root.classList.remove('wm-split'); root.style.removeProperty('--wmL'); if (bar) bar.hidden = true; clearInterval(wmTimer); wmTimer = 0; wmWin = null; return; }
+  // the mail window is another site, so its position cannot be read: use where it was placed (left 1/4 of this screen)
+  const mailRight = (screen.availLeft || 0) + Math.max(360, Math.round(screen.availWidth / 4));
+  const cover = Math.max(0, Math.min(Math.round(window.innerWidth / 2), mailRight - window.screenX)); // part of this window behind the mail
+  root.classList.toggle('wm-split', cover > 0); root.style.setProperty('--wmL', cover + 'px');
+  if (!bar) { bar = document.createElement('div'); bar.id = 'wm-bar'; bar.innerHTML = '✉ 메일 분할 보기 <button type="button" data-wmclose="1">메일 닫기</button>'; document.body.appendChild(bar); }
+  bar.hidden = false;
+}
+function openWorksSplit(url) {
+  const W = screen.availWidth, H = screen.availHeight, L = screen.availLeft || 0, T = screen.availTop || 0, w = Math.max(360, Math.round(W / 4));
+  wmWin = winOpen(url, 'hk-works-mail', `popup=yes,left=${L},top=${T},width=${w},height=${H}`);
+  if (!wmWin) return false; // popup blocked: fall back to the normal new tab
+  try { wmWin.moveTo(L, T); wmWin.resizeTo(w, H); } catch (e) { }
+  wmWin.focus(); wmLayout(); setTimeout(wmLayout, 600);
+  if (!wmTimer) wmTimer = setInterval(wmLayout, 1000); // notices the mail window being closed and this window being moved
+  return true;
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-wmclose]')) { try { wmWin && wmWin.close(); } catch (err) { } wmWin = null; wmLayout(); return; }
+  const a = e.target.closest('a.tworks');
+  if (!a || e.button !== 0 || e.ctrlKey || e.shiftKey || e.metaKey || e.altKey) return;
+  if (openWorksSplit(a.href)) e.preventDefault();
+});
+window.addEventListener('resize', () => { if (wmWin) wmLayout(); });
 function worksMailHTML(r) {
   const L = r.worksMailIds || [];
   return `<div class="wmail"><b>WORKS 메일</b>${L.length ? worksTags(L) : ' <span class="hint">연결된 메일 없음</span>'} <button type="button" class="btn ghost sm" data-wmedit="1">${L.length ? '고치기' : '메일 연결'}</button><span class="wm-ed" hidden><input id="wm-in" value="${esc(L.join(', '))}" placeholder="메일 번호 또는 WORKS 메일 링크 (여러 개는 쉼표)"> <button type="button" class="btn sm" data-wmsave="1">저장</button></span></div>`;
@@ -2261,11 +2302,11 @@ function worksHTML() {
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="btn sm" data-wk="start" ${w.ready ? '' : 'disabled'}>${w.connected ? '다시 연결' : 'WORKS 연결'}</button>${w.connected ? '<button type="button" class="btn ghost sm" data-wk="run">지금 번호 붙이기</button><button type="button" class="btn ghost sm" data-wk="off">연결 끊기</button>' : ''}<span class="hint wk-msg">${esc(worksMsg)}</span></div></div>`;
 }
 async function worksAct(b) {
-  const k = b.dataset.wk, tab = k === 'start' ? window.open('', '_blank') : null; b.disabled = true;
+  const k = b.dataset.wk, tab = k === 'start' ? winOpen('', '_blank') : null; b.disabled = true;
   try {
     if (k === 'off' && !confirm('WORKS 연결을 끊을까요? 이미 붙은 메일 번호는 그대로 남아요.')) { b.disabled = false; tab && tab.close(); return; }
     const d = await api('/api/admin/works', { method: 'POST', body: JSON.stringify({ [k]: true }) });
-    if (k === 'start') { if (tab) tab.location = d.url; else window.open(d.url, '_blank'); worksMsg = '새 탭에서 WORKS에 로그인해 "허용"을 누른 뒤, 이 창을 닫았다 다시 열면 연결 상태가 보여요.'; }
+    if (k === 'start') { if (tab) tab.location = d.url; else winOpen(d.url, '_blank'); worksMsg = '새 탭에서 WORKS에 로그인해 "허용"을 누른 뒤, 이 창을 닫았다 다시 열면 연결 상태가 보여요.'; }
     else { worksSt = d; worksMsg = k === 'run' ? (d.error ? '' : (d.linked || []).length ? `${d.linked.length}건에 번호를 붙였어요.` : d.skipped || '새로 붙일 건이 없어요.') : '연결을 끊었어요.'; if (k === 'run' && (d.linked || []).length) api('/api/admin/list').then(x => { rows = x.rows || rows; draw(); }).catch(() => {}); }
   } catch (err) { tab && tab.close(); worksMsg = KERR(err); }
   const mm = $('mibox'); if (mm && worksSt) { const box = mm.querySelector('[data-wkbox]'); if (box) box.innerHTML = worksHTML(); else { const x = mm.querySelector('.wk-msg'); if (x) x.textContent = worksMsg; } }
@@ -6635,7 +6676,7 @@ async function reviewOpen() {
     att = (await mbqMake(r, d.quote, dr.mode || 'land')).att;
     pm.textContent = att.filename; pv.disabled = false; if (!dr.sentAt) sb.disabled = false;
   } catch (e) { pm.style.color = '#b42318'; pm.textContent = 'PDF를 만들지 못했어요: ' + (e.message || e) + ' · PC admin에서 보내 주세요.'; }
-  pv.onclick = () => { if (!att) return; const b = new Blob([Uint8Array.from(atob(att.data), ch => ch.charCodeAt(0))], { type: 'application/pdf' }); window.open(URL.createObjectURL(b), '_blank'); };
+  pv.onclick = () => { if (!att) return; const b = new Blob([Uint8Array.from(atob(att.data), ch => ch.charCodeAt(0))], { type: 'application/pdf' }); winOpen(URL.createObjectURL(b), '_blank'); };
   sb.onclick = async () => {
     const v = k => m.querySelector(`[data-rv="${k}"]`).value, ko = koLeft(v('subject') + '\n' + v('body'));
     if (ko.length) { msg.style.color = '#b42318'; msg.textContent = `한국어가 남아 있어요: ${ko.slice(0, 4).join(', ')}`; return; }
