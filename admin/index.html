@@ -2297,10 +2297,22 @@ async function wmOpen(id) {
 // the panel: AI summary (overall + status) on top, then every mail of the conversation with its key points; a click opens a mail's body
 let wmData = null;
 const wmName = s => esc(String(s || '').replace(/\s*<[^>]*>\s*$/, '') || s || '');
+// free status without AI: who wrote last, how long ago, mail counts (ours = an @hakeemtravel.com sender)
+function wmFreeHTML(D) {
+  const T = D.thread; if (!T.length) return '';
+  const ours = t => /@hakeemtravel\.com/i.test(t.from || ''), last = T[T.length - 1], days = Math.floor((Date.now() - (Date.parse(last.at) || Date.now())) / 864e5);
+  const nOurs = T.filter(ours).length, files = T.reduce((n, t) => n + (t.files || 0), 0), first = T[0];
+  const wait = ours(last) ? `바이어 답장 기다리는 중${days ? ` (${days}일째)` : ''}` : `우리 답장 필요${days ? ` · ${days}일째` : ''}`;
+  return `<div class="wm-sum" style="background:#f7f6fb;border-color:#e3e0ea"><h4 style="color:#4a3b7a">현황</h4><span class="st" style="background:${ours(last) ? '#4a3b7a' : '#b3261e'}">${wait}</span>
+    <div>마지막 메일 ${esc(last.at ? fmtT(last.at) : '')} · ${wmName(last.from)}</div><div class="hint">대화 ${T.length}통 (받은 ${T.length - nOurs} · 보낸 ${nOurs})${files ? ` · 첨부 ${files}개` : ''} · 시작 ${esc(first.at ? fmtT(first.at) : '')}</div></div>`;
+}
 function wmSumHTML(D) {
+  return wmFreeHTML(D) + wmAiHTML(D);
+}
+function wmAiHTML(D) {
   const S = D.summary, li = L => L && L.length ? `<ul>${L.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<div class="hint">없음</div>';
   const btn = (t, force) => `<button type="button" class="btn sm" data-wmsum="${force ? 2 : 1}"${D.busy ? ' disabled' : ''}>${D.busy ? 'AI 요약 중…' : t}</button>`;
-  if (!S) return `<div class="wm-sum"><h4>전체 요약 · 현황</h4><div class="hint" style="margin-bottom:6px">메일 ${D.thread.length}통의 대화를 AI가 요약해 맨 위에 현황을, 메일마다 주요 내용을 붙여요.</div>${btn('AI 요약 만들기')}${D.err ? `<div class="hint" style="color:#b3261e;margin-top:4px">${esc(D.err)}</div>` : ''}</div>`;
+  if (!S) return `<div class="wm-sum"><h4>AI 요약</h4><div class="hint" style="margin-bottom:6px">메일 ${D.thread.length}통의 대화를 AI가 요약해 맨 위에 현황을, 메일마다 주요 내용을 붙여요.</div>${btn('AI 요약 만들기')}${D.err ? `<div class="hint" style="color:#b3261e;margin-top:4px">${esc(D.err)}</div>` : ''}</div>`;
   const s = S.summary || {};
   return `<div class="wm-sum"><h4>전체 요약</h4>${s.stage ? `<span class="st">${esc(s.stage)}</span>` : ''}<div>${esc(s.overall || '')}</div>
     <div style="margin-top:6px"><b class="k">끝난 것</b>${li(s.done)}<b class="k">기다리는 것</b>${li(s.waiting)}<b class="k">다음 할 일</b>${li(s.next)}</div>
