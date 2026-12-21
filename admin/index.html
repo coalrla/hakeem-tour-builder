@@ -2279,9 +2279,10 @@ function openWorksSplit(url) {
 }
 document.addEventListener('click', e => {
   if (e.target.closest('[data-wmclose]')) { try { wmWin && wmWin.close(); } catch (err) { } wmWin = null; wmLayout(); return; }
-  const a = e.target.closest('a.tworks');
+  const a = e.target.closest('a.tworks, a[href^="https://mail.worksmobile.com/"]'); // list tags, work screen, 전체 현황 cards
   if (!a || e.button !== 0 || e.ctrlKey || e.shiftKey || e.metaKey || e.altKey) return;
   if (openWorksSplit(a.href)) e.preventDefault();
+  else if (!sessionStorage.getItem('hk-wm-blocked')) { sessionStorage.setItem('hk-wm-blocked', '1'); alert('브라우저가 팝업을 막아서 메일이 새 탭으로 열려요.\n주소창 오른쪽의 팝업 차단 아이콘을 눌러 이 사이트의 팝업을 "항상 허용"으로 바꾸면 화면 왼쪽 1/4 창으로 열려요.'); }
 });
 window.addEventListener('resize', () => { if (wmWin) wmLayout(); });
 function worksMailHTML(r) {
