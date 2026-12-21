@@ -1384,12 +1384,26 @@ const TRAIN_KO=[['산천','SANCHEON'],['이음','EUM'],['청룡','CHEONGRYONG'],
 const trEn=x=>{let y=String(x||'');TRAIN_KO.forEach(([k,v])=>{y=y.split(k).join(v)});return y.toUpperCase()};
 const VTYPE_EN={'공항 픽업':'AIRPORT PICK-UP','공항 드롭':'AIRPORT DROP-OFF','서울역 픽업':'SEOUL STATION PICK-UP','서울역 드롭':'SEOUL STATION DROP-OFF','부산역 픽업':'BUSAN STATION PICK-UP','부산역 드롭':'BUSAN STATION DROP-OFF','서울 전일투어':'SEOUL FULL-DAY TOUR','부산 전일투어':'BUSAN FULL-DAY TOUR','제주도 전일투어':'JEJU FULL-DAY TOUR','도시 간 이동':'INTERCITY TRANSFER'};
 let VT=null,V=null,VSAVED=false,VDIRTY=false;
+/* 2026-12-21: 투어 기간 = 견적 요청의 도착~출국일과 운영 현황의 차량·가이드·숙소 일정을 날짜 기준으로 합친 구간.
+   이어진 구간(겹치거나 하루 차이)은 한 기간으로 합치고, 떨어져 있으면 나뉜 그대로 기간이 여러 개가 됩니다 */
+function vouPeriods(t){
+  const live=x=>x.status!=='예약 취소'&&x.status!=='해당 없음',R=[];
+  const add=(a,b)=>{a=a||b;b=b||a;if(!pd(a)||!pd(b))return;R.push(a<=b?{s:a,e:b}:{s:b,e:a})};
+  add(t.start,t.end);
+  (t.hotels||[]).filter(h=>h.hotel&&live(h)).forEach(h=>add(h.checkin,h.checkout));
+  (t.vehicle||[]).filter(live).forEach(v=>add(v.date,v.date));
+  (t.guides||[]).filter(g=>g.name&&live(g)).forEach(g=>add(g.from,g.to));
+  R.sort((a,b)=>a.s.localeCompare(b.s)||a.e.localeCompare(b.e));
+  const out=[];R.forEach(x=>{const l=out[out.length-1];if(l&&x.s<=addDays(l.e,1)){if(x.e>l.e)l.e=x.e}else out.push({...x})});
+  return out;
+}
 function voucherDefaults(t){
   const U=s=>String(s||'').toUpperCase(),r=t._row||{},pax=+t.pax||0,foc=+r.foc||0;
-  const N=+r.nights||Math.max(0,diff(t.start,t.end)||0),D=+r.days||N+1,arr=t.start,dep=t.end;
+  const per=vouPeriods(t),arr=t.start,dep=t.end;
   const live=x=>x.status!=='예약 취소'&&x.status!=='해당 없음';
   const byDate=(a,b)=>String(a.date||'9').localeCompare(String(b.date||'9'));
-  const range=arr&&dep?`${vouD(arr,true)} - ${vouD(dep,true)} ${dep.slice(0,4)}`:'TO BE CONFIRMED';
+  const rng1=p=>`${vouD(p.s,true)} - ${vouD(p.e,true)} ${p.e.slice(0,4)}`,nd=p=>{const n=Math.max(0,diff(p.s,p.e)||0);return {n,d:n+1}};
+  const range=per.length?per.map(rng1).join('\n'):'TO BE CONFIRMED';
   const hs=(t.hotels||[]).filter(h=>h.hotel&&live(h)).slice().sort((a,b)=>String(a.checkin||'9').localeCompare(String(b.checkin||'9')));
   /* [CITY] HOTEL / 3 Nights (09 Jan - 12 Jan 2027) 줄 + Confirmation Number : … 줄 */
   const hotels=hs.map(h=>{const n=h.checkin&&h.checkout?(diff(h.checkin,h.checkout)||0):0,c=U(vEn(h.city));
@@ -1404,9 +1418,9 @@ function voucherDefaults(t){
   const rt=range;
   return {
     no:t.id,date:today(),issuedAt:new Date().toISOString(),total:Math.round(invTotal(t)||0),
-    pax:`${pax} PAX${foc?` + ${foc} FOC`:''}`,nationality:U(t.nationality||t.country),dates:`${rt} (${N}N${D}D)`,
+    pax:`${pax} PAX${foc?` + ${foc} FOC`:''}`,nationality:U(t.nationality||t.country),dates:per.length?per.map(p=>{const x=nd(p);return `${rng1(p)} (${x.n}N${x.d}D)`}).join('\n'):rt,
     accommodation:hotels.join('\n')||'Not included',ktx:ktxL.join('\n')||'Not included',flight:flL.join('\n')||'Not included',
-    pkg:`Full Package\n(${N} nights ${D} days)`,period:rt,hotel:hs.length?'As per above details':'Not included',room:hs.length?'As per above details':'Not included',
+    pkg:per.length?per.map(p=>{const x=nd(p);return `Full Package\n(${x.n} night${x.n===1?'':'s'} ${x.d} day${x.d===1?'':'s'})`}).join('\n\n'):'Full Package',period:per.length?per.map(rng1).join('\n\n'):rt,hotel:hs.length?'As per above details':'Not included',room:hs.length?'As per above details':'Not included',
     transport:veh.length?`Private Transport${veh.some(x=>/공항/.test(x.type||''))?' (Incl. Airport Transfer)':''}`:'Not included',
     meal:hs.length?'Daily breakfast at hotel':'Not included',guide:guides.join('\n')||'TBA',emergency:VOU_EMERGENCY,vehicle:veh.length?'Private vehicle with driver':'Not included',
     services:[driving?'Driving Tour Guide (English)':'English speaking tour guide','Admission Fees'].join('\n'),
@@ -1445,8 +1459,8 @@ function voucherHTML(v,ed){
   </div>`;
   return `<div class="vc${ed?' vc-edit':''}">${page1}</div>`;
 }
-const vouFileName=()=>{const t=VT,r=t._row||{},N=+r.nights||Math.max(0,diff(t.start,t.end)||0),D=+r.days||N+1;
-  return `CONFIRMATION VOUCHER_Hakeem Travel Korea_${String(t.agent||'').replace(/[\\/:*?"<>|]/g,'')}_${+t.pax||0}PAX_${(t.start||'').slice(2).replace(/-/g,'')}_${N}N ${D}D`};
+const vouFileName=()=>{const t=VT,pp=vouPeriods(t),a=pp.length?pp[0].s:t.start,N=pp.length?Math.max(0,diff(pp[0].s,pp[pp.length-1].e)||0):Math.max(0,diff(t.start,t.end)||0),D=N+1;
+  return `CONFIRMATION VOUCHER_Hakeem Travel Korea_${String(t.agent||'').replace(/[\\/:*?"<>|]/g,'')}_${+t.pax||0}PAX_${(a||'').slice(2).replace(/-/g,'')}_${N}N ${D}D`};
 function voucherMail(){
   const t=VT,r=t._row||{};
   const subject=`Confirmation Voucher – ${V.no} – ${V.dates} – ${V.pax} – Hakeem Travel Korea`;
