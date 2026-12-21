@@ -143,6 +143,9 @@ tr.gone td { color: var(--muted); }
 .tag.tworks { background: #e3f0e6; color: #1f6b3a; text-decoration: none; text-transform: none; } .tag.tworks:hover { background: #cfe8d6; }
 /* WORKS mail split view: the mail opens as a window on the left 1/4 of the screen, this page moves to the right 3/4 */
 /* ✉ WORKS mail split view: the mail on the left 1/4 inside this page, the admin on the right 3/4 */
+/* narrower admin (mail panel open, small window): the top menu wraps onto lines instead of squeezing each word into a column */
+header { flex-wrap: wrap; row-gap: 6px; } header .tabs { flex-wrap: wrap; row-gap: 2px; } header .tab, header .btn, header #whoami { white-space: nowrap; } header h1 { white-space: nowrap; }
+html.wm-split header { padding-left: 16px; padding-right: 16px; } html.wm-split header .tab { padding: 6px 9px; } html.wm-split header .tabs { margin-left: 0; }
 html.wm-split body { padding-left: var(--wmL, 25vw); } html.wm-split #mailbox, html.wm-split #mcbox { left: var(--wmL, 25vw); }
 #wm-pane { position: fixed; left: 0; top: 0; bottom: 0; width: var(--wmL, 25vw); z-index: 330; background: #fff; border-right: 2px solid #1f6b3a; box-shadow: 2px 0 12px rgba(0,0,0,.08); display: flex; flex-direction: column; font-size: 13px; } #wm-pane[hidden] { display: none; }
 #wm-pane .wm-hd { background: #1f6b3a; color: #fff; padding: 6px 8px; display: flex; gap: 6px; align-items: center; } #wm-pane .wm-hd b { flex: 1; font-size: 13px; }
