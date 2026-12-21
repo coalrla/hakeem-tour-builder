@@ -114,6 +114,15 @@ tbody tr:hover { background: var(--brand-soft); }
 .st.land, .st.hotel { background: var(--gold-soft); color: var(--gold); } .st.hotel { background: #e6eef8; color: #3c639b; }
 .st.booked { background: var(--ok-soft); color: var(--ok); } .st.closed { background: #eceff1; color: var(--muted); }
 .st-wrap { position: relative; display: inline-block; } .st-wrap .st { display: block; width: 104px; box-sizing: border-box; white-space: normal; line-height: 1.25; text-align: center; padding: 3px 6px; border-radius: 10px; } .st-wrap select.st-sel { position: absolute; inset: 0; width: 100% !important; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; } .st-wrap:hover .st { filter: brightness(.95); }
+/* 담당 dashboard (2026-12-21): 미지정 · 내 담당 · one card per staff member, click = 담당 filter */
+.dash2 { margin-top: -4px; } .dash2 .dc { --dc: #6b5a8c; } .dash2 .dc.dfree { --dc: #b3261e; } .dash2 .dc.dfree .dn { color: #b3261e; } .dash2 .dc.dme { --dc: var(--brand); }
+.dash-h { font-size: .74rem; font-weight: 700; color: var(--muted); margin: 0 0 6px; letter-spacing: .04em; }
+.rclaim { border: 1.5px solid var(--brand); background: var(--brand-soft, #f3eefb); color: var(--brand); border-radius: 8px; font: inherit; font-size: .75rem; font-weight: 700; padding: 3px 9px; cursor: pointer; white-space: nowrap; }
+.rclaim:hover { background: var(--brand); color: #fff; } .rclaim:disabled { opacity: .5; cursor: default; }
+/* one tour, several entries (2026-12-21): the newest is the row, the others fold under it */
+.gtog { display: inline-block; margin-left: 6px; font-size: .7rem; font-weight: 700; color: #5b3d91; background: #f3eefb; border: 1px solid #d9cdee; border-radius: 99px; padding: 1px 8px; cursor: pointer; vertical-align: 2px; white-space: nowrap; }
+.gtog:hover { border-color: #5b3d91; } tr.gsub td { background: #faf8fd; } tr.gsub td:first-child { border-left: 3px solid #d9cdee; }
+.bar .grpchk { font-size: .8rem; color: var(--muted); white-space: nowrap; display: inline-flex !important; flex-direction: row !important; align-items: center; gap: 5px; width: auto !important; margin: 0; } .bar .grpchk input { width: auto !important; min-width: 0; padding: 0; margin: 0; }
 /* request list dashboard: one card per status, click = filter */
 .dash { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 0 0 14px; }
 .dc { text-align: left; font: inherit; cursor: pointer; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px 10px; display: flex; flex-direction: column; gap: 2px; position: relative; overflow: hidden; transition: border-color .15s, box-shadow .15s; }
@@ -826,6 +835,8 @@ label.chip.bpick { border-color: #b42318 !important; color: #b42318 !important; 
 
   <section id="list" hidden>
     <div class="dash" id="dash"></div>
+    <div class="dash-h" id="dash2h">담당 (진행 중)</div>
+    <div class="dash dash2" id="dash2"></div>
     <div class="bar">
       <input id="q" placeholder="회사·이름·이메일 검색">
       <select id="fst" hidden><option value="">전체 상태</option><option value="new">New</option><option value="land">Land quoted</option><option value="hotel">Hotel quoted</option><option value="booked">Confirmed</option><option value="closed">Closed</option><option value="deleted">삭제됨</option></select>
@@ -835,6 +846,7 @@ label.chip.bpick { border-color: #b42318 !important; color: #b42318 !important; 
       <select id="fvip" title="VIP 요청 · 회신 초안"><option value="">전체 요청</option><option value="vip">VIP 요청만</option><option value="draft">임시보관함 (안 보낸 회신 초안)</option></select>
       <button class="btn ghost" id="reload">새로고침</button>
       <button class="btn ghost" id="csv">CSV 내보내기</button>
+      <label class="grpchk" title="같은 메일·같은 불러오기·재요청·복사본, 또는 같은 바이어의 같은 도착일·일정을 한 줄로 묶어 보여 줍니다. 묶인 줄의 '+N건'을 누르면 펼쳐집니다."><input type="checkbox" id="fgrp"> 같은 투어 묶기</label>
       <span class="count" id="count"></span>
     </div>
     <div class="card" style="padding:0;overflow:auto">
@@ -855,6 +867,7 @@ label.chip.bpick { border-color: #b42318 !important; color: #b42318 !important; 
       <div class="wk-id"><div class="wk-t" id="wk-title"></div><div class="wk-m" id="wk-meta"></div></div>
       <span class="sp" style="flex:1"></span>
       <label class="wk-f">담당 <select id="das"></select></label>
+      <button class="rclaim" id="wk-claim" hidden title="담당이 없는 요청을 내가 맡습니다. 동시에 눌러도 한 명만 담당이 됩니다.">내가 맡기</button>
       <label class="wk-f">Status <select id="dst"><option value="new">New</option><option value="land">Land quoted</option><option value="hotel">Hotel quoted</option><option value="booked">Confirmed</option><option value="closed">Closed</option></select></label>
       <button class="btn" id="wk-send" title="바이어 계정의 My quotation으로 견적 보내기">바이어에게 보내기</button>
       <a class="btn ghost" id="reply" href="#">메일 답장</a>
@@ -2093,7 +2106,7 @@ async function load() {
     if (!BUY) api('/api/admin/buyers').then(x => { BUY = x; draw(); }).catch(() => {});
     api('/api/admin/feedback').then(x => { FB = x.list || []; drawMailConn(); if (new URLSearchParams(location.search).get('feedback') === '1') { history.replaceState(null, '', location.pathname); openFeedback(); } }).catch(() => {});
     { const im = (location.hash.match(/[#&]import=([^&]+)/) || [])[1]; if (im) { history.replaceState(null, '', location.pathname + location.search); try { bImport(bImportParse(im)); } catch (err) { alertBox('불러오지 못했습니다: ' + err.message); } } }
-    const sp = new URLSearchParams(location.search), op = sp.get('open'), rp = sp.get('reply') === '1'; if (op) { history.replaceState(null, '', location.pathname); open(op).then(() => { if (rp) openDraftReply(); }).catch(() => {}); }
+    const sp = new URLSearchParams(location.search), op = sp.get('open'), rp = sp.get('reply') === '1', cl = sp.get('claim') === '1'; if (op) { history.replaceState(null, '', location.pathname); open(op).then(() => { if (rp) openDraftReply(); else if (cl) claimFromLink(); }).catch(() => {}); }
   } catch (e) {
     console.error(e); $('login').hidden = false; $('list').hidden = true; $('err').textContent = key ? KERR(e) : '';
     if (!e.status || e.status === 401) sessDel();
@@ -2169,14 +2182,66 @@ function exportCSV() {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   a.download = `hakeem-quote-requests-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
+// ---- 담당 (2026-12-21): a request nobody has shows "맡기"; the server lets only one person take it, and replacing a 담당 is asked first
+const canClaim = () => !!ME && !ME.master && !!ME.name;
+async function setAssignee(id, to, { claim = false, from } = {}) {
+  const row = rows.find(x => x.id === id), body = claim ? { claim: true } : { assignee: to, from: from ?? ((current && current.id === id ? current.assignee : row && row.assignee) || '') };
+  try {
+    const d = await api('/api/admin/status?id=' + encodeURIComponent(id), { method: 'POST', body: JSON.stringify(body) });
+    if (row) row.assignee = d.assignee; if (current && current.id === id) current.assignee = d.assignee;
+    return d.assignee;
+  } catch (e) {
+    if (e.status === 409) { try { rows = (await api('/api/admin/list')).rows; } catch {} const now = (rows.find(x => x.id === id) || {}).assignee || ''; if (current && current.id === id) current.assignee = now; alert(e.message); return null; }
+    alert(KERR(e)); return null;
+  }
+}
+const drawClaimBtn = () => { const b = $('wk-claim'); if (b) b.hidden = !(current && !current.assignee && canClaim() && !current.deletedAt); };
+async function claimFromLink() {
+  if (!current) return;
+  if (current.assignee) { alert(current.assignee === (ME && ME.name) ? '이미 내가 담당인 요청입니다.' : `이미 ${current.assignee}님이 맡은 요청입니다.`); return; }
+  if (!canClaim()) { alert('직원 계정으로 로그인해야 맡을 수 있어요.'); return; }
+  if (confirm(`${current.id} 요청을 내가 맡을까요?`)) { const v = await setAssignee(current.id, ME.name, { claim: true }); if (v !== null) { $('das').value = v; drawClaimBtn(); } else { $('das').value = current.assignee || ''; drawClaimBtn(); } }
+}
+function drawDash2() {
+  const live = rows.filter(r => !r.deletedAt && stOf(r) !== 'closed'), a = $('fas').value;
+  const names = [...new Set([...staff, ...live.map(r => r.assignee).filter(Boolean)])].filter(n => live.some(r => r.assignee === n) || staff.includes(n));
+  const card = (v, label, list, cls) => `<button type="button" class="dc ${cls || ''}${a === v ? ' on' : ''}" data-das="${esc(v)}"><span class="dl">${esc(label)}</span><span class="dn">${list.length}<small>건</small></span><span class="ds">${(n => n ? `<b>New ${n}</b>` : 'New 0')(list.filter(r => r.status === 'new').length)}</span></button>`;
+  const me = canClaim() ? ME.name : '';
+  $('dash2').innerHTML = card('-', '미지정 · 맡을 사람 필요', live.filter(r => !r.assignee), 'dfree') + (me ? card(me, '내 담당', live.filter(r => r.assignee === me), 'dme') : '') + names.filter(n => n !== me).map(n => card(n, n, live.filter(r => r.assignee === n))).join('');
+}
+$('dash2').onclick = e => { const b = e.target.closest('[data-das]'); if (!b) return; const v = b.dataset.das; if (![...$('fas').options].some(o => o.value === v)) $('fas').insertAdjacentHTML('beforeend', `<option>${esc(v)}</option>`); $('fas').value = $('fas').value === v ? '' : v; draw(); };
+// ---- same tour, several entries (2026-12-21): the same mail inquiry, the same import, 재요청 (revisionOf), a copy for the same buyer,
+// or the same buyer with the same arrival date and trip. Only the grouping of the list changes: every entry keeps its own row and buttons.
+const grpOn = () => { try { return localStorage.getItem('hk-group') !== '0'; } catch { return true; } };
+const grpOpen = new Set();
+function tourGroups(all) {
+  const up = {}, find = x => (up[x] === undefined || up[x] === x ? (up[x] = x) : (up[x] = find(up[x]))), join = (a, b) => { if (a && b) up[find(a)] = find(b); };
+  const byKey = {}, ids = new Set(all.map(r => r.id)), who = r => coKey(r.email) || (r.company ? 'c:' + String(r.company).trim().toLowerCase() : '') || (r.name ? 'n:' + String(r.name).trim().toLowerCase() : '');
+  for (const r of all) {
+    find(r.id);
+    const keys = [r.mailKey && 'm:' + r.mailKey, r.importKey && 'i:' + r.importKey, r.arrival && who(r) && `t:${who(r)}|${r.arrival}|${r.trip}`].filter(Boolean);
+    for (const k of keys) { if (byKey[k]) join(r.id, byKey[k]); else byKey[k] = r.id; }
+    if (r.revisionOf && ids.has(r.revisionOf)) join(r.id, r.revisionOf);
+    if (r.copyOf && ids.has(r.copyOf)) { const o = all.find(x => x.id === r.copyOf); if (o && who(o) && who(o) === who(r)) join(r.id, r.copyOf); }
+  }
+  const g = {}; for (const r of all) g[r.id] = find(r.id); return g;
+}
 function draw() {
   if ($('fst').value === 'deleted' && !(ME && ME.master)) $('fst').value = '';
-  const list = filtered(), f = $('fst').value, live = rows.filter(r => !r.deletedAt);
-  drawDash();
+  const f = $('fst').value, live = rows.filter(r => !r.deletedAt);
+  let list = filtered();
+  drawDash(); drawDash2();
+  // grouping: the newest entry of a tour is its row; the others follow it, folded unless opened
+  const gsize = {}, gOf = {};
+  if (grpOn() && f !== 'deleted') {
+    const g = tourGroups(rows.filter(r => !r.deletedAt)), seen = new Map();
+    for (const r of list) { const k = g[r.id] || r.id; gOf[r.id] = k; if (!seen.has(k)) seen.set(k, []); seen.get(k).push(r); }
+    list = [...seen.values()].flatMap(m => { gsize[m[0].id] = m.length; return m.map((r, i) => i ? Object.assign(r, { _sub: m[0].id }) : Object.assign(r, { _sub: '' })); });
+  } else list.forEach(r => { r._sub = ''; });
   $('count').textContent = mineOnly ? `내 투어 ${list.length}건 (내가 빌드했거나 담당인 것)` : `전체 ${live.length}건 중 ${list.length}건 · 신규 ${live.filter(r => r.status === 'new').length}건`;
   { const yrs = [...new Set(rows.map(r => String(r.createdAt || '').slice(0, 4)).filter(Boolean))].sort().reverse(), cy = $('fyr').value; $('fyr').innerHTML = '<option value="">전체 연도</option>' + yrs.map(y => `<option value="${y}"${y === cy ? ' selected' : ''}>${y}년</option>`).join(''); }
   let lastYr = '';
-  $('rows').innerHTML = (f === 'deleted' ? '' : '<tr class="newrow" data-newtour="1"><td colspan="11"><b>+ 새 투어 만들기</b><span>빈 투어로 시작 · 첫 저장 때 이 목록에 추가되고 Hotel·수배·Invoice 탭이 열림</span></td></tr>') + (list.length ? list.map(r => { const yr = String(r.createdAt || '').slice(0, 4), yh = yr !== lastYr ? `<tr class="yrow"><td colspan="11">${yr ? yr + '년' : '날짜 없음'}</td></tr>` : ''; lastYr = yr; return yh + `<tr data-id="${r.id}"><td class="rdt">${fmtRow(r.createdAt)}</td><td><b>${esc(coName(r) || '–')}</b>${r.vip ? ' <span class="tag tvip" title="VIP 바이어의 Private request">VIP</span>' : ''}${r.pkg ? ` <span class="tag tpkg" title="바이어가 스페셜 패키지 '${esc(r.pkg)}'에서 시작한 요청">패키지</span>` : ''}${r.draftOpen ? ' <span class="tag tchg" title="견적 회신 초안이 아직 안 나갔어요: 열어서 회신 초안 열기 → 보내기">회신 초안</span>' : ''}${r.source === 'mail' ? ' <span class="tag tmail" title="메일로 온 문의를 자동으로 올린 요청 (AI 초안)">메일 문의</span>' : r.source === 'staff' ? ' <span class="tag">직원 작성</span>' : r.edited ? ' <span class="tag">수정</span>' : ''}${r.copyOf ? ` <span class="tag tcopy" title="${esc(r.copyOf)}의 복사본">복사본</span>` : ''}${r.changes ? ` <span class="tag tchg" title="바이어가 견적 수정을 요청했어요">수정 요청 ${r.changes}</span>` : ''}${r.revisionOf ? ` <span class="tag" title="이전 요청 ${esc(r.revisionOf)}">재요청</span>` : ''}${r.builtBy ? `<br><span class="hint">빌드: ${esc(r.builtBy)}</span>` : ''}${r.buyerCode ? `<br><span class="hint">${esc(r.buyerCode)}</span>` : ''}<br><span class="sub">${esc(r.name)}</span></td><td>${(([h, ...rt]) => `<span style="white-space:nowrap">${esc(h)}</span>${rt.length ? `<br><span class="sub">${rt.join(' · ').split(' → ').map(x => `<span style="white-space:nowrap">${esc(x)}</span>`).join(' → ')}</span>` : ''}`)(nd(r.trip).split(' · '))}</td><td>${fmt(r.arrival)}</td><td class="num">${r.pax}</td><td>${esc(r.tier)} · ${THEME[r.theme] || r.theme}</td>${feeCells(r)}<td>${r.deletedAt ? `<span class="st ${r.status}">${STATUS[r.status] || r.status}</span>` : `<span class="st-wrap"><span class="st ${stOf(r)}">${({ new: 'New', land: 'Land', hotel: 'Hotel', booked: 'Confirmed', closed: 'Closed' })[stOf(r)] || esc(r.status)}&nbsp;▾</span><select class="st-sel" data-rst="${esc(r.id)}" title="상태 바꾸기">${[['new', 'New'], ['land', 'Land quoted'], ['hotel', 'Hotel quoted'], ['booked', 'Confirmed'], ['closed', 'Closed']].map(([k, l]) => `<option value="${k}"${stOf(r) === k ? ' selected' : ''}>${l}</option>`).join('')}</select></span>`}</td><td style="white-space:nowrap">${esc(r.assignee) || '<span class="sub">미지정</span>'}</td><td>${r.deletedAt ? `<span class="hint">${fmtT(r.deletedAt)} · ${esc(r.deletedBy || '')}</span>${ME && ME.master ? ` <button class="rdel" data-rrestore="${esc(r.id)}">복구</button>` : ''}` : canDel(r) ? `<button class="rdel" data-rdel="${esc(r.id)}" title="${r.source === 'staff' ? '내가 만든 투어 삭제 (목록에서 숨김, 관리자가 복구 가능)' : '관리자 삭제 (목록에서 숨김, 복구 가능)'}">삭제</button>` : ''}${r.deletedAt ? '' : `<button class="rdel rcopy" data-rcopy="${esc(r.id)}" title="이 투어와 같은 투어를 하나 더 만듭니다 (복사본으로 표시)">복사</button>`}</td></tr>`; }).join('')
+  $('rows').innerHTML = (f === 'deleted' ? '' : '<tr class="newrow" data-newtour="1"><td colspan="11"><b>+ 새 투어 만들기</b><span>빈 투어로 시작 · 첫 저장 때 이 목록에 추가되고 Hotel·수배·Invoice 탭이 열림</span></td></tr>') + (list.length ? list.map(r => { if (r._sub && !grpOpen.has(r._sub)) return ''; const yr = String(r.createdAt || '').slice(0, 4), yh = !r._sub && yr !== lastYr ? `<tr class="yrow"><td colspan="11">${yr ? yr + '년' : '날짜 없음'}</td></tr>` : ''; if (!r._sub) lastYr = yr; const gn = gsize[r.id] || 1; return yh + `<tr data-id="${r.id}"${r._sub ? ' class="gsub"' : ''}><td class="rdt">${fmtRow(r.createdAt)}</td><td><b>${esc(coName(r) || '–')}</b>${gn > 1 ? `<span class="gtog" data-gtog="${esc(r.id)}" title="같은 투어로 보이는 요청 ${gn}건 (같은 메일·불러오기·재요청·복사본, 또는 같은 바이어·도착일·일정). 눌러서 ${grpOpen.has(r.id) ? '접기' : '펼치기'}">${grpOpen.has(r.id) ? '▾' : '▸'} 같은 투어 ${gn}건</span>` : ''}${r.vip ? ' <span class="tag tvip" title="VIP 바이어의 Private request">VIP</span>' : ''}${r.pkg ? ` <span class="tag tpkg" title="바이어가 스페셜 패키지 '${esc(r.pkg)}'에서 시작한 요청">패키지</span>` : ''}${r.draftOpen ? ' <span class="tag tchg" title="견적 회신 초안이 아직 안 나갔어요: 열어서 회신 초안 열기 → 보내기">회신 초안</span>' : ''}${r.source === 'mail' ? ' <span class="tag tmail" title="메일로 온 문의를 자동으로 올린 요청 (AI 초안)">메일 문의</span>' : r.source === 'staff' ? ' <span class="tag">직원 작성</span>' : r.edited ? ' <span class="tag">수정</span>' : ''}${r.copyOf ? ` <span class="tag tcopy" title="${esc(r.copyOf)}의 복사본">복사본</span>` : ''}${r.changes ? ` <span class="tag tchg" title="바이어가 견적 수정을 요청했어요">수정 요청 ${r.changes}</span>` : ''}${r.revisionOf ? ` <span class="tag" title="이전 요청 ${esc(r.revisionOf)}">재요청</span>` : ''}${r.builtBy ? `<br><span class="hint">빌드: ${esc(r.builtBy)}</span>` : ''}${r.buyerCode ? `<br><span class="hint">${esc(r.buyerCode)}</span>` : ''}<br><span class="sub">${esc(r.name)}</span></td><td>${(([h, ...rt]) => `<span style="white-space:nowrap">${esc(h)}</span>${rt.length ? `<br><span class="sub">${rt.join(' · ').split(' → ').map(x => `<span style="white-space:nowrap">${esc(x)}</span>`).join(' → ')}</span>` : ''}`)(nd(r.trip).split(' · '))}</td><td>${fmt(r.arrival)}</td><td class="num">${r.pax}</td><td>${esc(r.tier)} · ${THEME[r.theme] || r.theme}</td>${feeCells(r)}<td>${r.deletedAt ? `<span class="st ${r.status}">${STATUS[r.status] || r.status}</span>` : `<span class="st-wrap"><span class="st ${stOf(r)}">${({ new: 'New', land: 'Land', hotel: 'Hotel', booked: 'Confirmed', closed: 'Closed' })[stOf(r)] || esc(r.status)}&nbsp;▾</span><select class="st-sel" data-rst="${esc(r.id)}" title="상태 바꾸기">${[['new', 'New'], ['land', 'Land quoted'], ['hotel', 'Hotel quoted'], ['booked', 'Confirmed'], ['closed', 'Closed']].map(([k, l]) => `<option value="${k}"${stOf(r) === k ? ' selected' : ''}>${l}</option>`).join('')}</select></span>`}</td><td style="white-space:nowrap">${esc(r.assignee) || (canClaim() && !r.deletedAt ? `<button class="rclaim" data-rclaim="${esc(r.id)}" title="이 요청을 내가 맡습니다 (동시에 눌러도 한 명만 담당)">맡기</button>` : '<span class="sub">미지정</span>')}</td><td>${r.deletedAt ? `<span class="hint">${fmtT(r.deletedAt)} · ${esc(r.deletedBy || '')}</span>${ME && ME.master ? ` <button class="rdel" data-rrestore="${esc(r.id)}">복구</button>` : ''}` : canDel(r) ? `<button class="rdel" data-rdel="${esc(r.id)}" title="${r.source === 'staff' ? '내가 만든 투어 삭제 (목록에서 숨김, 관리자가 복구 가능)' : '관리자 삭제 (목록에서 숨김, 복구 가능)'}">삭제</button>` : ''}${r.deletedAt ? '' : `<button class="rdel rcopy" data-rcopy="${esc(r.id)}" title="이 투어와 같은 투어를 하나 더 만듭니다 (복사본으로 표시)">복사</button>`}</td></tr>`; }).join('')
     : `<tr><td colspan="11" class="empty">${f === 'deleted' ? '삭제된 요청 없음.' : '견적 요청 없음.'}</td></tr>`);
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-openreq]'); if (b) open(b.dataset.openreq).catch(err => alert(KERR(err))); });
@@ -2282,7 +2347,7 @@ async function open(id) {
   await loadDirectory();
   const r = current, o = r.options;
   $('wk-chg').innerHTML = vipHTML(r) + mailInHTML(r) + chgHTML(r);
-  $('dst').value = r.status; fillStaff(); $('das').value = r.assignee || '';
+  $('dst').value = r.status; fillStaff(); $('das').value = r.assignee || ''; drawClaimBtn();
   $('reply').href = `mailto:${encodeURIComponent(r.contact.email)}?cc=contact@hakeemtravel.com&subject=${encodeURIComponent(`Your Korea tour quotation – ${r.trip.nights}N${r.trip.days}D – ${o.pax} pax`)}&body=${encodeURIComponent([`Dear ${r.contact.name || 'Sir/Madam'},`, '', 'Thank you for your request.', '', ...((r.quotes || []).length ? [`Your quotation ${r.quotes[r.quotes.length - 1].no} is ready. Please sign in and open "My quotations" to view or download it as a PDF:`, 'https://www.hakeemtravel.com/tour-builder', ''] : []), '', 'Best regards,', ...(staffEn(mailName()) ? [staffEn(mailName())] : []), 'Hakeem Travel Korea'].join('\n'))}`;
   const line = (k, v) => v ? `<div><b>${k}</b>${v}</div>` : '';
   $('sheet').innerHTML = `
@@ -6355,7 +6420,13 @@ $('staffs').addEventListener('change', async e => {
 $('logout').onclick = () => { key = ''; sessDel(); location.reload(); };
 $('reload').onclick = load;
 $('q').oninput = draw; $('fst').onchange = draw; $('fas').onchange = draw; $('fyr').onchange = draw; $('fmo').onchange = draw; $('fvip').onchange = draw; $('csv').onclick = exportCSV;
-$('das').onchange = async () => { const v = $('das').value; try { await api('/api/admin/status?id=' + encodeURIComponent(current.id), { method: 'POST', body: JSON.stringify({ assignee: v }) }); current.assignee = v; const row = rows.find(x => x.id === current.id); if (row) row.assignee = v; } catch (e) { $('das').value = current.assignee || ''; } };
+$('das').onchange = async () => {
+  const v = $('das').value, cur = current.assignee || '';
+  if (cur && v !== cur && !confirm(`지금 담당은 ${cur}님입니다. ${v ? v + '님으로' : '미지정으로'} 바꿀까요?`)) { $('das').value = cur; return; }
+  const got = await setAssignee(current.id, v, { from: cur }); $('das').value = got ?? (current.assignee || ''); drawClaimBtn();
+};
+$('wk-claim').onclick = async () => { const b = $('wk-claim'); b.disabled = true; const v = await setAssignee(current.id, ME.name, { claim: true }); b.disabled = false; $('das').value = current.assignee || ''; drawClaimBtn(); if (v) $('count').textContent = `${current.id} 담당: ${v}`; };
+$('fgrp').checked = grpOn(); $('fgrp').onchange = () => { try { localStorage.setItem('hk-group', $('fgrp').checked ? '1' : '0'); } catch {} draw(); };
 $('rows').addEventListener('change', async e => {
   const sl = e.target.closest('[data-rst]'); if (!sl) return;
   const id = sl.dataset.rst, v = sl.value, row = rows.find(x => x.id === id); if (!row) return;
@@ -6379,6 +6450,8 @@ async function copyReq(id, btn) {
 }
 $('rows').onclick = async e => {
   if (e.target.closest('[data-rst]')) return;
+  const gt = e.target.closest('[data-gtog]'); if (gt) { e.stopPropagation(); const k = gt.dataset.gtog; if (grpOpen.has(k)) grpOpen.delete(k); else grpOpen.add(k); draw(); return; }
+  const cb = e.target.closest('[data-rclaim]'); if (cb) { e.stopPropagation(); cb.disabled = true; cb.textContent = '맡는 중…'; await setAssignee(cb.dataset.rclaim, ME.name, { claim: true }); draw(); return; }
   const cp = e.target.closest('[data-rcopy]'); if (cp) { e.stopPropagation(); await copyReq(cp.dataset.rcopy, cp); return; }
   if (e.target.closest('[data-newtour]')) { newTour(); return; }
   const d = e.target.closest('[data-rdel],[data-rrestore]');
