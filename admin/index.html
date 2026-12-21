@@ -3103,6 +3103,7 @@ function drawWorkflow() {
         <label>Status<select data-f="status">${[['todo', 'To ask'], ['asked', 'Asked'], ['ok', 'Available'], ['no', 'Not available']].map(([v, l]) => `<option value="${v}"${h.status === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
         <div class="hbtn"><span class="hask"><button class="btn ghost sm" data-ask="${i}" title="호텔 문의 메일">문의 메일 작성</button><button class="btn ghost sm" data-askcopy="${i}" title="받는 사람·참조·제목·본문을 클립보드로 복사">내용 복사</button></span><button class="btn ghost sm" data-del="${i}" title="이 호텔 삭제">✕</button></div>
       </div>
+      ${!h.ci2 ? `<div class="hl2 hl2r halts">${(h.alts || []).map((a, k) => `<span class="hcall">Option ${k + 2}</span><label>Check-in<input data-alt="${k}" data-af="checkIn" type="date" value="${esc(a.checkIn || '')}"></label><label>Check-out<input data-alt="${k}" data-af="checkOut" type="date" value="${esc(a.checkOut || '')}"></label><button class="btn ghost sm" data-altdel="${i}:${k}" title="이 옵션 삭제">✕</button>`).join('')}<button class="btn ghost sm" data-altadd="${i}" title="다른 일정을 옵션으로 추가: 문의 메일에 '둘 중 한 옵션으로 진행'이라고 자동으로 들어갑니다">+ 옵션 일정</button>${(h.alts || []).length ? '<span class="hint">문의 메일에만 들어갑니다 · 요금은 옵션별로 카드를 따로 두고 입력</span>' : ''}</div>` : ''}
       ${h.ci2 ? `<div class="hl2 hl2r h2nd"><span class="hcall">2nd Call</span><label>Check-in<input data-f="ci2" type="date" value="${h.ci2}"></label><label>Check-out<input data-f="co2" type="date" value="${h.co2 || ''}"></label><span class="hint h2note">2nd Call ${h.ci2 ? fmt(h.ci2) : ''}–${h.co2 ? fmt(h.co2) : ''} (${nightsBetween(h.ci2, h.co2)}박)도 이 호텔로 함께 문의</span><button class="btn ghost sm" data-split="${i}" title="2nd Call을 다른 호텔로 따로 문의 (일정 순서대로 호텔 카드가 하나 더 생김)">2nd Call 분리</button></div>` : ''}
     </div>
     <div class="hsec sell"><div class="hs-h">Rates <span>호텔 회신 → Net (세금·봉사료·조식 포함) → Sell</span></div>
@@ -3191,7 +3192,11 @@ function hotelMail(h) {
   const subject = `[하킴트래블코리아] 객실 문의_${h.checkIn ? MON[+h.checkIn.slice(5, 7) - 1] : 'TBD'}_${n}N_${ccShow(wf.country) || 'TBD'}_${pax}PAX_${h.name || '호텔명'}`;
   const body = [`안녕하십니까 ${hotelCall(h.manager)},`, `하킴 트래블 코리아 ${mailName() ? mailName() + '입니다.' : '입니다.'}`, '',
     '아래와 같은 일정으로 예약 가능 여부와 단체 금액 확인 부탁드립니다.', '',
-    ...(h.ci2 ? [`* 지점: ${h.name || '-'}`, `* 객실 타입: ${roomsKo(h)} (객실 구성 변동 가능)`, `* 투숙 인원: 성인 ${pax}명${h.breakfast ? ', 조식 포함' : ''}`,
+    ...(!h.ci2 && (h.alts || []).some(a => a.checkIn && a.checkOut) ? [`* 지점: ${h.name || '-'}`, `* 객실 타입: ${roomsKo(h)} (객실 구성 변동 가능)`, `* 투숙 인원: 성인 ${pax}명${h.breakfast ? ', 조식 포함' : ''}`,
+      `* 손님 국적: ${ccShow(wf.country) || MARKET[current.options.market] || '-'}`, '',
+      '※ 아래 옵션 중 한 가지 일정으로만 진행될 예정입니다. 옵션별로 예약 가능 여부와 금액을 각각 회신 부탁드립니다.', '',
+      ...[{ checkIn: h.checkIn, checkOut: h.checkOut }, ...h.alts.filter(a => a.checkIn && a.checkOut)].flatMap((a, k) => [`<Option ${k + 1}>`, `* 체크인: ${koDate(a.checkIn) || '미정'}`, `* 체크아웃: ${koDate(a.checkOut) || '미정'} (${nightsBetween(a.checkIn, a.checkOut)}박)`, ''])].slice(0, -1)
+    : h.ci2 ? [`* 지점: ${h.name || '-'}`, `* 객실 타입: ${roomsKo(h)} (객실 구성 변동 가능)`, `* 투숙 인원: 성인 ${pax}명${h.breakfast ? ', 조식 포함' : ''}`,
       `* 손님 국적: ${ccShow(wf.country) || MARKET[current.options.market] || '-'}`, '',
       '<1st Call>', `* 체크인: ${koDate(h.checkIn) || '미정'}`, `* 체크아웃: ${koDate(h.checkOut) || '미정'} (${nightsBetween(h.checkIn, h.checkOut)}박)`, '',
       '<2nd Call>', `* 체크인: ${koDate(h.ci2) || '미정'}`, `* 체크아웃: ${koDate(h.co2) || '미정'} (${nightsBetween(h.ci2, h.co2)}박)`]
@@ -3320,6 +3325,9 @@ $('wf').addEventListener('input', e => {
     if (el.id === 'w-hfx') wf.hotelFx = +el.value || 0; else wf.hotelMarkup = +el.value || 0;
     wf.hotels.forEach((h, i) => h.rooms.forEach((r, j) => { if (r.net > 0) { r.rate = sellRate(r.net); const x = document.querySelector(`tr[data-i="${i}"] [data-r="${j}"][data-rf="rate"]`); if (x) x.value = r.rate; } }));
   }
+  else if (el.dataset.af !== undefined) { // inquiry date options (alternatives): only in the inquiry mail, no price effect
+    const tr = el.closest('tr'), h = wf.hotels[+tr.dataset.i], a = (h.alts || [])[+el.dataset.alt]; if (a) a[el.dataset.af] = el.value; $('w-saved').textContent = '저장 안 됨'; return;
+  }
   else if (el.dataset.rf) {
     const tr = el.closest('tr'), i = +tr.dataset.i, j = +el.dataset.r, r = wf.hotels[i].rooms[j], f = el.dataset.rf;
     const h = wf.hotels[i];
@@ -3376,6 +3384,8 @@ $('wf').addEventListener('click', e => {
     return;
   }
   if (b.dataset.del !== undefined) { wf.hotels.splice(+b.dataset.del, 1); drawWorkflow(); return; }
+  if (b.dataset.altadd !== undefined) { e.preventDefault(); const h = wf.hotels[+b.dataset.altadd]; (h.alts = h.alts || []).push({ checkIn: '', checkOut: '' }); drawWorkflow(); $('w-saved').textContent = '저장 안 됨'; return; }
+  if (b.dataset.altdel !== undefined) { e.preventDefault(); const [i, k] = b.dataset.altdel.split(':').map(Number); wf.hotels[i].alts.splice(k, 1); drawWorkflow(); $('w-saved').textContent = '저장 안 됨'; return; }
   if (b.dataset.radd !== undefined) { e.preventDefault(); wf.hotels[+b.dataset.radd].rooms.push({ type: 'DBL', qty: 1, net: 0, rate: 0 }); drawWorkflow(); $('w-saved').textContent = '저장 안 됨'; return; }
   if (b.dataset.rdel !== undefined) { e.preventDefault(); const [i, j] = b.dataset.rdel.split(':').map(Number); wf.hotels[i].rooms.splice(j, 1); drawWorkflow(); $('w-saved').textContent = '저장 안 됨'; return; }
   if (b.dataset.hcity) { const [city, ci, co, nm, hop] = b.dataset.hcity.split('|'); const rq = (current.rooms || []).filter(x => x.qty > 0); const st0 = (String((current.hotel || [])[0] || '').match(/[345]/) || [''])[0], nh = { city, star: nm ? (starOfDir(dirHotel(nm)) || st0) : st0, name: nm || '', manager: '', email: '', checkIn: ci, checkOut: co, rooms: reqRooms(current), breakfast: true, tax: 'incl', bfm: 'incl', bfp: 0, bft: 'same', status: 'todo', offer: true, opt: hop || '' }; if (typeof normHotel === 'function') normHotel(nh); addCall2(nh); { const tw = wf.hotels.find(x => x.city === nh.city && x.checkIn === nh.checkIn && x.ci2); if (tw) { nh.ci2 = tw.ci2; nh.co2 = tw.co2; } else { const later = planStays().find(x => x.city === nh.city && x.checkIn && nh.checkIn && x.checkIn > nh.checkIn); if (later) { nh.ci2 = later.checkIn; nh.co2 = later.checkOut; } } } // one hotel per city: a new inquiry also asks for the 2nd call
