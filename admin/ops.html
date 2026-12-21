@@ -80,6 +80,22 @@ table.mt th:first-child,table.mt td:first-child{text-align:left;color:var(--mute
 .tt tbody tr:hover{background:var(--accent-soft)}
 .dd{font-weight:700;min-width:48px}
 .dd.soon{color:var(--bad)}
+/* 시트형 투어 현황 (2026-12-21): the old Google Sheet "투어일정_예약현황" as one line per tour, grouped by month */
+.vm{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.vm button{font:inherit;font-size:13px;font-weight:700;border:0;background:#fff;color:var(--muted);padding:5px 12px;cursor:pointer;min-height:32px}
+.vm button[aria-pressed=true]{background:var(--ink,#14243b);color:#fff}
+table.sh{width:100%;border-collapse:collapse;font-size:13px;min-width:1100px}
+table.sh th{font-size:12px;color:var(--muted);font-weight:600;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;background:#fafafa}
+table.sh th.c,table.sh td.c{text-align:center}table.sh th.r,table.sh td.r{text-align:right}
+table.sh td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle;white-space:nowrap}
+table.sh tr[data-open]{cursor:pointer}table.sh tr[data-open]:hover{background:#f6f2fc}
+table.sh tr.hot td:first-child{box-shadow:inset 3px 0 var(--bad)}
+table.sh tr.mrow td{background:#f3f1f7;font-weight:700;font-size:12.5px;color:var(--ink,#14243b);padding:6px 10px}
+table.sh tr.mrow td span{font-weight:500;color:var(--muted);margin-left:8px}
+.sy{display:inline-block;min-width:24px;text-align:center;font-weight:700;border-radius:5px;padding:1px 5px;font-size:12.5px}
+.sy.done{color:#0c6b60}.sy.need{background:#fdecea;color:#b42318}.sy.prog{background:#f7efdc;color:#9a6b12}.sy.cancel{color:#9aa1ab;text-decoration:line-through}.sy.na{color:#c9ced6;font-weight:400}
+.fcd{display:block;font-size:11px;color:var(--muted)}.fcd.soon{color:#b42318;font-weight:700}
+.shleg{font-size:12px;color:var(--muted);padding:6px 14px 10px}
 .sumbar{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:center;padding:12px 14px}
 .sumbar .k{display:flex;flex-direction:column;line-height:1.25}
 .sumbar .k .lab{font-size:11.5px;color:var(--muted)}
@@ -931,6 +947,37 @@ function todoCell(t,k){
   return act.slice().sort((a,b)=>ord[a.status]-ord[b.status]).map(x=>`<div class="ln ${x.status==='예약 완료'?'done':''}"><span class="mini s-${STCLS[x.status]}">${MINI[x.status]}</span><span>${esc(itemLabel(k,x))}</span></div>`).join('');
 }
 let opsView={pick:null,y:'',m:'',who:''};
+let opsMode=(()=>{try{return localStorage.getItem('hk-ops-mode')||'sheet'}catch(e){return 'sheet'}})(); // 'sheet' = one line per tour by month (like the old Google Sheet), 'detail' = the item lists
+const SYM={done:'✓',need:'!',prog:'…',cancel:'×',na:'–'};
+function symCell(list){const r=summarize(list||[]);const a=(list||[]).filter(x=>x.status!=='해당 없음'&&x.status!=='예약 취소');
+  const n=r.k==='need'?r.need:r.k==='done'&&a.length>1?a.length:'';return `<span class="sy ${r.k}" title="${esc(r.txt)}">${SYM[r.k]}${n&&r.k==='need'?n:''}</span>`}
+/* 숙소 무료 취소 마감: 체크인 날짜 - 무료 취소 n일 전, 아직 확정 숙소 중 가장 빠른 것 */
+function fcDeadline(t){const L=(t.hotels||[]).filter(h=>h.status!=='예약 취소'&&h.status!=='해당 없음'&&h.checkin&&h.fc!==''&&h.fc!=null&&Number.isFinite(+h.fc)).map(h=>addDays(h.checkin,-(+h.fc))).filter(d=>d>=today()).sort();return L[0]||''}
+function sheetTable(list){
+  if(!list.length)return '<div class="empty">해당하는 투어가 없습니다.</div>';
+  const Y=new Date().getFullYear(),mk=t=>t.start?t.start.slice(0,7):'미입력',groups={};
+  list.forEach(t=>(groups[mk(t)]=groups[mk(t)]||[]).push(t));
+  const keys=Object.keys(groups).sort((a,b)=>a==='미입력'?1:b==='미입력'?-1:a.localeCompare(b));
+  const mlab=k=>k==='미입력'?'일정 미입력':(+k.slice(0,4)===Y?'':k.slice(0,4)+'년 ')+(+k.slice(5,7))+'월';
+  const rows=keys.map(k=>{const g=groups[k].slice().sort((a,b)=>(a.start||'').localeCompare(b.start||''));
+    const tot=g.reduce((s,t)=>s+invTotal(t),0),unp=g.reduce((s,t)=>s+Math.max(0,invTotal(t)-invGot(t)),0),open=g.filter(t=>CATS.some(([c])=>t[c].some(x=>x.status==='예약 필요'))).length;
+    return `<tr class="mrow"><td colspan="${CATS.length+8}">${mlab(k)}<span>${g.length}건${open?` · 예약 필요 있는 투어 ${open}`:''} · 인보이스 ${fmtUSD(tot)}${unp>0.005?` · 미수금 ${fmtUSD(unp)}`:''}</span></td></tr>`+g.map(t=>{
+      const n=diff(today(),t.start),endN=diff(today(),t.end||t.start),tot=invTotal(t),col=invCollect(t),fc=fcDeadline(t),fcn=fc?diff(today(),fc):null;
+      const needSoon=n!=null&&n>=0&&n<=14&&CATS.some(([c])=>t[c].some(x=>x.status==='예약 필요'));
+      const unpaidAfter=endN!=null&&endN<0&&col.k!=='done'&&col.k!=='na';
+      const hot=needSoon||unpaidAfter||(fcn!=null&&fcn<=7);
+      return `<tr data-open="${esc(t.id)}" tabindex="0" class="${hot?'hot':''}" title="${esc(t.id)}">
+        <td>${md(t.start)||'—'}${t.end&&t.end!==t.start?' – '+md(t.end):''} <span class="dd ${n!=null&&n<=14&&n>=0?'soon':''}">${n!=null&&n>=0?dday(t.start):''}</span></td>
+        <td><b>${esc(t.agent||'(업체 미입력)')}</b> <span class="note">${esc(t.assignee||'담당 없음')}</span></td>
+        <td>${esc(t.country||'')}</td><td class="c">${t.pax?esc(t.pax):''}</td>
+        ${CATS.map(([c])=>`<td class="c">${symCell(t[c])}${c==='hotels'&&fc?`<span class="fcd ${fcn<=7?'soon':''}">취소 마감 ${md(fc)}</span>`:''}</td>`).join('')}
+        <td class="c">${tot?`<span class="sy done" title="${esc(t.invoice.no||'')}">✓</span>`:'<span class="sy need" title="인보이스 미발행">!</span>'}</td>
+        <td class="r">${tot?fmtUSD(tot):'—'}</td>
+        <td>${chip(col.k,col.txt)}${unpaidAfter?' <span class="fcd soon">출발 후 미수금</span>':''}</td>
+        <td><span class="note">${esc((t.settle&&t.settle.status)||'미작성')}</span></td></tr>`}).join('')}).join('');
+  return `<div class="scroll"><table class="sh"><thead><tr><th>일정</th><th>업체 (담당)</th><th>국가</th><th class="c">인원</th>${CATS.map(c=>`<th class="c">${c[1]}</th>`).join('')}<th class="c">인보이스</th><th class="r">금액 (USD)</th><th>수금</th><th>정산</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <div class="shleg">✓ 예약 완료 · !n 예약 필요 n건 · … 예약 중 · × 취소 · – 해당 없음 · 빨간 줄 = 출발 14일 안 예약 필요, 무료 취소 마감 7일 안, 출발 후 미수금. 행을 누르면 그 투어가 열립니다.</div>`;
+}
 function renderDash(){
   const conf=state.tours;
   const Y=new Date().getFullYear(),curM=new Date().getMonth();
@@ -998,7 +1045,9 @@ function renderDash(){
   const whos=[...new Set(baseAll.map(t=>(t.assignee||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'));
   const dsel=(k,lab,opts,val)=>`<select class="f" data-opf="${k}" aria-label="${lab}" style="width:auto"><option value="">${lab} 전체</option>${opts.map(([v,l])=>`<option value="${esc(v)}"${v===val?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
   const ctrl=dsel('y','연',yrs.map(y=>[String(y),y+'년']),V.y)+dsel('m','월',Array.from({length:12},(_,i)=>[String(i+1).padStart(2,'0'),(i+1)+'월']),V.m)+dsel('who','담당자',whos.map(w=>[w,w]),V.who)+(picked?'<button class="btn small" type="button" data-opreset>기본 목록으로</button>':'');
-  const ttable=list.length?`<div class="scroll"><table class="tt"><thead><tr><th>투어</th>${CATS.map(c=>`<th>${c[1]}</th>`).join('')}<th>인보이스 · 수금</th></tr></thead><tbody>${list.map(t=>{
+  const monthStart=today().slice(0,8)+'01';
+  const sheetList=picked?list:baseAll.filter(t=>!t.start||(t.end||t.start)>=monthStart||(invCollect(t).k!=='done'&&invCollect(t).k!=='na'));
+  const ttable=opsMode==='sheet'?sheetTable(sheetList):list.length?`<div class="scroll"><table class="tt"><thead><tr><th>투어</th>${CATS.map(c=>`<th>${c[1]}</th>`).join('')}<th>인보이스 · 수금</th></tr></thead><tbody>${list.map(t=>{
     const n=diff(today(),t.start);
     const tot=invTotal(t),col=invCollect(t),kr=invKRW(t);
     return `<tr data-open="${esc(t.id)}" tabindex="0"><td><b>${esc(t.agent||'(업체 미입력)')}</b>${t.contact?` <span class="note">· ${esc(t.contact)}</span>`:''}<div class="note">${esc(t.id)}${t.pax?' · '+esc(t.pax)+' PAX':''}</div><div><span class="dd ${n!=null&&n<=14?'soon':''}">${dday(t.start)||'—'}</span> <span class="note">${md(t.start)} – ${md(t.end)}</span></div></td>${CATS.map(([k])=>`<td>${todoCell(t,k)}</td>`).join('')}<td><div>USD ${tot?fmtUSD(tot):'—'}</div><div>KRW ${kr?krwW(kr):'—'}</div><div>수금 ${chip(col.k,col.txt)}</div></td></tr>`}).join('')}</tbody></table></div>`:`<div class="empty">${picked?'해당하는 투어가 없습니다.':'예약이 필요한 항목이 없습니다.'}</div>`;
@@ -1029,7 +1078,7 @@ function renderDash(){
   </div>
 
   <h2 class="grp" style="margin-top:14px">투어 운영 현황</h2>
-  <section class="card" id="ops-list"><header style="flex-wrap:wrap;gap:8px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h2>투어 현황</h2>${ctrl}</div><span class="note">${picked?`${esc(pnote)} · ${list.length}건 · 예약 완료 투어 포함 · 행을 누르면 해당 투어로 이동`:'투어별 · "예약 필요"가 있는 확정 투어 · 행을 누르면 해당 투어로 이동'}</span></header>${ttable}</section>`;
+  <section class="card" id="ops-list"><header style="flex-wrap:wrap;gap:8px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h2>투어 현황</h2><span class="vm" role="group" aria-label="보기"><button type="button" data-opmode="sheet" aria-pressed="${opsMode==='sheet'}">월별 한 줄</button><button type="button" data-opmode="detail" aria-pressed="${opsMode!=='sheet'}">항목별</button></span>${ctrl}</div><span class="note">${opsMode==='sheet'&&!picked?`이번 달부터 출발하는 확정 투어 + 수금이 남은 투어 · ${sheetList.length}건 · 월별`:picked?`${esc(pnote)} · ${list.length}건 · 예약 완료 투어 포함 · 행을 누르면 해당 투어로 이동`:'투어별 · "예약 필요"가 있는 확정 투어 · 행을 누르면 해당 투어로 이동'}</span></header>${ttable}</section>`;
 }
 function visible(){return state.tours.slice().sort((a,b)=>(a.start||'9999').localeCompare(b.start||'9999'))}
 function renderList(){
@@ -1353,6 +1402,7 @@ dashEl.addEventListener('click',e=>{
   const p=e.target.closest('[data-pick]');
   if(p){opsView={pick:p.dataset.pick,y:'',m:'',who:''};renderDash();const s=document.getElementById('ops-list');s&&s.scrollIntoView({behavior:'smooth',block:'start'});return}
   if(e.target.closest('[data-opreset]')){opsView={pick:null,y:'',m:'',who:''};renderDash();return}
+  const vm=e.target.closest('[data-opmode]');if(vm){opsMode=vm.dataset.opmode;try{localStorage.setItem('hk-ops-mode',opsMode)}catch(err){}renderDash();return}
   const b=e.target.closest('[data-open]');if(b)openTour(b.dataset.open)});
 dashEl.addEventListener('change',e=>{const s=e.target.closest('[data-opf]');if(!s)return;opsView=Object.assign({},opsView,{pick:null,[s.dataset.opf]:s.value});renderDash()});
 dashEl.addEventListener('keydown',e=>{if(e.key==='Enter'){const b=e.target.closest('[data-open]');if(b)openTour(b.dataset.open)}});
