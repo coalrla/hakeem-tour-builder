@@ -2219,7 +2219,8 @@ function mailInHTML(r) {
   return `<div class="mailbox"><b>메일 문의</b> <span class="hint">메일로 온 문의를 AI가 읽어 만든 요청입니다. 투어 빌더 일정은 AI 초안이니 원문과 비교해 고치고 견적을 보내 주세요.${gl.length ? ` 메일에 없어 임시로 넣은 것: <b>${gl.join(', ')}</b>.` : ''}</span>
     ${mi.summary ? `<div style="margin-top:6px;white-space:pre-wrap">${esc(mi.summary)}</div>` : ''}${mi.note ? `<div class="hint" style="margin-top:4px"><b>초안 메모</b> ${esc(mi.note)}</div>` : ''}
     ${mi.ack ? `<div class="hint">접수 답장: ${mi.ack.failed ? `실패 (${esc(mi.ack.failed)})` : `${esc(fmtT(mi.ack.at))} ${esc(mi.ack.to)}에게 보냄`}</div>` : ''}
-    ${mi.draft ? `<div style="margin-top:6px"><button type="button" class="btn sm" data-midraft="1">회신 초안 열기 (견적서 PDF 첨부)</button> <span class="hint">${mi.draft.sentAt ? `${esc(fmtT(mi.draft.sentAt))} 보냄` : '아직 안 보냄'} · ${esc(mi.draft.subject || '')}</span></div>` : mi.auto && mi.auto.state === 'pending' ? '<div class="hint">회신 초안 만드는 중…</div>' : mi.auto && mi.auto.why ? `<div class="hint">회신 초안 못 만듦: ${esc(mi.auto.why)}</div>` : ''}
+    ${mi.draft ? `<div style="margin-top:6px"><button type="button" class="btn sm" data-midraft="1">회신 초안 열기 (견적서 PDF 첨부)</button> <span class="hint">${mi.draft.sentAt ? `${esc(fmtT(mi.draft.sentAt))} 보냄${mi.draft.sentBy ? ` (${esc(mi.draft.sentBy)})` : ''}` : '아직 안 보냄'} · ${esc(mi.draft.subject || '')}</span></div>` : mi.auto && mi.auto.state === 'pending' ? '<div class="hint">회신 초안 만드는 중…</div>' : mi.auto && mi.auto.why ? `<div class="hint">회신 초안 못 만듦: ${esc(mi.auto.why)}</div>` : ''}
+    ${mi.simple ? `<div class="hint" style="margin-top:4px"><b>자동 발송 판정</b> ${mi.simple.ok ? '단순 건 (규칙 모두 통과)' : '검토 필요: ' + esc((mi.simple.fail || []).join(' · '))}${mi.autoSend ? ` · ${mi.autoSend.sent ? '<b>자동으로 보냄</b>' : `자동 발송 안 함${mi.autoSend.why ? ` (${esc(mi.autoSend.why)})` : ''}`}` : ''}</div>` : ''}
     ${r.notify ? `<div class="hint">알림 메일: ${r.notify.sent ? `${esc(fmtT(r.notify.at))} ${esc((r.notify.to || []).join(', '))}에게 보냄` : `안 보냄 (${esc(r.notify.why || '')})`}</div>` : ''}
     <details style="margin-top:6px"><summary style="cursor:pointer;color:#24548a;font-weight:600">원문 보기 · ${esc(mi.from || '')} · ${esc(mi.subject || '')}</summary><div class="hint">${esc(mi.date || '')}${(mi.files || []).length ? ' · 첨부: ' + esc(mi.files.join(', ')) + ' (첨부 파일은 메일함에서 확인)' : ''} · 받은 메일함: ${esc(mi.account || '')}</div><pre>${esc(mi.text || '')}</pre></details></div>`;
 }
@@ -2231,9 +2232,11 @@ async function openMailIn() {
       if (e.target === m || e.target.closest('[data-mix]')) { m.hidden = true; m.style.display = 'none'; return; }
       const op = e.target.closest('[data-miopen]'); if (op) { m.hidden = true; m.style.display = 'none'; open(op.dataset.miopen).catch(err => alert(KERR(err))); return; }
       const sv = e.target.closest('[data-misave]'), run = e.target.closest('[data-mirun]'); if (!sv && !run) return;
+      const as = m.querySelector('[data-mias]'), asOn = !!(as && as.checked);
+      if (sv && asOn && !m._asWas && !confirm('자동 발송을 켭니다.\n\n단순 건으로 판정된 견적 회신(PDF 포함)이 직원 확인 없이 바로 바이어에게 나갑니다 (참조 contact@). 보낸 메일은 되돌릴 수 없어요.\n\n켤까요?')) return;
       const msg = m.querySelector('.mi-msg'); (sv || run).disabled = true; msg.style.color = ''; msg.textContent = run ? '메일함을 읽는 중… (최대 1분)' : '저장 중…';
       try {
-        const d = await api('/api/admin/mailintake', { method: 'POST', body: JSON.stringify(run ? { run: true } : { on: m.querySelector('[data-mion]').checked, account: m.querySelector('[data-miacc]').value }) });
+        const d = await api('/api/admin/mailintake', { method: 'POST', body: JSON.stringify(run ? { run: true } : { on: m.querySelector('[data-mion]').checked, account: m.querySelector('[data-miacc]').value, ...(as ? { autoSend: { on: asOn, when: m.querySelector('[data-miwhen]').value, max: +m.querySelector('[data-mimax]').value || 5 } } : {}) }) });
         drawMailIn(d, run ? (d.skipped ? d.skipped : d.lastError ? '오류: ' + d.lastError : (d.added || []).length ? `새 요청 ${d.added.length}건을 만들었어요.` : d.started ? '새 견적 문의가 없어요.' : '') : '저장했어요.');
         if (run && (d.added || []).length) api('/api/admin/list').then(x => { rows = x.rows || rows; draw(); }).catch(() => {});
       } catch (err) { msg.style.color = '#b42318'; msg.textContent = KERR(err); }
@@ -2245,14 +2248,26 @@ async function openMailIn() {
 }
 function drawMailIn(d, note) {
   const m = $('mibox'); if (!m) return;
-  const accs = d.accounts || [], has = accs.some(a => a.email === d.account);
+  const accs = d.accounts || [], has = accs.some(a => a.email === d.account), as = d.autoSend || { on: false, when: 'weekend', max: 5 }, W = d.sendWhen || { weekend: '주말 (토·일, 한국 시간)', off: '근무시간 외 (평일 18시~9시 + 주말)', all: '항상' };
+  m._asWas = !!as.on;
+  const asLog = (d.autoLog || []).slice(0, 15).map(l => l.setting ? `<tr><td style="white-space:nowrap">${esc(fmtT(l.at))}</td><td colspan="2" class="hint">설정: 자동 발송 ${l.on ? '켬' : '끔'} · ${esc(W[l.when] || l.when)} · 하루 ${l.max}건 · ${esc(l.by || '')}</td></tr>`
+    : `<tr><td style="white-space:nowrap">${esc(fmtT(l.at))}</td><td>${l.id ? `<a href="#" data-miopen="${esc(l.id)}">${esc(l.id)}</a>` : ''}<br><span class="hint">${esc(l.who || '')}</span></td><td>${l.sent ? `<b style="color:#0c6b60">보냄</b>${l.via === 'review' ? ' <span class="hint">(폰 검토 링크)</span>' : ' <span class="hint">(자동)</span>'}` : `<span class="hint">안 보냄: ${esc(l.why || '')}${(l.fail || []).length ? ' · ' + esc(l.fail.join(' · ')) : ''}</span>`}</td></tr>`).join('');
   m.innerHTML = `<div class="mc-card" role="dialog" aria-label="메일 문의" style="background:#fff;border-radius:14px;width:min(640px,100%);padding:18px 20px;display:flex;flex-direction:column;gap:10px;font-size:.88rem">
     <b style="font-size:1.05rem;color:var(--brand)">메일 문의 자동 등록</b>
-    <div class="hint">고른 직원의 네이버웍스 받은 메일함을 5분마다 읽어서, 견적 문의 메일이면 보낸 사람에게 짧은 영어 접수 답장을 보내고, AI가 이 목록에 요청(<span class="tag tmail">메일 문의</span>)과 투어 빌더 초안·견적서 PDF·회신 초안을 만들어 contact@로 알림 메일(PDF 첨부, "회신 초안 열기" 링크)을 보냅니다. 견적 회신은 직원이 확인하고 보내기를 눌러야 나갑니다. 네이버웍스 POP3로 읽고 메일은 지우지 않습니다 (네이버웍스 POP3 설정의 "POP3로 읽어간 메일 읽음 표시"를 끄면 읽지 않음으로 남아요). 처음 켜면 그때부터 오는 메일만 읽습니다.</div>
+    <div class="hint">고른 직원의 네이버웍스 받은 메일함을 5분마다 읽어서, 견적 문의 메일이면 보낸 사람에게 짧은 영어 접수 답장을 보내고, AI가 이 목록에 요청(<span class="tag tmail">메일 문의</span>)과 투어 빌더 초안·견적서 PDF·회신 초안을 만들어 contact@로 알림 메일(PDF 첨부, "회신 초안 열기" 링크)을 보냅니다. 견적 회신은 직원이 확인하고 보내기를 눌러야 나갑니다 (아래 단순 건 자동 발송을 켜면 단순 건만 바로 나감). 네이버웍스 POP3로 읽고 메일은 지우지 않습니다 (네이버웍스 POP3 설정의 "POP3로 읽어간 메일 읽음 표시"를 끄면 읽지 않음으로 남아요). 처음 켜면 그때부터 오는 메일만 읽습니다.</div>
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-mion ${d.on ? 'checked' : ''}> 켜기</label>
     <label>읽을 메일함 (contact@ 메일을 받는 직원, "내 메일 연결"이 된 직원만 보임)<br><select data-miacc><option value="">고르기</option>${accs.map(a => `<option value="${esc(a.email)}"${a.email === d.account ? ' selected' : ''}>${esc(a.name)} · ${esc(a.email)}</option>`).join('')}${d.account && !has ? `<option value="${esc(d.account)}" selected>${esc(d.account)} (메일 연결 안 됨)</option>` : ''}</select></label>
     ${d.account && !has ? `<div class="hint" style="color:#b42318">${esc(d.account)} 메일이 연결되어 있지 않아 읽을 수 없어요. 그 직원이 admin에 본인 계정으로 로그인해서 오른쪽 위 "내 메일 연결"에 네이버웍스 외부 앱 비밀번호를 넣어야 해요 (네이버웍스 메일 › 환경설정 › 고급 설정 › POP3/SMTP 사용도 켜 두기).</div>` : ''}
     ${d.account && has && accs.find(a => a.email === d.account).imap === false ? `<div class="hint" style="color:#b42318">${esc(d.account)} 메일은 보내기만 연결되고 POP3 로그인이 안 돼요. 네이버웍스 메일 › 환경설정 › 고급 설정 › POP3/SMTP 사용을 켜고, 외부 앱 비밀번호를 새로 만들어 "내 메일 연결"을 다시 해 주세요.</div>` : ''}
+    <div style="border:1px solid #e2dee9;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px${as.on ? ';background:#eef9f6;border-color:#9fd5c9' : ''}">
+      <b>단순 건 자동 발송</b>
+      <div class="hint">회신 초안이 정해진 규칙(서울·부산·제주, 9명 이하, 2~10박, 날짜·인원이 메일에 있음, 호텔 요청 없음 또는 요금표 호텔 금액 포함, 특수 요청·첨부 문서 없음, 도착 7일 이후~2027년 말, 영어 회신 등)을 모두 통과하면 직원 확인 없이 바로 바이어에게 보냅니다 (원문 메일에 답장, 참조 contact@, 견적서 PDF). 나머지는 지금처럼 초안으로 남고, 알림 메일의 "폰에서 바로 확인·발송" 링크로 로그인 없이 확인하고 보낼 수 있어요.</div>
+      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-mias ${as.on ? 'checked' : ''}> 자동 발송 켜기</label>
+      <label>언제 <select data-miwhen>${Object.entries(W).map(([k, v]) => `<option value="${k}"${as.when === k ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select> <span class="hint">문의가 들어온 시각 기준</span></label>
+      <label>하루 최대 <input type="number" min="1" max="30" data-mimax value="${as.max}" style="width:64px"> 건 <span class="hint">넘으면 초안으로 남김</span></label>
+      ${as.by ? `<div class="hint">마지막 변경: ${esc(as.by)}${as.at ? ' · ' + esc(fmtT(as.at)) : ''}</div>` : ''}
+      ${asLog ? `<details><summary style="cursor:pointer;color:#24548a;font-weight:600">발송 기록 (최근 ${Math.min(15, (d.autoLog || []).length)}건)</summary><table>${asLog}</table></details>` : '<div class="hint">발송 기록 없음</div>'}
+    </div>
     <div class="hint">마지막 확인: ${d.lastRun ? esc(fmtT(d.lastRun)) + (d.lastBy ? ' · ' + esc(d.lastBy) : '') : '아직 없음'}${d.lastError ? ` · <span style="color:#b42318">오류: ${esc(d.lastError)}</span>` : ''}</div>
     ${(d.log || []).length ? `<table>${d.log.map(l => `<tr><td style="white-space:nowrap">${esc(fmtT(l.at))}</td><td>${esc(l.from || '')}<br><span class="hint">${esc(l.subject || '')}</span></td><td>${l.id ? `<a href="#" data-miopen="${esc(l.id)}">${esc(l.id)}</a>` : `<span class="hint">${esc(l.skip || '')}</span>`}</td></tr>`).join('')}</table>` : ''}
     <div class="mc-a" style="display:flex;gap:8px;justify-content:flex-end;align-items:center"><span class="mi-msg hint" style="flex:1">${esc(note || '')}</span><button type="button" class="btn ghost" data-mix="1">닫기</button><button type="button" class="btn ghost" data-mirun="1" ${d.on && d.account ? '' : 'disabled'}>지금 가져오기</button><button type="button" class="btn" data-misave="1">저장</button></div></div>`;
@@ -6477,7 +6492,7 @@ setInterval(() => { asRun(false); }, 700);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') asRun(true); });
 window.addEventListener('beforeunload', e => { if (asBusy || asWfDirty() || asBDirty()) { asRun(true); e.preventDefault(); e.returnValue = ''; } });
 $('dst').onchange = async () => { const v = $('dst').value; try { await api('/api/admin/status?id=' + encodeURIComponent(current.id), { method: 'POST', body: JSON.stringify({ status: v }) }); current.status = v; const row = rows.find(x => x.id === current.id); if (row) row.status = v; } catch (e) { $('dst').value = current.status; return; } if (v === 'booked' && wf && !wf.invoice) issueInvoice(true).catch(e => { if ($('i-msg')) $('i-msg').textContent = '인보이스 자동 발급 실패: ' + KERR(e); }); };
-if (key) load();
+if (key && !/[?&]review=/.test(location.search)) load(); // ?review=: the phone review screen (reviewOpen) instead
 // 메일 답장: mailto 대신 페이지 안 메일 초안 창으로 열기 (내 네이버웍스 주소로 발송)
 $('reply').addEventListener('click', e => { e.preventDefault(); if (current) openMail($('reply').href, 'reply'); });
 
@@ -6536,6 +6551,7 @@ async function autoQuoteDraft(id, k) {
     const mode = d.quote && d.quote.price && d.quote.price.hotelPerPerson ? 'tour' : 'land', pax = (d.quote.price || {}).pax || (r.options || {}).pax || '';
     const ask = [g.arrival && 'travel dates', g.nights && 'length of stay', g.pax && 'number of travellers'].filter(Boolean);
     const lines = ask.length ? [`As your message did not mention the ${ask.join(', ').replace(/, ([^,]*)$/, ' and $1')}, this quotation is based on ${[g.arrival && (t.arrival ? 'arrival on ' + enDate(t.arrival) : ''), g.nights && `${t.nights} nights`, g.pax && `${pax} travellers`].filter(Boolean).join(', ')}. Please let us know and we will update it.`] : [];
+    lines.push('Please note that this is a quotation, not a booking confirmation. Services and hotels are confirmed only when you ask us to book.'); // 2026-12-21: simple replies may go out automatically
     const out = await mbqMake(r, d.quote, mode, { lines, koCheck: true });
     const os = String(mi.subject || '').trim(), subject = os && !koLeft(os).length ? (/^re:/i.test(os) ? os : 'Re: ' + os) : out.subject;
     const ko = koLeft(subject + '\n' + out.body); if (ko.length) throw new Error('메일 본문에 한국어가 남아 있음: ' + ko.slice(0, 6).join(', '));
@@ -6543,6 +6559,69 @@ async function autoQuoteDraft(id, k) {
     return { ok: true, mode };
   } catch (e) { return { ok: false, why: String((e && e.message) || e).slice(0, 200) }; }
 }
+// phone review of one automatic reply draft (2026-12-21, 대표님: 주말 문의도 폰에서 바로, 귀찮지 않게). The staff alert mail links here
+// (?review=ID&t=key, 4 days). The key opens that request only, makes its PDF and sends that one reply to the draft's own recipients, once
+// (the server checks all of it), so a phone can check and send it without signing in. PC admin keeps the full mail dialog.
+async function reviewOpen() {
+  const sp = new URLSearchParams(location.search), id = sp.get('review') || '', t = sp.get('t') || '';
+  ['login', 'list', 'tabs'].forEach(x => { const el = $(x); if (el) el.hidden = true; });
+  let m = $('rvbox'); if (!m) { m = document.createElement('div'); m.id = 'rvbox'; document.body.appendChild(m); }
+  const st = document.createElement('style'); st.textContent = `#rvbox{position:fixed;inset:0;z-index:400;background:#f6f4f9;overflow:auto;-webkit-overflow-scrolling:touch;font-size:15px;line-height:1.45}
+#rvbox .rv{max-width:640px;margin:0 auto;padding:14px 14px 110px}#rvbox h1{font-size:1.15rem;margin:4px 0 2px;color:var(--brand,#3b2a63)}
+#rvbox .rc{background:#fff;border:1px solid #e2dee9;border-radius:12px;padding:12px 14px;margin-top:10px}#rvbox .rc b.l{display:block;font-size:.8rem;color:#6b6478;margin-bottom:2px}
+#rvbox .ok{border-color:#9fd5c9;background:#eef9f6}#rvbox .warn{border-color:#f0c36d;background:#fff8e6}#rvbox ul{margin:4px 0 0;padding-left:18px}
+#rvbox input,#rvbox textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;border:1px solid #cfc8dc;border-radius:8px;padding:8px 10px;background:#fff}
+#rvbox textarea{min-height:260px;resize:vertical}#rvbox input[readonly]{background:#f3f1f6;color:#444}#rvbox label{display:block;margin-top:8px;font-size:.82rem;color:#6b6478}
+#rvbox pre{white-space:pre-wrap;font:inherit;font-size:.9rem;margin:6px 0 0}#rvbox summary{cursor:pointer;font-weight:600;color:#24548a}
+#rvbox .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e2dee9;padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;justify-content:center}
+#rvbox .bar .in{max-width:640px;width:100%;display:flex;gap:8px;align-items:center}#rvbox .bar .msg{flex:1;font-size:.85rem}
+#rvbox .big{min-height:48px;padding:0 22px;font-size:1rem;border-radius:10px;border:0;background:var(--brand,#3b2a63);color:#fff;font-weight:700}#rvbox .big:disabled{opacity:.45}
+#rvbox .gh{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #cfc8dc;background:#fff;font:inherit;color:#24548a;text-decoration:none;display:inline-flex;align-items:center}`;
+  document.head.appendChild(st);
+  m.innerHTML = '<div class="rv"><h1>견적 회신 확인</h1><div class="rc">불러오는 중…</div></div>';
+  const fail = msg => { m.innerHTML = `<div class="rv"><h1>견적 회신 확인</h1><div class="rc warn">${esc(msg)}</div><div class="rc"><a class="gh" href="./?open=${encodeURIComponent(id)}">PC admin에서 열기</a></div></div>`; };
+  let r, d;
+  try {
+    key = t; ME = (await api('/api/admin/me')).me;
+    r = await api('/api/admin/get?id=' + encodeURIComponent(id));
+  } catch (e) { return fail(e.status === 401 ? '링크가 만료됐거나 맞지 않아요 (4일 동안만 열려요). PC admin에서 로그인해서 열어 주세요.' : KERR(e)); }
+  const mi = r.mailIn || {}, dr = mi.draft, tr = r.trip || {}, sm = mi.simple, c = r.contact || {};
+  if (!dr) return fail('이 요청에는 회신 초안이 없어요.');
+  const sent = dr.sentAt ? `${fmtT(dr.sentAt)}에 이미 보냈어요${dr.sentBy ? ` (${dr.sentBy})` : ''}.` : '';
+  m.innerHTML = `<div class="rv"><h1>견적 회신 확인</h1><div class="hint">${esc(r.id)} · 받은 메일함 ${esc(mi.account || '')}</div>
+    ${sent ? `<div class="rc ok"><b>${esc(sent)}</b> 다시 보낼 수 없어요.</div>` : ''}
+    <div class="rc"><b class="l">바이어</b><b>${esc(c.company || c.name || '-')}</b>${c.company && c.name ? ` · ${esc(c.name)}` : ''}<div class="hint">${esc(c.email || '')}</div>
+      <b class="l" style="margin-top:8px">일정</b>${esc(`${tr.nights}박 ${tr.days}일 · ${tr.cities || ''} · ${(r.options || {}).pax || ''}명`)}${tr.arrival ? ` · ${esc(fmt(tr.arrival))} 도착` : ''}
+      <div>${(r.itinerary || []).map(x => `<div class="hint">Day ${x.day}: ${esc(x.title || '')}</div>`).join('')}</div></div>
+    ${sm ? `<div class="rc ${sm.ok ? 'ok' : 'warn'}"><b class="l">자동 발송 판정</b>${sm.ok ? '<b>단순 건</b> (규칙 모두 통과)' : '<b>검토 필요</b>'}${sm.fail && sm.fail.length ? `<ul>${sm.fail.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${mi.autoSend && mi.autoSend.why && sm.ok ? `<div class="hint">보내지 않은 이유: ${esc(mi.autoSend.why)}</div>` : ''}</div>` : ''}
+    ${mi.summary || mi.note ? `<div class="rc"><b class="l">AI 요약</b><div style="white-space:pre-wrap">${esc(mi.summary || '')}</div>${mi.note ? `<div class="hint" style="margin-top:4px">${esc(mi.note)}</div>` : ''}</div>` : ''}
+    <div class="rc"><details><summary>원문 메일 · ${esc(mi.subject || '')}</summary><div class="hint">${esc(mi.from || '')} · ${esc(mi.date || '')}${(mi.files || []).length ? ' · 첨부: ' + esc(mi.files.join(', ')) : ''}</div><pre>${esc(mi.text || '')}</pre></details></div>
+    <div class="rc"><b class="l">보낼 회신 (원문 메일에 대한 답장)</b>
+      <label>받는 사람<input readonly value="${esc((dr.to || []).join(', '))}"></label><label>참조<input readonly value="${esc((dr.cc || []).join(', '))}"></label>
+      <label>제목<input data-rv="subject" value="${esc(dr.subject || '')}"></label><label>본문<textarea data-rv="body">${esc(dr.body || '')}</textarea></label>
+      <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="gh" data-rvpdf disabled>견적서 PDF 보기</button><span class="hint rv-pdf">견적서 PDF 만드는 중…</span></div></div>
+    <div class="rc"><a class="gh" href="./?open=${encodeURIComponent(r.id)}&reply=1">PC admin에서 고쳐서 보내기</a> <span class="hint">일정·금액을 바꿔야 하면 PC admin에서 고친 뒤 보내 주세요 (로그인 필요).</span></div></div>
+    <div class="bar"><div class="in"><span class="msg hint"></span><button type="button" class="big" data-rvsend disabled>보내기</button></div></div>`;
+  const msg = m.querySelector('.bar .msg'), sb = m.querySelector('[data-rvsend]'), pv = m.querySelector('[data-rvpdf]'), pm = m.querySelector('.rv-pdf');
+  let att = null;
+  try {
+    d = await api('/api/admin/send?id=' + encodeURIComponent(r.id), { method: 'POST', body: JSON.stringify({ dry: true }) });
+    att = (await mbqMake(r, d.quote, dr.mode || 'land')).att;
+    pm.textContent = att.filename; pv.disabled = false; if (!dr.sentAt) sb.disabled = false;
+  } catch (e) { pm.style.color = '#b42318'; pm.textContent = 'PDF를 만들지 못했어요: ' + (e.message || e) + ' · PC admin에서 보내 주세요.'; }
+  pv.onclick = () => { if (!att) return; const b = new Blob([Uint8Array.from(atob(att.data), ch => ch.charCodeAt(0))], { type: 'application/pdf' }); window.open(URL.createObjectURL(b), '_blank'); };
+  sb.onclick = async () => {
+    const v = k => m.querySelector(`[data-rv="${k}"]`).value, ko = koLeft(v('subject') + '\n' + v('body'));
+    if (ko.length) { msg.style.color = '#b42318'; msg.textContent = `한국어가 남아 있어요: ${ko.slice(0, 4).join(', ')}`; return; }
+    if (!confirm(`${(dr.to || []).join(', ')} 에게 보냅니다 (참조 ${(dr.cc || []).join(', ') || '-'}).\n첨부: ${att.filename}`)) return;
+    sb.disabled = true; sb.textContent = '보내는 중…'; msg.style.color = ''; msg.textContent = '';
+    try {
+      const x = await api('/api/admin/mail?id=' + encodeURIComponent(r.id), { method: 'POST', body: JSON.stringify({ to: (dr.to || []).join(','), cc: (dr.cc || []).join(','), subject: v('subject'), body: v('body'), kind: 'quote', attachments: [att] }) });
+      sb.textContent = '보냄 ✓'; msg.style.color = '#0c6b60'; msg.textContent = `${new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })} 발송 완료${x.from ? ` (${x.from})` : ''}`;
+    } catch (e) { sb.textContent = '보내기'; sb.disabled = e.status === 409; msg.style.color = '#b42318'; msg.textContent = e.message || '보내지 못했어요.'; }
+  };
+}
+if (/[?&]review=/.test(location.search)) reviewOpen();
 document.addEventListener('change', async e => {
   const sel = e.target.closest && e.target.closest('#mailbox [data-mbq]'); if (!sel) return;
   const m = $('mailbox'), qm = m.querySelector('.mb-qmsg'), mode = sel.value, set = (k, v) => { const x = m.querySelector(`[data-mbv="${k}"]`); if (x) x.value = v; };
