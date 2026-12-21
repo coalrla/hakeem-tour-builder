@@ -2266,6 +2266,12 @@ const worksTags = L => (L || []).map(m => ` <a class="tag tworks" href="${WORKS_
 // and shown in a panel on the left 1/4 of this page, the admin moving to the right 3/4. The mail body is shown in a sandboxed frame (no scripts).
 // If the API can't read it: the mail text kept by the mail intake (mailIn.text) when this request has it, and a button for the WORKS window.
 // Ctrl/Shift/middle click keeps the normal new tab. The panel's right edge can be dragged; the width is remembered.
+// Note: this page's own top-level `async function open(id)` replaces window.open, so the browser's real open is taken from a blank frame.
+function winOpen(...a) {
+  let f = document.getElementById('hk-native-open');
+  if (!f) { f = document.createElement('iframe'); f.id = 'hk-native-open'; f.hidden = true; f.setAttribute('aria-hidden', 'true'); document.body.appendChild(f); }
+  return f.contentWindow.open(...a);
+}
 let wmCur = '', wmReq = 0;
 const wmWidth = () => { const w = +localStorage.getItem('hk-wm-w') || 0; return w >= 15 && w <= 60 ? w : 25; };
 function wmShow(on) {
