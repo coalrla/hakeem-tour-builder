@@ -1525,9 +1525,18 @@ async function voucherOpen(id){
   }catch(e){P.innerHTML=`<div class="body">불러오기 실패: ${esc(e.message)}</div>`;return}
   const def=voucherDefaults(t);
   /* 투어 빌더 기반으로 만든 예전 바우처(KTX·Flight 항목이 없는 저장본)는 쓰지 않고 운영 현황으로 새로 만듭니다 */
-  if(saved&&saved.ktx!==undefined){V=saved;V.withIt=false;V.stamp=true;VSAVED=true}
+  let synced='';
+  if(saved&&saved.ktx!==undefined){V=saved;V.withIt=false;V.stamp=true;VSAVED=true;
+    /* 2026-12-21: 저장된 바우처의 Total Tour Fee·PAX·국적·일정은 운영 현황(인보이스·기본 정보)이 바뀌면 열 때 새 값으로 맞춥니다 */
+    const ch=[],fm=n=>Number(n||0).toLocaleString('en-US');
+    if(def.total>0&&+V.total!==+def.total){ch.push(`Total Tour Fee US$ ${fm(V.total)} → ${fm(def.total)}`);V.total=def.total}
+    if(String(V.pax||'')!==String(def.pax)){ch.push(`PAX ${V.pax||'-'} → ${def.pax}`);V.pax=def.pax}
+    if(String(V.nationality||'')!==String(def.nationality)&&def.nationality){ch.push(`Nationality ${V.nationality||'-'} → ${def.nationality}`);V.nationality=def.nationality}
+    if(String(V.dates||'')!==String(def.dates)){ch.push(`Tour Dates → ${def.dates}`);V.dates=def.dates;V.pkg=def.pkg;V.period=def.period}
+    if(ch.length){VDIRTY=true;synced='운영 현황 변경 반영: '+ch.join(' · ')+(saved.sentAt?' (이미 발송한 바우처입니다. 다시 발송하세요)':'')+' — [저장]을 눌러야 저장됩니다.'}
+  }
   else{V=def;if(saved){V.sentAt=saved.sentAt||'';VSAVED=false}else VSAVED=false}
-  voucherDraw();
+  voucherDraw();if(synced)vsay(synced,'ok');
 }
 (function(){
   const P=document.getElementById('vou-page');if(!P)return;
