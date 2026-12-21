@@ -254,7 +254,7 @@ const sessDel = () => { try { localStorage.removeItem(SKEY); } catch {} try { se
 async function post(url, payload) {
   const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(d.error || '오류가 났습니다. 잠시 후 다시 시도하세요.'), { status: r.status });
+  if (!r.ok) throw Object.assign(new Error((d.error || '오류가 났습니다. 잠시 후 다시 시도하세요.') + (d.detail ? ` [${d.detail}]` : '')), { status: r.status });
   return d;
 }
 let key = '', me = null, ALL = [], parts = 6, maxRows = 400, cur = null, sortK = 'company', sortD = 1, page = 0, sel = new Set(), VIEW = [];
@@ -416,7 +416,11 @@ $('upGo').onclick = async () => {
   $('upGo').disabled = true; $('prog').hidden = false; $('res').hidden = true; $('upErr').textContent = '';
   try {
     for (const s of todo) for (let i = 0; i < s.ok.length; i += maxRows) {
-      const r = await call('import', { event: s.event.trim(), rows: s.ok.slice(i, i + maxRows) });
+      let r, tries = 0; // a busy moment on the server (5xx, or the network dropping) is tried again, up to 3 more times
+      for (;;) {
+        try { r = await call('import', { event: s.event.trim(), rows: s.ok.slice(i, i + maxRows) }); break; }
+        catch (e) { if ((e.status && e.status < 500) || ++tries > 3) throw e; $('upErr').textContent = `서버가 바빠 다시 시도하는 중… (${tries}/3)`; await new Promise(res => setTimeout(res, 1500 * tries)); $('upErr').textContent = ''; }
+      }
       for (const k in sum) sum[k] += r[k] || 0; done += Math.min(maxRows, s.ok.length - i);
       $('prog').firstChild.style.width = Math.round(done / total * 100) + '%';
     }
