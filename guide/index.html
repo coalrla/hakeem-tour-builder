@@ -12,7 +12,8 @@
 <meta property="og:image" content="https://tour-builder.hakeemtravel.com/og.png">
 <link rel="icon" type="image/png" href="../favicon.png">
 <style>
-@font-face { font-family: "ZEN SERIF"; font-style: normal; font-weight: 400; font-display: swap; src: url(../fonts/zen-serif.otf) format("opentype"); }
+@font-face { font-family: "ZEN SERIF"; font-style: normal; font-weight: 400; font-display: swap; src: url(../fonts/zen-serif.otf) format("opentype"); } /* the full font: only for characters the English subset below lacks (the last rule is tried first) */
+@font-face { font-family: "ZEN SERIF"; font-style: normal; font-weight: 400; font-display: swap; src: url(../fonts/zen-serif-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2190-21FF, U+2212, U+2215, U+25B2-25BC, U+2605-2606, U+2713-2715; } /* English letters only (23 KB) */
 @font-face { font-family: "SUIT Variable"; font-style: normal; font-weight: 100 900; font-display: swap; src: url(../fonts/suit-latin.woff2) format("woff2-variations"); }
 :root {
   --ink: #14243b; --paper: #f5f4f8; --card: #ffffff; --line: #e2dee9; --muted: #5b6876;
