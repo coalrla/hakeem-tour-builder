@@ -792,10 +792,57 @@ label.chip.bpick { border-color: #b42318 !important; color: #b42318 !important; 
 .gd { display: block; margin-top: 5px; padding: 5px 8px; background: #f5f2fb; border: 1px solid #e4dcf3; border-radius: 6px; font-size: .78rem; line-height: 1.5; }
 .gd .gdr { margin-top: 3px; } .gd .gdw { display: inline-block; font-weight: 600; color: var(--brand); margin-right: 6px; } .gd .gdl { margin-left: 2px; } .gd .gdl b { font-weight: 600; }
 .gd .btn.sm { margin: 1px 2px; }
+/* 전체 현황 (2026-12-21): Hakeem's "My Desk" dashboard seen as the manager; master password only */
+#pipe { --red: #b42318; --red-soft: #fdecea; }
+#pipe .pp-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+#pipe .pp-tile { background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--c); border-radius: 12px; padding: 14px 18px; text-align: start; font: inherit; color: var(--ink); cursor: pointer; }
+#pipe .pp-tile b { font-size: .92rem; color: var(--muted); display: block; }
+#pipe .pp-tile .n { font-size: 2rem; font-weight: 800; line-height: 1.2; }
+#pipe .pp-tile .n small { font-size: .9rem; font-weight: 600; color: var(--muted); margin-left: 3px; }
+#pipe .pp-tile span { font-size: .85rem; color: var(--muted); }
+#pipe .pp-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 18px; align-items: start; }
+#pipe .card { margin-bottom: 18px; }
+#pipe .card > h2 { font-size: 1.15rem; margin: 0 0 4px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+#pipe .card > h2 small { font-size: .85rem; font-weight: 500; color: var(--muted); }
+#pipe .pp-grp { font-size: .85rem; font-weight: 700; margin: 14px 0 2px; color: var(--muted); }
+#pipe .pp-row { display: block; width: 100%; text-align: start; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 11px 4px; font: inherit; color: var(--ink); cursor: pointer; }
+#pipe .pp-row:hover { background: var(--brand-soft); }
+#pipe .pp-row b { display: block; font-size: 1rem; line-height: 1.4; }
+#pipe .pp-row .d { display: block; color: var(--muted); font-size: .9rem; margin-top: 2px; }
+#pipe .pp-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+#pipe .pp-chip { font-size: .8rem; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); white-space: nowrap; }
+#pipe .pp-chip.hot { background: var(--red-soft); color: var(--red); } #pipe .pp-chip.gold { background: var(--gold-soft); color: var(--gold); } #pipe .pp-chip.ok { background: var(--ok-soft); color: var(--ok); }
+#pipe .pp-board { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+#pipe .pp-col { background: var(--paper); border-radius: 12px; padding: 10px; }
+#pipe .pp-col h3 { margin: 0 0 8px; font-size: .95rem; display: flex; justify-content: space-between; gap: 6px; }
+#pipe .pp-tc { display: block; width: 100%; text-align: start; background: var(--card); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; margin-bottom: 6px; font: inherit; font-size: .9rem; color: var(--ink); cursor: pointer; }
+#pipe .pp-tc.stuck { border-left: 4px solid var(--red); }
+#pipe .pp-tc span { display: block; color: var(--muted); font-size: .8rem; }
+#pipe .pp-f { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 4px; }
+#pipe .pp-f button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 0 14px; min-height: 36px; font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; }
+#pipe .pp-f button[aria-pressed=true] { background: var(--ink); color: var(--card); border-color: var(--ink); }
+#pipe .pp-case { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-top: 10px; }
+#pipe .pp-case.stuck { border-left: 5px solid var(--red); }
+#pipe .pp-case h3 { margin: 0; font-size: 1.05rem; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+#pipe .pp-case h3 small { font-weight: 500; color: var(--muted); font-size: .86rem; margin-left: 6px; }
+#pipe .pp-case h3 .sale { font-size: .95rem; white-space: nowrap; }
+#pipe .pp-case p { margin: 4px 0 0; font-size: .92rem; color: var(--muted); }
+#pipe .pp-case p.nx { color: var(--ink); font-weight: 600; }
+#pipe .pp-bridge { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: center; margin-top: 10px; background: var(--paper); border-radius: 10px; padding: 8px 12px; }
+#pipe .pp-bridge .lab { font-size: .76rem; font-weight: 700; color: var(--muted); display: block; margin-bottom: 2px; }
+#pipe .pp-idl { display: inline-flex; align-items: center; font: 600 .84rem/1.2 ui-monospace, Consolas, monospace; padding: 4px 8px; border: 1px solid var(--line); background: var(--card); border-radius: 7px; text-decoration: none; color: var(--ink); margin: 2px 4px 2px 0; min-height: 30px; cursor: pointer; overflow-wrap: anywhere; }
+#pipe .pp-steps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; margin-top: 10px; }
+#pipe .pp-steps i { display: block; height: 5px; border-radius: 3px; background: var(--line); } #pipe .pp-steps i.on { background: var(--ok); } #pipe .pp-steps i.cur { background: var(--gold); }
+#pipe .pp-stl { font-size: .8rem; color: var(--muted); margin-top: 4px; } #pipe .pp-stl b { color: var(--gold); }
+#pipe .pp-note { margin-top: 8px; font-size: .88rem; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+#pipe .pp-note input { flex: 1 1 220px; min-height: 34px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 7px; font: inherit; }
+#pipe .pp-none { font-size: .85rem; color: var(--muted); }
+@media (max-width: 980px) { #pipe .pp-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) { #pipe .pp-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } #pipe .pp-bridge { grid-template-columns: minmax(0, 1fr); } #pipe .pp-bridge .arrow { display: none; } }
 </style>
 </head>
 <body>
-<header><img src="../logo.png" alt="Hakeem Travel Korea" class="logo"><h1>Quote Requests</h1><nav class="tabs" id="tabs" hidden><button class="tab on" data-tab="list">견적 요청</button><button class="tab" data-tab="mine">내 투어</button><button class="tab" data-tab="builder">투어 빌더</button><button class="tab" data-tab="dir">업체·호텔</button><button class="tab" data-tab="rates">단가 관리</button><button class="tab" data-tab="places">장소 관리</button><button class="tab" data-tab="guides">가이드</button><button class="tab" data-tab="staffs">직원</button><button class="tab" data-tab="buyers">바이어</button><a class="tab" href="./ops.html" target="_blank" rel="noopener" style="text-decoration:none" title="Confirmed 투어의 예약·인보이스·가이드 비용 · 투어 운영 현황">투어 운영 ↗</a></nav><span class="sp"></span><span class="hint" id="whoami"></span><button class="btn ghost sm" id="drafts" type="button" hidden title="자동으로 만든 견적 회신 초안 중 아직 안 보낸 것">임시보관함</button><button class="btn ghost sm" id="fbbtn" type="button" hidden title="투어 빌더 안내 페이지(/guide)에서 바이어가 보낸 의견·질문·기능 요청">바이어 의견</button><button class="btn ghost sm" id="mailin" type="button" hidden title="메일로 온 견적 문의를 자동으로 요청·초안으로 올리기">메일 문의</button><button class="btn ghost sm" id="mailconn" type="button" hidden title="네이버웍스 내 메일로 직접 발송">내 메일 연결</button><button class="btn ghost" id="logout" hidden>로그아웃</button></header>
+<header><img src="../logo.png" alt="Hakeem Travel Korea" class="logo"><h1>Quote Requests</h1><nav class="tabs" id="tabs" hidden><button class="tab" data-tab="pipe" id="tab-pipe" hidden title="관리자 비밀번호로 들어왔을 때만: 진행 중인 모든 문의의 단계·다음 할 일·담당">전체 현황</button><button class="tab on" data-tab="list">견적 요청</button><button class="tab" data-tab="mine">내 투어</button><button class="tab" data-tab="builder">투어 빌더</button><button class="tab" data-tab="dir">업체·호텔</button><button class="tab" data-tab="rates">단가 관리</button><button class="tab" data-tab="places">장소 관리</button><button class="tab" data-tab="guides">가이드</button><button class="tab" data-tab="staffs">직원</button><button class="tab" data-tab="buyers">바이어</button><a class="tab" href="./ops.html" target="_blank" rel="noopener" style="text-decoration:none" title="Confirmed 투어의 예약·인보이스·가이드 비용 · 투어 운영 현황">투어 운영 ↗</a></nav><span class="sp"></span><span class="hint" id="whoami"></span><button class="btn ghost sm" id="drafts" type="button" hidden title="자동으로 만든 견적 회신 초안 중 아직 안 보낸 것">임시보관함</button><button class="btn ghost sm" id="fbbtn" type="button" hidden title="투어 빌더 안내 페이지(/guide)에서 바이어가 보낸 의견·질문·기능 요청">바이어 의견</button><button class="btn ghost sm" id="mailin" type="button" hidden title="메일로 온 견적 문의를 자동으로 요청·초안으로 올리기">메일 문의</button><button class="btn ghost sm" id="mailconn" type="button" hidden title="네이버웍스 내 메일로 직접 발송">내 메일 연결</button><button class="btn ghost" id="logout" hidden>로그아웃</button></header>
 <main>
   <form id="login" class="card" onsubmit="return false">
     <b>하킴 직원 전용</b>
@@ -828,6 +875,7 @@ label.chip.bpick { border-color: #b42318 !important; color: #b42318 !important; 
     <div class="err" id="err"></div>
   </form>
   <section id="staffs" hidden></section>
+  <section id="pipe" hidden></section>
 
   <section id="list" hidden>
     <div class="dash" id="dash"></div>
@@ -2092,7 +2140,7 @@ async function load() {
     progLoad();
     $('whoami').textContent = ME ? (ME.master ? '관리자 비밀번호로 접속' : `${ME.name} (${ME.email})`) : '';
     drawMailConn();
-    $('login').hidden = true; $('list').hidden = false; $('logout').hidden = false; $('tabs').hidden = false; $('err').textContent = '';
+    $('login').hidden = true; $('list').hidden = false; $('logout').hidden = false; $('tabs').hidden = false; $('tab-pipe').hidden = !(ME && ME.master); $('err').textContent = '';
     sessSet(key);
     fillStaff(); draw();
     if (!BUY) api('/api/admin/buyers').then(x => { BUY = x; draw(); }).catch(() => {});
@@ -3642,12 +3690,76 @@ $('wf').addEventListener('toggle', e => { if (e.target.id === 'w-cost') costOpen
 // ---- rates page: overrides saved on the server (Wix CMS "HakeemSettings") and applied to every new quote
 let rDraft = null, rResetArmed = 0;
 const MARGIN_NAME = steps => steps.map((n, i) => i && i === steps.length - 1 ? `${steps[i - 1] + 1}명 이상` : `${i ? steps[i - 1] + 1 : 1}${n > (i ? steps[i - 1] + 1 : 1) ? '–' + n : ''}명`);
+// ---- 전체 현황 (2026-12-21): Hakeem's personal "My Desk" dashboard, seen as the manager. Master password only (the server refuses staff keys).
+// Every open request: what to do now (stuck first), 담당 board, and one card per request with WORKS mail ⇄ admin quotation and the stage bar.
+// Stages and stuck rules come from the server (pipeRow in hakeem-core.js). Sale price only, never cost or margin.
+const PIPE_ST = ['문의', '견적 초안', '발송', '바이어 답 대기', '확정', '예약 완료'];
+const PIPE_CC = { KWT: '쿠웨이트', IND: '인도', QAT: '카타르', ARE: 'UAE', UAE: 'UAE', SAU: '사우디', OMN: '오만', BHR: '바레인', MYS: '말레이시아', IDN: '인도네시아', SGP: '싱가포르', PHL: '필리핀', VNM: '베트남', THA: '태국' };
+let PIPE = null, pipeF = 'all', pipeWho = null, pipeEdit = '';
+const pipeCountry = id => { const m = String(id).match(/^HKT-([A-Z]{2,3})-/); return m ? PIPE_CC[m[1]] || m[1] : ''; };
+const pipeAgo = iso => { if (!iso) return ''; const d = Math.floor((Date.now() - Date.parse(iso)) / 864e5); return d <= 0 ? '오늘' : d + '일 전'; };
+const pipeName = r => coName(r) || r.title || r.name || r.id;
+const pipeLvl = r => r.stuck ? 'hot' : r.stage <= 1 || r.changes || r.stage === 4 ? 'mid' : 'low';
+async function openPipe() {
+  const el = $('pipe');
+  if (!ME || !ME.master) { el.innerHTML = '<div class="card">관리자 비밀번호로 들어왔을 때만 볼 수 있어요.</div>'; return; }
+  if (!PIPE) el.innerHTML = '<div class="card">불러오는 중…</div>';
+  try { PIPE = (await api('/api/admin/pipeline')).rows || []; } catch (e) { el.innerHTML = `<div class="card">${esc(KERR(e))}</div>`; return; }
+  drawPipe();
+}
+function drawPipe() {
+  const L = PIPE || [], el = $('pipe');
+  const sale = L.filter(r => r.stage >= 4).reduce((a, r) => a + (+r.sale || 0), 0);
+  const tile = (f, c, label, n, unit, sub) => `<button type="button" class="pp-tile" data-pf="${f}" style="--c:${c}"><b>${label}</b><div class="n">${n}<small>${unit}</small></div><span>${sub}</span></button>`;
+  const lvlName = { hot: '급함 · 정체', mid: '이번 주 안에', low: '기다리는 중' };
+  const sorted = L.slice().sort((a, b) => (!!b.stuck - !!a.stuck) || a.stage - b.stage || String(a.lastAt).localeCompare(String(b.lastAt)));
+  const todo = ['hot', 'mid', 'low'].map(l => { const g = sorted.filter(r => pipeLvl(r) === l); return g.length ? `<div class="pp-grp">${lvlName[l]} · ${g.length}</div>` + g.map(r => `<button type="button" class="pp-row" data-popen="${esc(r.id)}"><b>${esc(pipeName(r))} · ${esc(r.next)}</b><span class="d">${[r.stuck ? `<span style="color:var(--red);font-weight:700">${esc(r.stuck)}</span>` : '', r.assignee ? esc(r.assignee) : '담당 없음', '마지막 움직임 ' + pipeAgo(r.lastAt), r.note ? '메모: ' + esc(r.note.text) : ''].filter(Boolean).join(' · ')}</span></button>`).join('') : ''; }).join('') || '<p class="pp-none">진행 중인 건이 없어요.</p>';
+  const who = [...new Set(L.map(r => r.assignee || ''))].sort((a, b) => (a === '') - (b === '') || a.localeCompare(b));
+  const board = who.map(w => { const g = sorted.filter(r => (r.assignee || '') === w), k = g.filter(r => r.stuck).length;
+    return `<div class="pp-col"><h3><span>${w ? esc(w) : '미지정'}</span><span>${g.length}${k ? ` <span class="pp-chip hot">정체 ${k}</span>` : ''}</span></h3>${g.map(r => `<button type="button" class="pp-tc${r.stuck ? ' stuck' : ''}" data-pwho="${esc(w)}">${esc(pipeName(r))}<span>${PIPE_ST[r.stage]}</span></button>`).join('')}</div>`; }).join('');
+  const fl = [['all', '전체', L.length], ['stuck', '정체만', L.filter(r => r.stuck).length], ...PIPE_ST.map((n, i) => [String(i), n, L.filter(r => r.stage === i).length])];
+  const shown = sorted.filter(r => (pipeF === 'all' || (pipeF === 'stuck' ? !!r.stuck : String(r.stage) === pipeF)) && (pipeWho == null || (r.assignee || '') === pipeWho));
+  const cards = shown.map(r => { const c = pipeCountry(r.id);
+    return `<div class="pp-case${r.stuck ? ' stuck' : ''}"><h3><span>${esc(pipeName(r))}${c ? `<small>${esc(c)}</small>` : ''}</span><span class="sale">${r.sale ? usd(r.sale) : '<span class="pp-none">견적 전</span>'}</span></h3>
+      <p>${esc(nd(r.trip))}${r.pax ? ` · ${r.pax}명` : ''}${r.arrival ? ` · 도착 ${esc(r.arrival)}${r.daysTo != null && r.daysTo >= 0 ? ` (D-${r.daysTo})` : ''}` : ''}</p>
+      <p class="nx">다음: ${esc(r.next)}</p>
+      <div class="pp-chips">${r.stuck ? `<span class="pp-chip hot">${esc(r.stuck)}</span>` : ''}${r.assignee ? `<span class="pp-chip">담당 ${esc(r.assignee)}</span>` : '<span class="pp-chip gold">담당 없음</span>'}${r.changes ? `<span class="pp-chip hot">수정 요청 ${r.changes}</span>` : ''}${r.draftOpen ? '<span class="pp-chip gold">회신 초안</span>' : ''}${r.vip ? '<span class="pp-chip">VIP</span>' : ''}<span class="pp-chip ok">마지막 ${pipeAgo(r.lastAt)}</span></div>
+      <div class="pp-bridge"><div><span class="lab">WORKS 메일</span>${(r.worksMail || []).length ? r.worksMail.map(m => `<a class="pp-idl" href="${WORKS_MAIL(m)}" target="_blank" rel="noopener">✉ ${esc(m)}</a>`).join('') : '<span class="pp-none">연결 안 됨</span>'}</div><span class="arrow" aria-hidden="true">⇄</span><div><span class="lab">admin 견적</span><button type="button" class="pp-idl" data-popen="${esc(r.id)}">${esc(r.id)}</button></div></div>
+      <div class="pp-steps">${PIPE_ST.map((s, i) => `<i class="${i < r.stage ? 'on' : i === r.stage ? 'cur' : ''}" title="${s}"></i>`).join('')}</div><div class="pp-stl">지금 <b>${PIPE_ST[r.stage]}</b> · ${PIPE_ST.join(' → ')}</div>
+      <div class="pp-note">${pipeEdit === r.id ? `<input id="pp-nin" maxlength="200" value="${esc(r.note ? r.note.text : '')}" placeholder="예: 바이어 짐 개수 답 대기 (카톡으로 확인 중)"><button type="button" class="btn sm" data-pnsave="${esc(r.id)}">저장</button><button type="button" class="btn ghost sm" data-pnx="1">취소</button>` : `${r.note ? `<span>메모: <b>${esc(r.note.text)}</b> <span class="hint">${esc(r.note.by || '')} · ${pipeAgo(r.note.at)}</span></span>` : ''}<button type="button" class="btn ghost sm" data-pnote="${esc(r.id)}">${r.note ? '메모 고치기' : '메모 남기기'}</button>`}</div></div>`; }).join('') || '<p class="pp-none">해당하는 건이 없어요.</p>';
+  el.innerHTML = `<div class="pp-tiles">${tile('stuck', 'var(--red)', '급한 일', L.filter(r => r.stuck).length, '건', '정체된 건 먼저')}${tile('all', 'var(--brand)', '진행 중인 건', L.length, '건', 'Closed 빼고 전부')}${tile('0', 'var(--gold)', '담당 없음', L.filter(r => !r.assignee).length, '건', '맡을 사람 정하기')}${tile('4', 'var(--ok)', '확정 판매가', usd(sale), '', '확정·예약 완료 합계')}</div>
+    <div class="pp-grid"><div>
+      <section class="card"><h2>지금 할 일 <small>전 직원 · 건을 누르면 열려요</small> <button type="button" class="btn ghost sm" data-preload="1">새로고침</button></h2>${todo}</section>
+      <section class="card"><h2>담당별 <small>누르면 오른쪽 건이 그 담당만</small></h2><div class="pp-board">${board || '<p class="pp-none">없음</p>'}</div></section>
+    </div><div>
+      <section class="card"><h2>건별 진행 <small>WORKS 메일 ⇄ admin 견적 · 판매가만${pipeWho != null ? ` · 담당: ${pipeWho ? esc(pipeWho) : '미지정'} <button type="button" class="btn ghost sm" data-pwho-x="1">담당 거르기 풀기</button>` : ''}</small></h2>
+        <div class="pp-f">${fl.map(([k, n, c]) => `<button type="button" data-pf="${k}" aria-pressed="${pipeF === k}">${n} ${c}</button>`).join('')}</div>${cards}</section>
+      <p class="hint">단계와 정체 기준: 담당 없이 12시간, 초안 그대로 1일, 보낸 뒤 바이어 답 없이 3일, 수정 요청에 1일, 도착 7일 안인데 확정 전, 확정인데 도착 14일 안에 호텔·수배가 남음. 바이어 답장은 아직 자동으로 읽지 않아요: 답이 오면 상태를 바꾸거나 메모를 남겨 주세요.</p>
+    </div></div>`;
+}
+$('pipe').addEventListener('click', async e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.popen) { showTab('list'); open(t.dataset.popen).catch(() => {}); return; }
+  if (t.dataset.pf) { pipeF = t.dataset.pf; if (t.classList.contains('pp-tile')) pipeWho = null; return drawPipe(); }
+  if (t.dataset.pwho != null) { pipeWho = pipeWho === t.dataset.pwho ? null : t.dataset.pwho; return drawPipe(); }
+  if (t.dataset.pwhoX) { pipeWho = null; return drawPipe(); }
+  if (t.dataset.preload) return openPipe();
+  if (t.dataset.pnote) { pipeEdit = t.dataset.pnote; drawPipe(); const i = $('pp-nin'); if (i) i.focus(); return; }
+  if (t.dataset.pnx) { pipeEdit = ''; return drawPipe(); }
+  if (t.dataset.pnsave) {
+    const id = t.dataset.pnsave, text = ($('pp-nin') || {}).value || ''; t.disabled = true;
+    try { const out = await api('/api/admin/pipenote?id=' + encodeURIComponent(id), { method: 'POST', body: JSON.stringify({ text }) }); const r = (PIPE || []).find(x => x.id === id); if (r) r.note = out.note; pipeEdit = ''; drawPipe(); }
+    catch (err) { t.disabled = false; alert(err.status === 403 ? err.message : KERR(err)); }
+  }
+});
+$('pipe').addEventListener('keydown', e => { if (e.target.id === 'pp-nin' && e.key === 'Enter') { e.preventDefault(); const b = $('pipe').querySelector('[data-pnsave]'); if (b) b.click(); } });
 function showTab(tab) {
   if (tab !== 'list' || $('detail').style.display === 'none') wkLeave(tab === 'builder');
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   mineOnly = tab === 'mine'; if (mineOnly) tab = 'list';
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === (mineOnly ? 'mine' : tab)));
   $('staffs').hidden = tab !== 'staffs'; if (tab === 'staffs') openStaffs();
+  $('pipe').hidden = tab !== 'pipe'; if (tab === 'pipe') openPipe();
   $('list').hidden = tab !== 'list'; $('rates').hidden = tab !== 'rates' && tab !== 'places'; $('builder').hidden = tab !== 'builder'; $('dir').hidden = tab !== 'dir'; $('buyers').hidden = tab !== 'buyers'; $('guides').hidden = tab !== 'guides'; $('detail').style.display = 'none';
   if (tab === 'rates' || tab === 'places') { rView = tab; openRates(); } else if (tab === 'builder') openBuilder(); else if (tab === 'dir') openDirectory(); else if (tab === 'buyers') openBuyers(); else if (tab === 'guides') openGuides(); else if (tab === 'list') draw();
 }
