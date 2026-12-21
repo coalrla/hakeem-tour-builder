@@ -2459,6 +2459,7 @@ function pretty(k) {
   return `${main} (${extra})`;
 }
 const usd = n => '$' + n.toLocaleString('en-US');
+const durEn = tr => +(tr && tr.days) === 1 ? '1 Day' : `${tr.nights} nights / ${tr.days} days`; // a one-day tour reads "1 Day" (2026-12-21)
 
 const ADDONS = [
   { g: 'Winter specials', sub: 'December to February', seasons: ['winter'], items: [
@@ -2604,7 +2605,7 @@ function render() {
   lastDays = days;
   const nights = days.length - 1;
   const cities = routeOf(sel).map(c => CITY_NAME[c]);
-  document.getElementById('q-title').innerHTML = `<span class="qt-n">${nights} nights / ${days.length} days</span><span class="qt-sep"> · </span><span class="qt-r">${cities.join(' → ')}</span>`; // same text as before ("… · …"), shown on two lines
+  document.getElementById('q-title').innerHTML = `<span class="qt-n">${durEn({ nights, days: days.length })}</span><span class="qt-sep"> · </span><span class="qt-r">${cities.join(' → ')}</span>`; // same text as before ("… · …"), shown on two lines
   document.getElementById('q-route').textContent = [SEASON_NAME[sel.season], TIER_NAME[sel.tier], CONCEPT_NAME[sel.concept], guestsLabel(), `${sel.pax} traveler${sel.pax > 1 ? 's' : ''}${focOf(sel) ? ` + ${focOf(sel)} FOC` : ''}`].filter(Boolean).join(' · ');
   { const AP = { seoul: ['ICN', 'Incheon'], busan: ['PUS', 'Gimhae'], jeju: ['CJU', 'Jeju'] };
     const rr = moveRoute(sel), firstC = rr[0], lastC = rr[rr.length - 1], local = lastC === 'busan' || lastC === 'jeju';
@@ -3626,7 +3627,7 @@ function quoteDoc(s) {
   // theme / seasonal highlights (same as the buyer page): s.highlight = { theme, season, seasonKey }, day.hl = { theme: [stop], season: [stop] }
   const H = s.highlight || {}, SZ = ({ spring: ['#b2456b', '#fbe9ef'], summer: ['#9a6f1c', '#f7efdf'], autumn: ['#b35a1f', '#fbeadd'], winter: ['#3c639b', '#e6eef8'] })[H.seasonKey] || null, hasT = (s.itinerary || []).some(d => ((d.hl || {}).theme || []).length), hasS = (s.itinerary || []).some(d => ((d.hl || {}).season || []).length);
   const per = g.foc ? 'paying guest' : 'guest', cap = x => String(x || '').replace(/^\w/, c => c.toUpperCase());
-  const facts = [['Travel dates', tr.arrival ? `${dt(tr.arrival)} – ${dt(tr.departure)}` : 'To be confirmed'], ['Duration', `${tr.nights} nights / ${tr.days} days`],
+  const facts = [['Travel dates', tr.arrival ? `${dt(tr.arrival)} – ${dt(tr.departure)}` : 'To be confirmed'], ['Duration', durEn(tr)],
     ['Group', `${g.pax} PAX${g.foc ? ` + ${g.foc} FOC` : ''}${g.country ? ' · ' + g.country : ''}`]];
   const logo = (typeof window !== 'undefined' && window.QD_LOGO) || 'logo.png';
   // co-branded (2026-12-11): the buyer's own logo on top and as the document's brand; Hakeem small in the footer ("in partnership with")
