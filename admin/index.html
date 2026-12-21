@@ -1328,7 +1328,7 @@ const MODULES = {
           ['SEOPJIKOJI (BEACH LINE)', 'B', { notes: { spring: 'Canola flower spot.' } }], ['WOLJEONGRI BEACH', 'B', { seasons: ['spring', 'summer'] }]] },
     { id: 'southwest', w: {},
       title: 'Waterfalls & Green Tea Fields',
-      blurb: 'Jeongbang Waterfall dropping into the sea, the basalt columns of Jusangjeolli, garden walks, O’sulloc tea fields and ARTE Museum.',
+      blurb: 'Jeongbang Waterfall dropping into the sea, the basalt columns of Jusangjeolli, garden walks, O’sulloc tea fields and ARTE MUSEUM.',
       s: [['JEONNONG-RO CHERRY BLOSSOM STREET', 'B', { seasons: ['spring'], note: 'Cherry blossom spot (late March to early April).' }], ['SEOGWIPO OLLE MARKET', 'B', { seasons: ['spring'], noSeasonHl: true }],
           ['CHEONJIYEON WATERFALLS', 'B', { seasons: ['spring'], noSeasonHl: true }], ['JEONGBANG WATERFALL', 'B', { seasons: ['summer', 'autumn', 'winter'] }], ['JUSANGJEOLLI LAVA CLIFF', 'B'],
           ['CAMELLIA HILL', 'B', { seasons: ['winter'] }], ['HALLIM PARK', 'B', { seasons: ['summer', 'autumn'], noSeasonHl: true }],
@@ -1777,7 +1777,7 @@ function moveDay(from, to, lux, sel) {
   }
   if (from === 'seoul' && to === 'jeju') { d.lines = ['Hotel check-out, transfer to Gimpo Airport', 'Flight to Jeju (economy class, 15 kg checked baggage)', 'Transfer to your hotel, check-in', 'Free time to settle in']; d.transfers = ['GMP', 'CJU']; d.tickets = [['Domestic flight Gimpo–Jeju', CONFIG.tickets.flight]]; }
   if (from === 'seoul' && to === 'busan') { d.lines = ['Hotel check-out, transfer to Seoul Station', `KTX bullet train to Busan (${lux ? 'first' : 'standard'} class)`, 'Transfer to your hotel, check-in', 'Free time to settle in']; d.transfers = ['SEL_STN', 'BUS_STN']; d.tickets = [[`KTX Seoul–Busan (${lux ? '1st' : 'standard'} class)`, lux ? CONFIG.tickets.ktx1st : CONFIG.tickets.ktx]]; }
-  if (from === 'jeju' && to === 'busan') { d.lines = ['Hotel check-out, transfer to Jeju Airport', 'Flight to Busan Gimhae (economy class, 15 kg checked baggage)', 'Transfer to your hotel, check-in. Gimhae has extra security checks, so allow time.', 'Free time to settle in']; d.transfers = ['CJU', 'PUS']; d.tickets = [['Domestic flight Jeju–Busan', CONFIG.tickets.flight]]; }
+  if (from === 'jeju' && to === 'busan') { d.lines = ['Hotel check-out, transfer to Jeju Airport', 'Flight to Busan Gimhae (economy class, 15 kg checked baggage)', 'Transfer to your hotel, check-in', 'Free time to settle in']; d.transfers = ['CJU', 'PUS']; d.tickets = [['Domestic flight Jeju–Busan', CONFIG.tickets.flight]]; }
   if (from === 'jeju' && to === 'seoul') { d.lines = ['Hotel check-out, transfer to Jeju Airport', 'Flight to Seoul Gimpo (economy class, 15 kg checked baggage)', 'Transfer to your hotel, check-in', 'Free time to settle in']; d.transfers = ['CJU', 'GMP']; d.tickets = [['Domestic flight Jeju–Gimpo', CONFIG.tickets.flight]]; }
   if (from === 'busan' && to === 'seoul') { d.lines = ['Hotel check-out, transfer to Busan Station', `KTX bullet train to Seoul (${lux ? 'first' : 'standard'} class)`, 'Transfer to your hotel, check-in', 'Free time to settle in']; d.transfers = ['BUS_STN', 'SEL_STN']; d.tickets = [[`KTX Busan–Seoul (${lux ? '1st' : 'standard'} class)`, lux ? CONFIG.tickets.ktx1st : CONFIG.tickets.ktx]]; }
   if (from === 'busan' && to === 'jeju') { d.lines = ['Hotel check-out, transfer to Gimhae Airport (extra security checks, so allow time)', 'Flight to Jeju (economy class, 15 kg checked baggage)', 'Transfer to your hotel, check-in', 'Free time to settle in']; d.transfers = ['PUS', 'CJU']; d.tickets = [['Domestic flight Busan–Jeju', CONFIG.tickets.flight]]; }
@@ -1938,7 +1938,7 @@ const bPxcCard = () => { if (!bPxcOf(bSel).length) return ''; const days = built
 
 // ---- cost sheet (admin only): the same sums as priceFor, item by item, at the bracket's smallest group
 const T_KO = { ICN: '인천공항', GMP: '김포공항', SEL_STN: '서울역', PUS: '김해공항', BUS_STN: '부산역', CJU: '제주공항' };
-const PRETTY = k => k.toLowerCase().replace(/(^|[\s(&/-])([a-z])/g, (m, a, c) => a + c.toUpperCase()).replace(/\bDmz\b/g, 'DMZ').replace(/\bCoex\b/g, 'COEX').replace(/\bDdp\b/g, 'DDP').replace(/\bApec\b/g, 'APEC').replace(/\bBiff\b/g, 'BIFF');
+const PRETTY = k => k.toLowerCase().replace(/(^|[\s(&/-])([a-z])/g, (m, a, c) => a + c.toUpperCase()).replace(/\bDmz\b/g, 'DMZ').replace(/\bCoex\b/g, 'COEX').replace(/\bDdp\b/g, 'DDP').replace(/\bApec\b/g, 'APEC').replace(/\bBiff\b/g, 'BIFF').replace(/^Arte Museum\b/, 'ARTE MUSEUM').replace('Gamcheon Cultural Village', 'Gamcheon Culture Village').replace(/^O'sulloc/, 'O’sulloc'); // same spellings as the buyer page
 function costBreakdown(days, sel) {
   const q = quoteFor(days, sel), base = q.bracket[0], p = planFor(base, sel.market, sel.luggage, sel.vehMan, countyFor(sel, q.heads)), V = CONFIG.vehicles, guide = isDriving(p) ? 0 : CONFIG.guide;
   const common = [], personal = [], supp = [];
