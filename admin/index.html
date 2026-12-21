@@ -841,6 +841,14 @@ label.chip.bpick { border-color: #b42318 !important; color: #b42318 !important; 
 #pipe .pp-bar span.b { display: flex; gap: 2px; } #pipe .pp-bar i { display: block; height: 8px; border-radius: 4px; background: var(--brand); } #pipe .pp-bar i.r { background: var(--red); }
 #pipe .pp-big { font-size: 20px; font-weight: 700; }
 #pipe .pp-hint { font-size: 12px; color: var(--muted); margin: 8px 2px; }
+#pipe .pp-vt { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+#pipe .pp-vt button { font: inherit; font-size: 13px; font-weight: 700; border: 0; background: var(--card); color: var(--muted); padding: 5px 12px; min-height: 32px; cursor: pointer; }
+#pipe .pp-vt button[aria-pressed=true] { background: var(--ink); color: #fff; }
+#pipe .pp-lay.wide { grid-template-columns: minmax(0, 1fr); } #pipe .pp-lay.wide .pp-side { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+#pipe table.pp-o { min-width: 1150px; } #pipe .pp-o th.c, #pipe .pp-o td.c { text-align: center; }
+#pipe .pp-o tr.mrow td { background: #f3f1f7; font-weight: 700; font-size: 12.5px; padding: 6px 10px; } #pipe .pp-o tr.mrow td span { font-weight: 500; color: var(--muted); margin-left: 8px; }
+#pipe .sy { display: inline-block; min-width: 24px; text-align: center; font-weight: 700; border-radius: 5px; padding: 1px 5px; font-size: 12.5px; }
+#pipe .sy.done { color: var(--ok); } #pipe .sy.need { background: var(--red-soft); color: var(--red); } #pipe .sy.prog { background: var(--gold-soft); color: var(--gold); } #pipe .sy.cancel { color: #9aa1ab; text-decoration: line-through; } #pipe .sy.na { color: #c9ced6; font-weight: 400; }
 @media (max-width: 1000px) { #pipe .pp-lay { grid-template-columns: minmax(0, 1fr); } #pipe .pp-side { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); } }
 </style>
 </head>
@@ -3715,7 +3723,9 @@ const MARGIN_NAME = steps => steps.map((n, i) => i && i === steps.length - 1 ? `
 // month-by-month operations table lives on that page (ops.html), not here. Sale price only, never cost or margin.
 const PIPE_ST = ['문의', '견적 초안', '발송', '바이어 답 대기', '확정', '예약 완료'];
 const PIPE_CC = { KWT: '쿠웨이트', IND: '인도', QAT: '카타르', ARE: 'UAE', UAE: 'UAE', SAU: '사우디', KSA: '사우디', OMN: '오만', BHR: '바레인', MYS: '말레이시아', IDN: '인도네시아', SGP: '싱가포르', PHL: '필리핀', VNM: '베트남', THA: '태국', TUR: '튀르키예' };
-let PIPE = null, PIPE_STATS = null, pipeF = 'all', pipeA = '', pipeWho = null, pipeEdit = '';
+let PIPE = null, PIPE_STATS = null, pipeF = 'all', pipeA = '', pipeWho = null, pipeEdit = '', pipePast = false;
+let pipeV = (() => { try { return localStorage.getItem('hk-pipe-view') === 'ops' ? 'ops' : 'pipe'; } catch { return 'pipe'; } })(); // 'pipe' = 문의·견적, 'ops' = 확정 투어 운영 by month (like the old booking sheet)
+const PIPE_OPS = [['vehicle', '차량'], ['hotels', '숙소'], ['ktx', 'KTX'], ['guides', '가이드'], ['flights', '국내 항공'], ['sights', '관광지']], PIPE_SY = { done: '✓', need: '!', prog: '…', cancel: '×', na: '–' };
 const pipeCountry = id => { const m = String(id).match(/^HKT-([A-Z]{2,3})-/); return m ? PIPE_CC[m[1]] || m[1] : ''; };
 const pipeAgo = iso => { if (!iso) return ''; const d = Math.floor((Date.now() - Date.parse(iso)) / 864e5); return d <= 0 ? '오늘' : d + '일'; };
 const pipeName = r => coName(r) || r.title || r.name || r.id;
@@ -3739,6 +3749,36 @@ async function openPipe() {
   if (!PIPE) el.innerHTML = '<div class="card">불러오는 중…</div>';
   try { const d = await api('/api/admin/pipeline'); PIPE = d.rows || []; PIPE_STATS = d.stats || null; } catch (e) { el.innerHTML = `<div class="card">${esc(KERR(e))}</div>`; return; }
   drawPipe();
+}
+// 확정 투어 운영 (월별): one line per Confirmed tour, grouped by departure month, as in the old booking sheet (투어일정_예약현황).
+// Booking states come from the 투어 운영 page (opsCheck); a tour whose 투어 운영 was never saved shows "운영 미작성".
+function pipeOpsTable(L) {
+  const today = pipeTodayKST(), mStart = today.slice(0, 8) + '01', end = r => r.departure || r.arrival || '';
+  const unpaid = r => r.invUsd > r.paidUsd + 0.005;
+  const B = L.filter(r => r.status === 'booked' && (pipePast || !end(r) || end(r) >= mStart || unpaid(r)) && (pipeWho == null || (r.assignee || '') === pipeWho));
+  if (!B.length) return '<div class="pp-box"><p class="pp-s" style="padding:12px">해당하는 확정 투어가 없어요.</p></div>';
+  const Y = today.slice(0, 4), mk = r => r.arrival ? r.arrival.slice(0, 7) : '미입력', groups = {};
+  B.forEach(r => (groups[mk(r)] = groups[mk(r)] || []).push(r));
+  const keys = Object.keys(groups).sort((a, b) => a === '미입력' ? 1 : b === '미입력' ? -1 : a.localeCompare(b));
+  const mlab = k => k === '미입력' ? '일정 미입력' : (k.slice(0, 4) === Y ? '' : k.slice(0, 4) + '년 ') + (+k.slice(5, 7)) + '월';
+  const cell = (r, k) => { if (!r.ops) return '<span class="sy na">·</span>'; const o = r.ops[k] || { k: 'na', n: 0 }; return `<span class="sy ${o.k}" title="${{ done: '예약 완료', need: '예약 필요', prog: '예약 중', cancel: '예약 취소', na: '해당 없음' }[o.k]}${o.n ? ' ' + o.n : ''}">${PIPE_SY[o.k]}${o.k === 'need' && o.n > 1 ? o.n : ''}</span>`; };
+  const body = keys.map(k => { const g = groups[k].slice().sort((a, b) => (a.arrival || '').localeCompare(b.arrival || ''));
+    const tot = g.reduce((a, r) => a + (r.invUsd || 0), 0), due = g.reduce((a, r) => a + Math.max(0, (r.invUsd || 0) - (r.paidUsd || 0)), 0), open = g.filter(r => r.stage === 4).length;
+    return `<tr class="mrow"><td colspan="${PIPE_OPS.length + 9}">${mlab(k)}<span>${g.length}건${open ? ` · 예약 남은 투어 ${open}` : ''} · 인보이스 ${usd(Math.round(tot))}${due > 0.005 ? ` · 미수금 ${usd(Math.round(due))}` : ''}</span></td></tr>` + g.map(r => {
+      const fcn = r.fcDue ? (Date.parse(r.fcDue) - Date.parse(today)) / 864e5 : null, after = end(r) && end(r) < today;
+      const hot = !!r.stuck || (fcn != null && fcn <= 7) || (after && unpaid(r));
+      return `<tr class="r${hot ? ' stuck' : ''}" data-popen="${esc(r.id)}" tabindex="0" title="${esc(r.id)}">
+        <td>${r.arrival ? pipeMD(r.arrival) + (r.departure && r.departure !== r.arrival ? '–' + pipeMD(r.departure) : '') : '<span class="pp-s">미정</span>'}${r.daysTo != null && r.daysTo >= 0 ? ` <span class="pp-s"${r.daysTo <= 14 ? ' style="color:var(--red);font-weight:700"' : ''}>D-${r.daysTo}</span>` : ''}</td>
+        <td class="co"><b>${esc(pipeName(r))}</b><span>${r.assignee ? esc(r.assignee) : '담당 없음'}</span></td>
+        <td>${esc(pipeCountry(r.id) || r.country || '')}</td><td class="num">${r.pax || ''}</td>
+        ${PIPE_OPS.map(([k]) => `<td class="c">${cell(r, k)}${k === 'hotels' && r.fcDue ? `<span class="pp-memo"${fcn <= 7 ? ' style="color:var(--red);font-weight:700"' : ''}>취소 마감 ${pipeMD(r.fcDue)}</span>` : ''}</td>`).join('')}
+        <td class="c">${r.invUsd ? `<span class="sy done" title="${esc(r.invNo || '')}">✓</span>` : '<span class="sy need" title="인보이스 미발행">!</span>'}</td>
+        <td class="num">${r.invUsd ? usd(r.invUsd) : r.sale ? `<span class="pp-s">${usd(r.sale)}</span>` : '—'}</td>
+        <td>${!r.invUsd ? '<span class="pp-s">미발행</span>' : !unpaid(r) ? '<span class="sy done">수금 완료</span>' : r.paidUsd > 0 ? `<span class="sy prog">부분 ${usd(Math.round((r.invUsd - r.paidUsd) * 100) / 100)}</span>` : `<span class="sy need">미수금</span>`}${after && unpaid(r) ? '<span class="pp-why">출발 후 미수금</span>' : ''}</td>
+        <td><span class="pp-s">${r.ops ? esc(r.settle || '미작성') : '운영 미작성'}</span></td>
+        <td class="nx">${esc(r.next)}${r.stuck ? `<span class="pp-why">${esc(r.stuck)}</span>` : ''}${r.note ? `<span class="pp-memo">메모: ${esc(r.note.text)}</span>` : ''}</td></tr>`; }).join(''); }).join('');
+  return `<div class="pp-box"><table class="pp-t pp-o"><thead><tr><th>일정</th><th>업체 (담당)</th><th>국가</th><th class="num">인원</th>${PIPE_OPS.map(([, n]) => `<th class="c">${n}</th>`).join('')}<th class="c">인보이스</th><th class="num">금액 (USD)</th><th>수금</th><th>정산</th><th>다음 할 일</th></tr></thead><tbody>${body}</tbody></table></div>
+    <p class="pp-hint">✓ 예약 완료 · !n 예약 필요 n건 · … 예약 중 · × 취소 · – 해당 없음 · · 투어 운영 미작성. 빨간 줄 = 정체, 무료 취소 마감 7일 안, 출발 후 미수금. 예약 상태·인보이스·수금·정산은 투어 운영 화면에서 고칩니다. 행을 누르면 그 견적이 열립니다. <label style="margin-left:8px"><input type="checkbox" id="pp-past"${pipePast ? ' checked' : ''}> 지난 투어도 보기</label></p>`;
 }
 function drawPipe() {
   const L = PIPE || [], el = $('pipe'), st = PIPE_STATS || {};
@@ -3767,11 +3807,11 @@ function drawPipe() {
     <section><h3>문의 → 첫 견적 <small>지난 30일</small></h3>${st.avgHours != null ? `<div class="pp-big">평균 ${st.avgHours < 24 ? st.avgHours + '시간' : Math.round(st.avgHours / 24 * 10) / 10 + '일'}</div><div class="pp-s">24시간 안에 보냄: ${st.within24}/${st.quoted30}건 · 문의 ${st.inq30}건</div>` : '<div class="pp-s">아직 기록 없음</div>'}</section>
     <section><h3>견적 → 확정 <small>지난 90일</small></h3>${st.sent90 ? `<div class="pp-big">${Math.round(st.booked90 / st.sent90 * 100)}%</div><div class="pp-s">보낸 견적 ${st.sent90}건 중 ${st.booked90}건 확정</div>` : '<div class="pp-s">아직 기록 없음</div>'}</section>
     <section><h3>바이어가 기다리는 것 <small>우리 차례</small></h3><div class="pp-li"><span>수정 요청 안 끝남</span><b>${L.filter(r => r.changes).length}</b></div><div class="pp-li"><span>안 보낸 회신 초안</span><b>${L.filter(r => r.draftOpen).length}</b></div><div class="pp-li"><span>호텔 회신 기다림</span><b>${L.reduce((a, r) => a + (r.hotelsAsked || 0), 0)}</b></div></section>`;
-  el.innerHTML = `<div class="pp-top"><h2>전체 현황</h2><span class="hint">관리자 전용 · 한 줄에 한 건 · 빨강 = 지금 할 일, 금색 = 확인</span><button type="button" class="btn ghost sm" data-preload="1">새로고침</button><a class="btn ghost sm" href="./ops.html" target="_blank" rel="noopener" title="확정 투어의 월별 예약·인보이스·수금·정산">투어 운영 (월별) ↗</a></div>
+  el.innerHTML = `<div class="pp-top"><h2>전체 현황</h2><span class="pp-vt" role="group" aria-label="보기"><button type="button" data-pv="pipe" aria-pressed="${pipeV === 'pipe'}">문의·견적 ${L.filter(r => r.stage < 4).length}</button><button type="button" data-pv="ops" aria-pressed="${pipeV === 'ops'}">확정 투어 운영 (월별) ${L.filter(r => r.status === 'booked').length}</button></span><span class="hint">관리자 전용 · 한 줄에 한 건 · 빨강 = 지금 할 일, 금색 = 확인</span><button type="button" class="btn ghost sm" data-preload="1">새로고침</button><a class="btn ghost sm" href="./ops.html" target="_blank" rel="noopener" title="확정 투어의 월별 예약·인보이스·수금·정산">투어 운영 (월별) ↗</a></div>
     <div class="pp-al">${al.length ? al.map(([k, label, n, red]) => `<button type="button" class="${red ? '' : 'g'}" data-pal="${k}" aria-pressed="${pipeA === k}">${label} ${n}</button>`).join('') : '<span class="ok">손봐야 할 건이 없어요</span>'}</div>
-    <div class="pp-strip">${strip.map(([k, n, c]) => `<button type="button" data-pf="${k}" aria-pressed="${pipeF === k}">${n}<b>${c}</b></button>`).join('')}${pipeWho != null ? `<button type="button" data-pwho-x="1" aria-pressed="true">담당: ${pipeWho ? esc(pipeWho) : '없음'} ×</button>` : ''}</div>
-    <div class="pp-lay"><div><div class="pp-box"><table class="pp-t"><thead><tr><th>건</th><th>단계</th><th>다음 할 일</th><th>담당</th><th class="num">경과</th><th>도착</th><th class="num">판매가</th><th>메일</th></tr></thead><tbody>${rowsH}</tbody></table></div>
-    <p class="pp-hint">정체 기준: 담당 없이 12시간, 담당은 있는데 1일 넘게 시작 안 함, 초안 1일 그대로, 보낸 뒤 바이어 답 없이 3일, 수정 요청 1일, 도착 7일 안인데 확정 전, 확정인데 도착 14일 안에 예약이 남음. 확정 투어는 투어 운영 화면의 예약 상태로 봅니다. 바이어 답장은 아직 자동으로 읽지 않아요: 답이 오면 상태를 바꾸거나 메모를 남겨 주세요.</p></div>
+    ${pipeV === 'pipe' ? `<div class="pp-strip">${strip.map(([k, n, c]) => `<button type="button" data-pf="${k}" aria-pressed="${pipeF === k}">${n}<b>${c}</b></button>`).join('')}${pipeWho != null ? `<button type="button" data-pwho-x="1" aria-pressed="true">담당: ${pipeWho ? esc(pipeWho) : '없음'} ×</button>` : ''}</div>` : pipeWho != null ? `<div class="pp-strip"><button type="button" data-pwho-x="1" aria-pressed="true">담당: ${pipeWho ? esc(pipeWho) : '없음'} ×</button></div>` : ''}
+    <div class="pp-lay${pipeV === 'ops' ? ' wide' : ''}"><div>${pipeV === 'ops' ? pipeOpsTable(L) : `<div class="pp-box"><table class="pp-t"><thead><tr><th>건</th><th>단계</th><th>다음 할 일</th><th>담당</th><th class="num">경과</th><th>도착</th><th class="num">판매가</th><th>메일</th></tr></thead><tbody>${rowsH}</tbody></table></div>
+    <p class="pp-hint">정체 기준: 담당 없이 12시간, 담당은 있는데 1일 넘게 시작 안 함, 초안 1일 그대로, 보낸 뒤 바이어 답 없이 3일, 수정 요청 1일, 도착 7일 안인데 확정 전, 확정인데 도착 14일 안에 예약이 남음. 확정 투어는 투어 운영 화면의 예약 상태로 봅니다. 바이어 답장은 아직 자동으로 읽지 않아요: 답이 오면 상태를 바꾸거나 메모를 남겨 주세요.</p>`}</div>
     <div class="pp-side">${side}</div></div>`;
 }
 $('pipe').addEventListener('click', async e => {
@@ -3785,13 +3825,15 @@ $('pipe').addEventListener('click', async e => {
     catch (err) { t.disabled = false; alert(err.status === 403 ? err.message : KERR(err)); }
     return;
   }
-  if (t.dataset.pal) { pipeA = pipeA === t.dataset.pal ? '' : t.dataset.pal; return drawPipe(); }
+  if (t.dataset.pv) { pipeV = t.dataset.pv; try { localStorage.setItem('hk-pipe-view', pipeV); } catch {} return drawPipe(); }
+  if (t.dataset.pal) { pipeA = pipeA === t.dataset.pal ? '' : t.dataset.pal; pipeV = 'pipe'; return drawPipe(); }
   if (t.dataset.pf) { pipeF = t.dataset.pf; return drawPipe(); }
   if (t.dataset.pwho != null) { pipeWho = pipeWho === t.dataset.pwho ? null : t.dataset.pwho; return drawPipe(); }
   if (t.dataset.pwhoX) { pipeWho = null; return drawPipe(); }
   if (t.dataset.preload) return openPipe();
   if (t.dataset.popen) { showTab('list'); open(t.dataset.popen).catch(() => {}); }
 });
+$('pipe').addEventListener('change', e => { if (e.target.id === 'pp-past') { pipePast = e.target.checked; drawPipe(); } });
 $('pipe').addEventListener('keydown', e => {
   if (e.target.id === 'pp-nin' && e.key === 'Enter') { e.preventDefault(); const b = $('pipe').querySelector('[data-pnsave]'); if (b) b.click(); return; }
   if (e.key === 'Enter' && (e.target.matches('tr[data-popen]') || e.target.matches('[data-pwho]'))) e.target.click();
