@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>박람회 명함 · 하킴트래블코리아</title>
+<link rel="icon" type="image/png" href="../favicon.png">
+<style>
+@font-face { font-family: "SUIT Variable"; font-weight: 100 900; font-display: swap; src: url(../fonts/suit-latin.woff2) format("woff2-variations"); }
+@font-face { font-family: "Pretendard Variable"; font-weight: 45 920; font-display: swap; src: url(../fonts/pretendard-ko.woff2) format("woff2-variations"); }
+:root { --ink:#14243b; --muted:#5f6b7a; --paper:#f3f5f4; --card:#fff; --line:#dce3e1; --brand:#5b3d91; --brand-soft:#efe9f8;
+  --red:#c8371e; --ok:#1d6b48; --warn:#9a5b00; }
+* { box-sizing:border-box; min-width:0; }
+[hidden] { display:none !important; }
+body { margin:0; font-family:"SUIT Variable","Pretendard Variable","Segoe UI","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif; color:var(--ink); background:var(--paper); overflow-x:clip; }
+button, select, input, textarea { font:inherit; color:inherit; }
+header { background:#fff; border-bottom:1px solid var(--line); padding:12px 24px; display:flex; align-items:center; gap:16px; }
+header img { height:44px; } header h1 { margin:0; font-size:1.3rem; } header .sp { flex:1; }
+.hint { color:var(--muted); font-size:.82rem; }
+.btn { border:1px solid var(--brand); background:var(--brand); color:#fff; border-radius:9px; padding:7px 14px; min-height:40px; cursor:pointer; font-weight:700; font-size:.92rem; }
+.btn.ghost { background:#fff; color:var(--brand); }
+.btn.red { background:var(--red); border-color:var(--red); }
+.btn.dark { background:var(--ink); border-color:var(--ink); }
+.btn:disabled { opacity:.45; cursor:default; }
+.btn:focus-visible, .chip:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline:3px solid var(--brand); outline-offset:2px; }
+
+/* login (same as the admin and timesheet pages) */
+#login { max-width:360px; margin:80px auto; background:#fff; border:1px solid var(--line); border-radius:12px; padding:18px; display:grid; gap:10px; }
+.lg { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; }
+.lg label { display:grid; gap:4px; font-size:.82rem; color:var(--muted); }
+.lg input { border:1px solid var(--line); border-radius:8px; padding:10px 12px; width:100%; font-size:16px; color:var(--ink); }
+.lg-tabs { display:flex; gap:4px; flex-wrap:wrap; }
+.lg-t { border:1px solid var(--line); background:transparent; border-radius:999px; padding:5px 11px; font-size:.8rem; cursor:pointer; color:var(--muted); }
+.lg-t.on { background:var(--brand); border-color:var(--brand); color:#fff; }
+.em-id { display:flex; align-items:center; gap:6px; } .em-id input { flex:1; width:0; } .em-id span { color:var(--ink); white-space:nowrap; }
+.err { color:#b3261e; font-size:.9rem; min-height:1.2em; } .err.ok { color:#2e7d32; }
+
+main { max-width:1240px; margin:0 auto; padding:16px 24px 40px; }
+.stats { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; }
+.stat { background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px 14px; }
+.stat b { display:block; font-size:1.7rem; line-height:1.1; font-variant-numeric:tabular-nums; }
+.stat span { font-size:.8rem; color:var(--muted); }
+.stat.alert b { color:var(--red); }
+.bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:14px 0 12px; }
+.chips { display:flex; gap:6px; flex-wrap:wrap; }
+.chip { border:1px solid var(--line); background:#fff; border-radius:999px; padding:6px 13px; min-height:38px; cursor:pointer; font-size:.88rem; }
+.chip[aria-pressed=true] { background:var(--brand); color:#fff; border-color:var(--brand); }
+#q { flex:1 1 200px; min-height:40px; border:1px solid var(--line); background:#fff; border-radius:9px; padding:7px 12px; font-size:16px; }
+.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,168px),1fr)); gap:10px; }
+.card { background:#fff; border:1px solid var(--line); border-radius:12px; overflow:hidden; display:flex; flex-direction:column; }
+.face { color:#fff; padding:9px 11px 8px; display:grid; gap:4px; }
+.face .top { display:flex; justify-content:space-between; align-items:center; gap:6px; font-weight:700; font-size:.9rem; }
+.face .brand { font-size:.68rem; font-weight:700; background:rgba(255,255,255,.2); border-radius:5px; padding:1px 6px; white-space:nowrap; }
+.face .num { font-weight:700; font-size:1rem; letter-spacing:.06em; display:flex; justify-content:space-between; align-items:end; font-variant-numeric:tabular-nums; }
+.face .num small { font-size:.75rem; letter-spacing:0; opacity:.9; }
+.body { padding:8px 11px 10px; display:flex; flex-direction:column; gap:3px; flex:1; font-size:.82rem; }
+.pill { display:inline-flex; align-items:center; gap:5px; font-size:.75rem; font-weight:700; border-radius:999px; padding:1px 8px; width:fit-content; }
+.pill::before { content:""; width:7px; height:7px; border-radius:50%; background:currentColor; }
+.p-office { color:var(--ok); background:#1d6b481f; } .p-out { color:var(--red); background:#c8371e1f; } .p-stopped { color:var(--muted); background:#5f6b7a26; }
+.who { font-size:.88rem; line-height:1.35; } .who b { font-size:.95rem; }
+.meta { font-size:.75rem; color:var(--muted); line-height:1.4; }
+.clip { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.late { color:var(--red); font-weight:700; } .soon { color:var(--warn); font-weight:700; }
+.acts { display:flex; gap:6px; margin-top:auto; padding-top:6px; }
+.acts .main { flex:1; }
+.note { font-size:.8rem; color:var(--muted); margin:10px 0 0; }
+.empty { padding:28px; text-align:center; color:var(--muted); background:#fff; border:1px dashed var(--line); border-radius:12px; }
+section { margin:30px 0 0; }
+.logbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; margin-bottom:10px; }
+.logbar h2 { margin:0; font-size:1.15rem; }
+.logbar select { min-height:40px; border:1px solid var(--line); background:#fff; border-radius:9px; padding:6px 10px; font-size:16px; }
+table { width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--line); border-radius:12px; overflow:hidden; font-size:.86rem; }
+th, td { text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+th { font-size:.76rem; color:var(--muted); font-weight:700; background:#f8faf9; }
+tr:last-child td { border-bottom:0; }
+.tag { font-weight:700; } .tag.out { color:var(--red); } .tag.in { color:var(--ok); } .tag.status, .tag.edit, .tag.add { color:var(--muted); }
+.toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); background:var(--ink); color:#fff; padding:10px 18px; border-radius:10px; font-size:.92rem; opacity:0; pointer-events:none; transition:opacity .2s; }
+.toast.on { opacity:1; }
+
+dialog { border:0; border-radius:16px; padding:0; width:min(480px,calc(100vw - 24px)); background:#fff; color:var(--ink); box-shadow:0 20px 60px rgba(0,0,0,.35); }
+dialog::backdrop { background:rgba(0,0,0,.45); }
+form.dlg { padding:20px; display:grid; gap:12px; }
+form.dlg h3 { margin:0; font-size:1.2rem; }
+.dlg label { display:grid; gap:4px; font-size:.85rem; font-weight:600; }
+.dlg label input, .dlg label select, .dlg label textarea { min-height:44px; border:1px solid var(--line); background:var(--paper); border-radius:10px; padding:8px 12px; font-size:16px; font-weight:400; }
+.dlg textarea { resize:vertical; min-height:70px; }
+.row2 { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; }
+.seg { display:flex; gap:6px; }
+.seg label { flex:1; display:flex; align-items:center; justify-content:center; gap:5px; min-height:44px; border:1px solid var(--line); border-radius:10px; cursor:pointer; font-weight:700; white-space:nowrap; font-size:.88rem; }
+.seg input { min-height:0; width:auto; }
+.seg label:has(input:checked) { background:var(--brand); color:#fff; border-color:var(--brand); }
+.dlg .acts { justify-content:flex-end; }
+.dlg .btn { min-height:44px; padding:8px 16px; }
+.dlg .err { margin:0; }
+.dlg.view label { font-size:.75rem; color:var(--muted); gap:0; font-weight:600; }
+.dlg.view label input, .dlg.view label select, .dlg.view label textarea { border-color:transparent; background:transparent; padding:0; min-height:0; appearance:none; -webkit-appearance:none; color:var(--ink); -webkit-text-fill-color:var(--ink); opacity:1; resize:none; font-weight:500; }
+.dlg.view textarea { min-height:0; }
+.info-out { background:#c8371e14; border-radius:10px; padding:8px 12px; font-size:.9rem; }
+.info-out:empty, .info-logs:empty { display:none; }
+.info-logs { font-size:.82rem; border-top:1px solid var(--line); padding-top:10px; }
+.info-logs b { display:block; margin-bottom:4px; }
+.info-logs div { color:var(--muted); padding:2px 0; }
+
+@media (prefers-reduced-motion:reduce) { .toast { transition:none; } }
+@media (max-width:700px) {
+  header { padding:8px 12px; flex-wrap:wrap; gap:4px 10px; } header img { height:32px; } header h1 { font-size:1.05rem; white-space:nowrap; }
+  header #whoami { order:1; flex-basis:100%; } header .btn { min-height:34px; padding:4px 10px; }
+  main { padding:10px 12px 30px; }
+  .stats { gap:6px; } .stat { padding:8px 4px; text-align:center; } .stat b { font-size:1.35rem; } .stat span { display:block; font-size:.68rem; line-height:1.25; }
+  .grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  table { font-size:.8rem; }
+  .stack thead { display:none; } .stack tr { display:grid; padding-block:8px; border-bottom:1px solid var(--line); }
+  .stack td { display:flow-root; border:0; padding:2px 12px 2px calc(5.5em + 12px); }
+  .stack td::before { content:attr(data-l); float:left; width:5em; margin-left:-5.5em; color:var(--muted); }
+  .stack td:empty { display:none; }
+}
+
+/* 박람회 명함 */
+.stats { grid-template-columns:repeat(5,minmax(0,1fr)); }
+.bar select, .bar .chk { min-height:40px; border:1px solid var(--line); background:#fff; border-radius:9px; padding:6px 10px; font-size:.92rem; }
+.bar .chk { display:inline-flex; align-items:center; gap:6px; cursor:pointer; }
+.bar .chk input { width:auto; min-height:0; }
+.tbl { overflow-x:auto; border:1px solid var(--line); border-radius:12px; background:#fff; }
+.tbl table { border:0; border-radius:0; min-width:880px; }
+.tbl th { position:sticky; top:0; white-space:nowrap; }
+.tbl th.s { cursor:pointer; user-select:none; } .tbl th.s:hover { color:var(--brand); }
+.tbl tbody tr { cursor:pointer; } .tbl tbody tr:hover td { background:#faf8fe; }
+.tbl td { font-size:.84rem; line-height:1.4; }
+.tbl td.ck { width:34px; padding-right:0; } .tbl td.ck input { width:16px; height:16px; }
+.tbl a { color:var(--brand); text-decoration:none; word-break:break-all; } .tbl a:hover { text-decoration:underline; }
+.sub2 { color:var(--muted); font-size:.78rem; }
+.ev { display:inline-block; background:var(--brand-soft); color:var(--brand); border-radius:999px; padding:1px 8px; margin:1px 3px 1px 0; font-size:.72rem; font-weight:700; white-space:nowrap; }
+.pager { display:flex; gap:8px; align-items:center; justify-content:center; margin:12px 0 0; flex-wrap:wrap; }
+.sel-bar { display:flex; gap:8px; align-items:center; background:var(--brand-soft); border-radius:10px; padding:8px 12px; margin:0 0 10px; }
+dialog.wide { width:min(720px,calc(100vw - 24px)); }
+dialog { max-height:calc(100vh - 24px); max-height:calc(100dvh - 24px); overflow:auto; }
+.dlg .acts { position:sticky; bottom:0; background:#fff; padding:12px 0 0; border-top:1px solid var(--line); }
+.dlg .row3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.dlg .acts { gap:8px; }
+.dlg .acts .sp { flex:1; }
+.sheets { display:grid; gap:8px; max-height:44vh; overflow:auto; }
+.sh { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:10px; align-items:center; border:1px solid var(--line); border-radius:10px; padding:8px 10px; font-size:.84rem; }
+.sh input[type=text] { min-height:36px; border:1px solid var(--line); border-radius:8px; padding:4px 8px; font-size:.9rem; width:100%; }
+.sh .cnt { color:var(--muted); font-size:.78rem; text-align:right; white-space:nowrap; }
+.sh .cnt b { color:var(--ink); }
+.prog { height:8px; background:var(--line); border-radius:99px; overflow:hidden; } .prog i { display:block; height:100%; width:0; background:var(--brand); transition:width .2s; }
+.res { background:#1d6b4814; border-radius:10px; padding:10px 12px; font-size:.9rem; line-height:1.6; }
+.drop { border:2px dashed var(--line); border-radius:12px; padding:22px; text-align:center; color:var(--muted); cursor:pointer; }
+.drop:hover, .drop.on { border-color:var(--brand); background:var(--brand-soft); }
+@media (max-width:700px) { .stats { grid-template-columns:repeat(3,minmax(0,1fr)); } .dlg .row3 { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } }
+</style>
+</head>
+<body>
+<header><img src="../logo.png" alt="Hakeem Travel Korea"><h1>박람회 명함</h1><span class="sp"></span><span class="hint" id="whoami"></span><a class="btn ghost" href="./" style="text-decoration:none;display:inline-flex;align-items:center">투어 빌더</a><button class="btn ghost" id="reload" hidden>새로고침</button><button class="btn ghost" id="logout" hidden>로그아웃</button></header>
+
+<form id="login" onsubmit="return false" hidden>
+  <b>하킴 직원 전용</b>
+  <div class="lg-tabs"><button type="button" class="lg-t on" data-lg="in">로그인</button><button type="button" class="lg-t" data-lg="master">관리자 비밀번호</button></div>
+  <div class="lg" id="lg-in">
+    <label>회사 이메일<span class="em-id"><input id="l-email" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="아이디"><span>@hakeemtravel.com</span></span></label>
+    <label>PIN (숫자 4자리)<input id="l-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password"></label>
+    <button type="button" class="btn" id="l-go">로그인</button>
+    <span class="hint">가입·PIN 찾기는 <a href="./">투어 빌더 관리자 화면</a>에서 합니다. 투어 빌더에 로그인돼 있으면 이 화면도 바로 열립니다.</span>
+  </div>
+  <div class="lg" id="lg-master" hidden>
+    <input id="pw" type="password" placeholder="관리자 비밀번호" autocomplete="current-password">
+    <button type="button" class="btn" id="m-go">열기</button>
+  </div>
+  <div class="err" id="err" role="status"></div>
+</form>
+
+<main id="app" hidden>
+  <div class="stats" id="stats"></div>
+  <div class="bar">
+    <input id="q" type="search" placeholder="회사, 이름, 이메일, 전화, 메모 검색" aria-label="검색">
+    <select id="fEvent" aria-label="행사"><option value="">모든 행사</option></select>
+    <select id="fCountry" aria-label="국가"><option value="">모든 국가</option></select>
+    <label class="chk"><input type="checkbox" id="fMail"> 이메일 있는 것만</label>
+    <label class="chk"><input type="checkbox" id="fMulti"> 2번 이상 만난 곳</label>
+    <span class="sp" style="flex:1"></span>
+    <button class="btn ghost" id="addBtn" type="button">+ 명함 추가</button>
+    <button class="btn ghost" id="dlBtn" type="button">엑셀로 내려받기</button>
+    <button class="btn" id="upBtn" type="button">엑셀 올리기</button>
+  </div>
+  <div class="sel-bar" id="selBar" hidden><b id="selN"></b><span class="sp" style="flex:1"></span><button class="btn ghost" id="selClear" type="button">선택 해제</button><button class="btn red" id="selDel" type="button">선택 삭제</button></div>
+  <div class="tbl"><table><thead id="thead"></thead><tbody id="tbody"><tr><td colspan="7" class="empty">불러오는 중…</td></tr></tbody></table></div>
+  <div class="pager" id="pager"></div>
+  <p class="note">행사에서 받은 명함 엑셀을 올리면 이미 있는 사람은 자동으로 합쳐지고 (이메일 기준, 이메일이 없으면 회사+이름), 참가 행사만 추가됩니다. 이메일·전화·휴대폰이 모두 없는 명함은 저장하지 않습니다.</p>
+</main>
+
+<dialog id="dUp" class="wide"><form class="dlg" id="fUp" onsubmit="return false">
+  <h3>엑셀 올리기</h3>
+  <div class="drop" id="drop" tabindex="0">엑셀(.xlsx) 또는 CSV 파일을 여기에 놓거나 눌러서 고르세요<input type="file" id="file" accept=".xlsx,.xls,.csv" hidden></div>
+  <div id="upBody" hidden>
+    <p class="hint" style="margin:0 0 8px">시트마다 행사 이름을 확인하세요. 같은 행사 이름으로 두 번 올려도 중복되지 않습니다. 시트 하나가 행사 하나입니다.</p>
+    <div class="sheets" id="sheets"></div>
+    <div class="prog" id="prog" hidden><i></i></div>
+    <div class="res" id="res" hidden></div>
+  </div>
+  <p class="err" id="upErr"></p>
+  <div class="acts"><button type="button" class="btn ghost" data-close>닫기</button><button type="button" class="btn" id="upGo" disabled>올리기</button></div>
+</form></dialog>
+
+<dialog id="dEdit" class="wide"><form class="dlg" id="fEdit">
+  <h3 id="editTitle">명함</h3>
+  <div class="row3">
+    <label>Country<input name="country" maxlength="60"></label>
+    <label>City / Region<input name="city" maxlength="40"></label>
+    <label>Website<input name="web" maxlength="120"></label>
+  </div>
+  <div class="row2">
+    <label>Company<input name="company" maxlength="120"></label>
+    <label>Name<input name="name" maxlength="80"></label>
+  </div>
+  <div class="row2">
+    <label>Designation<input name="desig" maxlength="80"></label>
+    <label>Sample Package<input name="sample" maxlength="60"></label>
+  </div>
+  <div class="row2">
+    <label>Email<input name="email" maxlength="120" inputmode="email" autocapitalize="off"></label>
+    <label>Email 2<input name="email2" maxlength="120" autocapitalize="off"></label>
+  </div>
+  <div class="row2">
+    <label>Tel<input name="tel" maxlength="60" inputmode="tel"></label>
+    <label>Mobile<input name="mobile" maxlength="60" inputmode="tel"></label>
+  </div>
+  <label>참가 행사 (쉼표로 구분)<input name="events" maxlength="300"></label>
+  <label>Remarks (명함에 적힌 내용)<textarea name="remarks" maxlength="500" rows="2"></textarea></label>
+  <label>내부 메모<textarea name="note" maxlength="500" rows="2" placeholder="예: 부산 단체 문의 받음, 견적 보냄"></textarea></label>
+  <p class="hint" id="editMeta"></p>
+  <p class="err" id="editErr"></p>
+  <div class="acts"><button type="button" class="btn red" id="eDel">삭제</button><span class="sp"></span><button type="button" class="btn ghost" data-close>닫기</button><button class="btn" type="submit" id="eSave">저장</button></div>
+</form></dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="../vendor/xlsx/xlsx.mini.min.js"></script>
+<script>
+'use strict';
+const HK_API = 'https://www.hakeemtravel.com/_functions/hk';           // existing login
+const FAIR_API = 'https://www.hakeemtravel.com/_functions/contacts';  // business cards
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]);
+const pad = n => String(n).padStart(2, '0');
+const fmtT = iso => { if (!iso) return ''; const d = new Date(iso); return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+
+// same login as the Tour Builder admin page (same site, same saved session)
+const SKEY = 'hk-admin', SESS_MS = 12 * 3600e3;
+const sessGet = () => { try { const v = JSON.parse(localStorage.getItem(SKEY) || 'null'); if (v && v.k && v.exp > Date.now()) return v.k; } catch {} try { return sessionStorage.getItem(SKEY) || ''; } catch { return ''; } };
+const sessSet = k => { try { localStorage.setItem(SKEY, JSON.stringify({ k, exp: Date.now() + SESS_MS })); } catch {} try { sessionStorage.setItem(SKEY, k); } catch {} };
+const sessDel = () => { try { localStorage.removeItem(SKEY); } catch {} try { sessionStorage.removeItem(SKEY); } catch {} };
+
+async function post(url, payload) {
+  const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(d.error || '오류가 났습니다. 잠시 후 다시 시도하세요.'), { status: r.status });
+  return d;
+}
+let key = '', me = null, ALL = [], parts = 6, maxRows = 400, cur = null, sortK = 'company', sortD = 1, page = 0, sel = new Set(), VIEW = [];
+const PAGE = 100;
+const call = (op, extra) => post(FAIR_API, { key, op, ...extra });
+function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2400); }
+
+/* ---------- loading ---------- */
+async function loadAll() {
+  const d0 = await call('me'); me = d0.me; parts = d0.parts; maxRows = d0.maxRows;
+  const res = await Promise.all(Array.from({ length: parts }, (_, p) => call('list', { part: p })));
+  ALL = res.flatMap(r => r.contacts || []);
+  sel = new Set([...sel].filter(k => ALL.some(c => c.key === k)));
+  fillFilters(); draw();
+}
+
+/* ---------- list ---------- */
+const evYear = e => { const m = /(20\d\d)/.exec(e); return m ? +m[1] : 0; };
+function fillFilters() {
+  const ev = new Map(), co = new Map();
+  for (const c of ALL) { for (const e of c.events || []) ev.set(e, (ev.get(e) || 0) + 1); if (c.country) co.set(c.country, (co.get(c.country) || 0) + 1); }
+  const fe = $('fEvent').value, fc = $('fCountry').value;
+  $('fEvent').innerHTML = '<option value="">모든 행사</option>' + [...ev].sort((a, b) => evYear(b[0]) - evYear(a[0]) || a[0].localeCompare(b[0])).map(([e, n]) => `<option value="${esc(e)}">${esc(e)} (${n})</option>`).join('');
+  $('fCountry').innerHTML = '<option value="">모든 국가</option>' + [...co].sort((a, b) => b[1] - a[1]).map(([e, n]) => `<option value="${esc(e)}">${esc(e)} (${n})</option>`).join('');
+  $('fEvent').value = ev.has(fe) ? fe : ''; $('fCountry').value = co.has(fc) ? fc : '';
+}
+const hay = c => [c.company, c.name, c.desig, c.email, c.email2, c.tel, c.mobile, c.web, c.remarks, c.note, c.country, c.city, (c.events || []).join(' ')].join(' ').toLowerCase();
+function filtered() {
+  const k = $('q').value.trim().toLowerCase(), fe = $('fEvent').value, fc = $('fCountry').value, mail = $('fMail').checked, multi = $('fMulti').checked;
+  const list = ALL.filter(c => (!fe || (c.events || []).includes(fe)) && (!fc || c.country === fc) && (!mail || c.email) && (!multi || (c.events || []).length > 1) && (!k || (c._h ||= hay(c)).includes(k)));
+  const g = c => sortK === 'events' ? (c.events || []).length : String(c[sortK] || '').toLowerCase();
+  list.sort((a, b) => { const x = g(a), y = g(b); if (x === '' && y !== '') return 1; if (y === '' && x !== '') return -1; // empty values always last
+    return (x < y ? -1 : x > y ? 1 : 0) * sortD || String(a.company).localeCompare(String(b.company)); });
+  return list;
+}
+function drawStats() {
+  const ev = new Set(), co = new Set(); let mail = 0, multi = 0;
+  for (const c of ALL) { (c.events || []).forEach(e => ev.add(e)); if (c.country) co.add(c.country); if (c.email) mail++; if ((c.events || []).length > 1) multi++; }
+  $('stats').innerHTML = [['전체 명함', ALL.length], ['국가', co.size], ['행사', ev.size], ['이메일 있음', mail], ['2번 이상 만남', multi]].map(([l, n]) => `<div class="stat"><b>${n.toLocaleString()}</b><span>${l}</span></div>`).join('');
+}
+const TH = [['', null], ['Country', 'country'], ['Company', 'company'], ['Name / Designation', 'name'], ['Email', 'email'], ['Tel / Mobile', null], ['행사', 'events']];
+const webLink = w => { const s = String(w || '').trim(); return /^(https?:\/\/)?[\w.-]+\.[a-z]{2,}([\/?#]\S*)?$/i.test(s) ? `<a href="${/^https?:/i.test(s) ? esc(s) : 'https://' + esc(s)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">${esc(s.replace(/^https?:\/\//i, ''))}</a>` : esc(s); };
+function draw() {
+  drawStats();
+  VIEW = filtered();
+  const pages = Math.max(1, Math.ceil(VIEW.length / PAGE)); if (page >= pages) page = pages - 1;
+  $('thead').innerHTML = '<tr>' + TH.map(([l, k], i) => i === 0 ? `<th class="ck"><input type="checkbox" id="selAll" aria-label="이 쪽 전체 선택"></th>` : k ? `<th class="s" data-s="${k}">${l}${sortK === k ? (sortD > 0 ? ' ▲' : ' ▼') : ''}</th>` : `<th>${l}</th>`).join('') + '</tr>';
+  const rows = VIEW.slice(page * PAGE, page * PAGE + PAGE);
+  $('tbody').innerHTML = rows.length ? rows.map(c => {
+    const ev = c.events || [];
+    return `<tr data-k="${esc(c.key)}"><td class="ck"><input type="checkbox" data-sel="${esc(c.key)}"${sel.has(c.key) ? ' checked' : ''} aria-label="선택"></td>
+      <td>${esc(c.country)}${c.city ? `<div class="sub2">${esc(c.city)}</div>` : ''}</td>
+      <td><b>${esc(c.company)}</b>${c.web ? `<div class="sub2">${webLink(c.web)}</div>` : ''}</td>
+      <td>${esc(c.name)}${c.desig ? `<div class="sub2">${esc(c.desig)}</div>` : ''}</td>
+      <td>${c.email ? `<a href="mailto:${esc(c.email)}" onclick="event.stopPropagation()">${esc(c.email)}</a>` : ''}${c.email2 ? `<div class="sub2">${esc(c.email2)}</div>` : ''}</td>
+      <td>${esc(c.mobile)}${c.tel ? `<div class="sub2">${esc(c.tel)}</div>` : ''}</td>
+      <td>${ev.slice(0, 3).map(e => `<span class="ev">${esc(e)}</span>`).join('')}${ev.length > 3 ? `<span class="sub2">+${ev.length - 3}</span>` : ''}${c.note ? `<div class="sub2">📝 ${esc(c.note)}</div>` : ''}</td></tr>`;
+  }).join('') : `<tr><td colspan="7" class="empty">${ALL.length ? '조건에 맞는 명함이 없습니다.' : '아직 명함이 없습니다. “엑셀 올리기”로 박람회 명함 엑셀을 올려 보세요.'}</td></tr>`;
+  const all = $('selAll'); if (all) all.checked = rows.length > 0 && rows.every(c => sel.has(c.key));
+  $('pager').innerHTML = VIEW.length > PAGE ? `<button class="btn ghost" data-pg="-1"${page === 0 ? ' disabled' : ''}>이전</button><span class="hint">${page + 1} / ${pages} 쪽 · ${VIEW.length.toLocaleString()}건</span><button class="btn ghost" data-pg="1"${page >= pages - 1 ? ' disabled' : ''}>다음</button>` : `<span class="hint">${VIEW.length.toLocaleString()}건</span>`;
+  $('selBar').hidden = !sel.size; $('selN').textContent = `${sel.size}건 선택됨`;
+}
+['q', 'fEvent', 'fCountry', 'fMail', 'fMulti'].forEach(id => $(id).addEventListener('input', () => { page = 0; draw(); }));
+$('pager').addEventListener('click', e => { const b = e.target.closest('[data-pg]'); if (!b) return; page += +b.dataset.pg; draw(); scrollTo({ top: 0 }); });
+$('thead').addEventListener('click', e => {
+  const th = e.target.closest('th.s'); if (th) { const k = th.dataset.s; if (sortK === k) sortD = -sortD; else { sortK = k; sortD = 1; } draw(); return; }
+  if (e.target.id === 'selAll') { VIEW.slice(page * PAGE, page * PAGE + PAGE).forEach(c => e.target.checked ? sel.add(c.key) : sel.delete(c.key)); draw(); }
+});
+$('tbody').addEventListener('click', e => {
+  const cb = e.target.closest('[data-sel]'); if (cb) { cb.checked ? sel.add(cb.dataset.sel) : sel.delete(cb.dataset.sel); $('selBar').hidden = !sel.size; $('selN').textContent = `${sel.size}건 선택됨`; return; }
+  const tr = e.target.closest('tr[data-k]'); if (tr) openEdit(ALL.find(c => c.key === tr.dataset.k));
+});
+$('selClear').onclick = () => { sel.clear(); draw(); };
+$('selDel').onclick = async () => {
+  if (!sel.size) return;
+  if (!confirm(`선택한 명함 ${sel.size}건을 삭제합니다. 되돌릴 수 없습니다. 삭제할까요?`)) return;
+  try { const keys = [...sel]; let n = 0; for (let i = 0; i < keys.length; i += 200) n += (await call('remove', { keys: keys.slice(i, i + 200) })).removed; sel.clear(); await loadAll(); toast(`${n}건 삭제됨`); }
+  catch (e) { if (e.status === 401) signOut(e.message); else toast(e.message); }
+};
+
+/* ---------- download ---------- */
+$('dlBtn').onclick = () => {
+  const list = VIEW.length ? VIEW : filtered();
+  if (!list.length) return toast('내려받을 명함이 없습니다.');
+  const rows = list.map(c => ({ Country: c.country, 'City/Region': c.city, Company: c.company, Name: c.name, Designation: c.desig, Email: c.email, 'Email 2': c.email2, Tel: c.tel, Mobile: c.mobile, Website: c.web, 'Sample Package': c.sample, Remarks: c.remarks, '참가 행사': (c.events || []).join('; '), '내부 메모': c.note || '' }));
+  const ws = XLSX.utils.json_to_sheet(rows), wb = XLSX.utils.book_new();
+  ws['!cols'] = [14, 12, 30, 22, 24, 32, 24, 18, 18, 26, 12, 30, 30, 24].map(w => ({ wch: w }));
+  XLSX.utils.book_append_sheet(wb, ws, 'Agency Database');
+  const d = new Date(); XLSX.writeFile(wb, `Agency_Database_${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}.xlsx`);
+};
+
+/* ---------- upload ---------- */
+// column names seen in the trade-show sheets -> our fields
+const HDR = { country: 'country', city: 'city', 'city/region': 'city', 'company name': 'company', company: 'company', name: 'name', designation: 'designation', remarks: 'remarks', tel: 'tel', mobile: 'mobile', 'e-mail': 'email', email: 'email', website: 'web', 'sample package': 'sample' };
+const DEFAULT_COLS = ['country', 'company', 'name', 'designation', 'tel', 'mobile', 'email', 'web'];
+const txt = v => v == null ? '' : String(v).trim();
+const phoneLike = v => { const s = typeof v === 'number' ? String(v) : txt(v); return (s.match(/\d/g) || []).length >= 7 && !/[A-Za-z]{3,}/.test(s); };
+const hasMail = v => /[^@\s]+@[^@\s]+\.[^@\s]+/.test(txt(v));
+function parseSheet(ws) {
+  // columns A-J only (K and beyond are notes / lists). A phone typed as a formula (=+91 …) can come back as an error: its formula text is the number, so use that
+  const rng = XLSX.utils.decode_range(ws['!ref'] || 'A1:A1'), raw = [];
+  for (let R = rng.s.r; R <= rng.e.r; R++) {
+    const row = []; let any = false;
+    for (let C = 0; C < 10; C++) { const cell = ws[XLSX.utils.encode_cell({ r: R, c: C })]; let v = cell ? (cell.t === 'e' ? (cell.f ? String(cell.f) : null) : cell.v) : null; if (v === '') v = null; if (v != null) any = true; row.push(v); }
+    if (any) raw.push(row);
+  }
+  let cols = null, start = 0;
+  for (let i = 0; i < Math.min(4, raw.length); i++) { const f = txt(raw[i][0]).toLowerCase(); if (f === 'country' || f === 'city') { cols = raw[i].map(c => HDR[txt(c).toLowerCase()] || null); start = i + 1; break; } }
+  if (cols && !cols.includes('country') && cols.includes('city')) cols[cols.indexOf('city')] = 'country'; // a sheet that lists only the city: the server maps known cities to their country
+  if (!cols) { cols = DEFAULT_COLS.concat([null, null]); if (raw.length && /데이터베이스|database/i.test(txt(raw[0][0]))) start = 1; }
+  const data = raw.slice(start);
+  // a header that sits over the wrong column (e.g. "Tel" above the job titles): if the "tel" column is text and the next unnamed column holds the numbers, shift them
+  const ti = cols.indexOf('tel');
+  if (ti >= 0 && cols.indexOf('designation') < 0 && ti + 1 < cols.length && !cols[ti + 1]) {
+    const vals = data.map(r => r[ti]).filter(v => v != null && txt(v) !== ''), nxt = data.map(r => r[ti + 1]).filter(v => v != null && txt(v) !== '');
+    if (vals.length && nxt.length && vals.filter(phoneLike).length / vals.length < .3 && nxt.filter(phoneLike).length / nxt.length > .5) { cols[ti] = 'designation'; cols[ti + 1] = 'tel'; }
+  }
+  const rows = []; let empty = 0;
+  for (const r of data) {
+    const o = {}; cols.forEach((c, i) => { if (c && o[c] === undefined) o[c] = r[i]; });
+    if (!['company', 'name', 'email', 'tel', 'mobile'].some(k => txt(o[k]) !== '' && txt(o[k]) !== '-')) { empty++; continue; } // blank / only a pre-filled country
+    const web = txt(o.web); let remarks = txt(o.remarks);
+    if (web && !/[./]/.test(web)) { remarks = (remarks + ' ' + web).trim(); o.web = ''; }
+    rows.push({ country: txt(o.country), city: txt(o.city), company: txt(o.company), name: txt(o.name), desig: txt(o.designation), email: txt(o.email), tel: o.tel, mobile: o.mobile, web: txt(o.web), sample: txt(o.sample), remarks });
+  }
+  const ok = rows.filter(r => hasMail(r.email) || phoneLike(r.tel) || phoneLike(r.mobile));
+  return { rows, ok };
+}
+const eventGuess = n => n.replace(/^copy of\s+/i, '').replace(/^[가-힣]{2,4}\s+(?=\S)/, '').replace(/\s*\(\d+\)\s*$/, '').replace(/^(\S+?)(20\d\d)$/, '$1 $2').trim();
+let SHEETS = [];
+function openUp() { $('file').value = ''; SHEETS = []; $('upBody').hidden = true; $('res').hidden = true; $('prog').hidden = true; $('upErr').textContent = ''; $('upGo').disabled = true; $('drop').hidden = false; $('dUp').showModal(); }
+$('upBtn').onclick = openUp;
+$('drop').onclick = () => $('file').click();
+$('drop').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } };
+['dragover', 'dragenter'].forEach(t => $('drop').addEventListener(t, e => { e.preventDefault(); $('drop').classList.add('on'); }));
+['dragleave', 'drop'].forEach(t => $('drop').addEventListener(t, e => { e.preventDefault(); $('drop').classList.remove('on'); }));
+$('drop').addEventListener('drop', e => { if (e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]); });
+$('file').onchange = () => { if ($('file').files[0]) readFile($('file').files[0]); };
+async function readFile(f) {
+  $('upErr').textContent = '';
+  try {
+    const wb = XLSX.read(await f.arrayBuffer(), { type: 'array', cellDates: false });
+    const single = wb.SheetNames.length === 1, base = f.name.replace(/\.[^.]+$/, '');
+    SHEETS = wb.SheetNames.map(n => { const p = parseSheet(wb.Sheets[n]); return { name: n, rows: p.rows, ok: p.ok, event: eventGuess(single && /^sheet\d*$/i.test(n) ? base : n), on: p.ok.length > 0 }; });
+    if (!SHEETS.some(s => s.rows.length)) throw new Error('읽을 수 있는 명함이 없습니다. 첫 줄에 Country, Company Name, Name … 제목이 있는지 확인하세요.');
+    drawSheets(); $('upBody').hidden = false; $('drop').hidden = true;
+  } catch (e) { $('upErr').textContent = e.message || '파일을 읽을 수 없습니다.'; }
+}
+function drawSheets() {
+  $('sheets').innerHTML = SHEETS.map((s, i) => `<div class="sh"><input type="checkbox" data-i="${i}"${s.on ? ' checked' : ''} aria-label="${esc(s.name)} 올리기"><div><div class="hint" style="margin-bottom:2px">시트 “${esc(s.name)}”</div><input type="text" data-ev="${i}" value="${esc(s.event)}" maxlength="60" aria-label="행사 이름"></div><div class="cnt"><b>${s.ok.length}</b>장 올림<br>${s.rows.length - s.ok.length ? `연락처 없어 제외 ${s.rows.length - s.ok.length}장` : ''}</div></div>`).join('');
+  upBtnState();
+}
+const upBtnState = () => { $('upGo').disabled = !SHEETS.some(s => s.on && s.ok.length && s.event.trim()); };
+$('sheets').addEventListener('input', e => { const t = e.target; if (t.dataset.ev !== undefined) SHEETS[+t.dataset.ev].event = t.value; if (t.dataset.i !== undefined) SHEETS[+t.dataset.i].on = t.checked; upBtnState(); });
+$('upGo').onclick = async () => {
+  const todo = SHEETS.filter(s => s.on && s.ok.length && s.event.trim());
+  const total = todo.reduce((n, s) => n + s.ok.length, 0); let done = 0;
+  const sum = { added: 0, merged: 0, same: 0, skipped: 0 };
+  $('upGo').disabled = true; $('prog').hidden = false; $('res').hidden = true; $('upErr').textContent = '';
+  try {
+    for (const s of todo) for (let i = 0; i < s.ok.length; i += maxRows) {
+      const r = await call('import', { event: s.event.trim(), rows: s.ok.slice(i, i + maxRows) });
+      for (const k in sum) sum[k] += r[k] || 0; done += Math.min(maxRows, s.ok.length - i);
+      $('prog').firstChild.style.width = Math.round(done / total * 100) + '%';
+    }
+    $('res').hidden = false;
+    $('res').innerHTML = `<b>올리기 완료</b><br>새 명함 <b>${sum.added.toLocaleString()}</b>장 · 이미 있던 사람에 행사 추가 <b>${sum.merged.toLocaleString()}</b>장 · 변화 없음(이미 같은 내용) ${sum.same.toLocaleString()}장${sum.skipped ? ` · 연락처 없어 제외 ${sum.skipped}장` : ''}`;
+    await loadAll();
+  } catch (e) {
+    if (e.status === 401) { $('dUp').close(); return signOut(e.message); }
+    $('upErr').textContent = `${e.message} (${done}/${total}장까지 올라갔습니다. 같은 파일을 다시 올려도 중복되지 않습니다.)`;
+  } finally { $('upGo').disabled = false; }
+};
+
+/* ---------- edit / add ---------- */
+const FIELDS = ['country', 'city', 'web', 'company', 'name', 'desig', 'sample', 'email', 'email2', 'tel', 'mobile', 'remarks', 'note'];
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+function openEdit(c) {
+  cur = c || null; const f = $('fEdit'); f.reset(); $('editErr').textContent = '';
+  for (const k of FIELDS) f[k].value = (c && c[k]) || '';
+  f.events.value = c ? (c.events || []).join(', ') : '';
+  $('editTitle').textContent = c ? (c.company || c.name || '명함') : '명함 추가';
+  $('eDel').hidden = !c;
+  $('editMeta').textContent = c ? `등록 ${fmtT(c.createdAt)}${c.createdBy ? ' · ' + c.createdBy : ''}${c.updatedBy ? ` · 수정 ${fmtT(c.updatedAt)} ${c.updatedBy}` : ''}` : '이메일, 전화, 휴대폰 중 하나는 꼭 있어야 합니다. 행사를 비우면 “직접 입력”으로 저장됩니다.';
+  $('dEdit').showModal();
+}
+$('addBtn').onclick = () => openEdit(null);
+$('fEdit').addEventListener('submit', async e => {
+  e.preventDefault(); const f = e.target;
+  const contact = Object.fromEntries(FIELDS.map(k => [k, f[k].value.trim()]));
+  contact.events = f.events.value.split(/[,;]/).map(x => x.trim()).filter(Boolean);
+  if (!contact.email && !contact.tel && !contact.mobile) { $('editErr').textContent = '이메일, 전화, 휴대폰 중 하나는 있어야 합니다.'; return; }
+  $('eSave').disabled = true;
+  try { await call('save', { ckey: cur ? cur.key : '', contact }); $('dEdit').close(); await loadAll(); toast('저장됨'); }
+  catch (er) { if (er.status === 401) { $('dEdit').close(); signOut(er.message); } else $('editErr').textContent = er.message; }
+  finally { $('eSave').disabled = false; }
+});
+$('eDel').onclick = async () => {
+  if (!cur || !confirm(`“${cur.company || cur.name}” 명함을 삭제합니다. 되돌릴 수 없습니다. 삭제할까요?`)) return;
+  try { await call('remove', { keys: [cur.key] }); sel.delete(cur.key); $('dEdit').close(); await loadAll(); toast('삭제됨'); }
+  catch (er) { if (er.status === 401) { $('dEdit').close(); signOut(er.message); } else $('editErr').textContent = er.message; }
+};
+
+/* ---------- login ---------- */
+const lgMsg = (t, ok) => { $('err').textContent = t; $('err').className = 'err' + (ok ? ' ok' : ''); };
+const val = id => $(id).value.trim();
+const mail = id => { const v = val(id).replace(/@.*$/, '').toLowerCase(); return v ? v + '@hakeemtravel.com' : ''; };
+document.querySelectorAll('.lg-t').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.lg-t').forEach(x => x.classList.toggle('on', x === b));
+  ['in', 'master'].forEach(k => { $('lg-' + k).hidden = k !== b.dataset.lg; }); lgMsg('');
+});
+$('login').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return; e.preventDefault();
+  $(document.querySelector('.lg-t.on').dataset.lg === 'in' ? 'l-go' : 'm-go').click();
+});
+$('l-go').onclick = async () => {
+  if (!/^\d{4}$/.test(val('l-pin'))) return lgMsg('PIN 4자리를 입력하세요.');
+  try { lgMsg('확인 중…', true); const d = await post(HK_API, { path: '/api/staff/login', method: 'POST', key: '', body: { email: mail('l-email'), pin: val('l-pin') } }); key = d.key; await enter(); }
+  catch (e) { lgMsg(e.message); }
+};
+$('m-go').onclick = async () => { if (!val('pw')) return; key = val('pw'); lgMsg('확인 중…', true); await enter(); };
+function signOut(msg) { key = ''; sessDel(); me = null; ALL = []; $('app').hidden = true; $('logout').hidden = true; $('reload').hidden = true; $('whoami').textContent = ''; $('login').hidden = false; lgMsg(msg || '다시 로그인해 주세요.'); }
+$('logout').onclick = () => { sessDel(); location.reload(); };
+$('reload').onclick = async () => { try { await loadAll(); toast('새로 불러왔습니다'); } catch (e) { if (e.status === 401) signOut(e.message); else toast(e.message); } };
+async function enter() {
+  try { await loadAll(); }
+  catch (e) { if (e.status === 401 || e.status === 403) return signOut(e.status === 401 && !$('login').hidden ? '로그인 정보를 확인하세요.' : e.message); $('login').hidden = false; lgMsg(e.message); return; }
+  sessSet(key);
+  $('login').hidden = true; $('app').hidden = false; $('logout').hidden = false; $('reload').hidden = false; lgMsg('');
+  $('whoami').textContent = me.master ? '관리자 비밀번호로 접속' : `${me.name} (${me.email})`;
+}
+key = sessGet();
+if (key) enter(); else $('login').hidden = false;
+</script>
+</body>
+</html>
