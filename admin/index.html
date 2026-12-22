@@ -743,11 +743,12 @@ header h1 { font-family: var(--font-display) !important; font-weight: 400 !impor
 .bsvc .sv-sub:before{content:"";position:absolute;left:-2px;top:0;height:10px;width:2px;background:#d9cdee}
 .bsvc .sv-subl{display:block;font-size:.7rem;font-weight:700;color:var(--muted);margin-bottom:4px;letter-spacing:.02em}
 .bsvc .sv-subb{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.bsvc .sv-subb .opt{font-size:.78rem;padding:6px 2px}
+.sv-date{border:1px solid var(--line);border-radius:7px;padding:4px 6px;font:inherit;min-width:0}
 .bsvc .sv-sub.inc .opt{cursor:default;background:#f6f2fc;border-style:dashed;font-weight:600}.bsvc .sv-sub.inc .sv-subl{color:var(--accent)}
 .noitin .bitin,.noitin .bmore,.noitin .bf-itin{display:none !important}
 .bsvcard .sv-sec{border-top:1px solid var(--line);padding:12px 0 4px}.bsvcard .sv-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}.bsvcard .sv-h b{color:var(--purple,#4a2a73)}
 .sv-city{margin:6px 0 10px}.sv-ch{font-weight:800;font-size:.85rem;margin-bottom:4px}
-.sv-row{display:grid;grid-template-columns:120px 170px 90px 140px 90px 28px;gap:8px;align-items:center;margin-bottom:6px}.sv-row.g{grid-template-columns:auto auto auto auto}.sv-row.f{grid-template-columns:120px 170px 90px 60px 140px 90px 28px}.sv-row.o{grid-template-columns:120px minmax(220px,1fr) 140px 70px 90px 28px}
+.sv-row{display:grid;grid-template-columns:150px 170px 90px 140px 90px 28px;gap:8px;align-items:center;margin-bottom:6px}.sv-row.g{grid-template-columns:auto auto auto auto}.sv-row.f{grid-template-columns:150px 170px 90px 60px 140px 90px 28px}.sv-row.o{grid-template-columns:150px minmax(220px,1fr) 140px 70px 90px 28px}
 .sv-u{display:flex;align-items:center;gap:4px;font-size:.8rem;color:var(--muted)}.sv-u input{width:80px}.sv-amt{font-weight:700;text-align:right}
 .opg{border:1px solid var(--line);border-radius:12px;padding:10px 12px 4px;margin:14px 0 0;background:#fff}.opg-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:6px}.opg-h b{font-size:.95rem;color:var(--purple,#4a2a73)}.opg-h .sp{flex:1}.opg-c{display:flex;gap:4px}.opc{border:1px solid var(--line);background:#fff;border-radius:99px;padding:4px 12px;font:inherit;font-size:.8rem;cursor:pointer}.opc em{font-style:normal;color:var(--muted);font-size:.75rem}.opc[aria-pressed=true]{background:var(--accent-soft,#f1ecf9);border-color:var(--accent,#5b3a8c);color:var(--accent,#5b3a8c);font-weight:700}.opc.solo{cursor:default}.opg .ht.ops{margin:0}
 .op-it{display:flex;gap:4px;align-items:center}.op-it select{width:74px;flex:none;padding-left:6px;padding-right:2px}.op-it input{flex:1;min-width:0}
@@ -3756,7 +3757,7 @@ function svcCostModel(sv) {
     if (l.type === 'flight') { const sg = sv.flight.segs[l.i] || {}; return `${routeKo(sg.route || '')}${sg.rt ? ' 왕복' : ''} × ${l.qty}명`; }
   } catch (_) {} return l.qty > 1 ? `${l.label} × ${l.qty}` : l.label; };
   return { basePax: pax, fx: CONFIG.fx || 1250, margin: 0, roundTo: 1, ceil: true, svcOnly: true, foc: 0, paying: pax, common: [], personal: [],
-    supp: ((q && q.lines) || []).map(l => ({ item: name(l), day: l.day > 0 ? l.day : 0, usd: l.amount })), editedAt: '' };
+    supp: ((q && q.lines) || []).map(l => { const dt = l.date || (l.day >= 0 && bNightDate(l.day)) || ''; return { item: (dt ? dt.slice(5).replace('-', '/') + ' ' : '') + name(l), day: 0, usd: l.amount }; }), editedAt: '' };
 }
 function sitePrice() { try { const sv = svcOnlySvc(); if (sv) { const q = bSvcQuoteFor(sv, svcPax()); return q ? q.perPerson : 0; } } catch (_) {} try { if (typeof bFrom !== 'undefined' && bFrom && current && bFrom === current.id && bRatesOK) return quoteFor(builtDays(), bSel).perPerson; } catch (_) {} return current && current.price ? current.price.perPerson : 0; }
 function costCalc(m) {
@@ -5373,13 +5374,13 @@ function bSvcQuoteFor(svc, pax) {
   const L = bLimo(); if (!svc || svc.on.itin || !L) return null;
   const lines = [], P = Math.max(1, pax);
   if (svc.on.veh) svc.veh.items.forEach((x, i) => { const def = x.kind === 'xh' ? bLimoRate(x.city, svc.veh.cls, 'xh') * (x.n || 1) : bLimoRate(x.city, svc.veh.cls, x.kind, svc.veh.lang), unit = x.usd != null ? x.usd : def;
-    lines.push({ type: 'veh', i, day: x.day, city: x.city, def, label: x.kind === 'xh' ? `Extra hours × ${x.n || 1}` : L.kindEn[x.kind], unit, qty: svc.veh.qty, amount: unit * svc.veh.qty }); });
+    lines.push({ type: 'veh', i, day: x.day, date: x.date || '', city: x.city, def, label: x.kind === 'xh' ? `Extra hours × ${x.n || 1}` : L.kindEn[x.kind], unit, qty: svc.veh.qty, amount: unit * svc.veh.qty }); });
   if (svc.on.guide && svc.guide.days) { const G = L.guides[svc.guide.lang] || L.guides.en, u = svc.guide.usd != null ? svc.guide.usd : G[1];
     lines.push({ type: 'guide', day: -1, city: '', def: G[1], label: `${G[0]} (10 hours per day)`, unit: u, qty: svc.guide.days, amount: u * svc.guide.days });
     if (svc.guide.xh) lines.push({ type: 'guide', day: -1, city: '', def: G[2], label: 'Guide extra hours', unit: G[2], qty: svc.guide.xh, amount: G[2] * svc.guide.xh }); }
   if (svc.on.flight) svc.flight.segs.forEach((x, i) => { const R = L.routes[x.route], one = x.cls === 'first' ? (R[2] || R[1]) : R[1], def = one * (x.rt ? 2 : 1), u = x.usd != null ? x.usd : def;
-    lines.push({ type: 'flight', i, day: x.day, city: '', def, label: `${R[0]}${x.rt ? ' (round trip)' : ''}${x.cls === 'first' ? ' · first class' : x.route[0] === 'K' ? ' · economy' : ''}`, unit: u, qty: P, amount: u * P }); });
-  if (svc.on.other && svc.other) svc.other.items.forEach((x, i) => { if (String(x.label || '').trim()) lines.push({ type: 'other', i, day: x.day, city: '', def: 0, label: String(x.label).trim(), unit: +x.usd || 0, qty: x.qty || 1, amount: (+x.usd || 0) * (x.qty || 1) }); });
+    lines.push({ type: 'flight', i, day: x.day, date: x.date || '', city: '', def, label: `${R[0]}${x.rt ? ' (round trip)' : ''}${x.cls === 'first' ? ' · first class' : x.route[0] === 'K' ? ' · economy' : ''}`, unit: u, qty: P, amount: u * P }); });
+  if (svc.on.other && svc.other) svc.other.items.forEach((x, i) => { if (String(x.label || '').trim()) lines.push({ type: 'other', i, day: x.day, date: x.date || '', city: '', def: 0, label: String(x.label).trim(), unit: +x.usd || 0, qty: x.qty || 1, amount: (+x.usd || 0) * (x.qty || 1) }); });
   const total = lines.reduce((a, l) => a + l.amount, 0);
   return { lines, total, perPerson: Math.ceil(total / P) };
 }
@@ -5397,12 +5398,14 @@ function bSvcCard(days) {
   const L = bLimo(); if (!L) return '<div class="card">요금표를 불러오지 못했습니다. 서버(hakeem-core.js)가 최신인지 확인해 주세요.</div>';
   const q = bSvcQuote() || { lines: [], total: 0, perPerson: 0 }, route = routeOf(bSel);
   const dayOpt = v => days.map((d, i) => `<option value="${i}"${i === +v ? ' selected' : ''}>D${i + 1}${bNightDate(i) ? ' · ' + bNightDate(i).slice(5).replace('-', '/') : ''}</option>`).join('');
+  // 2026-12-22: services-only lines are dated with a calendar (no arrival date or nights needed); a line saved with a day of the itinerary shows that day's date
+  const dateOf = x => x.date || (x.day >= 0 && bNightDate(x.day) ? bNightDate(x.day) : ''), dateIn = (path, x) => `<input type="date" class="sv-date" data-sv="${path}.date" value="${dateOf(x)}" title="날짜 선택">`;
   const amt = l => `<span class="sv-amt">${l ? money(l.amount) : ''}</span>`, sel = (path, list, v) => `<select data-sv="${path}">${list.map(([k, l]) => `<option value="${k}"${String(v) === String(k) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
   const vline = i => q.lines.find(l => l.type === 'veh' && l.i === i), fline = i => q.lines.find(l => l.type === 'flight' && l.i === i);
   const veh = !bSvc.on.veh ? '' : `<div class="sv-sec"><div class="sv-h"><b>Vehicle</b>${sel('veh.cls', L.classes.map(([k, l, n]) => [k, `${l} · ${n}인`]), bSvc.veh.cls)}${sel('veh.lang', [['en', '영어 기사'], ['ko', '한국어 기사']], bSvc.veh.lang)}<label class="hint">대수 <input type="number" min="1" max="20" data-sv="veh.qty" value="${bSvc.veh.qty}" style="width:56px"></label></div>
     <div class="hint">${bSvc.veh.cls === 'bus' ? '버스는 요금표에 없어(On request) 우리 견적 단가(단가 관리 버스 픽업·샌딩 / 종일)를 환율로 바꾼 금액이 기본값. 추가 시간은 직접 입력' : '영어 기사 요금은 서울 인천공항·10시간만 다름 (김포·부산·제주는 같은 요금). 하루 150km, 시내 기준 · 시외는 따로 견적'}</div>
     ${[...new Set(bNoCity() ? ['seoul', 'jeju', 'busan'] : route.map(stayRegion))].map(c => { const items = bSvc.veh.items.map((x, i) => ({ x, i })).filter(o => o.x.city === c);
-      return `<div class="sv-city"><div class="sv-ch">${CITY[c]}</div>${items.map(({ x, i }) => { const l = vline(i); return `<div class="sv-row">${sel(`veh.items.${i}.day`, days.map((d, k) => [k, `D${k + 1}${bNightDate(k) ? ' · ' + bNightDate(k).slice(5).replace('-', '/') : ''}`]), x.day)}
+      return `<div class="sv-city"><div class="sv-ch">${CITY[c]}</div>${items.map(({ x, i }) => { const l = vline(i); return `<div class="sv-row">${dateIn(`veh.items.${i}`, x)}
         ${sel(`veh.items.${i}.kind`, L.kinds[c].map(k => [k, KIND_KO[k]]), x.kind)}
         ${x.kind === 'xh' ? `<label class="hint"><input type="number" min="1" max="24" data-sv="veh.items.${i}.n" value="${x.n || 1}" style="width:52px"> 시간</label>` : '<span></span>'}
         <label class="sv-u">US$<input type="number" min="0" data-sv="veh.items.${i}.usd" value="${x.usd ?? ''}" placeholder="${l ? l.def : ''}"></label>${amt(l)}<button class="rx" data-svdel="veh.items.${i}" title="삭제">✕</button></div>`; }).join('')}
@@ -5412,13 +5415,13 @@ function bSvcCard(days) {
     <div class="sv-row g"><label class="hint">일수 <input type="number" min="0" max="60" data-sv="guide.days" value="${bSvc.guide.days || 0}" style="width:60px"></label><label class="hint">추가 시간 합계 <input type="number" min="0" max="200" data-sv="guide.xh" value="${bSvc.guide.xh || 0}" style="width:60px"></label>
     <label class="sv-u">US$/일<input type="number" min="0" data-sv="guide.usd" value="${bSvc.guide.usd ?? ''}" placeholder="${G[1]}"></label><span class="sv-amt">${gl.length ? money(gl.reduce((a, l) => a + l.amount, 0)) : ''}</span></div></div>`;
   const flight = !bSvc.on.flight ? '' : `<div class="sv-sec"><div class="sv-h"><b>Flight · KTX</b><span class="hint">1인 요금 × ${bSel.pax}명 · 편도 기준, 왕복 체크 시 2배</span></div>
-    ${bSvc.flight.segs.map((x, i) => { const l = fline(i); return `<div class="sv-row f">${sel(`flight.segs.${i}.day`, days.map((d, k) => [k, `D${k + 1}${bNightDate(k) ? ' · ' + bNightDate(k).slice(5).replace('-', '/') : ''}`]), x.day)}${sel(`flight.segs.${i}.route`, Object.keys(L.routes).map(k => [k, routeKo(k)]), x.route)}
+    ${bSvc.flight.segs.map((x, i) => { const l = fline(i); return `<div class="sv-row f">${dateIn(`flight.segs.${i}`, x)}${sel(`flight.segs.${i}.route`, Object.keys(L.routes).map(k => [k, routeKo(k)]), x.route)}
       ${x.route[0] === 'K' ? sel(`flight.segs.${i}.cls`, [['eco', '일반실'], ['first', '특실']], x.cls) : '<span class="hint">Economy</span>'}<label class="hint"><input type="checkbox" data-sv="flight.segs.${i}.rt"${x.rt ? ' checked' : ''}> 왕복</label>
       <label class="sv-u">US$/인<input type="number" min="0" data-sv="flight.segs.${i}.usd" value="${x.usd ?? ''}" placeholder="${l ? l.def : ''}"></label>${amt(l)}<button class="rx" data-svdel="flight.segs.${i}" title="삭제">✕</button></div>`; }).join('')}
     <button class="linkbtn" data-svadd="flight">+ 구간 추가</button></div>`;
   const oline = i => q.lines.find(l => l.type === 'other' && l.i === i);
   const other = !bSvc.on.other ? '' : `<div class="sv-sec"><div class="sv-h"><b>Other</b><span class="hint">공항 VIP Meet &amp; Greet 등 요금표에 없는 서비스 · 이름은 바이어 견적서에 그대로 나가니 영어로</span></div>
-    ${bSvc.other.items.map((x, i) => { const l = oline(i), ko = /[ㄱ-ㅎ가-힣]/.test(x.label || ''); return `<div class="sv-row o">${sel(`other.items.${i}.day`, [[-1, '날짜 없음'], ...days.map((d, k) => [k, `D${k + 1}${bNightDate(k) ? ' · ' + bNightDate(k).slice(5).replace('-', '/') : ''}`])], x.day)}
+    ${bSvc.other.items.map((x, i) => { const l = oline(i), ko = /[ㄱ-ㅎ가-힣]/.test(x.label || ''); return `<div class="sv-row o">${dateIn(`other.items.${i}`, x)}
       <input type="text" maxlength="120" data-sv="other.items.${i}.label" value="${esc(x.label || '')}" placeholder="e.g. Airport VIP Meet &amp; Greet – arrival" style="${ko ? 'border-color:#c0392b' : ''}" title="${ko ? '한국어가 있습니다. 바이어 견적서에는 영어만' : ''}">
       <label class="sv-u">US$<input type="number" min="0" data-sv="other.items.${i}.usd" value="${x.usd || 0}"></label><label class="hint">× <input type="number" min="1" max="99" data-sv="other.items.${i}.qty" value="${x.qty || 1}" style="width:48px"></label>${amt(l)}<button class="rx" data-svdel="other.items.${i}" title="삭제">✕</button></div>${ko ? '<div class="hint" style="color:#c0392b">한국어가 있습니다. 바이어 견적서에는 영어만 씁니다.</div>' : ''}`; }).join('')}
     <button class="linkbtn" data-svadd="other">+ 서비스 추가</button></div>`;
@@ -5427,6 +5430,7 @@ function bSvcCard(days) {
 function bSvcSet(path, el) {
   const ks = path.split('.'), last = ks.pop(); let o = bSvc; for (const k of ks) o = o[k]; const v = el.value;
   if (last === 'rt') o.rt = el.checked;
+  else if (last === 'date') o.date = /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '';
   else if (last === 'label') o.label = v.slice(0, 120);
   else if (ks[0] === 'other' && last === 'day') o.day = Math.max(-1, Math.round(+v) || 0);
   else if (['cls', 'kind', 'route', 'lang'].includes(last)) { o[last] = v; if (last === 'route' && v[0] !== 'K') o.cls = 'eco'; if (last === 'route' || last === 'cls' || last === 'kind' || (last === 'lang' && ks[0] === 'guide')) { if ('usd' in o) o.usd = null; } }
@@ -5873,9 +5877,10 @@ bOn('click', e => {
   if (d.bsvc) { const k = d.bsvc; bSvc.on[k] = !bSvc.on[k]; if (k === 'itin' && bSvc.on.itin) { bSvc.on.veh = bSvc.on.guide = bSvc.on.flight = bSvc.on.other = false; if (bSel.noCity) { bSel.noCity = false; bSel.seoul = true; } }
     if (!SVC_LBL.some(([x]) => bSvc.on[x])) bSvc.on.hotel = true; drawBuilder(); return; }
   if (d.svadd) { const [t, c] = d.svadd.split('|'), days = builtDays(), st = bStays(days).find(x => x.city === c);
-    if (t === 'other') bSvc.other.items.push({ day: 0, label: '', usd: 0, qty: 1 });
-    else if (t === 'veh') { const L = bLimo(), has = bSvc.veh.items.some(x => x.city === c); bSvc.veh.items.push({ day: st ? (has ? Math.min(st.to + 1, st.from + 1) : st.from) : 0, city: c, kind: has ? 'day' : L.kinds[c][0], n: 1, usd: null }); }
-    else { const r = routeOf(bSel), F = { seoul: 'SEL', jeju: 'CJU', busan: 'PUS' }, i = bStays(days).findIndex((x, k, a) => k > 0); const st = bStays(days); bSvc.flight.segs.push(st.length > 1 ? { day: st[1].from, route: `F-${F[st[0].city]}-${F[st[1].city]}`, cls: 'eco', rt: false, usd: null } : { day: 0, route: 'F-SEL-CJU', cls: 'eco', rt: false, usd: null }); if (!bLimo().routes[bSvc.flight.segs.at(-1).route]) bSvc.flight.segs.at(-1).route = 'F-SEL-CJU'; }
+    const lastDate = a => { const x = a[a.length - 1]; return (x && (x.date || (x.day >= 0 && bNightDate(x.day)))) || bArrival || ''; };
+    if (t === 'other') bSvc.other.items.push({ day: 0, date: lastDate(bSvc.other.items), label: '', usd: 0, qty: 1 });
+    else if (t === 'veh') { const L = bLimo(), has = bSvc.veh.items.some(x => x.city === c); bSvc.veh.items.push({ day: st ? (has ? Math.min(st.to + 1, st.from + 1) : st.from) : 0, date: lastDate(bSvc.veh.items), city: c, kind: has ? 'day' : L.kinds[c][0], n: 1, usd: null }); }
+    else { const r = routeOf(bSel), F = { seoul: 'SEL', jeju: 'CJU', busan: 'PUS' }, i = bStays(days).findIndex((x, k, a) => k > 0); const st = bStays(days); bSvc.flight.segs.push(st.length > 1 ? { day: st[1].from, date: lastDate(bSvc.flight.segs), route: `F-${F[st[0].city]}-${F[st[1].city]}`, cls: 'eco', rt: false, usd: null } : { day: 0, date: lastDate(bSvc.flight.segs), route: 'F-SEL-CJU', cls: 'eco', rt: false, usd: null }); if (!bLimo().routes[bSvc.flight.segs.at(-1).route]) bSvc.flight.segs.at(-1).route = 'F-SEL-CJU'; }
     drawBuilder(); return; }
   if (d.svdel) { const ks = d.svdel.split('.'), i = +ks.pop(); let o = bSvc; for (const k of ks) o = o[k]; o.splice(i, 1); drawBuilder(); return; }
   if (d.bpcadd) { bSel.pxc = [...bPxcOf(bSel), { t: 'join', day: 2, n: 1 }]; drawBuilder(); return; }
