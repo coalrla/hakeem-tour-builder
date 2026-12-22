@@ -2238,6 +2238,7 @@ function buildItinerary(sel) {
   const withTour = (t, a, b) => {
     t.moveKey = `${a}>${b}`; t.moveFrom = a; t.moveTo = b;
     t.adds = (movePlan[`${a}>${b}`] || []).map(o => ({ key: o.key, id: o.id, city: o.city, when: o.when, seasonal: o.seasonal, note: o.note, price: o.price }));
+    t.hanbokOpt = t.adds.some(x => x.key === 'GYEONGBOKGUNG PALACE' || x.key === HANBOK_KEY); // the hanbok choice also shows on a travel-day tour that visits the palace
     const p = moveTourPick(a, b, sel); if (p && (t.adds.length || p.id === 'own')) { t.moveTour = p.value; t.moveTitle = p.title; if (p.id === 'own') { t.moveOwn = true; t.moveCity = p.city; } }
     return t;
   };
@@ -2758,7 +2759,7 @@ function renderDays(days) {
       : moveLines(d).join('');
     const dd = dayDate(i), ctl = [swapSelect(d, days), movePanel(d)].join('');
     return `<article class="day${d.kind !== 'tour' ? ' move' : ''}"${d.kind === 'tour' ? ` data-dk="${encodeURIComponent(d.slot || 't:' + d.title)}"` : d.moveKey && (d.adds || []).length ? ` data-dk="${encodeURIComponent(moveDk(d))}"` : ''}><div class="dn">Day<b>${i + 1}</b>${dd ? `<span class="dd">${dd}</span>` : ''}</div><div class="dbody">
-      <div class="dtop"><h4>${d.title}</h4>${ctl}</div><div class="dmeta">${tag}${d.swapped && !d.seasonDay ? '<span class="tag chg">Changed</span>' : ''}${d.route ? `<span class="rt">${d.route}</span>` : ''}${dayPts(d).length ? `<button type="button" class="dmap-btn" data-dmap="${i}" aria-expanded="${mapOpen.has(i)}">Map</button>` : ''}</div>${d.blurb ? `<p class="bl">${d.blurb}</p>` : ''}<ul class="stops">${items}${reqItems(d)}</ul>${dayPts(d).length ? `<div class="dmap" id="dmap-${i}"${mapOpen.has(i) ? '' : ' hidden'}></div>` : ''}<div class="dctl">${d.lotteOpt ? `<label class="lotte-opt"><input type="checkbox" id="lotte-on"${d.stops.some(s => s.key === 'LOTTE WORLD THEME PARK') ? ' checked' : ''}> Add Lotte World theme park (rides & parades, about half a day)</label>` : ''}${d.hanbokOpt ? `<label class="lotte-opt"><input type="checkbox" id="hanbok-on"${d.stops.some(s => s.key === HANBOK_KEY) ? ' checked' : ''}> Wear hanbok at Gyeongbokgung Palace</label>` : ''}${mealOpt(d)}${reqInput(d)}</div></div></article>`;
+      <div class="dtop"><h4>${d.title}</h4>${ctl}</div><div class="dmeta">${tag}${d.swapped && !d.seasonDay ? '<span class="tag chg">Changed</span>' : ''}${d.route ? `<span class="rt">${d.route}</span>` : ''}${dayPts(d).length ? `<button type="button" class="dmap-btn" data-dmap="${i}" aria-expanded="${mapOpen.has(i)}">Map</button>` : ''}</div>${d.blurb ? `<p class="bl">${d.blurb}</p>` : ''}<ul class="stops">${items}${reqItems(d)}</ul>${dayPts(d).length ? `<div class="dmap" id="dmap-${i}"${mapOpen.has(i) ? '' : ' hidden'}></div>` : ''}<div class="dctl">${d.lotteOpt ? `<label class="lotte-opt"><input type="checkbox" id="lotte-on"${d.stops.some(s => s.key === 'LOTTE WORLD THEME PARK') ? ' checked' : ''}> Add Lotte World theme park (rides & parades, about half a day)</label>` : ''}${d.hanbokOpt ? `<label class="lotte-opt"><input type="checkbox" id="hanbok-on"${[...(d.stops || []), ...(d.adds || [])].some(s => s.key === HANBOK_KEY) ? ' checked' : ''}> Wear hanbok at Gyeongbokgung Palace</label>` : ''}${mealOpt(d)}${reqInput(d)}</div></div></article>`;
   }).join('');
   drawMaps(days);
 }
