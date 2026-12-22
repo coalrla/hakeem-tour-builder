@@ -2860,7 +2860,7 @@ function wfSyncBuilder() {
   const days = builtDays(), before = JSON.stringify([bHotels, bMarkup, bHotelFixed]);
   bMarkup = +(wf.hotelMarkup ?? 10); bHotels = Array.from({ length: nightsOf(days) }, () => null);
   bStays(days).forEach(st => {
-    const t0 = hotelTotals(), hs = wf.hotels.filter(x => x.city === st.city && x.offer && x.status !== 'no' && x.name && hotelNet(x) > 0 && (!t0.options || t0.offered.includes(x))), h = hs.find(x => x.status === 'ok') || hs[0];
+    const t0 = hotelTotals(), hs = wf.hotels.filter(x => x.city === st.city && x.offer && x.status !== 'no' && x.name && hotelNet(x) > 0 && (!t0.options || t0.offered.some(o => o === x || (o.src || []).includes(x)))), d0 = typeof bNightDate === 'function' ? bNightDate(st.from) : '', on = d0 ? hs.filter(x => hotelRanges(x).some(([a, b]) => d0 >= a && d0 < b)) : [], h = on.find(x => x.status === 'ok') || on[0] || hs.find(x => x.status === 'ok') || hs[0];
     if (!h) return;
     for (let k = st.from; k <= st.to; k++) { const d = typeof bNightDate === 'function' ? bNightDate(k) : '', second = !!(h.ci2 && d && d >= h.ci2 && d < h.co2);
       bHotels[k] = { name: h.name, star: h.star || '', rooms: h.rooms.filter(r => +r.qty > 0).map(r => ({ type: r.type, qty: +r.qty, net: second && +r.net2 > 0 ? +r.net2 : +r.net || 0 })) }; }
@@ -2876,23 +2876,16 @@ function wfSyncBuilder() {
 // A city that comes twice (Seoul at the start and the end) is one block with both date ranges; the same hotel there is one line, nights and price added up.
 // [{ city, ranges: [{ checkIn, checkOut, nights }], nights, hotels: [{ name, star, rooms, nights, perPerson, sum }] }] in trip order
 function hotelCities() {
-  const pax = +wf.land.pax || 1, all = wf.hotels.filter(h => h.offer && h.status !== 'no' && h.name && hotelSum(h) > 0), out = [];
-  const rangesOf = h => [[h.checkIn, h.checkOut], [h.ci2, h.co2]].filter(([a, b]) => a && b).map(([a, b]) => ({ checkIn: a, checkOut: b, nights: nightsBetween(a, b) }));
-  for (const h of all) {
-    const city = CITY_EN[h.city] || h.city; let c = out.find(x => x.city === city);
-    if (!c) out.push(c = { city, cityKey: h.city, ranges: [], hotels: [], first: '9999' });
-    const rs = rangesOf(h); rs.forEach(r => { if (!c.ranges.some(x => x.checkIn === r.checkIn && x.checkOut === r.checkOut)) c.ranges.push(r); if (r.checkIn < c.first) c.first = r.checkIn; });
-    const name = typeof hotelEn === 'function' ? hotelEn(h.name) : h.name, key = String(name).trim().toLowerCase(), sig = JSON.stringify(rs), rooms = roomsEn(h), x = c.hotels.find(y => y.key === key && (!y.sigs.includes(sig) || y.rooms === rooms));
-    if (x) { // same hotel again: a card with other dates (the later stay) adds its nights and price to that line; the same dates and the same rooms is a repeat, shown once
-      if (!x.sigs.includes(sig)) { x.sigs.push(sig); x.sum += hotelSum(h); x.nights += hN(h); x.ss += cardSS(h, pax); }
-    } else { // the same hotel on the same dates but with other rooms (standard / suite / family …) is another option of its own: every card is shown in the PDF (2026-12-17)
-      const base = String(h.name || '').trim().toLowerCase(), more = c.hotels.some(y => y.key === key);
-      c.hotels.push({ key, okey: more ? base + '|' + rooms : base, sigs: [sig], name, star: +h.star || 0, rooms, nights: hN(h), sum: hotelSum(h), ss: cardSS(h, pax) });
-    }
-  }
-  const pc = wf.hotelPickCity || {};
-  return out.sort((a, b) => a.first < b.first ? -1 : a.first > b.first ? 1 : 0).map(c => ({ city: c.city, cityKey: c.cityKey, ranges: c.ranges.sort((a, b) => a.checkIn < b.checkIn ? -1 : 1), nights: c.ranges.reduce((a, r) => a + r.nights, 0),
-    hotels: c.hotels.map(h => ({ key: h.okey, picked: c.hotels.length > 1 && pc[c.cityKey] === h.okey, name: h.name, star: h.star, rooms: h.rooms, nights: h.nights, sum: h.sum, ss: h.ss > 0 ? Math.ceil(h.ss / 5) * 5 : 0, perPerson: Math.ceil(h.sum / pax / 5) * 5 })) })); // per guest, rounded up to US$5
+  const pax = +wf.land.pax || 1, pc = wf.hotelPickCity || {}, en = n => typeof hotelEn === 'function' ? hotelEn(n) : n, uniq = (a, sep) => [...new Set(a)].join(sep);
+  return hotelChoices().map(g => {
+    const list = g.list.filter(c => c.name), ranges = [];
+    list.forEach(c => c.cards.forEach(h => hotelRanges(h).forEach(([a, b]) => { if (!ranges.some(x => x.checkIn === a && x.checkOut === b)) ranges.push({ checkIn: a, checkOut: b, nights: nightsBetween(a, b) }); })));
+    ranges.sort((a, b) => a.checkIn < b.checkIn ? -1 : 1);
+    return { city: CITY_EN[g.city] || g.city, cityKey: g.city, ranges, nights: ranges.reduce((a, r) => a + r.nights, 0), hotels: list.map(c => {
+      const sum = c.cards.reduce((a, h) => a + hotelSum(h), 0), ss = c.cards.reduce((a, h) => a + cardSS(h, pax), 0), stars = new Set(c.cards.map(h => +h.star || 0));
+      return { key: c.key, picked: list.length > 1 && pc[g.city] === c.key, name: uniq(c.cards.map(h => en(h.name) || 'Hotel to be confirmed'), ' + '), star: stars.size === 1 ? [...stars][0] : 0, rooms: uniq(c.cards.map(roomsEn), ' / '),
+        nights: c.cards.reduce((a, h) => a + hN(h), 0), sum, ss: ss > 0 ? Math.ceil(ss / 5) * 5 : 0, perPerson: Math.ceil(sum / pax / 5) * 5 }; }) }; // per guest, rounded up to US$5
+  }).filter(c => c.hotels.length);
 }
 let bHotelDirty = false, bLandDirty = false;
 // land fee changed on the work tabs: refresh the price card above the itinerary at once (it shows the staff land fee)
@@ -2942,18 +2935,19 @@ let wf = null, wfHotelTab = '';
 // Returns what would change; do = true applies it.
 // call2Only (automatic, every time the Hotel tab draws): only a later-stay card of the same hotel becomes the 2nd Call; same-date copies stay for the button
 function hotelMerge(doIt, call2Only) {
-  const out = [], drop = new Set(), key = h => `${h.city}|${String(h.name || '').trim().toLowerCase()}`;
+  const win = tripWindow(), out = [], drop = new Set(), key = h => `${h.city}|${String(h.name || '').trim().toLowerCase()}`;
   const groups = {}; wf.hotels.forEach((h, i) => { if (h.solo) return; if ((h.name && String(h.name).trim()) || call2Only) (groups[key(h)] ||= []).push(i); });
   for (const ids of Object.values(groups)) {
     if (ids.length < 2) continue;
     const sorted = [...ids].sort((a, b) => String(wf.hotels[a].checkIn || '') < String(wf.hotels[b].checkIn || '') ? -1 : 1), base = wf.hotels[sorted[0]];
     for (const i of sorted.slice(1)) {
       const h = wf.hotels[i], same = (a, b) => (a || '') === (b || '');
+      if (isDateAlt(base, h) || ((h.checkIn !== base.checkIn || h.checkOut !== base.checkOut) && !(inTrip(h, win) && inTrip(base, win)))) continue; // other possible dates (옵션 일정) or not this trip: its own card
       if (call2Only) { // a card for the city's later stay (dates after the first card) = the 2nd Call of that hotel; cards with no name yet only when they are the city's only two and the same star
         if (!base.ci2 && !h.ci2 && h.checkIn && h.checkOut && base.checkOut && h.checkIn >= base.checkOut && (base.name || (ids.length === 2 && String(base.star || '') === String(h.star || '')))) { out.push(`${CITY[h.city] || h.city} ${h.name || ''}: 2nd Call 합침`); if (doIt) { base.ci2 = h.checkIn; base.co2 = h.checkOut; if (h.offer) base.offer = true; (base.rooms || []).forEach((r, j) => { const o = (h.rooms || []).find(x => x.type === r.type) || (h.rooms || [])[j]; if (o && +o.net > 0 && +o.net !== +r.net) { r.net2 = +o.net; r.rate2 = +o.rate || sellRate(+o.net); } }); drop.add(i); } }
         continue;
       }
-      if ((same(h.checkIn, base.checkIn) && same(h.checkOut, base.checkOut)) || (base.ci2 && same(h.checkIn, base.ci2) && same(h.checkOut, base.co2))) { out.push(`${CITY[h.city] || h.city} ${h.name}: 같은 날짜 카드 1개 정리`); if (doIt) { if (h.offer) base.offer = true; drop.add(i); } }
+      if ((same(h.checkIn, base.checkIn) && same(h.checkOut, base.checkOut)) || (base.ci2 && same(h.checkIn, base.ci2) && same(h.checkOut, base.co2))) { if (roomsEn(h) !== roomsEn(base)) continue; /* other rooms: not a copy (its rooms and rates would be lost) */ out.push(`${CITY[h.city] || h.city} ${h.name}: 같은 날짜 카드 1개 정리`); if (doIt) { if (h.offer) base.offer = true; drop.add(i); } }
       else if (!base.ci2 && h.checkIn && h.checkOut) { out.push(`${CITY[h.city] || h.city} ${h.name}: ${h.checkIn.slice(5)}–${h.checkOut.slice(5)} 카드를 2nd Call로 합침`); if (doIt) { base.ci2 = h.checkIn; base.co2 = h.checkOut; if (h.offer) base.offer = true;
         base.rooms.forEach((r, j) => { const o = h.rooms.find(x => x.type === r.type) || h.rooms[j]; if (o && +o.net > 0 && +o.net !== +r.net) { r.net2 = +o.net; r.rate2 = +o.rate || sellRate(+o.net); } }); drop.add(i); } }
     }
@@ -3037,32 +3031,87 @@ function singleSupp(hs, pax) {
   hs.forEach(h => { byCity[h.city] = (byCity[h.city] || 0) + cardSS(h, pax); });
   return Object.values(byCity).reduce((a, v) => a + (v > 0 ? Math.ceil(v / 5) * 5 : 0), 0);
 }
+// ---- hotel choices by city (2026-12-22), shared by the totals and the buyer PDF so both always count the same hotels.
+// Cards on the same nights are choices (one of them is booked). Cards on different nights of this trip are booked one after the other, so they are added up as one choice ("A + B").
+const hotelRanges = h => [[h.checkIn, h.checkOut], [h.ci2, h.co2]].filter(([a, b]) => a && b && b > a);
+const rangesHit = (x, y) => x.some(([a, b]) => y.some(([c, d]) => a < d && c < b));
+// first and last date of this trip, or null when it has no dates yet
+function tripWindow() {
+  try {
+    if (typeof bFrom !== 'undefined' && bFrom && current && bFrom === current.id) { const ss = planStays().filter(x => x.checkIn); if (ss.length) return [ss.map(x => x.checkIn).sort()[0], ss.map(x => x.checkOut).sort().pop()]; }
+    const t = (current && current.trip) || {}; return t.arrival && t.departure ? [t.arrival, t.departure] : null;
+  } catch (_) { return null; }
+}
+// cards for other possible dates ("+ 옵션 일정", only one of them goes ahead) are never part of the same stay
+const isDateAlt = (h, o) => [[h, o], [o, h]].some(([x, y]) => (x.alts || []).some(a => a.checkIn && a.checkIn === y.checkIn && a.checkOut === y.checkOut));
+const inTrip = (h, w) => !w || hotelRanges(h).every(([a, b]) => a >= addDays(w[0], -1) && b <= addDays(w[1], 1)); // one night early / late is still this trip
+const cardBeds = h => h.rooms.reduce((a, r) => a + (+r.qty || 0) * roomOcc(r), 0);
+const hotelHeads = () => (+wf.land.pax || 1) + ((typeof bFrom !== 'undefined' && bFrom && current && bFrom === current.id ? focOf(bSel) : +(((current || {}).options || {}).foc)) || 0);
+function hotelChoices() {
+  const w = tripWindow(), heads = hotelHeads(), groups = [], nm = h => String(h.name || '').trim().toLowerCase(), sigOf = h => JSON.stringify(hotelRanges(h));
+  for (const h of wf.hotels) { if (!h.offer || h.status === 'no' || !(hotelSum(h) > 0)) continue; let g = groups.find(x => x.city === h.city); if (!g) groups.push(g = { city: h.city, cards: [] }); g.cards.push(h); }
+  const follows = (a, b) => !rangesHit(hotelRanges(a), hotelRanges(b)) && inTrip(a, w) && inTrip(b, w) && !isDateAlt(a, b);
+  for (const g of groups) {
+    // the same hotel, dates and rooms twice is a repeat (counted once). The same hotel and dates with other rooms: another choice (standard / suite …, 2026-12-17),
+    // except when no card holds the group but together they hold exactly everyone (1 DBL card + 1 TWN card for 4): then they are one booking
+    const cards = [], done = new Set();
+    for (const h of g.cards) {
+      if (done.has(h)) continue;
+      const same = nm(h) ? g.cards.filter(x => nm(x) === nm(h) && sigOf(x) === sigOf(h)) : [h]; same.forEach(x => done.add(x));
+      const uniq = same.filter((x, i) => same.findIndex(y => roomsEn(y) === roomsEn(x)) === i);
+      if (uniq.length > 1 && uniq.every(x => cardBeds(x) < heads) && uniq.reduce((a, x) => a + cardBeds(x), 0) === heads) cards.push({ ...h, rooms: uniq.flatMap(x => x.rooms), src: uniq });
+      else cards.push(...uniq);
+    }
+    // the same hotel again later in the trip = the later stay of the same choice
+    const units = [];
+    for (const h of cards) {
+      const fits = nm(h) ? units.filter(u => u.base === nm(h) && u.cards.every(x => follows(x, h))) : [], u = fits.find(x => x.rs === roomsEn(h)) || fits[0];
+      if (u) { u.cards.push(h); continue; }
+      const same = units.filter(x => x.base === nm(h)), rs = roomsEn(h), dates = `${h.checkIn}–${h.checkOut}`;
+      const n = { base: nm(h), rs, name: h.name || '', disp: h.name || '', extra: '', key: nm(h), cards: [h] };
+      if (same.length) { n.extra = same.some(x => x.rs === rs) ? `${rs} ${dates}` : rs; n.key = nm(h) + '|' + n.extra; n.disp = `${h.name} · ${n.extra}`; same.forEach(x => { if (x.disp === x.name) x.disp = `${x.name} · ${x.rs}`; }); }
+      units.push(n);
+    }
+    // every full set of hotels that can follow each other; hotels on the same nights never share a set
+    const ok = (a, b) => a.cards.every(x => b.cards.every(y => follows(x, y))), sets = [];
+    (function grow(set, cand, seen) {
+      if (!cand.length && !seen.length) { sets.push(set); return; }
+      cand = cand.slice(); seen = seen.slice();
+      while (cand.length) { const u = cand.shift(); grow([...set, u], cand.filter(x => ok(u, x)), seen.filter(x => ok(u, x))); seen.push(u); }
+    })([], units, []);
+    const at = u => u.cards.map(h => h.checkIn).sort()[0];
+    g.list = sets.map(set => { set = set.slice().sort((a, b) => at(a) < at(b) ? -1 : 1);
+      return { key: set.map(u => u.key).join(' + '), name: set.map(u => u.name).filter(Boolean).join(' + '), disp: set.map(u => u.disp || '(미정)').join(' + '), units: set, cards: set.flatMap(u => u.cards).sort((a, b) => a.checkIn < b.checkIn ? -1 : 1) }; });
+    g.first = g.cards.flatMap(h => hotelRanges(h).map(r => r[0])).sort()[0] || '9999';
+  }
+  return groups.sort((a, b) => a.first < b.first ? -1 : a.first > b.first ? 1 : 0); // trip order
+}
+// what staff should check before sending: hotel dates, nights or beds that do not match the itinerary (nothing is changed here)
+function hotelWarnHTML() {
+  let ss = []; try { ss = planStays().filter(x => x.checkIn); } catch (_) {}
+  const out = [], heads = hotelHeads();
+  for (const g of hotelChoices()) {
+    const st = ss.filter(x => (x.city === 'seoul2' ? 'seoul' : x.city) === g.city), need = st.reduce((a, x) => a + x.nights, 0), city = CITY[g.city] || g.city;
+    for (const c of g.list) {
+      const n = c.cards.reduce((a, h) => a + hN(h), 0), off = ss.length && c.cards.some(h => hotelRanges(h).some(([a, b]) => !st.some(x => a >= x.checkIn && b <= x.checkOut)));
+      if (off) out.push(`${city} ${c.disp}: 호텔 날짜가 일정과 다릅니다`); else if (need && n !== need) out.push(`${city} ${c.disp}: 호텔 ${n}박, 일정 ${need}박`);
+      const few = c.cards.find(h => cardBeds(h) < heads); if (few) out.push(`${city} ${few.name || '(미정)'}: 객실 정원 ${cardBeds(few)}명, 인원 ${heads}명`);
+    }
+  }
+  return out.length ? `<div class="hint" style="color:#b42318;margin:8px 0"><b>확인 필요</b> · ${[...new Set(out)].map(esc).join(' · ')}</div>` : '';
+}
 function hotelTotals() {
   const pax = +wf.land.pax || 1;
-  const all = wf.hotels.filter(h => h.offer && h.status !== 'no' && hotelSum(h) > 0);
   // hotel price per paying guest rounded up to US$5 (same rule as the land fee); the quoted total = that x pax
   // each city's hotel rounded up to US$5 per guest, then added up: the hotel fee is the sum of the per-city prices the buyer sees in the PDF (2026-12-11)
   const priced = hs => { const sum = hs.reduce((a, h) => a + hotelSum(h), 0), byCity = {}; hs.forEach(h => { byCity[h.city] = (byCity[h.city] || 0) + hotelSum(h); });
     const pp = Object.values(byCity).reduce((a, v) => a + (v > 0 ? Math.ceil(v / pax / 5) * 5 : 0), 0); return { offered: hs, sum, pp, total: pp * pax, ss: singleSupp(hs, pax) }; };
   const landTotal = wf.land.perPerson * pax;
-  // 2026-12-11: hotel choices by city. One hotel per city for the whole trip: the 1st and 2nd call (Seoul at the start and the end) are one choice.
-  // Included hotels in a city are its candidates; cards of the same hotel in that city (other dates, or the same hotel in several old options) are one candidate, counted once per date range.
-  const groups = [];
-  for (const h of all) {
-    let g = groups.find(x => x.city === h.city); if (!g) groups.push(g = { city: h.city, list: [] });
-    const base = String(h.name || '').trim().toLowerCase(), sig = `${h.checkIn || ''}|${h.checkOut || ''}|${h.ci2 || ''}|${h.co2 || ''}`, rs = roomsEn(h);
-    // same hotel + same dates + other rooms (standard / suite / family …) = a candidate of its own, not a repeat (2026-12-17); other dates = the later stay of the same candidate
-    let c = g.list.find(x => x.base === base && (!x.sigs.includes(sig) || x.rs === rs));
-    if (!c) { const same = g.list.filter(x => x.base === base); g.list.push(c = { key: same.length ? base + '|' + rs : base, base, rs, name: h.name, disp: h.name, cards: [], sigs: [] }); if (same.length) { c.disp = `${h.name} · ${rs}`; same.forEach(x => { x.disp = `${x.name} · ${x.rs}`; }); } }
-    if (!c.sigs.includes(sig)) { c.sigs.push(sig); c.cards.push(h); }
-  }
-  // cities in trip order (earliest check-in first), not in the order the hotel cards were added
-  const first = g => g.list.flatMap(c => c.cards.flatMap(h => [h.checkIn, h.ci2])).filter(Boolean).sort()[0] || '9999';
-  groups.sort((a, b) => first(a) < first(b) ? -1 : first(a) > first(b) ? 1 : 0);
+  const groups = hotelChoices(); // choices by city: see there for what is a choice and what is added up
   if (groups.every(g => g.list.length < 2)) return { ...priced(groups.flatMap(g => g.list.flatMap(c => c.cards))), landTotal, options: null };
   const combos = groups.reduce((acc, g) => acc.flatMap(a => g.list.map((c, i) => [...a, [i, c]])), [[]]);
   const short = n => String(typeof hotelEn === 'function' ? hotelEn(n) : n || '').replace(/\s*(hotel|호텔)\s*/gi, ' ').trim().split(/\s+/).slice(0, 3).join(' '); // English names: these labels go into buyer mails and PDFs
-  let options = combos.map(a => ({ key: a.map(x => x[0]).join('-'), label: a.filter((x, k) => groups[k].list.length > 1).map(x => short(x[1].name) + (x[1].disp !== x[1].name ? ' ' + x[1].rs : '')).join(' · ') || 'Hotels', ...priced(a.flatMap(x => x[1].cards)) }));
+  let options = combos.map(a => ({ key: a.map(x => x[0]).join('-'), label: a.filter((x, k) => groups[k].list.length > 1).map(x => x[1].units.map(u => short(u.name) + (u.disp !== u.name ? ' ' + (u.extra || u.rs) : '')).join(' + ')).join(' · ') || 'Hotels', ...priced(a.flatMap(x => x[1].cards)) }));
   if (options.length > 24) { const so = [...options].sort((a, b) => a.pp - b.pp); options = [so[0], so[so.length - 1]]; } // too many to list: cheapest and dearest
   // confirmed hotel per city (wf.hotelPickCity = { city: hotel name key }); a city with no pick yet takes its first hotel
   // confirmed hotel per city (wf.hotelPickCity = { city: hotel name key }); a city not confirmed yet is priced at its cheapest hotel and shown as "from" (US$ …~)
@@ -3154,6 +3203,7 @@ function drawWorkflow() {
       <div class="hs-c"><span>Hotel Total</span><b id="w-ht">${money(t.total)}${hTil(t)}</b><em>${L.pax} pax</em></div>
       <div class="hs-c main"><span>Tour Fee / pax</span><b id="w-app">${money(L.perPerson + t.pp)}${hTil(t)}</b><em>Total <b id="w-atot">${money(t.landTotal + t.total)}${hTil(t)}</b></em></div>
     </div>
+    <div id="w-hwarn">${hotelWarnHTML()}</div>
     <div id="w-hopt">${hotelOptHTML(t)}</div>
     <div class="row">
       <label>국적 코드 (메일 제목)<input id="w-cty" value="${esc(ccShow(wf.country))}" list="dl-cty" placeholder="UAE, KSA, KWT…" maxlength="3" style="width:110px;text-transform:uppercase"><datalist id="dl-cty">${CC_FREQ.map(([c, n]) => `<option value="${c}">${n}</option>`).join('')}</datalist></label>
@@ -3304,7 +3354,7 @@ async function sumSync() {
 function updateSums() {
   const L = wf.land, t = hotelTotals(); wfSyncBuilder();
   $('w-ltot').textContent = money(L.perPerson * L.pax); $('w-ht').textContent = money(t.total) + hTil(t); $('w-hpp').textContent = money(t.pp) + hTil(t); if ($('w-hss')) $('w-hss').textContent = t.ss ? money(t.ss) + hTil(t) : '–';
-  $('w-app').textContent = money(L.perPerson + t.pp) + hTil(t); $('w-atot').textContent = money(t.landTotal + t.total) + hTil(t); if ($('w-hopt')) $('w-hopt').innerHTML = hotelOptHTML(t);
+  $('w-app').textContent = money(L.perPerson + t.pp) + hTil(t); $('w-atot').textContent = money(t.landTotal + t.total) + hTil(t); if ($('w-hopt')) $('w-hopt').innerHTML = hotelOptHTML(t); if ($('w-hwarn')) $('w-hwarn').innerHTML = hotelWarnHTML();
   if ($('w-margin')) $('w-margin').textContent = marginText();
 }
 function hotelRatesRefresh(tr, h) {
@@ -3324,7 +3374,7 @@ $('wf').addEventListener('input', e => {
   else if (el.id === 'w-cty') wf.country = ccShow(el.value);
   else if (el.id === 'w-hfx' || el.id === 'w-hmk') {
     if (el.id === 'w-hfx') wf.hotelFx = +el.value || 0; else wf.hotelMarkup = +el.value || 0;
-    wf.hotels.forEach((h, i) => h.rooms.forEach((r, j) => { if (r.net > 0) { r.rate = sellRate(r.net); const x = document.querySelector(`tr[data-i="${i}"] [data-r="${j}"][data-rf="rate"]`); if (x) x.value = r.rate; } }));
+    wf.hotels.forEach((h, i) => h.rooms.forEach((r, j) => { if (r.net2 > 0) r.rate2 = sellRate(r.net2); if (r.net > 0) { r.rate = sellRate(r.net); const x = document.querySelector(`tr[data-i="${i}"] [data-r="${j}"][data-rf="rate"]`); if (x) x.value = r.rate; } }));
   }
   else if (el.dataset.af !== undefined) { // inquiry date options (alternatives): only in the inquiry mail, no price effect
     const tr = el.closest('tr'), h = wf.hotels[+tr.dataset.i], a = (h.alts || [])[+el.dataset.alt]; if (a) a[el.dataset.af] = el.value; $('w-saved').textContent = '저장 안 됨'; return;
@@ -5206,16 +5256,33 @@ const bSig = () => { try { return JSON.stringify([bSel, bEdits, bOrder, bSvc, bT
 const bUnsaved = () => typeof bFrom !== 'undefined' && !!bFrom && !!bSavedSig && bSig() !== bSavedSig;
 function bUnsavedMark() { const m = $('b-msg'); if (m && bUnsaved() && !/저장 안 됨/.test(m.textContent)) m.textContent = '일정 변경 · 잠시 후 자동 저장'; }
 // the Land Fee / cost sheet under the builder follow every change made in the builder (PAX, FOC, days, sights, vehicles)
-let wfFollowSig = '';
+let wfFollowSig = '', wfFollowStays = null, wfFollowHeads = 0;
+// the itinerary's dates / nights / guests changed: hotel cards that had the old stay's dates take the new ones, and a card with one room type that was just enough for the old group gets enough rooms for the new one.
+// Cards with dates or room counts set by hand stay as they are (the Hotel tab shows "확인 필요"). Opening a tour changes nothing.
+function wfFollowHotels(was, now, heads0, heads1) {
+  const ct = c => c === 'seoul2' ? 'seoul' : c, of = (ss, c) => ss.filter(x => ct(x.city) === c); let ch = false;
+  for (const h of wf.hotels) {
+    const a = of(was, h.city), b = of(now, h.city), at = (ci, co) => a.findIndex(x => x.checkIn === ci && x.checkOut === co), i = at(h.checkIn, h.checkOut), k = h.ci2 ? at(h.ci2, h.co2) : -1;
+    if (i >= 0 && b[i] && (b[i].checkIn !== h.checkIn || b[i].checkOut !== h.checkOut)) { h.checkIn = b[i].checkIn; h.checkOut = b[i].checkOut; ch = true; }
+    if (k >= 0 && (!b[k] || b[k].checkIn !== h.ci2 || b[k].checkOut !== h.co2)) { h.ci2 = b[k] ? b[k].checkIn : ''; h.co2 = b[k] ? b[k].checkOut : ''; ch = true; }
+    const act = h.rooms.filter(r => +r.qty > 0), need = n => Math.ceil(n / roomOcc(act[0]));
+    if (heads0 !== heads1 && act.length === 1 && +act[0].qty === need(heads0) && need(heads1) !== need(heads0)) { act[0].qty = need(heads1); ch = true; }
+  }
+  return ch;
+}
 function wfFollowBuilder() {
   if (typeof wf === 'undefined' || !wf || !current || typeof bFrom === 'undefined' || bFrom !== current.id || !$('wf')) return;
-  let sig; try { sig = [costSig(siteCost()), sitePrice(), bSel.pax, focOf(bSel)].join('|'); } catch (_) { return; }
-  if (sig === wfFollowSig) return; const first = !wfFollowSig; wfFollowSig = sig; if (first) return;
-  let ch = false;
+  let sig; try { sig = [costSig(siteCost()), sitePrice(), bSel.pax, focOf(bSel), JSON.stringify(planStays().map(x => [x.city, x.checkIn, x.checkOut]))].join('|'); } catch (_) { return; }
+  if (sig === wfFollowSig) return; const first = !wfFollowSig; wfFollowSig = sig;
+  const was = first ? null : wfFollowStays, heads0 = wfFollowHeads, heads1 = bHeads(), now = planStays(), dated = now.length > 0 && now.every(x => x.checkIn);
+  if (first || dated) wfFollowStays = dated ? now : null; // arrival date cleared for a moment: the last dated stays are kept
+  wfFollowHeads = heads1; if (first) return;
+  let ch = wfFollowHotels(was && dated ? was : [], was && dated ? now : [], heads0, heads1); const hotelsMoved = ch;
   if (+wf.land.pax !== +bSel.pax) { wf.land.pax = bSel.pax; ch = true; }
   if (!wf.land.manual && +wf.land.perPerson !== +sitePrice()) { wf.land.perPerson = sitePrice(); ch = true; }
+  if (ch) { try { wfSyncBuilder(); landChanged(); } catch (e) { console.error(e); } } // the price card above the itinerary was drawn with the old hotels
   const sv = $('w-saved') ? $('w-saved').textContent : ''; try { drawWorkflow(); } catch (e) { console.error(e); }
-  if ($('w-saved')) $('w-saved').textContent = ch ? '일정 변경 반영 · 저장 안 됨' : sv;
+  if ($('w-saved')) $('w-saved').textContent = hotelsMoved ? '일정 변경에 맞춰 호텔 날짜·객실 수 반영 · 저장 안 됨' : ch ? '일정 변경 반영 · 저장 안 됨' : sv;
 }
 let bLast = null, bSumHTML = '', bHeadHTML = '';
 const bEdit = k => (bEdits[k] ||= { rm: [], add: [] });
