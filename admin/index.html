@@ -1717,6 +1717,7 @@ function buildOne(sel) {
   const withTour = (t, a, b) => {
     t.moveKey = `${a}>${b}`; t.moveFrom = a; t.moveTo = b;
     t.adds = (movePlan[`${a}>${b}`] || []).map(o => ({ key: o.key, id: o.id, city: o.city, when: o.when, seasonal: o.seasonal, note: o.note, price: o.price }));
+    t.hanbokOpt = t.adds.some(x => x.key === 'GYEONGBOKGUNG PALACE' || x.key === HANBOK_KEY); // the hanbok choice also shows on a travel-day tour that visits the palace
     const p = moveTourPick(a, b, sel); if (p && (t.adds.length || p.id === 'own')) { t.moveTour = p.value; t.moveTitle = p.title; if (p.id === 'own') { t.moveOwn = true; t.moveCity = p.city; } }
     return t;
   };
