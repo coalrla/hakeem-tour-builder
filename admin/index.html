@@ -3091,9 +3091,10 @@ function hotelWarnHTML() {
   let ss = []; try { ss = planStays().filter(x => x.checkIn); } catch (_) {}
   const out = [], heads = hotelHeads();
   for (const g of hotelChoices()) {
-    const st = ss.filter(x => (x.city === 'seoul2' ? 'seoul' : x.city) === g.city), need = st.reduce((a, x) => a + x.nights, 0), city = CITY[g.city] || g.city;
+    const st = ss.filter(x => (x.city === 'seoul2' ? 'seoul' : x.city) === g.city), need = st.reduce((a, x) => a + x.nights, 0), city = CITY[g.city] || g.city,
+      runs = st.reduce((o, x) => { const l = o[o.length - 1]; if (l && l.checkOut === x.checkIn) l.checkOut = x.checkOut; else o.push({ ...x }); return o; }, []); // back-to-back stays in one city = one run of nights
     for (const c of g.list) {
-      const n = c.cards.reduce((a, h) => a + hN(h), 0), off = ss.length && c.cards.some(h => hotelRanges(h).some(([a, b]) => !st.some(x => a >= x.checkIn && b <= x.checkOut)));
+      const n = c.cards.reduce((a, h) => a + hN(h), 0), off = ss.length && c.cards.some(h => hotelRanges(h).some(([a, b]) => !runs.some(x => a >= x.checkIn && b <= x.checkOut)));
       if (off) out.push(`${city} ${c.disp}: 호텔 날짜가 일정과 다릅니다`); else if (need && n !== need) out.push(`${city} ${c.disp}: 호텔 ${n}박, 일정 ${need}박`);
       const few = c.cards.find(h => cardBeds(h) < heads); if (few) out.push(`${city} ${few.name || '(미정)'}: 객실 정원 ${cardBeds(few)}명, 인원 ${heads}명`);
     }
