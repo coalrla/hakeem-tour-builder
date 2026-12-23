@@ -129,17 +129,17 @@ button.day{appearance:none;background:none;border:0;border-radius:0;padding:0;ma
 #acct .er{min-height:22px;margin:8px 0 6px;font-size:14px;line-height:22px;color:#a3203c}#acct .send{font-size:27px}#acct .send:disabled{opacity:.45;cursor:default}#acct div.lb .send{margin-top:18px}#acct .ln{display:flex;gap:24px;margin-top:14px}#acct .ln a,#acct .ln button{all:unset;cursor:pointer;font-size:14.5px;color:var(--muted);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}#acct .ln a:hover,#acct .ln button:hover{color:var(--vio)}#acct .x:focus-visible,#acct .ln :focus-visible,#bar .li:focus-visible{outline:2px solid var(--vio);outline-offset:3px}#acct .pv{margin-top:18px;font-size:13px;color:var(--muted)}
 #bar nav a{white-space:nowrap}@media(min-width:821px) and (max-width:940px){#bar nav{gap:15px;font-size:14px}}#bar .li{all:unset;cursor:pointer;padding:6px 0 4px;border-bottom:1px solid transparent;color:var(--ink);transition:color .3s;white-space:nowrap}#bar .li:hover{border-color:currentColor}
 @media(max-width:820px){#acct .ph{height:60px}#acct h2{font-size:26px}#acct .lb{padding:22px 0 26px}}@media(prefers-reduced-motion:reduce){#acct[open],#acct[open]::backdrop{animation:none}}
-/* Arabic: the same page, read from the right. The scene is mirrored so that the words keep their open sky; the crescent itself is not turned */
+/* Arabic: the same page, read from the right. Seoul stays as it is. On wide screens the moon and the aeroplanes change sides, so that the words keep their open sky */
 .lang{all:unset;cursor:pointer;padding:6px 0 4px;border-bottom:1px solid transparent;color:var(--ink);transition:color .3s;white-space:nowrap}.lang:hover{border-color:currentColor}.lang:focus-visible{outline:2px solid currentColor;outline-offset:3px}.lang[lang=ar]{font-family:"Plex Ar",sans-serif}
 @media(max-width:430px){#bar nav{gap:12px;font-size:13.5px}.logo img{height:33px}#bar .cb svg{width:20px;height:20px}#bar.me nav{gap:11px;font-size:13px}}@media(max-width:380px){#bar nav,#bar.me nav{gap:9px!important;font-size:12.5px}.logo img,#bar.me .logo img{height:29px}}@media(max-width:340px){#bar nav,#bar.me nav{gap:7px!important;font-size:11.5px}.logo img,#bar.me .logo img{height:25px}}
 html[dir=rtl]{--se:"ZEN SERIF","El Messiri",serif;--sa:SUIT,"Plex Ar",system-ui,sans-serif}[dir=rtl] :is(h1,h2,h3){letter-spacing:0;line-height:1.32;font-family:var(--se)}[dir=rtl] body{line-height:1.7}
-[dir=rtl] #city,[dir=rtl] #paper{transform:scaleX(-1)}[dir=rtl] #wake{transform:scaleX(-1);left:auto;right:0}[dir=rtl] #plane{left:auto;right:0}
+@media(min-width:820px){[dir=rtl] #paper{transform:scaleX(-1)}[dir=rtl] #wake{transform:scaleX(-1);left:auto;right:0}[dir=rtl] #plane{left:auto;right:0}}
 [dir=rtl] .send svg,[dir=rtl] #cal .ch1 svg,[dir=rtl] .bk svg,[dir=rtl] .jump svg{transform:scaleX(-1)}[dir=rtl] .send:hover svg{transform:translateX(-8px) scaleX(-1)}
 [dir=rtl] #why .bi{grid-template-columns:1fr}[dir=rtl] #why .bi>div:first-child{display:none}[dir=rtl] #why .bi>div+div{border:0;padding:0}[dir=rtl] .bi h2.ar{font-size:clamp(36px,min(4.4vw,7.4vh),66px)}[dir=rtl] .bi p.ar{max-width:34em;font-size:20px}
 [dir=rtl] dd,[dir=rtl] .mail{unicode-bidi:plaintext}[dir=rtl] #end dd{direction:ltr;text-align:right}[dir=rtl] #acct :is(input[type=email],input[type=tel],input[type=password],input[name=code]){direction:ltr;text-align:right}
 [dir=rtl] #pop .ct{border-image:linear-gradient(to left,var(--vio) calc(100% - 8px),transparent 0) 1}[dir=rtl] #pop.ride .ct{border-image:none}
 [dir=rtl] h1{font-size:clamp(36px,min(4.9vw,8.2vh),74px);line-height:1.28}[dir=rtl] #pop h2,[dir=rtl] #acct h2{line-height:1.2}[dir=rtl] :is(.send,.ask .f,#pop .f,#pop .op,#pop .cars b,#pop .cars i,#pop .ci b){line-height:1.25}[dir=rtl] .words{line-height:1.38}
-[dir=rtl] #about .rows li{padding:clamp(5px,1vh,10px) 0;line-height:1.5}[dir=rtl] #about .lead{line-height:1.55}[dir=rtl] #foot span+span{direction:ltr}[dir=rtl] #steps button{line-height:1.35}[dir=rtl] #steps b{line-height:1.3}@media(min-width:821px) and (max-width:1100px){[dir=rtl] #builder h2{font-size:29px}[dir=rtl] #builder .send{margin-top:0}}[dir=rtl] .send{font-size:27px}@media(min-width:821px){[dir=rtl] .ask .day{min-width:220px}}@media(max-width:389px){[dir=rtl] .yr p *{white-space:normal!important}}@media(max-width:340px){.yr p *{white-space:normal!important}}[dir=rtl] .facts b{line-height:1.3}[dir=rtl] .yr b{line-height:1.05}[dir=rtl] #about h2{line-height:1.2}
+[dir=rtl] #about .rows li{padding:clamp(5px,1vh,10px) 0;line-height:1.5}[dir=rtl] #about .lead{line-height:1.55}[dir=rtl] #foot span+span{direction:ltr}[dir=rtl] #steps button{line-height:1.35;padding:clamp(5px,1vh,10px) 0}[dir=rtl] #steps{margin-top:clamp(8px,1.6vh,16px)}[dir=rtl] #steps b{line-height:1.3}@media(min-width:821px) and (max-width:1100px){[dir=rtl] #builder h2{font-size:29px}[dir=rtl] #builder .send{margin-top:0}}[dir=rtl] .send{font-size:27px}@media(min-width:821px){[dir=rtl] .ask .day{min-width:220px}}@media(max-width:389px){[dir=rtl] .yr p *{white-space:normal!important}}@media(max-width:340px){.yr p *{white-space:normal!important}}[dir=rtl] .facts b{line-height:1.3}[dir=rtl] .yr b{line-height:1.05}[dir=rtl] #about h2{line-height:1.2}
 @media(max-width:820px){[dir=rtl] h1{font-size:33px}[dir=rtl] .bi h2.ar{font-size:36px}[dir=rtl] .bi p.ar{font-size:17px}[dir=rtl] #pop .ct{border-image:none}[dir=rtl] .ask .send{font-size:22px}[dir=rtl] .words{font-size:28px;line-height:1.4}}
 </style></head><body>
 <div id="sky"></div><canvas id="stars"></canvas>
@@ -185,8 +185,8 @@ html[dir=rtl]{--se:"ZEN SERIF","El Messiri",serif;--sa:SUIT,"Plex Ar",system-ui,
 <div id="foot"><div><span>© Hakeem Travel Korea · CEO KeunHo Yoo</span><span>Room 707, SK V1 Center, 10 Seonyu-ro 9-gil, Yeongdeungpo-gu, Seoul</span></div></div>
 <dialog id="pop"></dialog><dialog id="acct" aria-labelledby="lgh"></dialog>
 <script>
-/* RT = the page is in Arabic, right to left. Positions on the scene are counted from the side where reading starts, so px() gives a pointer in the scene's own terms */
-let RT=false;const LOC=()=>RT?'ar-AE-u-nu-latn-ca-gregory':'en-GB',wide=()=>document.documentElement.clientWidth,px=e=>RT?wide()-e.clientX:e.clientX;
+/* RT = the page is in Arabic, right to left. Seoul is never turned; on wide screens the moon and the aeroplanes change sides (RS), and px() gives a pointer in their terms */
+let RT=false;const LOC=()=>RT?'ar-AE-u-nu-latn-ca-gregory':'en-GB',wide=()=>document.documentElement.clientWidth,RS=()=>RT&&innerWidth>=820,px=e=>RS()?wide()-e.clientX:e.clientX;
 const $=i=>document.getElementById(i),cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)};
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mix=(a,b,t)=>'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*t))+')';
 /* the hour of each page: four sky colours top to horizon, Seoul's paper and ink, window lights */
@@ -217,7 +217,7 @@ function size(){const W=innerWidth,H=tall(),m=W<820,k=m?W/760*cl(H/790,.84,1):Ma
  svg.setAttribute('viewBox',`${x} 0 ${u} 460`);if(m)$('lotte').setAttribute('transform',`translate(${x+W*.12/k-232} 0)`);else $('lotte').removeAttribute('transform');svg.style.height=460*k+'px';const low=m?cl((790-H)*.3,0,28):cl((780-H)*.5,0,44);$('city').style.bottom=-low+'px';R.setProperty('--cityh',Math.round((m?373:330)*k+34-low)+'px');
 L=S.map(s=>[s.offsetTop,s.offsetTop+s.offsetHeight-H]);
  fly.bot=S.map((s,i)=>I[i].querySelector('.in').lastElementChild.offsetTop+I[i].querySelector('.in').lastElementChild.offsetHeight);
- const D=m?Math.min(W*.38,170,H*.2):Math.min(W*.125,H*.22,200),cx=m?W*.74:W*.83,cy=m?Math.max(H*.715,fly.bot[S.length-1]+D*.5+24):H*.31;disc.style.cssText=`width:${D*1.1}px;height:${D*1.1}px;${RT?'right':'left'}:${cx-D*.55}px;top:${cy-D*.55}px`;fly.top=(m?380:330)*k+34-low;course(W,H,m,k,x,low,cy+D*.5,cx+D*.5);paper(W,H,m,cx,cy,D);stars();draw()}
+ const D=m?Math.min(W*.38,170,H*.2):Math.min(W*.125,H*.22,200),cx=m?W*.74:W*.83,cy=m?Math.max(H*.715,fly.bot[S.length-1]+D*.5+24):H*.31;disc.style.cssText=`width:${D*1.1}px;height:${D*1.1}px;${RS()?'right':'left'}:${cx-D*.55}px;top:${cy-D*.55}px`;fly.top=(m?380:330)*k+34-low;course(W,H,m,k,x,low,cy+D*.5,cx+D*.5);paper(W,H,m,cx,cy,D);stars();draw()}
 /* where we are, in pages: whole numbers while a page rests, fractions while it turns */
 function pos(y){for(let i=0;i<L.length;i++){if(y<L[i][0])return i-1+(y-L[i-1][1])/(L[i][0]-L[i-1][1]);if(y<=L[i][1])return i}return L.length-1}
 function phase(k){const r=100,c=1-2*k,rx=Math.abs(c)*r;return `M0 ${-r}A${r} ${r} 0 0 1 0 ${r}A${rx.toFixed(2)} ${r} 0 0 ${c>0?0:1} 0 ${-r}Z`}
@@ -246,7 +246,7 @@ const fly={x:null,Y:0,t:0,v:0,d:0,dv:0,a:0,g:null,bot:[],P:[],R:[],p:0,h:0};
 /* its route follows the skyline: over Bukhansan, down across the city, up over N Seoul Tower and away.
    Taking the highest point within reach and then averaging over the same reach is smooth and never touches the ridge. */
 const ridge=[...document.querySelectorAll('#city .land.far,#city .land.mid')].map(e=>e.getAttribute('d').split('L')[0].slice(1).trim().split(/\s+/).map(Number));
-function course(W,H,m,k,x0,low,moonY,moonX){let w;const pw=m?74:104;w=Math.round((m?46:96)/4);const n=Math.ceil((W+800)/4),sx=X=>(X-x0)*k,sy=Y=>H+low-34-(460-Y)*k,R=new Array(n).fill(1e9),put=(X,Y)=>{const i=Math.round((sx(X)+400)/4);if(i>=0&&i<n)R[i]=Math.min(R[i],sy(Y))};
+function course(W,H,m,k,x0,low,moonY,moonX){let w;const pw=m?74:104;w=Math.round((m?46:96)/4);const n=Math.ceil((W+800)/4),sx=X=>RS()?W-(X-x0)*k:(X-x0)*k,sy=Y=>H+low-34-(460-Y)*k,R=new Array(n).fill(1e9),put=(X,Y)=>{const i=Math.round((sx(X)+400)/4);if(i>=0&&i<n)R[i]=Math.min(R[i],sy(Y))};
  for(const a of ridge){for(let i=0;i+3<a.length;i+=2)for(let t=0;t<1;t+=.25)put(a[i]+(a[i+2]-a[i])*t,a[i+1]+(a[i+3]-a[i+1])*t)}
  const nt=1130,lt=m?x0+W*.12/k:232;put(nt,80-(m?26:0)/k);put(lt,136);let z=H-200;for(let i=0;i<n;i++)if(R[i]>1e8)R[i]=z;else z=R[i];
  const E=R.map((_,i)=>{let v=1e9;for(let u=-w;u<=w;u++)v=Math.min(v,R[cl(i+u,0,n-1)]);return v}),A=(a)=>a.map((_,i)=>{let v=0,c=0;for(let u=-w;u<=w;u++){const g=1+Math.cos(Math.PI*u/(w+1));v+=a[cl(i+u,0,n-1)]*g;c+=g}return v/c});
@@ -254,10 +254,10 @@ function course(W,H,m,k,x0,low,moonY,moonX){let w;const pw=m?74:104;w=Math.round
  const at=x=>cl(Math.round((x+400)/4),0,n-1),c=pw/6,line=(X,Y)=>{const N=X.length,D=[],M=[];for(let i=0;i<N-1;i++)D.push((Y[i+1]-Y[i])/(X[i+1]-X[i]));for(let i=0;i<N;i++)M.push(i==0?D[0]:i==N-1?D[N-2]:D[i-1]*D[i]<=0?0:2/(1/D[i-1]+1/D[i]));
   P=P.map((_,g)=>{const x=cl(g*4-400,X[0],X[N-1]);let i=0;while(i<N-2&&x>X[i+1])i++;const w=X[i+1]-X[i],t=(x-X[i])/w,q=t*t,u=q*t;return (2*u-3*q+1)*Y[i]+(u-2*q+t)*w*M[i]+(3*q-2*u)*Y[i+1]+(u-q)*w*M[i+1]-c})};
  if(m){/* phones, as drawn by hand: a small hop over Lotte Tower, level, then a straight climb over Namsan to the edge */
-  const z=cl((H-560)/284,.35,1),lx=sx(lt),ly=sy(136),q=$('g').closest('.f').getBoundingClientRect().bottom+scrollY+20,yv=Math.max(ly-24-11*z,fly.bot[0]+4+c),ye=Math.min(q,yv-30),yt=Math.min(yv-(yv-ye)*.42,sy(80)-17);w=6;
+  const z=cl((H-560)/284,.35,1),lx=sx(lt),ly=sy(136),q=RT?fly.bot[0]+4:$('g').closest('.f').getBoundingClientRect().bottom+scrollY+20,yv=Math.max(ly-24-11*z,fly.bot[0]+4+c),ye=Math.min(q,yv-30),yt=Math.min(yv-(yv-ye)*.42,sy(80)-17);w=6;
   line([-400,0,lx-W*.07,lx+W*.035,W*.29,W*.38,W*.5,W*.58,W*.7,W*.85,W*.96,W+400],[yv-4*z,yv-4*z,yv-10*z,yv-8-19*z,yv-4*z,yv,yv,yv+(yt-yv)*.34,yt,yt+(ye-yt)*.55,ye,ye-(yv-ye)*2.4])}
  if(!m){/* desktop, as drawn by hand: in level above the hills, high over Bukhansan, down to a long level stretch across the city, then a steady climb over N Seoul Tower and out to the right, passing under the crescent */
-  const z=H/862,low=(a,b)=>{let v=1e9;for(let i=at(a);i<=at(b);i++)v=Math.min(v,R[i]);return v},px=sx(372),tx=sx(nt),d=tx-px,yp=Math.max(low(px-40,px+40)-118*z,fly.bot[0]+8+c),yl=Math.max(low(0,px*.2)-92*z,yp+60*z),yv=Math.max(low(px+d*.36,px+d*.74)-98*z,yp+50*z),yt=Math.min(sy(80)-92*z,yv-40*z),xs=px+d*.62,mx=moonX,
+  const z=H/862,low=(a,b)=>{let v=1e9;for(let i=at(a);i<=at(b);i++)v=Math.min(v,R[i]);return v},px=sx(RS()?nt:372),tx=sx(RS()?372:nt),d=tx-px,yp=Math.max(low(px-40,px+40)-118*z,fly.bot[0]+8+c),yl=Math.max(low(0,px*.2)-92*z,yp+60*z),yv=RS()?Math.max(low(tx-40,tx+40)-92*z,fly.bot[0]+10+c)+22*z:Math.max(low(px+d*.36,px+d*.74)-98*z,yp+50*z),yt=RS()?Math.max(low(tx-40,tx+40)-92*z,fly.bot[0]+10+c):Math.min(sy(80)-92*z,yv-40*z),xs=px+d*.62,mx=moonX,
    g=Math.max(.06,Math.min(.44,mx>tx?(yt-moonY-34*z)/(mx-tx):.44)),up=x=>yt-(x-tx)*g;
   line([-400,0,px*.22,px*.43,px*.63,px*.83,px,px+d*.08,px+d*.17,px+d*.3,px+d*.42,xs,px+d*.78,tx,(tx+W)/2,W,W+400],
    [yl,yl,yl-7*z,yl-(yl-yp)*.2,yl-(yl-yp)*.52,yl-(yl-yp)*.9,yp,yp+(yv-yp)*.12,yp+(yv-yp)*.51,yv-9*z,yv-5*z,yv,yv-(yv-yt)*.2,yt,up((tx+W)/2),up(W),up(W+400)])}
@@ -275,7 +275,7 @@ function air(n){const W=innerWidth,H=innerHeight,m=W<820,o=ready?1-ss(.1,.42,pos
  const vx=fly.v,vy=fly.dv,slope=Math.atan2(h(fly.x+20)-h(fly.x-20),40)*57.3;
  if(!G)fly.p=calm?slope:vx<0?Math.atan2(vy,vx)*57.3:slope+cl(Math.atan2(vy,Math.max(200,vx))*57.3,-60,60);else if(Math.hypot(vx,vy)>45)fly.p=Math.atan2(vy,vx)*57.3;
  fly.h+=(((fly.p-fly.h)%360+540)%360-180)*Math.min(1,dt*(G?9:4.5));fly.Y=y;tilt=fly.h+(calm?0:Math.sin(s*.7+.6)*.7);
- const e=$('plane').style;e.zIndex=G||Math.abs(fly.d)>24?4:1;e.opacity=o;e.transform=RT?`translate3d(${(-fly.x).toFixed(2)}px,${y.toFixed(2)}px,0) scaleX(-1) rotate(${tilt.toFixed(2)}deg)`:`translate3d(${fly.x.toFixed(2)}px,${y.toFixed(2)}px,0) rotate(${tilt.toFixed(2)}deg)`;trail(n,pw,o,tilt);if(!fly.off)requestAnimationFrame(air)}
+ const e=$('plane').style;e.zIndex=G||Math.abs(fly.d)>24?4:1;e.opacity=o;e.transform=RS()?`translate3d(${(-fly.x).toFixed(2)}px,${y.toFixed(2)}px,0) scaleX(-1) rotate(${tilt.toFixed(2)}deg)`:`translate3d(${fly.x.toFixed(2)}px,${y.toFixed(2)}px,0) rotate(${tilt.toFixed(2)}deg)`;trail(n,pw,o,tilt);if(!fly.off)requestAnimationFrame(air)}
 /* vapour: two fine lines from the wings that widen, blur together and dissolve */
 const puff=document.createElement('canvas');puff.width=puff.height=48;{const c=puff.getContext('2d'),g=c.createRadialGradient(24,24,0,24,24,24);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.35,'rgba(255,255,255,.62)');g.addColorStop(.7,'rgba(255,255,255,.16)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,48,48)}
 function trail(n,pw,o,tilt){const f=fly,V=f.R,W=$('wake'),c=W.getContext('2d'),d=Math.min(2,devicePixelRatio||1),A=tilt/57.3,m=pw<100?.72:1,LEN=pw<100?330:580,LIFE=LEN/innerWidth*31*1.25,ST=1.3,base=innerWidth/31,dt=Math.min(50,n-(f.tn||n))/1000;f.tn=n;f.clk=(f.clk||0)+dt;
@@ -329,7 +329,7 @@ const drop=e=>{const k=kite;if(!k.g&&!fly.g)B.classList.remove('held');if(!k.g||
 addEventListener('mousedown',e=>{if(kite.g)e.preventDefault()});addEventListener('touchstart',e=>{const t=e.touches[0];if(hit(px(t),t.clientY,e.target))e.preventDefault()},{passive:false})}
 /* last page: a paper aeroplane leaves the mail address, turns one loop and glides up to the moon; again on hover or click */
 let sail=0,out=0;const kite={d:'',end:[0,0],x:0,y:0,a:0,vx:0,vy:0,t:0,run:0,g:null,R:[],k:0,len:0};
-function paper(W,H,m,cx,cy,D){const e=document.querySelector('.mail'),q0=e.getBoundingClientRect(),b=RT?{left:wide()-q0.right,right:wide()-q0.left,top:q0.top,height:q0.height}:q0,y0=b.top+scrollY-L[L.length-1][0],r=Math.min(38,H*.042);let x,y,X,Y;
+function paper(W,H,m,cx,cy,D){const e=document.querySelector('.mail'),q0=e.getBoundingClientRect(),b=RS()?{left:wide()-q0.right,right:wide()-q0.left,top:q0.top,height:q0.height}:q0,y0=b.top+scrollY-L[L.length-1][0],r=Math.min(38,H*.042);let x,y,X,Y;
  let d;
  if(m){/* phones: a long, shallow glide from the left edge, one round loop where there is room, and out over the moon */
   const bot=fly.bot[S.length-1],room=cy-D*.5-bot;x=b.left+6;
