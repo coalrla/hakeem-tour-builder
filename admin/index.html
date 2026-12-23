@@ -5921,7 +5921,7 @@ $('sheet').addEventListener('click', e => { const b = e.target.closest('[data-qp
 const INV_IMG = { logo: '../logo.png', get seal() { return (settings && settings.invoice && settings.invoice.seal) || ''; }, get sign() { return (settings && settings.invoice && settings.invoice.sign) || ''; } };
 const invBank = () => (settings && settings.invoice && settings.invoice.bank) || [];
 const INV_POLICY = {
-  fit: ['A Full Refund – 15 or more days before the date of arrival', 'No Refund – 14 days before the date of arrival', 'Any unused service is non-refundable'],
+  fit: ['A Full Refund – More than 45 days before the date of arrival', '70% Refund – 31 ~ 45 days before the date of arrival', '50% Refund – 15 ~ 30 days before the date of arrival', '30% Refund – 7 ~ 14 days before the date of arrival', 'No Refund – 6 days before the date of arrival', 'Any unused service is non-refundable', 'Early check-out should be requested before 7 days'],
   group: ['A Full Refund – More than 45 days before the date of arrival', '70% Refund – 31 ~ 45 days before the date of arrival', '50% Refund – 15 ~ 30 days before the date of arrival', '30% Refund – 7 ~ 14 days before the date of arrival', 'No Refund – 6 days before the date of arrival', 'Any unused service is non-refundable', 'Early check-out should be requested before 7 days'],
 };
 // customer ID prefix: the buyer's main airport, as on past invoices (DXB-AJT, GRU-MIN …)
@@ -6275,7 +6275,7 @@ $('wfinv').addEventListener('click', e => {
 // ---- ⑤ confirmation voucher (Conf.Voucher tab): the buyer's booking confirmation in English, written from the request like the invoice; kept as wf.voucher.
 // Page 1 = booking details + services + cancellation policy, signed; page 2 = the day-by-day itinerary.
 const VOU_EMERGENCY = '+82-10-9591-3102 (Mr. Kyung Min Ro)\n+82-10-9062-2197 (Mr. Hakeem Yoo)';
-const VOU_POLICY = ['A Full Refund – More than 15 days before the date of hire', '50% Refund – 7 days ~ 14 days before the date of hire', '50% Refund – 3 days ~ 6 days before the date of hire', 'No Refund – From 2 days before the date of hire', 'Any unused service is non-refundable'];
+const VOU_POLICY = [...INV_POLICY.fit];
 const VOU_DOW = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 const VOU_ROOM = { SGL: 'Single', TWN: 'Twin', TWIN: 'Twin', DBL: 'Double', TRP: 'Triple', FAM: 'Family', QUAD: 'Quad', SUITE: 'Suite' };
 const vouD = (iso, up) => { const d = new Date(iso + 'T00:00:00Z'), m = INV_MON[d.getUTCMonth()]; return `${String(d.getUTCDate()).padStart(2, '0')} ${up ? m.toUpperCase() : m}`; };
