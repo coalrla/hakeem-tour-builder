@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>차량 예약 · 하킴트래블코리아</title>
+<link rel="icon" type="image/png" href="../favicon.png">
+<style>
+@font-face { font-family: "SUIT Variable"; font-weight: 100 900; font-display: swap; src: url(../fonts/suit-latin.woff2) format("woff2-variations"); }
+@font-face { font-family: "Pretendard Variable"; font-weight: 45 920; font-display: swap; src: url(../fonts/pretendard-ko.woff2) format("woff2-variations"); }
+:root { --ink:#14243b; --muted:#5f6b7a; --paper:#f3f5f4; --card:#fff; --line:#dce3e1; --brand:#5b3d91; --brand-soft:#efe9f8;
+  --red:#c8371e; --ok:#1d6b48; --warn:#9a5b00; }
+* { box-sizing:border-box; min-width:0; }
+[hidden] { display:none !important; }
+body { margin:0; font-family:"SUIT Variable","Pretendard Variable","Segoe UI","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif; color:var(--ink); background:var(--paper); overflow-x:clip; }
+button, select, input, textarea { font:inherit; color:inherit; }
+header { background:#fff; border-bottom:1px solid var(--line); padding:12px 24px; display:flex; align-items:center; gap:16px; }
+header img { height:44px; } header h1 { margin:0; font-size:1.3rem; } header .sp { flex:1; }
+.hint { color:var(--muted); font-size:.82rem; }
+.btn { border:1px solid var(--brand); background:var(--brand); color:#fff; border-radius:9px; padding:7px 14px; min-height:40px; cursor:pointer; font-weight:700; font-size:.92rem; }
+.btn.ghost { background:#fff; color:var(--brand); }
+.btn.red { background:var(--red); border-color:var(--red); }
+.btn.dark { background:var(--ink); border-color:var(--ink); }
+.btn:disabled { opacity:.45; cursor:default; }
+.btn:focus-visible, .chip:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline:3px solid var(--brand); outline-offset:2px; }
+
+/* login (same as the admin and timesheet pages) */
+#login { max-width:360px; margin:80px auto; background:#fff; border:1px solid var(--line); border-radius:12px; padding:18px; display:grid; gap:10px; }
+.lg { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; }
+.lg label { display:grid; gap:4px; font-size:.82rem; color:var(--muted); }
+.lg input { border:1px solid var(--line); border-radius:8px; padding:10px 12px; width:100%; font-size:16px; color:var(--ink); }
+.lg-tabs { display:flex; gap:4px; flex-wrap:wrap; }
+.lg-t { border:1px solid var(--line); background:transparent; border-radius:999px; padding:5px 11px; font-size:.8rem; cursor:pointer; color:var(--muted); }
+.lg-t.on { background:var(--brand); border-color:var(--brand); color:#fff; }
+.em-id { display:flex; align-items:center; gap:6px; } .em-id input { flex:1; width:0; } .em-id span { color:var(--ink); white-space:nowrap; }
+.err { color:#b3261e; font-size:.9rem; min-height:1.2em; } .err.ok { color:#2e7d32; }
+
+main { max-width:1240px; margin:0 auto; padding:16px 24px 40px; }
+.bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:14px 0 12px; }
+.chips { display:flex; gap:6px; flex-wrap:wrap; }
+.chip { border:1px solid var(--line); background:#fff; border-radius:999px; padding:6px 13px; min-height:38px; cursor:pointer; font-size:.88rem; }
+.chip[aria-pressed=true] { background:var(--brand); color:#fff; border-color:var(--brand); }
+#q { flex:1 1 200px; min-height:40px; border:1px solid var(--line); background:#fff; border-radius:9px; padding:7px 12px; font-size:16px; }
+.pill { display:inline-flex; align-items:center; gap:5px; font-size:.75rem; font-weight:700; border-radius:999px; padding:1px 8px; width:fit-content; }
+.pill::before { content:""; width:7px; height:7px; border-radius:50%; background:currentColor; }
+.p-office { color:var(--ok); background:#1d6b481f; } .p-out { color:var(--red); background:#c8371e1f; } .p-stopped { color:var(--muted); background:#5f6b7a26; }
+.who { font-size:.88rem; line-height:1.35; } .who b { font-size:.95rem; }
+.meta { font-size:.75rem; color:var(--muted); line-height:1.4; }
+.clip { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.late { color:var(--red); font-weight:700; } .soon { color:var(--warn); font-weight:700; }
+.acts { display:flex; gap:6px; margin-top:auto; padding-top:6px; }
+.acts .main { flex:1; }
+.note { font-size:.8rem; color:var(--muted); margin:10px 0 0; }
+.empty { padding:28px; text-align:center; color:var(--muted); background:#fff; border:1px dashed var(--line); border-radius:12px; }
+section { margin:30px 0 0; }
+.logbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; margin-bottom:10px; }
+.logbar h2 { margin:0; font-size:1.15rem; }
+.logbar select { min-height:40px; border:1px solid var(--line); background:#fff; border-radius:9px; padding:6px 10px; font-size:16px; }
+table { width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--line); border-radius:12px; overflow:hidden; font-size:.86rem; }
+th, td { text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+th { font-size:.76rem; color:var(--muted); font-weight:700; background:#f8faf9; }
+tr:last-child td { border-bottom:0; }
+.tag { font-weight:700; } .tag.out { color:var(--red); } .tag.in { color:var(--ok); } .tag.status, .tag.edit, .tag.add { color:var(--muted); }
+.toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); background:var(--ink); color:#fff; padding:10px 18px; border-radius:10px; font-size:.92rem; opacity:0; pointer-events:none; transition:opacity .2s; }
+.toast.on { opacity:1; }
+
+dialog { border:0; border-radius:16px; padding:0; width:min(480px,calc(100vw - 24px)); background:#fff; color:var(--ink); box-shadow:0 20px 60px rgba(0,0,0,.35); }
+dialog::backdrop { background:rgba(0,0,0,.45); }
+form.dlg { padding:20px; display:grid; gap:12px; }
+form.dlg h3 { margin:0; font-size:1.2rem; }
+.dlg label { display:grid; gap:4px; font-size:.85rem; font-weight:600; }
+.dlg label input, .dlg label select, .dlg label textarea { min-height:44px; border:1px solid var(--line); background:var(--paper); border-radius:10px; padding:8px 12px; font-size:16px; font-weight:400; }
+.dlg textarea { resize:vertical; min-height:70px; }
+.row2 { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; }
+.seg { display:flex; gap:6px; }
+.seg label { flex:1; display:flex; align-items:center; justify-content:center; gap:5px; min-height:44px; border:1px solid var(--line); border-radius:10px; cursor:pointer; font-weight:700; white-space:nowrap; font-size:.88rem; }
+.seg input { min-height:0; width:auto; }
+.seg label:has(input:checked) { background:var(--brand); color:#fff; border-color:var(--brand); }
+.dlg .acts { justify-content:flex-end; }
+.dlg .btn { min-height:44px; padding:8px 16px; }
+.dlg .err { margin:0; }
+.info-out { background:#c8371e14; border-radius:10px; padding:8px 12px; font-size:.9rem; }
+.p-wait { color:var(--brand); background:var(--brand-soft); }
+.ride { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-bottom:12px; }
+.rh, .rf { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; } .rh > b { font-size:1.05rem; font-variant-numeric:tabular-nums; } .rh .sp, .rf .sp { flex:1; }
+.ride .who { margin:4px 0 10px; } .ride .who a { color:var(--brand); }
+.ride table { border-radius:8px; } .ride .r { text-align:right; font-variant-numeric:tabular-nums; }
+.usd { width:110px; min-height:38px; text-align:right; border:1px solid var(--line); border-radius:8px; padding:4px 10px; font-size:16px; background:var(--paper); }
+.rf { margin-top:12px; } .rf details { font-size:.82rem; } .rf summary { cursor:pointer; color:var(--muted); } .tot b { font-size:1.2rem; font-variant-numeric:tabular-nums; }
+#doInfo { white-space:pre-line; font-size:.9rem; } #mailText { font-size:.88rem; }
+
+@media (prefers-reduced-motion:reduce) { .toast { transition:none; } }
+@media (max-width:700px) {
+  header { padding:8px 12px; flex-wrap:wrap; gap:4px 10px; } header img { height:32px; } header h1 { font-size:1.05rem; white-space:nowrap; }
+  header #whoami { order:1; flex-basis:100%; } header .btn { min-height:34px; padding:4px 10px; }
+  main { padding:10px 12px 30px; }
+  .stack .r { text-align:left; } .rf .btn { flex:1; } .rf .tot { flex-basis:100%; text-align:right; }
+  table { font-size:.8rem; }
+  .stack thead { display:none; } .stack tr { display:grid; padding-block:8px; border-bottom:1px solid var(--line); }
+  .stack td { display:flow-root; border:0; padding:2px 12px 2px calc(5.5em + 12px); }
+  .stack td::before { content:attr(data-l); float:left; width:5em; margin-left:-5.5em; color:var(--muted); }
+  .stack td:empty { display:none; }
+}
+</style>
+</head>
+<body>
+<header><img src="../logo.png" alt="Hakeem Travel Korea"><h1>차량 예약</h1><span class="sp"></span><span class="hint" id="whoami"></span><button class="btn ghost" id="reload" hidden>새로고침</button><button class="btn ghost" id="logout" hidden>로그아웃</button></header>
+
+<form id="login" onsubmit="return false" hidden>
+  <b>하킴 직원 전용</b>
+  <div class="lg-tabs"><button type="button" class="lg-t on" data-lg="in">로그인</button><button type="button" class="lg-t" data-lg="master">관리자 비밀번호</button></div>
+  <div class="lg" id="lg-in">
+    <label>회사 이메일<span class="em-id"><input id="l-email" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="아이디"><span>@hakeemtravel.com</span></span></label>
+    <label>PIN (숫자 4자리)<input id="l-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password"></label>
+    <button type="button" class="btn" id="l-go">로그인</button>
+    <span class="hint">가입·PIN 찾기는 <a href="./">투어 빌더 관리자 화면</a>에서 합니다. 투어 빌더에 로그인돼 있으면 이 화면도 바로 열립니다.</span>
+  </div>
+  <div class="lg" id="lg-master" hidden>
+    <input id="pw" type="password" placeholder="관리자 비밀번호" autocomplete="current-password">
+    <button type="button" class="btn" id="m-go">열기</button>
+  </div>
+  <div class="err" id="err" role="status"></div>
+</form>
+
+<main id="app" hidden>
+  <div class="bar">
+    <div class="chips" id="chips"></div>
+    <input id="q" type="search" placeholder="예약 번호, 회사, 이름, 이메일 검색" aria-label="검색">
+  </div>
+  <div id="list"><div class="empty">불러오는 중…</div></div>
+  <p class="note">홈페이지에서 들어온 차량 예약입니다. 확정해야 바이어에게 결제가 열립니다. 온라인 결제는 자동으로 완료 처리되고, 계좌 송금은 입금을 본 뒤 직접 누릅니다.</p>
+</main>
+
+<dialog id="dDo"><form class="dlg" id="fDo" method="dialog">
+  <h3 id="doTitle"></h3>
+  <p class="meta" id="doInfo"></p>
+  <label id="doWhy" hidden>바이어에게 보낼 사유 (영어, 비워도 됩니다)<textarea name="reason" maxlength="600" lang="en" placeholder="Fully booked on that date."></textarea></label>
+  <p class="err" id="doErr"></p>
+  <div class="acts"><button type="button" class="btn ghost" data-close>취소</button><button class="btn" type="submit" id="doGo"></button></div>
+</form></dialog>
+
+<dialog id="dMail"><form class="dlg" method="dialog">
+  <h3>메일은 보내지 못했습니다</h3>
+  <p class="meta" id="mailWhy"></p>
+  <label>제목<input id="mailSub" readonly></label>
+  <label>내용<textarea id="mailText" readonly rows="12"></textarea></label>
+  <div class="acts"><button type="button" class="btn ghost" data-close>닫기</button><button type="button" class="btn" id="mailCopy">내용 복사</button></div>
+</form></dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+'use strict';
+const HK_API = 'https://www.hakeemtravel.com/_functions/hk';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]);
+const pad = n => String(n).padStart(2, '0');
+const fmtT = iso => { if (!iso) return ''; const d = new Date(iso); return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const usd = v => 'US$' + Number(v || 0).toLocaleString('en-US');
+const CAR = { sedan:'Standard sedan', minivan:'Mini van', van:'Standard van', lux:'Luxury sedan', vvips:'VVIP sedan', vvipv:'VVIP van', bus:'Coach' };
+const KIND = { icn:'인천공항', gmp:'김포공항', pus:'김해공항', cju:'제주공항', day:'10시간 대절' }, CITY = { seoul:'서울', busan:'부산', jeju:'제주' };
+const STATUS = { new:['확인 대기', 'p-out'], confirmed:['결제 대기', 'p-wait'], paid:['결제 완료', 'p-office'], declined:['불가', 'p-stopped'] };
+const HOW = { online:'온라인 결제 선택', bank:'계좌 송금 선택' };
+
+// same login as the Tour Builder admin page (same site, same saved session)
+const SKEY = 'hk-admin', SESS_MS = 12 * 3600e3;
+const sessGet = () => { try { const v = JSON.parse(localStorage.getItem(SKEY) || 'null'); if (v && v.k && v.exp > Date.now()) return v.k; } catch {} try { return sessionStorage.getItem(SKEY) || ''; } catch { return ''; } };
+const sessSet = k => { try { localStorage.setItem(SKEY, JSON.stringify({ k, exp: Date.now() + SESS_MS })); } catch {} try { sessionStorage.setItem(SKEY, k); } catch {} };
+const sessDel = () => { try { localStorage.removeItem(SKEY); } catch {} try { sessionStorage.removeItem(SKEY); } catch {} };
+
+async function post(url, payload) {
+  const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(d.error || '오류가 났습니다. 잠시 후 다시 시도하세요.'), { status: r.status });
+  return d;
+}
+
+let key = '', me = null, rides = [], filter = 'new', q = '', cur = null, typed = {};
+const call = (op, extra) => post(HK_API, { path: '/api/admin/rides', method: 'POST', key, body: { op, ...extra } });
+
+function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2600); }
+
+/* ---------- drawing ---------- */
+const what = x => x.kind === 'day' ? `${CITY[x.city]} ${KIND.day}` : `${KIND[x.kind]} ${x.dir === 'departure' ? '샌딩' : '픽업'}`;
+const total = r => r.items.reduce((t, x, i) => t + (r.status === 'new' ? price(r, i) : x.usd || 0) * x.vehicles, 0);
+const price = (r, i) => { const v = (typed[r.no] || {})[i]; return v === undefined ? r.items[i].usd || 0 : Number(v) || 0; };
+function draw() {
+  const n = s => rides.filter(r => r.status === s).length;
+  $('chips').innerHTML = [...Object.keys(STATUS).map(s => [s, `${STATUS[s][0]} ${n(s)}`]), ['all', `전체 ${rides.length}`]].map(([s, t]) => `<button class="chip" type="button" data-f="${s}" aria-pressed="${filter === s}">${t}</button>`).join('');
+  const k = q.trim().toLowerCase();
+  const list = rides.filter(r => (k || filter === 'all' || r.status === filter) && (!k || [r.no, r.buyer.company, r.buyer.name, r.buyer.email, r.buyer.code].join(' ').toLowerCase().includes(k)));
+  $('list').innerHTML = list.length ? list.map(rideHTML).join('') : `<div class="empty">${k ? '검색 결과가 없습니다.' : '해당하는 예약이 없습니다.'}</div>`;
+}
+function rideHTML(r) {
+  const L = ['날짜', '차량', '서비스', '인원', '대당 US$', '합계'], isNew = r.status === 'new', b = r.buyer;
+  const state = r.status === 'confirmed' ? (HOW[r.how] || '결제 방법 고르기 전') : r.status === 'paid' ? `${r.paid && r.paid.how === 'bank' ? '계좌 송금' : '온라인 결제' + (r.paid && r.paid.number ? ' · Wix 주문 ' + r.paid.number : '')} · ${fmtT(r.paid && r.paid.at)}` : '';
+  const last = (r.log || [])[(r.log || []).length - 1], odd = last && /확인 필요/.test(last.text);
+  return `<article class="ride" data-no="${esc(r.no)}"><div class="rh"><b>${esc(r.no)}</b><span class="pill ${STATUS[r.status][1]}">${STATUS[r.status][0]}</span><span class="meta">${esc(state)}</span><span class="sp"></span><span class="meta">접수 ${fmtT(r.createdAt)}</span></div>
+    <div class="who"><b>${esc(b.company)}</b> · ${esc(b.name)} · <a href="mailto:${esc(b.email)}">${esc(b.email)}</a>${b.phone ? ' · ' + esc(b.phone) : ''} <span class="meta">${esc(b.code)}</span></div>
+    ${odd ? `<p class="info-out">${esc(last.text)}</p>` : ''}
+    <table class="stack"><thead><tr>${L.map((x, i) => `<th${i > 3 ? ' class="r"' : ''}>${x}</th>`).join('')}</tr></thead><tbody>${r.items.map((x, i) => `<tr><td data-l="${L[0]}">${esc(x.date.replace(/-/g, '.'))} ${x.time === 'TBA' ? '시간 미정' : esc(x.time)}</td><td data-l="${L[1]}"><b>${esc(CAR[x.car] || x.car)}</b> ${x.vehicles}대</td><td data-l="${L[2]}">${esc(what(x))}${x.lang ? ` · ${x.lang === 'ko' ? '한국어' : '영어'} 기사` : ''}</td><td data-l="${L[3]}">${x.guests}명</td><td data-l="${L[4]}" class="r">${isNew ? `<input class="usd" inputmode="decimal" data-i="${i}" value="${esc((typed[r.no] || {})[i] ?? (x.usd || ''))}" placeholder="요금 입력" aria-label="${esc(CAR[x.car])} 대당 요금 (US$)">` : usd(x.usd)}</td><td data-l="${L[5]}" class="r" data-sum="${i}">${usd(price(r, i) * x.vehicles)}</td></tr>`).join('')}</tbody></table>
+    <div class="rf"><details><summary>기록 ${(r.log || []).length}</summary>${[...(r.log || [])].reverse().map(l => `<div class="meta">${fmtT(l.at)} · ${esc(l.by)} · ${esc(l.text)}</div>`).join('')}</details><span class="sp"></span><span class="tot">합계 <b>${usd(total(r))}</b></span>
+      ${isNew || r.status === 'confirmed' ? `<button class="btn ghost" type="button" data-do="decline">${isNew ? '불가' : '예약 취소'}</button>` : ''}${isNew ? '<button class="btn" type="button" data-do="confirm">확정</button>' : r.status === 'confirmed' ? '<button class="btn dark" type="button" data-do="paid">입금 확인</button>' : ''}</div></article>`;
+}
+$('chips').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { filter = b.dataset.f; q = $('q').value = ''; draw(); } });
+$('q').addEventListener('input', e => { q = e.target.value; draw(); });
+$('list').addEventListener('input', e => {
+  if (!e.target.matches('.usd')) return;
+  const el = e.target.closest('.ride'), r = rides.find(x => x.no === el.dataset.no), i = +e.target.dataset.i;
+  (typed[r.no] = typed[r.no] || {})[i] = e.target.value.replace(/[^\d.]/g, '');
+  el.querySelector(`[data-sum="${i}"]`).textContent = usd(price(r, i) * r.items[i].vehicles); el.querySelector('.tot b').textContent = usd(total(r));
+});
+
+/* ---------- decisions: each one mails the buyer, so each one asks first ---------- */
+const DO = {
+  confirm: ['예약 확정', '확정하고 메일 보내기', r => `${r.buyer.company} · ${usd(total(r))}\n바이어에게 결제 링크가 든 영문 확정 메일이 갑니다.`],
+  decline: ['예약 불가 · 취소', '메일 보내고 닫기', r => `${r.buyer.company} · ${r.no}\n결제가 닫히고, 바이어에게 영문 안내 메일이 갑니다.`],
+  paid: ['입금 확인', '입금 확인하고 메일 보내기', r => `${r.buyer.company} · ${usd(total(r))}\n통장에서 입금을 확인한 뒤 누르세요. 바이어에게 영문 입금 확인 메일이 갑니다.`],
+};
+$('list').addEventListener('click', e => {
+  const b = e.target.closest('[data-do]'); if (!b) return;
+  const r = rides.find(x => x.no === b.closest('.ride').dataset.no), op = b.dataset.do;
+  if (op === 'confirm') { const i = r.items.findIndex((x, j) => !(price(r, j) > 0)); if (i >= 0) { b.closest('.ride').querySelector(`.usd[data-i="${i}"]`).focus(); toast('모든 차량의 요금을 넣어 주세요'); return; } }
+  cur = { r, op }; $('fDo').reset(); $('doErr').textContent = ''; $('doTitle').textContent = `${DO[op][0]} · ${r.no}`; $('doGo').textContent = DO[op][1]; $('doInfo').textContent = DO[op][2](r); $('doWhy').hidden = op !== 'decline'; $('dDo').showModal();
+});
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+$('fDo').addEventListener('submit', async e => {
+  e.preventDefault(); const { r, op } = cur, go = $('doGo'); if (go.disabled) return;
+  go.disabled = true; $('doErr').textContent = '';
+  try {
+    const d = await call(op, { no: r.no, seen: r.updatedAt, ...(op === 'confirm' ? { usd: r.items.map((x, i) => price(r, i)) } : {}), ...(op === 'decline' ? { reason: $('fDo').reason.value.trim() } : {}) });
+    delete typed[r.no]; rides = rides.map(x => x.no === d.ride.no ? d.ride : x); if (!q) filter = d.ride.status; draw(); $('dDo').close();
+    if (d.mail.sent) toast(`${r.no} 처리했고 메일을 보냈습니다`);
+    else { $('mailWhy').textContent = `예약 상태는 바뀌었습니다. 이유: ${d.mail.why}. 아래 내용을 ${r.buyer.email} 로 직접 보내 주세요.`; $('mailSub').value = d.mail.subject; $('mailText').value = d.mail.text; $('dMail').showModal(); }
+  } catch (x) {
+    if (x.status === 401) { $('dDo').close(); signOut(x.message); } else { $('doErr').textContent = x.message; if (x.status === 409) refresh(false); }
+  } finally { go.disabled = false; }
+});
+$('mailCopy').onclick = async () => { try { await navigator.clipboard.writeText($('mailText').value); toast('복사했습니다'); } catch { $('mailText').select(); } };
+
+/* ---------- login ---------- */
+const lgMsg = (t, ok) => { $('err').textContent = t; $('err').className = 'err' + (ok ? ' ok' : ''); };
+const val = id => $(id).value.trim();
+const mail = id => { const v = val(id).replace(/@.*$/, '').toLowerCase(); return v ? v + '@hakeemtravel.com' : ''; };
+document.querySelectorAll('.lg-t').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.lg-t').forEach(x => x.classList.toggle('on', x === b));
+  ['in', 'master'].forEach(k => { $('lg-' + k).hidden = k !== b.dataset.lg; }); lgMsg('');
+});
+$('login').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return; e.preventDefault();
+  $(document.querySelector('.lg-t.on').dataset.lg === 'in' ? 'l-go' : 'm-go').click();
+});
+$('l-go').onclick = async () => {
+  if (!/^\d{4}$/.test(val('l-pin'))) return lgMsg('PIN 4자리를 입력하세요.');
+  try { lgMsg('확인 중…', true); const d = await post(HK_API, { path: '/api/staff/login', method: 'POST', key: '', body: { email: mail('l-email'), pin: val('l-pin') } }); key = d.key; await enter(); }
+  catch (e) { lgMsg(e.message); }
+};
+$('m-go').onclick = async () => { if (!val('pw')) return; key = val('pw'); lgMsg('확인 중…', true); await enter(); };
+
+
+function signOut(msg) { key = ''; sessDel(); me = null; $('app').hidden = true; $('logout').hidden = true; $('reload').hidden = true; $('whoami').textContent = ''; $('login').hidden = false; lgMsg(msg || '다시 로그인해 주세요.'); }
+$('logout').onclick = () => { sessDel(); location.reload(); };
+$('reload').onclick = () => refresh(true);
+async function refresh(loud) {
+  try { rides = (await call('list')).rides; if (!document.activeElement || !document.activeElement.matches('.usd')) draw(); if (loud) toast('새로 불러왔습니다'); }
+  catch (e) { if (e.status === 401) signOut(e.message); else if (loud) toast(e.message); }
+}
+async function enter() {
+  let d, m;
+  try { [d, m] = await Promise.all([call('list'), post(HK_API, { path: '/api/admin/me', method: 'POST', key, body: {} })]); }
+  catch (e) { if (e.status === 401 || e.status === 403) return signOut(e.status === 401 && !$('login').hidden ? '로그인 정보를 확인하세요.' : e.message); $('login').hidden = false; lgMsg(e.message); return; }
+  sessSet(key); me = m.me || m.staff || m;
+  $('login').hidden = true; $('app').hidden = false; $('logout').hidden = false; $('reload').hidden = false; lgMsg('');
+  $('whoami').textContent = me.master ? '관리자 비밀번호로 접속 (메일은 직원 계정으로만 발송)' : `${me.name || ''} (${me.email || ''})`;
+  rides = d.rides;
+  const no = new URLSearchParams(location.search).get('no'); if (no && rides.some(r => r.no === no)) q = $('q').value = no;
+  draw();
+}
+setInterval(() => { if (key && !document.hidden && !document.querySelector('dialog[open]')) refresh(false); }, 60e3);
+document.addEventListener('visibilitychange', () => { if (key && !document.hidden && !document.querySelector('dialog[open]')) refresh(false); });
+
+key = sessGet();
+if (key) enter(); else $('login').hidden = false;
+</script>
+</body>
+</html>
