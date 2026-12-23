@@ -6063,7 +6063,7 @@ function invoiceHTML(v) {
     <div class="iv-par">
       <div><div class="iv-lab">Bill To :</div><div class="iv-box">
         <div>Name : ${esc(b.name) || ph('회사명')}</div><div class="iv-addr"><span>Address :</span><span>${esc(b.address).replace(/\n/g, '<br>') || ph('주소 입력 필요')}</span></div>
-        <div>Tel : ${esc(b.tel) || ph('전화 입력 필요')}</div><div>Atten : ${esc(b.atten)}</div></div></div>
+        <div>Tel : ${esc(b.tel) || ph('전화 입력 필요')}</div><div>Atten : ${esc(b.atten)}</div>${b.note ? `<div>${esc(b.note)}</div>` : ''}</div></div>
       <div><div class="iv-lab">Remittance Advice :</div><div class="iv-box">${invBank().map(([k, x]) => `<div>${k} : ${x}</div>`).join('')}</div></div>
     </div>
     <table class="iv-desc"><thead><tr><th>Description</th><th>Total</th></tr></thead><tbody>${body.join('')}</tbody></table>
@@ -6088,7 +6088,7 @@ function invBlock(v, ix) {
   return `<div class="step invblk" id="w-inv${sx}" data-ix="${ix}"><h3>${head}${v.sentAt ? ` <span class="done">발송 ${fmtT(v.sentAt)}</span>` : ''}</h3>
     ${main ? '' : `<div class="row">${f('label', '구분 (예: 계약금 · 잔금 · 추가 서비스)', 300)}<label class="chk"><input type="checkbox" data-ic="split"${v.split ? ' checked' : ''}> 기본 인보이스에서 나눈 금액 (견적 합계에서 빼서 기본 인보이스에 반영)</label></div>`}
     <div class="row">${f('no', 'Invoice #', 170)}${f('date', '발행일', 140, 'date')}${f('due', '입금 기한 (Payment Due)', 150, 'date')}${f('customerId', 'Customer ID', 110)}${f('quotationNo', 'Quotation #', 130)}</div>
-    <div class="row">${bt('name', 'Bill To · 회사명', 260)}<label>주소<textarea data-ib="address" rows="2" style="width:300px;min-height:0"${!b.address ? ' class="need"' : ''}>${esc(b.address)}</textarea></label>${bt('tel', '전화', 160)}${bt('atten', 'Atten', 160)}</div>
+    <div class="row">${bt('name', 'Bill To · 회사명', 260)}<label>주소<textarea data-ib="address" rows="2" style="width:300px;min-height:0"${!b.address ? ' class="need"' : ''}>${esc(b.address)}</textarea></label>${bt('tel', '전화', 160)}${bt('atten', 'Atten', 160)}<label>Atten 아래 문구 (한 줄, 비워도 됨)<input data-ib="note" value="${esc(b.note || '')}" style="width:300px" placeholder="예: (TAX Number : 000 00 00000)"></label></div>
     <details class="cost" id="i-edit${sx}"${open ? ' open' : ''}><summary>내역·조건 편집 <span class="hint">· 합계 US$ ${amt2(t.grand)}</span></summary>
       <table class="ct"><tr class="g"><th>구분</th><th>내용 (영어)</th><th>금액 (US$)</th><th></th></tr>
       ${v.lines.map((l, i) => `<tr data-il="${i}"><td><select data-ilf="k">${Object.entries(K).map(([k, x]) => `<option value="${k}"${l.k === k ? ' selected' : ''}>${x}</option>`).join('')}</select></td>
@@ -6116,8 +6116,10 @@ function invBlock(v, ix) {
 function invSummary() {
   const all = invAll(), sum = all.reduce((a, o) => a + invTotals(o.v).grand, 0), invLk = invLock() ? ' disabled title="관리자 모드에서만 사용 가능"' : '';
   const chooser = invAddBox ? `<div class="invadd" style="margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:8px">
-      <div class="row"><label>구분 (예: 계약금 · 잔금 · 추가 서비스)<input id="i-nlabel" list="i-nlist" style="width:300px" placeholder="예: 잔금"></label><datalist id="i-nlist"><option value="계약금"><option value="잔금"><option value="추가 서비스"></datalist></div>
-      <div class="acts"><button class="btn" id="i-new-copy"${invLk}>기본 인보이스를 복사해서 시작 (금액을 나눌 때)</button><button class="btn ghost" id="i-new-blank"${invLk}>빈 인보이스로 시작 (추가 서비스 등)</button><button class="btn ghost" id="i-new-cancel">닫기</button></div>
+      <div class="row"><label>구분 (예: 계약금 · 잔금 · 추가 서비스)<input id="i-nlabel" list="i-nlist" style="width:300px" placeholder="예: 잔금"></label><datalist id="i-nlist"><option value="계약금"><option value="잔금"><option value="추가 서비스"><option value="금액 나누기"></datalist></div>
+      <div class="row" style="margin-top:6px"><label>금액 나누기 · 나눌 금액 (US$)<input id="i-nsamt" type="number" step="any" style="width:140px" placeholder="예: 5000"></label><label>또는 기본 금액의 (%)<input id="i-nspct" type="number" step="any" style="width:100px" placeholder="예: 50"></label><button class="btn" id="i-new-split">금액 나누기로 만들기</button></div>
+      <p class="hint">금액 나누기: 기본 인보이스 총액에서 입력한 금액만큼 빼서 새 인보이스로 만듭니다. 두 인보이스의 합계는 처음 총액과 같습니다.</p>
+      <div class="acts"><button class="btn" id="i-new-copy">기본 인보이스를 복사해서 시작 (금액을 나눌 때)</button><button class="btn ghost" id="i-new-blank">빈 인보이스로 시작 (추가 서비스 등)</button><button class="btn ghost" id="i-new-cancel">닫기</button></div>
       <p class="hint">번호(HKT-INV-…)는 자동으로 새로 발급됩니다. 금액은 내역 편집의 ‘총액’ 행에 입력하세요. 만든 뒤 내역·조건을 고치고 PDF·메일·발송 표시를 각각 할 수 있습니다.</p></div>` : '';
   return `<div class="step" id="w-invx"><h3>인보이스 합계 <span class="done">${all.length}건 · US$ ${amt2(sum)}</span></h3>
     <p class="hint">${all.map(o => `${esc(o.v.no)}${o.v.label ? ' (' + esc(o.v.label) + ')' : ''} US$ ${amt2(invTotals(o.v).grand)}`).join(' + ')} → <b id="inv-sum">US$ ${amt2(sum)}</b> · 이 합계가 투어 운영의 해당 투어 인보이스 금액에 반영됩니다.</p>
@@ -6131,11 +6133,18 @@ function invoiceSection() {
   return invBlock(v, -1) + (wf.invoices || []).map((x, i) => invBlock(x, i)).join('') + invSummary();
 }
 // a new extra invoice: copy = the main invoice (to split its amount), blank = only the header details (extra services)
-async function newInvoice(mode, label) {
+async function newInvoice(mode, label, o = {}) {
   const m = wf.invoice, date = todayISO(), v = invoiceDefaults(current, date), cp = o => JSON.parse(JSON.stringify(o));
   v.no = await nextInvoiceNo(); v.label = label || '';
   v.billTo = cp(m.billTo); v.customerId = m.customerId; v.quotationNo = m.quotationNo; v.policy = m.policy; v.notes = m.notes; v.sc = !!m.sc; v.vat = !!m.vat; v.stamp = m.stamp !== false;
-  if (mode === 'copy') { v.lines = cp(m.lines); v.split = true; v.due = m.due && m.due >= date ? m.due : v.due; }
+  if (mode === 'split') {
+    const tl = m.lines.find(l => l.k === 't'); if (!tl) throw new Error('기본 인보이스에 총액 행이 없습니다.');
+    const base = +tl.amt || 0, a = o.amt !== '' && o.amt != null ? +o.amt : base * (+o.pct || 0) / 100, part = Math.round(a * 100) / 100;
+    if (!(part > 0) || part >= base) throw new Error(`나눌 금액은 0보다 크고 기본 총액(US$ ${amt2(base)})보다 작아야 합니다.`);
+    tl.amt = Math.round((base - part) * 100) / 100;
+    v.label = label || '분할'; v.split = true; v.due = m.due && m.due >= date ? m.due : v.due;
+    v.lines = [{ k: 'h', text: m.lines.find(l => l.k === 'h') ? m.lines.find(l => l.k === 'h').text : 'Invoice', amt: '' }, { k: 'i', text: `- ${v.label} (part of ${m.no})`, amt: '' }, { k: 't', text: tl.text || '', amt: part }];
+  } else if (mode === 'copy') { v.lines = cp(m.lines); v.split = true; v.due = m.due && m.due >= date ? m.due : v.due; }
   else { v.lines = [{ k: 'h', text: label || 'Additional service', amt: '' }, { k: 'i', text: '- ', amt: '' }, { k: 't', text: '', amt: '' }]; v.split = false; }
   wf.invoices = wf.invoices || []; wf.invoices.push(v); invAddBox = false; invOpenX[wf.invoices.length - 1] = true;
   await saveWorkflow(null, `추가 인보이스 ${v.no} 발급`);
@@ -6203,7 +6212,7 @@ $('wfinv').addEventListener('click', e => {
   if (id === 'i-issue') { e.preventDefault(); b.disabled = true; return issueInvoice(false).catch(err); }
   if (id === 'i-newbox') { invAddBox = !invAddBox; drawWorkflow(); return; }
   if (id === 'i-new-cancel') { invAddBox = false; drawWorkflow(); return; }
-  if (id === 'i-new-copy' || id === 'i-new-blank') { if (invLock()) return; b.disabled = true; const label = ($('i-nlabel') && $('i-nlabel').value || '').trim(); return newInvoice(id === 'i-new-copy' ? 'copy' : 'blank', label).catch(x => { b.disabled = false; err(x); }); }
+  if (id === 'i-new-copy' || id === 'i-new-blank' || id === 'i-new-split') { b.disabled = true; const label = ($('i-nlabel') && $('i-nlabel').value || '').trim(); return newInvoice(id === 'i-new-copy' ? 'copy' : id === 'i-new-split' ? 'split' : 'blank', label, { amt: $('i-nsamt') && $('i-nsamt').value, pct: $('i-nspct') && $('i-nspct').value }).catch(x => { b.disabled = false; err(x); }); }
   if (!v) return;
   if (['i-pdf', 'i-mail', 'i-sent', 'i-rev', 'i-save', 'i-void'].includes(id) && invLock()) { e.preventDefault(); return; }
   const key = id + sx;
