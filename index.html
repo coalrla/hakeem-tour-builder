@@ -4370,8 +4370,17 @@ function showMyVip(i) {
       <div class="vip-price">${v.estimate ? `<span class="hint">Estimated land arrangements</span><b>from US$ ${Number(v.estimate).toLocaleString('en-US')}</b><span class="hint">per guest, before hotels and special experiences.</span>` : '<b>Price on request</b>'}</div></div>`;
   window.scrollTo(0, 0);
 }
+// a buyer who logged in on the homepage: its links carry the saved login after the # (#email=…&token=…), so there is no second log-in here.
+// It leaves the address bar at once and counts only when the visit comes from hakeemtravel.com, so a link from anywhere else can't log someone in.
+const HOME_AUTH = (() => {
+  const h = new URLSearchParams(location.hash.slice(1)), email = h.get('email'), token = h.get('token');
+  if (!token) return null;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch {}
+  try { return email && /(^|\.)hakeemtravel\.com$/.test(new URL(document.referrer).hostname) ? { email, token } : null; } catch { return null; }
+})();
 (async function initGate() {
   let a = null; try { a = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null'); } catch {}
+  if (HOME_AUTH) { try { const r = await gateCall('/api/login', HOME_AUTH); BUYER = r.buyer; TOKEN = r.token || ''; onAuth(false); return; } catch {} } // no longer valid: the login saved here is tried next
   if (a && a.email && a.token) { try { const r = await gateCall('/api/login', a); BUYER = r.buyer; TOKEN = r.token || ''; onAuth(false); return; } catch {} }
   vipInviteStart(); // an invite link opened before log-in
   if (new URLSearchParams(location.search).get('login') === '1') showGate('in'); // link from the guide page
