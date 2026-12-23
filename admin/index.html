@@ -6077,12 +6077,13 @@ function invoiceHTML(v) {
   </div>`;
 }
 // invoice action row (PDF, mail, sent, revision, save, void): only for the master admin password login
-const invLock = () => !(ME && ME.master);
+// the master password, or the company account hakeem@hakeemtravel.com, may make the invoice PDF / mail / revisions
+const invLock = () => !(ME && (ME.master || String(ME.email || '').toLowerCase() === 'hakeem@hakeemtravel.com'));
 function invBlock(v, ix) {
   const sx = invSx(ix), main = ix < 0, open = main ? invOpen : !!invOpenX[ix];
   const t = invTotals(v), b = v.billTo, f = (k, l, w, type = 'text') => `<label>${l}<input data-iv="${k}" type="${type}" value="${esc(v[k])}" style="width:${w}px"></label>`;
   const bt = (k, l, w) => `<label>${l}<input data-ib="${k}" value="${esc(b[k])}" style="width:${w}px"${!b[k] ? ' class="need"' : ''}></label>`;
-  const K = { h: '제목', i: '항목', t: '총액' }, invLk = invLock() ? ' disabled title="관리자 모드에서만 사용 가능"' : '';
+  const K = { h: '제목', i: '항목', t: '총액' }, invLk = invLock() ? ' disabled title="관리자 모드 또는 hakeem@hakeemtravel.com 계정에서만 사용 가능"' : '';
   const head = main ? `인보이스 <span class="done">발급 ${esc(v.no)}${v.rev ? ' · R' + v.rev : ''}</span>`
     : `추가 인보이스 ${ix + 1}${v.label ? ' · ' + esc(v.label) : ''} <span class="done">발급 ${esc(v.no)}${v.rev ? ' · R' + v.rev : ''}</span>`;
   return `<div class="step invblk" id="w-inv${sx}" data-ix="${ix}"><h3>${head}${v.sentAt ? ` <span class="done">발송 ${fmtT(v.sentAt)}</span>` : ''}</h3>
@@ -6107,14 +6108,14 @@ function invBlock(v, ix) {
       <button class="btn ghost" id="i-rev${sx}"${invLk}>수정본 발행 (R${(v.rev || 0) + 1})</button>
       <button class="btn ghost" id="i-save${sx}"${invLk}>저장</button>
       <button class="btn ghost" id="i-void${sx}"${invLk}>${main ? '발급 취소' : '이 인보이스 삭제'}</button>
-      <span class="saved" id="i-msg${sx}">${invLock() ? '관리자 모드(관리자 비밀번호)로 로그인해야 사용할 수 있습니다.' : ''}</span>
+      <span class="saved" id="i-msg${sx}">${invLock() ? '관리자 모드 또는 hakeem@hakeemtravel.com 계정으로 로그인해야 사용할 수 있습니다.' : ''}</span>
     </div>
     <div class="inv-wrap"><div id="inv-prev${sx}">${invoiceHTML(v)}</div></div>
   </div>`;
 }
 // total of every invoice of the tour + the "add invoice" chooser
 function invSummary() {
-  const all = invAll(), sum = all.reduce((a, o) => a + invTotals(o.v).grand, 0), invLk = invLock() ? ' disabled title="관리자 모드에서만 사용 가능"' : '';
+  const all = invAll(), sum = all.reduce((a, o) => a + invTotals(o.v).grand, 0), invLk = invLock() ? ' disabled title="관리자 모드 또는 hakeem@hakeemtravel.com 계정에서만 사용 가능"' : '';
   const chooser = invAddBox ? `<div class="invadd" style="margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:8px">
       <div class="row"><label>구분 (예: 계약금 · 잔금 · 추가 서비스)<input id="i-nlabel" list="i-nlist" style="width:300px" placeholder="예: 잔금"></label><datalist id="i-nlist"><option value="계약금"><option value="잔금"><option value="추가 서비스"><option value="금액 나누기"></datalist></div>
       <div class="row" style="margin-top:6px"><label>금액 나누기 · 나눌 금액 (US$)<input id="i-nsamt" type="number" step="any" style="width:140px" placeholder="예: 5000"></label><label>또는 기본 금액의 (%)<input id="i-nspct" type="number" step="any" style="width:100px" placeholder="예: 50"></label><button class="btn" id="i-new-split">금액 나누기로 만들기</button></div>
