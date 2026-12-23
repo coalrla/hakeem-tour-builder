@@ -183,7 +183,8 @@ function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on
 
 /* ---------- drawing ---------- */
 const what = x => x.kind === 'day' ? `${CITY[x.city]} ${KIND.day}` : `${KIND[x.kind]} ${x.dir === 'departure' ? '샌딩' : '픽업'}`;
-const total = r => r.items.reduce((t, x, i) => t + (r.status === 'new' ? price(r, i) : x.usd || 0) * x.vehicles, 0);
+const total = r => r.items.reduce((t, x, i) => t + (r.status === 'new' ? price(r, i) : x.usd || 0) * x.vehicles * (x.days || 1), 0);
+const dates = x => { const d = v => v.replace(/-/g, '.'); if (!(x.days > 1)) return d(x.date); const z = new Date(Date.parse(x.date + 'T00:00:00Z') + (x.days - 1) * 864e5).toISOString().slice(0, 10); return `${d(x.date)} ~ ${d(z.slice(0, 4) === x.date.slice(0, 4) ? z.slice(5) : z)} (${x.days}일)`; };
 const price = (r, i) => { const v = (typed[r.no] || {})[i]; return v === undefined ? r.items[i].usd || 0 : Number(v) || 0; };
 function draw() {
   const n = s => rides.filter(r => r.status === s).length;
@@ -199,7 +200,7 @@ function rideHTML(r) {
   return `<article class="ride" data-no="${esc(r.no)}"><div class="rh"><b>${esc(r.no)}</b><span class="pill ${STATUS[r.status][1]}">${STATUS[r.status][0]}</span><span class="meta">${esc(state)}</span><span class="sp"></span><span class="meta">접수 ${fmtT(r.createdAt)}</span></div>
     <div class="who"><b>${esc(b.company)}</b> · ${esc(b.name)} · <a href="mailto:${esc(b.email)}">${esc(b.email)}</a>${b.phone ? ' · ' + esc(b.phone) : ''} <span class="meta">${esc(b.code)}</span></div>
     ${odd ? `<p class="info-out">${esc(last.text)}</p>` : ''}
-    <table class="stack"><thead><tr>${L.map((x, i) => `<th${i > 3 ? ' class="r"' : ''}>${x}</th>`).join('')}</tr></thead><tbody>${r.items.map((x, i) => `<tr><td data-l="${L[0]}">${esc(x.date.replace(/-/g, '.'))} ${x.time === 'TBA' ? '시간 미정' : esc(x.time)}</td><td data-l="${L[1]}"><b>${esc(CAR[x.car] || x.car)}</b> ${x.vehicles}대</td><td data-l="${L[2]}">${esc(what(x))}${x.lang ? ` · ${x.lang === 'ko' ? '한국어' : '영어'} 기사` : ''}</td><td data-l="${L[3]}">${x.guests}명</td><td data-l="${L[4]}" class="r">${isNew ? `<input class="usd" inputmode="decimal" data-i="${i}" value="${esc((typed[r.no] || {})[i] ?? (x.usd || ''))}" placeholder="요금 입력" aria-label="${esc(CAR[x.car])} 대당 요금 (US$)">` : usd(x.usd)}</td><td data-l="${L[5]}" class="r" data-sum="${i}">${usd(price(r, i) * x.vehicles)}</td></tr>`).join('')}</tbody></table>
+    <table class="stack"><thead><tr>${L.map((x, i) => `<th${i > 3 ? ' class="r"' : ''}>${x}</th>`).join('')}</tr></thead><tbody>${r.items.map((x, i) => `<tr><td data-l="${L[0]}">${esc(dates(x))} ${x.time === 'TBA' ? '시간 미정' : esc(x.time)}</td><td data-l="${L[1]}"><b>${esc(CAR[x.car] || x.car)}</b> ${x.vehicles}대</td><td data-l="${L[2]}">${esc(what(x))}${x.lang ? ` · ${x.lang === 'ko' ? '한국어' : '영어'} 기사` : ''}</td><td data-l="${L[3]}">${x.guests}명</td><td data-l="${L[4]}" class="r">${isNew ? `<input class="usd" inputmode="decimal" data-i="${i}" value="${esc((typed[r.no] || {})[i] ?? (x.usd || ''))}" placeholder="요금 입력" aria-label="${esc(CAR[x.car])} 대당 ${x.days > 1 ? '하루 ' : ''}요금 (US$)">` : usd(x.usd)}${x.days > 1 ? '<div class="meta">하루 기준</div>' : ''}</td><td data-l="${L[5]}" class="r" data-sum="${i}">${usd(price(r, i) * x.vehicles * (x.days || 1))}</td></tr>`).join('')}</tbody></table>
     <div class="rf"><details><summary>기록 ${(r.log || []).length}</summary>${[...(r.log || [])].reverse().map(l => `<div class="meta">${fmtT(l.at)} · ${esc(l.by)} · ${esc(l.text)}</div>`).join('')}</details><span class="sp"></span><span class="tot">합계 <b>${usd(total(r))}</b></span>
       ${isNew || r.status === 'confirmed' ? `<button class="btn ghost" type="button" data-do="decline">${isNew ? '불가' : '예약 취소'}</button>` : ''}${isNew ? '<button class="btn" type="button" data-do="confirm">확정</button>' : r.status === 'confirmed' ? '<button class="btn dark" type="button" data-do="paid">입금 확인</button>' : ''}</div></article>`;
 }
@@ -209,7 +210,7 @@ $('list').addEventListener('input', e => {
   if (!e.target.matches('.usd')) return;
   const el = e.target.closest('.ride'), r = rides.find(x => x.no === el.dataset.no), i = +e.target.dataset.i;
   (typed[r.no] = typed[r.no] || {})[i] = e.target.value.replace(/[^\d.]/g, '');
-  el.querySelector(`[data-sum="${i}"]`).textContent = usd(price(r, i) * r.items[i].vehicles); el.querySelector('.tot b').textContent = usd(total(r));
+  el.querySelector(`[data-sum="${i}"]`).textContent = usd(price(r, i) * r.items[i].vehicles * (r.items[i].days || 1)); el.querySelector('.tot b').textContent = usd(total(r));
 });
 
 /* ---------- decisions: each one mails the buyer, so each one asks first ---------- */
@@ -232,7 +233,7 @@ $('fDo').addEventListener('submit', async e => {
     const d = await call(op, { no: r.no, seen: r.updatedAt, ...(op === 'confirm' ? { usd: r.items.map((x, i) => price(r, i)) } : {}), ...(op === 'decline' ? { reason: $('fDo').reason.value.trim() } : {}) });
     delete typed[r.no]; rides = rides.map(x => x.no === d.ride.no ? d.ride : x); if (!q) filter = d.ride.status; draw(); $('dDo').close();
     if (d.mail.sent) toast(`${r.no} 처리했고 메일을 보냈습니다`);
-    else { $('mailWhy').textContent = `예약 상태는 바뀌었습니다. 이유: ${d.mail.why}. 아래 내용을 ${r.buyer.email} 로 직접 보내 주세요.`; $('mailSub').value = d.mail.subject; $('mailText').value = d.mail.text; $('dMail').showModal(); }
+    else { $('mailWhy').textContent = `예약 상태는 바뀌었습니다. ${d.mail.why} 아래 내용을 ${r.buyer.email} 로 직접 보내 주세요.`; $('mailSub').value = d.mail.subject; $('mailText').value = d.mail.text; $('dMail').showModal(); }
   } catch (x) {
     if (x.status === 401) { $('dDo').close(); signOut(x.message); } else { $('doErr').textContent = x.message; if (x.status === 409) refresh(false); }
   } finally { go.disabled = false; }
