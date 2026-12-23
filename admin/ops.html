@@ -597,6 +597,8 @@ function fromRow(r){
   const inv=r.invoice,ic=oc&&oc.invoice?oc.invoice:{};
   const items=[];
   if(inv)items.push({desc:`Invoice ${inv.no}${inv.rev?' R'+inv.rev:''}`,usd:inv.usd,fixed:true});
+  /* 견적 요청의 Invoice 탭에서 만든 추가 인보이스(분할 발급·추가 서비스)도 자동으로 합산 */
+  if(inv)(inv.more||[]).forEach(x=>items.push({desc:`Invoice ${x.no}${x.rev?' R'+x.rev:''}${x.label?' · '+x.label:''}`,usd:x.usd,fixed:true}));
   (ic.extra||[]).forEach(x=>items.push({desc:x.desc,usd:x.usd}));
   const t={id:r.id,agent:co||nm,contact:co?nm:'',country:r.country||'',nationality:r.market||'',pax:r.pax||'',start:r.arrival||'',end:r.departure||'',
     program:[r.nights?`${r.nights}박 ${r.days}일`:'',nd(r.cities)].filter(Boolean).join(' · '),
@@ -1086,7 +1088,7 @@ function printSettle(){
   const grid=items.length?`<div class="pc-grid"><div>${colA.join('')}</div><div>${colB.join('')}</div></div>`:'<p class="pr-none">정산 내역이 없습니다.</p>';
   const info=[['업체',t.agent],['담당자',t.assignee],['국가',t.country],['시장 / 국적',t.nationality],['인원',t.pax?t.pax+'명':''],['도착 ~ 출국',(t.start||'')+(t.end?' ~ '+t.end:'')]].filter(x=>String(x[1]||'').trim());
   const longs=[['투어 프로그램',t.program],['식사·특별 요청 사항',t.special]].filter(x=>String(x[1]||'').trim());
-  const r0=num(t.invoice.rate),nx=(t.invoice.extra||[]).length;
+  const r0=num(t.invoice.rate),nx=(t.invoice.extra||[]).length+((t._row&&t._row.invoice&&t._row.invoice.more)||[]).length;
   const inv=`${r0?`USD ${fmtUSD(invTotal(t))} × ${r0}`:'환율 미입력'}${nx?` · ${nx+1}건 합산`:''}`;
   const html=`<div class="pr-page"><div class="pr-in">
     <div class="pr-title"><h1>${esc(t.id)}</h1><div class="pr-st">투어 정산서 · ${S.done?'정산 완료':'정산 미완료'}<br>출력 ${new Date().toLocaleDateString('ko-KR')}</div></div>
@@ -1204,7 +1206,7 @@ function renderDetail(){
         <label>수금일${inp('invoice.collectedDate',t.invoice.collectedDate,{type:'date'})}</label>
       </div>`:`<div class="empty">아직 발급된 인보이스가 없습니다. 견적 요청의 Invoice 탭에서 발급하면 여기에 금액이 자동으로 들어옵니다. <a href="./index.html?open=${encodeURIComponent(t.id)}">견적 요청 열기</a></div>`}
       ${extras}
-      <div><button class="btn small" type="button" data-add="invx">+ 인보이스 추가</button> <span class="note">한 투어에 인보이스가 여러 장일 때 추가하세요. 합계·수금·원화 환산에 모두 합산됩니다.</span></div>
+      <div><span class="note">한 투어에 인보이스가 여러 장이면 견적 요청의 Invoice 탭에서 “+ 인보이스 추가”로 만드세요. 이 인보이스 합계에 자동으로 합산됩니다. (위의 “추가 인보이스” 입력 칸은 예전에 수기로 넣은 기록용입니다.)</span></div>
     </div>
   </section>
 
