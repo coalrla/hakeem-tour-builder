@@ -244,7 +244,7 @@ function course(W,H,m,k,x0,low,moonY,moonX){let w;const pw=m?74:104;w=Math.round
    g=Math.max(.06,Math.min(.44,mx>tx?(yt-moonY-34*z)/(mx-tx):.44)),up=x=>yt-(x-tx)*g;
   line([-400,0,px*.22,px*.43,px*.63,px*.83,px,px+d*.08,px+d*.17,px+d*.3,px+d*.42,xs,px+d*.78,tx,(tx+W)/2,W,W+400],
    [yl,yl,yl-7*z,yl-(yl-yp)*.2,yl-(yl-yp)*.52,yl-(yl-yp)*.9,yp,yp+(yv-yp)*.12,yp+(yv-yp)*.51,yv-9*z,yv-5*z,yv,yv-(yv-yt)*.2,yt,up((tx+W)/2),up(W),up(W+400)])}
- const top=fly.bot[0]+(m?3:8);/* never over the words */if(!m)w=9;fly.P=A(P.map((v,i)=>i*4-400<W*(m?.55:.62)?Math.max(v,top):v))}
+ const top=fly.bot[0]+(m?3:8);/* never over the words */if(!m)w=9;fly.P=A(P.map((v,i)=>i*4-400<W*(m?.55:.62)?Math.max(v,top):v));fly.R.length=0}
 function air(n){const W=innerWidth,H=innerHeight,m=W<820,o=ready?1-ss(.1,.42,pos(scrollY)):0,dt=Math.min(50,n-fly.t)/1000,pw=m?74:104;fly.t=n;
  if(fly.x===null){fly.x=calm?W*.6:-pw*.4;fly.v=W/9}
  const s=n/1000,h=x=>{const P=fly.P,q=cl((x+pw/2+400)/4,0,P.length-1.001),i=q|0;return P[i]+(P[i+1]-P[i])*(q-i)};
@@ -261,15 +261,25 @@ function air(n){const W=innerWidth,H=innerHeight,m=W<820,o=ready?1-ss(.1,.42,pos
  const e=$('plane').style;e.zIndex=G||Math.abs(fly.d)>24?4:1;e.opacity=o;e.transform=`translate3d(${fly.x.toFixed(2)}px,${y.toFixed(2)}px,0) rotate(${tilt.toFixed(2)}deg)`;trail(n,pw,o,tilt);if(!fly.off)requestAnimationFrame(air)}
 /* vapour: two fine lines from the wings that widen, blur together and dissolve */
 const puff=document.createElement('canvas');puff.width=puff.height=48;{const c=puff.getContext('2d'),g=c.createRadialGradient(24,24,0,24,24,24);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.35,'rgba(255,255,255,.62)');g.addColorStop(.7,'rgba(255,255,255,.16)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,48,48)}
-function trail(n,pw,o,tilt){const f=fly,V=f.R,W=$('wake'),c=W.getContext('2d'),d=Math.min(2,devicePixelRatio||1),A=tilt/57.3,m=pw<100?.72:1,LEN=pw<100?260:430,ST=1.3;
+function trail(n,pw,o,tilt){const f=fly,V=f.R,W=$('wake'),c=W.getContext('2d'),d=Math.min(2,devicePixelRatio||1),A=tilt/57.3,m=pw<100?.72:1,LEN=pw<100?330:580,LIFE=LEN/innerWidth*31*1.25,ST=1.3,base=innerWidth/31,dt=Math.min(50,n-(f.tn||n))/1000;f.tn=n;f.clk=(f.clk||0)+dt;
  if(W.width!=Math.round(innerWidth*d)||W.height!=Math.round(innerHeight*d)){W.width=Math.round(innerWidth*d);W.height=Math.round(innerHeight*d)}
- W.style.opacity=o;const x=f.x+pw/2-Math.cos(A)*pw*.42,y=f.Y+pw*.167-Math.sin(A)*pw*.42,l=V[0],D=l?Math.hypot(x-l.x,y-l.y):0;
- if(D>innerWidth*.8)V.length=0;f.odo=(f.odo||0)+Math.max(D,l?Math.min(50,n-l.t)*.03:0);V.unshift({x,y,a:A,t:n});while(V.length>2&&n-V[V.length-1].t>900)V.pop();
+ if(f.g||Math.abs(f.d)>24)f.up=f.clk;W.style.zIndex=f.up&&f.clk-f.up<LIFE?4:1;/* off its route the vapour hangs in front of the hills, like the plane */
+ W.style.opacity=o;const ty=pw*.167,x=f.x+pw/2-Math.cos(A)*pw*.42,y=f.Y+ty-Math.sin(A)*pw*.42;
+ if(V.length&&Math.hypot(x-V[0].x,y-V[0].y)>innerWidth*.8)V.length=0;
+ if(!V.length){/* first sight of it: the vapour already lies along the route it came by */
+  f.odo=LEN+50;const h=q=>{const P=f.P,z=cl((q+pw/2+400)/4,0,P.length-1.001),i=z|0;return P[i]+(P[i+1]-P[i])*(z-i)};V.push({x,y,o:f.odo,t:f.clk});
+  const oy=f.Y-h(f.x);for(let q=f.x-4,g=f.odo;g>50;q-=4){const a=Math.atan2(h(q+20)-h(q-20),40),X=q+pw/2-Math.cos(a)*pw*.42,Y=h(q)+oy+ty-Math.sin(a)*pw*.42,p=V[V.length-1];g-=Math.hypot(X-p.x,Y-p.y);V.push({x:X,y:Y,o:g,t:f.clk-(f.odo-g)/base})}}
+ /* vapour stays in the air where it was left, so the line is the path flown. Held still, the air moves past the plane instead */
+ const l=V[0],e=calm?0:Math.max(0,base-Math.hypot(f.v,f.dv));for(let i=1;i<V.length;i++){V[i].x-=Math.cos(A)*e*dt;V[i].y-=Math.sin(A)*e*dt}
+ for(let i=2;i<V.length-1;i++){const a=V[i-1],b=V[i],q=V[i+1],w=Math.min(.4,dt*110/(1+Math.hypot(a.x-b.x,a.y-b.y)*Math.hypot(q.x-b.x,q.y-b.y)));b.x+=((a.x+q.x)/2-b.x)*w;b.y+=((a.y+q.y)/2-b.y)*w}/* sharp corners soften as it spreads */
+ const D=Math.max(Math.hypot(x-l.x,y-l.y),e*dt),p={x,y,o:f.odo+=D,t:f.clk};
+ if(V.length<2||f.odo-V[1].o>3)V.unshift(p);else V[0]=p;while(V.length>2&&(f.odo-V[V.length-2].o>LEN||f.clk-V[V.length-2].t>LIFE))V.pop();
  c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,innerWidth,innerHeight);if(o<.01)return;
- /* it stays joined to the tail; each part follows a moment later than the one before it, so a turn runs down it as a bend */
- let i=0;for(let k=Math.floor(f.odo/ST),s=f.odo-k*ST;s<LEN;s+=ST,k--){const t=n-s*1.05;while(i<V.length-2&&V[i+1].t>t)i++;const p=V[i],r0=V[Math.min(i+1,V.length-1)],w=p.t>r0.t?cl((p.t-t)/(p.t-r0.t)):0,q=(u,v)=>u+(v-u)*w,a=p.a+Math.atan2(Math.sin(r0.a-p.a),Math.cos(r0.a-p.a))*w,ca=Math.cos(a),sa=Math.sin(a),u=s/LEN;
-  const X=q(p.x,r0.x)-ca*s,Y=q(p.y,r0.y)-sa*s,g=k*ST,z=.8+.12*Math.sin(g*.043)+.08*Math.sin(g*.117+1.3),j=(Math.sin(k*127.1)*43758.5453%1),r=(1.6+9.5*Math.pow(u,.85)*(.6+.6*z))*m;
-  c.globalAlpha=Math.min(1,s/18)*Math.pow(1-u,1.5)*z*(.6-.44*Math.min(1,u*2));for(const e of[-1,1]){const v=e*(2.1*m+u*1.6)+j*r*.9*u;c.drawImage(puff,X-sa*v-r,Y+ca*v-r-u*3,r*2,r*2)}}
+ const N=V.length,cr=(a,b,q,r,w)=>b+.5*w*(q-a+w*(2*a-5*b+4*q-r+w*(3*(b-q)+r-a)));
+ for(let i=0,k=Math.floor(f.odo/ST);;k--){const g=k*ST,s=f.odo-g;if(s>LEN||g<V[N-1].o)break;while(i<N-2&&V[i+1].o>g)i++;const a=V[Math.max(0,i-1)],b=V[i],q=V[i+1],r=V[Math.min(N-1,i+2)],w=b.o>q.o?cl((b.o-g)/(b.o-q.o)):0,
+   X=cr(a.x,b.x,q.x,r.x,w),Y=cr(a.y,b.y,q.y,r.y,w),nx=a.x-r.x,ny=a.y-r.y,h=Math.hypot(nx,ny)||1,ca=nx/h,sa=ny/h,age=cl((f.clk-b.t-(q.t-b.t)*w)/LIFE),u=Math.max(s/LEN,age),
+   z=.8+.12*Math.sin(g*.043)+.08*Math.sin(g*.117+1.3),j=(Math.sin(k*127.1)*43758.5453%1),R=(1.6+9.5*Math.pow(u,.85)*(.6+.6*z))*m;
+  c.globalAlpha=Math.min(1,s/18)*Math.pow(1-u,1.5)*z*(.6-.44*Math.min(1,u*2));for(const e of[-1,1]){const v=e*(2.1*m+u*1.6)+j*R*.9*u;c.drawImage(puff,X-sa*v-R,Y+ca*v-R-u*3,R*2,R*2)}}
  c.globalAlpha=1}
 /* it can be picked up and thrown; let go and it finds its way back to its route */
 {const hit=(x,y,t)=>{const w=innerWidth<820?74:104,p=innerWidth<820?16:10;return ready&&pos(scrollY)<.1&&x>fly.x-p&&x<fly.x+w+p&&y>fly.Y-p&&y<fly.Y+w/3+p&&!(t&&t.closest&&t.closest('a,button,input,label'))},B=document.documentElement;
