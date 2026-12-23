@@ -2371,7 +2371,7 @@ document.addEventListener('click', e => {
   const w = e.target.closest('[data-wmwin]'); if (w) { wmOpenWin(WORKS_MAIL(w.dataset.wmwin)); return; }
   const tg = e.target.closest('[data-wmtog]'); if (tg) { wmToggle(tg.dataset.wmtog); return; }
   const ai = e.target.closest('[data-wmai]'); if (ai) { wmAi(ai.dataset.wmai); return; }
-  const a = e.target.closest('a.tworks');
+  const a = e.target.closest('a.tworks, a[href^="https://mail.worksmobile.com/"]'); // list tags, work screen, 전체 현황 table
   if (!a || e.button !== 0 || e.ctrlKey || e.shiftKey || e.metaKey || e.altKey) return;
   const id = (a.href.match(/nMailId=(\d+)/) || [])[1]; if (!id) return;
   e.preventDefault(); e.stopPropagation();
