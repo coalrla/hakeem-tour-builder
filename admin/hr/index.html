@@ -70,6 +70,7 @@ td.d small { color:#b3261e; margin-left:6px; }
   #print th, #print td { border:0.6pt solid #555; text-align:center; height:6.9mm; padding:0 1mm; overflow:hidden; white-space:nowrap; }
   #print td.n { text-align:left; font-size:8pt; }
 }
+input.t[readonly]{background:#f0f0f0;color:#555;cursor:default}
 </style>
 </head>
 <body>
@@ -113,7 +114,6 @@ td.d small { color:#b3261e; margin-left:6px; }
   </div>
   <div class="tools">
     <span class="hint" id="s-base"></span>
-    <button class="btn ghost" id="s-fill" type="button" title="조회 중인 달의 비어 있는 평일(오늘까지)에 기본 근무시간을 넣습니다">빈 평일 채우기</button>
     <span class="legend"><i style="background:var(--leave)"></i>휴가<i style="background:var(--am)"></i>반차(오전)<i style="background:var(--pm)"></i>반차(오후)<i style="background:var(--otc)"></i>OT<i style="background:var(--off)"></i>휴일</span>
   </div>
   <div id="scroll"></div>
@@ -125,6 +125,7 @@ td.d small { color:#b3261e; margin-left:6px; }
 const HK_API = 'https://www.hakeemtravel.com/_functions/hk';   // existing login
 const HR_API = 'https://www.hakeemtravel.com/_functions/hr';   // timesheet data
 const FIRST = '2025-01';
+const LOCK_FROM = '2026-12-28';   // from here on only the admin changes 출근/퇴근 (the server enforces it too)
 const HOL = {
   '2025-01-01':'신정','2025-01-27':'임시공휴일','2025-01-28':'설날 연휴','2025-01-29':'설날','2025-01-30':'설날 연휴','2025-03-01':'삼일절','2025-03-03':'대체공휴일','2025-05-01':'근로자의 날','2025-05-05':'어린이날','2025-05-06':'대체공휴일','2025-06-03':'대통령선거','2025-06-06':'현충일','2025-08-15':'광복절','2025-10-03':'개천절','2025-10-05':'추석 연휴','2025-10-06':'추석','2025-10-07':'추석 연휴','2025-10-08':'대체공휴일','2025-10-09':'한글날','2025-12-25':'성탄절',
   '2026-01-01':'신정','2026-02-16':'설날 연휴','2026-02-17':'설날','2026-02-18':'설날 연휴','2026-03-01':'삼일절','2026-03-02':'대체공휴일','2026-05-01':'노동절','2026-05-05':'어린이날','2026-05-24':'부처님오신날','2026-05-25':'대체공휴일','2026-06-03':'지방선거','2026-06-06':'현충일','2026-07-17':'제헌절','2026-08-15':'광복절','2026-08-17':'대체공휴일','2026-09-24':'추석 연휴','2026-09-25':'추석','2026-09-26':'추석 연휴','2026-10-03':'개천절','2026-10-05':'대체공휴일','2026-10-09':'한글날','2026-12-25':'성탄절',
@@ -138,6 +139,7 @@ const kst = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 const addM = (ym, n) => { const [y, m] = ym.split('-').map(Number); return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7); };
 const label = ym => `${ym.slice(0, 4)}년 ${Number(ym.slice(5))}월`;
 const TODAY = kst(), THIS = TODAY.slice(0, 7), LAST = addM(THIS, 1);
+const locked = date => date >= LOCK_FROM && !(me && me.admin);
 const toMin = t => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 const toHM = n => String(Math.floor(n / 60) % 24).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0');
 const hm = n => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
@@ -196,10 +198,11 @@ function datesOf(ym) {
 function rowHTML(date, r) {
   const i = dayInfo(date), c = calc(date, r); r = r || {};
   const cls = r.type === 'off' ? 'off' : r.type || (i.off ? 'off' : '');
+  const lock = locked(date) ? ' readonly title="자동 기록 시간은 관리자만 수정할 수 있습니다"' : '';
   return `<tr data-date="${date}" class="${cls}${date === TODAY ? ' today' : ''}">
     <td class="d${i.w === 0 || i.hol ? ' sun' : ''}">${Number(date.slice(5, 7))}/${Number(date.slice(8))} (${i.wd})${i.hol ? `<small>${esc(i.hol)}</small>` : ''}</td>
-    <td><input type="text" class="t" inputmode="numeric" maxlength="5" data-f="in" value="${esc(r.in || '')}" aria-label="${date} 출근"></td>
-    <td><input type="text" class="t" inputmode="numeric" maxlength="5" data-f="out" value="${esc(r.out || '')}" aria-label="${date} 퇴근"></td>
+    <td><input type="text" class="t" inputmode="numeric" maxlength="5" data-f="in"${lock} value="${esc(r.in || '')}" aria-label="${date} 출근"></td>
+    <td><input type="text" class="t" inputmode="numeric" maxlength="5" data-f="out"${lock} value="${esc(r.out || '')}" aria-label="${date} 퇴근"></td>
     <td>${c.worked ? hm(c.work) : ''}</td>
     <td>${c.ot ? `<b>${hm(c.ot)}</b>` : c.worked ? '0:00' : ''}</td>
     <td><select data-f="type" aria-label="${date} 구분">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}"${(r.type || '') === k ? ' selected' : ''}>${v}</option>`).join('')}</select></td>
@@ -319,6 +322,7 @@ $('scroll').addEventListener('change', e => {
     else if (r.type === 'pm') { r.in = base; r.out = toHM(toMin(base) + 240); }
     else if (!dayInfo(date).off && date <= TODAY) { if (!r.in || !r.out) { r.in = base; r.out = baseOut(); } }
   }
+  if (locked(date)) { const old = data[ym][date] || {}; r.in = old.in || ''; r.out = old.out || ''; }
   data[ym][date] = r;
   // redraw the row, keeping the cursor where the user is typing
   const t = document.createElement('tbody'); t.innerHTML = rowHTML(date, r);
@@ -328,16 +332,6 @@ $('scroll').addEventListener('change', e => {
   if (ym === view) summary();
   save(date, r);
 });
-$('s-fill').onclick = () => {
-  const ym = view; if (!data[ym]) return;
-  let n = 0;
-  datesOf(ym).forEach(d => {
-    const r = data[ym][d];
-    if (d > TODAY || dayInfo(d).off || (r && (r.in || r.out || r.type))) return;
-    data[ym][d] = { ...(r || {}), in: base, out: baseOut() }; n++; save(d, data[ym][d]);
-  });
-  paint(ym); if (!n) $('s-msg').textContent = '채울 빈 평일이 없습니다.';
-};
 function pickers() {
   const y = view.slice(0, 4), years = [];
   for (let n = Number(LAST.slice(0, 4)); n >= Number(FIRST.slice(0, 4)); n--) years.push(`<option value="${n}">${n}년</option>`);
