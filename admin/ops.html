@@ -345,6 +345,7 @@ body.rp-mode .wrap{max-width:1560px}
       <button class="btn" id="btn-reload" type="button">새로고침</button>
       <a class="btn" id="btn-gs" href="./ops.html?gs=" target="_blank" rel="noopener" title="이 달 투어가이드 용역비 정산표 (엑셀 A4 가로)">투어가이드 정산 ↗</a>
       <a class="btn" id="btn-vs" href="./ops.html?vs=" target="_blank" rel="noopener" title="이 달 차량(Transportation) 정산표">차량정산 ↗</a>
+      <button class="btn" id="btn-erp" type="button" style="display:none" title="확정 투어의 매출·비용 합계 (대표 계정에만 보임)">ERP용 파일 받기</button>
       <a class="btn primary" href="./index.html">← 투어 빌더 (admin)</a>
     </div>
   </div>
@@ -1668,6 +1669,43 @@ function vsDraw(){
   P.innerHTML=rpBar(`차량정산 · ${rpYM(RP_MONTH)}`,'')+`<p class="vp-hint">투어 정산 › 차량 비용에서 사용 시작일이 이 달인 구간입니다. 금액은 투어 운영 현황의 차량 비용에서 고치면 여기에 반영됩니다.</p>
     ${G.length?G.map(sec).join('')+`<div class="vs-tot"><span>총 합계 (${G.length}개 업체)</span><span>사용금액 <b>${rpWon(T)}</b></span></div>`:'<div class="empty">이 달에 시작한 차량 비용이 없습니다.</div>'}`;
 }
+/* ---------- ERP용 파일 (2026-12-24): 확정 투어 한 건 = 한 줄, 매출·비용 합계만. 한 방향(이 화면 → 파일)이며 ERP 내용은 가져오지 않습니다 ----------
+   버튼은 관리자 비밀번호 또는 회사 대표 계정에만 보입니다 (admin/index.html 의 invBoss 와 같은 규칙).
+   ERP가 제목으로 열을 찾으므로 제목을 바꾸면 ERP의 올리기 기능도 함께 고쳐야 합니다. 제목에 괄호는 쓰지 않습니다. */
+const erpBoss=()=>{const m=state.me;return !!(m&&(m.master||String(m.email||'').toLowerCase()==='hakeem@hakeemtravel.com'))};
+const ERP_COLS=[['요청번호',26],['행사명',34],['바이어',24],['국가',10],['입국일',12],['출국일',12],['인원',7],['담당자',10],['인보이스 번호',24],['인보이스 발행일',14],['인보이스 USD',14,'#,##0.00'],['수금 USD',14,'#,##0.00'],['미수금 USD',14,'#,##0.00'],['인보이스 원화',16,'#,##0'],['쇼핑·기타 매출',15,'#,##0'],['예산 매출',16,'#,##0'],['예산 원가',16,'#,##0'],['예상 이익',16,'#,##0'],['정산 상태',12],['확인할 것',44]];
+const erpDone=t=>!!(t.settle&&t.settle.done);
+function erpRow(t0){
+  const t=structuredClone(t0),c=settleCalc(t),l=invList(t).filter(x=>x.usd),usd=l.reduce((s,x)=>s+x.usd,0),got=invGot(t),inv=t._row.invoice,chk=[];
+  /* 환율이 빠진 인보이스가 하나라도 있으면 원화 매출을 일부만 더하게 되므로 비워 둡니다 */
+  const noRate=l.some(x=>!x.rate),rf=rateFor(t.invoice.date),est=!!(rf&&!rf.exact);
+  if(!usd)chk.push('인보이스 없음');
+  if(noRate)chk.push('환율 미입력');else if(usd&&est)chk.push('환율이 발행일 기준인지 확인');
+  if(!erpDone(t))chk.push('정산 전 비용');
+  if(!c.cost)chk.push('비용 미입력');
+  const r2=n=>Math.round(n*100)/100,w=n=>Math.round(n),no=!usd||noRate;
+  const nos=[...(inv?[inv.no,...(inv.more||[]).map(x=>x.no)]:[]),...(t.invoice.extra||[]).map(x=>x.no)].filter(Boolean).join(', ');
+  return[t.id,[t.agent,t.program].filter(Boolean).join(' · '),t.agent,t.country,t.start,t.end,num(t.pax),t.assignee,nos,t.invoice.date,r2(usd),r2(got),r2(usd-got),
+    no?null:w(c.inv),w(c.shop+c.orev),no?null:w(c.rev),c.cost?w(c.cost):null,no||!c.cost?null:w(c.rev)-w(c.cost),erpDone(t)?'정산 완료':'정산 전',chk.join(', ')];
+}
+async function erpExcel(){
+  await rpJs('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
+  const rows=state.tours.slice().sort((a,b)=>(a.start||'9').localeCompare(b.start||'9')||a.id.localeCompare(b.id)).map(erpRow);
+  const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('확정 투어',{views:[{state:'frozen',ySplit:1,xSplit:1}]});
+  ws.columns=ERP_COLS.map(([header,width,numFmt])=>({header,width,style:numFmt?{numFmt}:{}}));
+  ws.getRow(1).font={bold:true};
+  rows.forEach(r=>ws.addRow(r));
+  await rpSave(wb,`하킴트래블 ERP용 확정 투어 ${today()}.xlsx`);
+  return{n:rows.length,check:rows.filter(r=>r[r.length-1]).length};
+}
+document.getElementById('btn-erp').addEventListener('click',async e=>{
+  const b=e.currentTarget;if(!erpBoss())return;
+  if(dirty.size||saving){saveNow();smsg('저장 중입니다. 저장이 끝나면 다시 눌러 주세요',true);return}
+  if(!state.tours.length){smsg('확정 투어가 없습니다',true);return}
+  b.disabled=true;smsg('ERP용 파일 만드는 중…');
+  try{const r=await erpExcel();smsg(`ERP용 파일 저장 완료 · 확정 투어 ${r.n}건${r.check?` (확인할 것 ${r.check}건: 파일의 마지막 칸)`:''}`)}
+  catch(x){smsg('ERP용 파일 실패: '+(x.message||x),true)}finally{b.disabled=false}
+});
 async function rpOpen(){document.getElementById('vou-page').hidden=false;document.getElementById('vou-page').innerHTML='<div class="body">불러오는 중…</div>';if(RP_MODE==='gs'){await Promise.all([rpLoadGuides(),rpLoadOv('hk-gs-'+RP_MONTH)]);gsDraw()}else vsDraw()}
 /* ---------- 엑셀 (ExcelJS) ---------- */
 const rpJs=src=>new Promise((ok,no)=>{if([...document.scripts].some(x=>x.src===src&&x.dataset.ok))return ok();const x=document.createElement('script');x.src=src;x.onload=()=>{x.dataset.ok='1';ok()};x.onerror=()=>no(new Error('엑셀 도구를 불러오지 못했습니다 (인터넷 연결 확인)'));document.head.appendChild(x)});
@@ -1757,6 +1795,7 @@ async function load(){
   try{
     const [d]=await Promise.all([api('/api/admin/ops'),loadGuides()]);
     const keep=state.sel;
+    state.me=d.me||null;document.getElementById('btn-erp').style.display=erpBoss()?'':'none';
     state.tours=(d.rows||[]).map(fromRow);
     /* 환율은 투어마다 발행일별로 저장되어 있으므로, 같은 날짜의 환율을 다른 투어에도 미리 채워 줍니다 */
     state.rates={};
