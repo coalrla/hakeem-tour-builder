@@ -3173,7 +3173,7 @@ function drawWorkflow() {
         <label>조식<select data-f="bfm">${opt([['incl', '포함'], ['extra', '별도 (1인 가격)']], h.bfm || 'incl')}</select></label>
         ${h.bfm === 'extra' ? `<label>조식 1인 (₩)<input class="bfp" data-f="bfp" type="number" min="0" step="1000" value="${h.bfp || ''}" placeholder="예: 25000"></label>
         <label>조식 세금 기준<select data-f="bft">${opt([['same', '객실과 같음'], ['incl', '포함']], h.bft || 'same')}</select></label>` : ''}
-        ${+(wf.land || {}).chd > 0 || (h.bfc !== '' && h.bfc != null) ? `<label title="${h.bfm === 'extra' ? '아동은 성인 조식 대신 이 금액' : '객실 요금에 조식이 포함이면 아동 조식은 추가금 (무료면 비움)'}">아동 조식 1인 (₩)<input class="bfp" data-f="bfc" type="number" min="0" step="1000" value="${h.bfc === '' || h.bfc == null ? '' : h.bfc}" placeholder="${h.bfm === 'extra' ? '비우면 성인과 같음 · 무료는 0' : '추가금 · 비우면 없음'}"></label>` : ''}</div>
+        ${true ? `<label title="${h.bfm === 'extra' ? '아동은 성인 조식 대신 이 금액' : '객실 요금에 조식이 포함이면 아동 조식은 추가금 (무료면 비움)'}">아동 조식 1인 (₩)<input class="bfp" data-f="bfc" type="number" min="0" step="1000" value="${h.bfc === '' || h.bfc == null ? '' : h.bfc}" placeholder="${h.bfm === 'extra' ? '비우면 성인과 같음 · 무료는 0' : '추가금 · 비우면 없음'}"></label>` : ''}</div>
       ${h.rooms.map((r, j) => { const c = roomCalc(h, r); return `<div class="hl3">
         <span class="rt" data-rl="${i}:${j}">${esc(r.type)} ${r.qty}실</span>
         <label>회신 요금 / 1실 1박 (₩)<input data-r="${j}" data-rf="quote" type="number" min="0" step="1000" value="${r.quote || ''}" placeholder="호텔 회신 그대로"></label>
