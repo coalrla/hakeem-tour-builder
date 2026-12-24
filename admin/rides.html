@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>차량 예약 · 하킴트래블코리아</title>
+<title>홈페이지 예약·요청 · 하킴트래블코리아</title>
 <link rel="icon" type="image/png" href="../favicon.png">
 <style>
 @font-face { font-family: "SUIT Variable"; font-weight: 100 900; font-display: swap; src: url(../fonts/suit-latin.woff2) format("woff2-variations"); }
@@ -105,7 +105,7 @@ form.dlg h3 { margin:0; font-size:1.2rem; }
 </style>
 </head>
 <body>
-<header><img src="../logo.png" alt="Hakeem Travel Korea"><h1>차량 예약</h1><span class="sp"></span><span class="hint" id="whoami"></span><button class="btn ghost" id="reload" hidden>새로고침</button><button class="btn ghost" id="logout" hidden>로그아웃</button></header>
+<header><img src="../logo.png" alt="Hakeem Travel Korea"><h1>홈페이지 예약 · 요청</h1><span class="sp"></span><span class="hint" id="whoami"></span><button class="btn ghost" id="reload" hidden>새로고침</button><button class="btn ghost" id="logout" hidden>로그아웃</button></header>
 
 <form id="login" onsubmit="return false" hidden>
   <b>하킴 직원 전용</b>
@@ -126,10 +126,15 @@ form.dlg h3 { margin:0; font-size:1.2rem; }
 <main id="app" hidden>
   <div class="bar">
     <div class="chips" id="chips"></div>
-    <input id="q" type="search" placeholder="예약 번호, 회사, 이름, 이메일 검색" aria-label="검색">
+    <input id="q" type="search" placeholder="번호, 회사, 이름, 이메일 검색" aria-label="검색">
   </div>
   <div id="list"><div class="empty">불러오는 중…</div></div>
   <p class="note">홈페이지에서 들어온 차량 예약입니다. 확정해야 바이어에게 결제가 열립니다. 온라인 결제는 자동으로 완료 처리되고, 계좌 송금은 입금을 본 뒤 직접 누릅니다.</p>
+  <section id="askBox" hidden>
+    <div class="logbar"><h2>호텔 · 리셉션 요청</h2><div class="chips" id="askChips"></div></div>
+    <div id="askList"></div>
+    <p class="note">홈페이지의 Send request로 들어온 요청입니다. 바이어에게 자동 메일은 가지 않습니다. 가능 여부와 가격을 메일로 답한 뒤 답변 완료를 누르세요.</p>
+  </section>
 </main>
 
 <dialog id="dDo"><form class="dlg" id="fDo" method="dialog">
@@ -187,6 +192,7 @@ const total = r => r.items.reduce((t, x, i) => t + (r.status === 'new' ? price(r
 const dates = x => { const d = v => v.replace(/-/g, '.'); if (!(x.days > 1)) return d(x.date); const z = new Date(Date.parse(x.date + 'T00:00:00Z') + (x.days - 1) * 864e5).toISOString().slice(0, 10); return `${d(x.date)} ~ ${d(z.slice(0, 4) === x.date.slice(0, 4) ? z.slice(5) : z)} (${x.days}일)`; };
 const price = (r, i) => { const v = (typed[r.no] || {})[i]; return v === undefined ? r.items[i].usd || 0 : Number(v) || 0; };
 function draw() {
+  drawAsks();
   const n = s => rides.filter(r => r.status === s).length;
   $('chips').innerHTML = [...Object.keys(STATUS).map(s => [s, `${STATUS[s][0]} ${n(s)}`]), ['all', `전체 ${rides.length}`]].map(([s, t]) => `<button class="chip" type="button" data-f="${s}" aria-pressed="${filter === s}">${t}</button>`).join('');
   const k = q.trim().toLowerCase();
@@ -204,6 +210,27 @@ function rideHTML(r) {
     <div class="rf"><details><summary>기록 ${(r.log || []).length}</summary>${[...(r.log || [])].reverse().map(l => `<div class="meta">${fmtT(l.at)} · ${esc(l.by)} · ${esc(l.text)}</div>`).join('')}</details><span class="sp"></span><span class="tot">합계 <b>${usd(total(r))}</b></span>
       ${isNew || r.status === 'confirmed' ? `<button class="btn ghost" type="button" data-do="decline">${isNew ? '불가' : '예약 취소'}</button>` : ''}${isNew ? '<button class="btn" type="button" data-do="confirm">확정</button>' : r.status === 'confirmed' ? '<button class="btn dark" type="button" data-do="paid">입금 확인</button>' : ''}</div></article>`;
 }
+/* ---------- hotel and reception requests: our team answers by email, then marks them here ---------- */
+let asks = [], askFilter = 'new';
+const callAsk = (op, extra) => post(HK_API, { path: '/api/admin/asks', method: 'POST', key, body: { op, ...extra } });
+const getAsks = async () => { try { asks = (await callAsk('list')).asks; $('askBox').hidden = false; } catch (e) { if (e.status === 401) throw e; } };
+function drawAsks() {
+  const n = s => asks.filter(r => r.status === s).length, k = q.trim().toLowerCase();
+  $('askChips').innerHTML = [['new', `답변 대기 ${n('new')}`], ['done', `답변 완료 ${n('done')}`]].map(([s, t]) => `<button class="chip" type="button" data-f="${s}" aria-pressed="${askFilter === s}">${t}</button>`).join('');
+  const list = asks.filter(r => k ? [r.no, r.buyer.company, r.buyer.name, r.buyer.email, r.buyer.code].join(' ').toLowerCase().includes(k) : r.status === askFilter);
+  $('askList').innerHTML = list.length ? list.map(r => { const b = r.buyer, done = r.status === 'done', last = (r.log || [])[(r.log || []).length - 1];
+    return `<article class="ride" data-no="${esc(r.no)}"><div class="rh"><b>${esc(r.no)}</b><span class="pill ${done ? 'p-office' : 'p-out'}">${done ? '답변 완료' : '답변 대기'}</span><span class="meta">${esc(r.kind)}</span><span class="sp"></span><span class="meta">접수 ${fmtT(r.createdAt)}</span></div>
+    <div class="who"><b>${esc(b.company)}</b> · ${esc(b.name)} · <a href="mailto:${esc(b.email)}?subject=${encodeURIComponent(`Your ${r.item.type === 'hotels' ? 'hotel' : 'reception'} request ${r.no}`)}">${esc(b.email)}</a>${b.phone ? ' · ' + esc(b.phone) : ''} <span class="meta">${esc(b.code)}</span></div>
+    ${r.lines.map(l => `<div>${esc(l)}</div>`).join('')}
+    <div class="rf"><span class="meta">${done && last ? `${fmtT(last.at)} · ${esc(last.by)}` : ''}</span><span class="sp"></span><button class="btn${done ? ' ghost' : ''}" type="button" data-ask="${done ? 'reopen' : 'done'}">${done ? '다시 대기로' : '답변 완료'}</button></div></article>`; }).join('') : `<div class="empty">${k ? '검색 결과가 없습니다.' : askFilter === 'new' ? '답변을 기다리는 요청이 없습니다.' : '답변 완료한 요청이 없습니다.'}</div>`;
+}
+$('askChips').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { askFilter = b.dataset.f; q = $('q').value = ''; draw(); } });
+$('askList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-ask]'); if (!b || b.disabled) return;
+  const r = asks.find(x => x.no === b.closest('.ride').dataset.no); b.disabled = true;
+  try { const d = await callAsk(b.dataset.ask, { no: r.no, seen: r.updatedAt }); asks = asks.map(x => x.no === d.ask.no ? d.ask : x); drawAsks(); toast(b.dataset.ask === 'done' ? `${r.no} 답변 완료로 표시했습니다` : `${r.no} 다시 대기로 돌렸습니다`); }
+  catch (x) { b.disabled = false; if (x.status === 401) return signOut(x.message); toast(x.message); if (x.status === 409) refresh(false); }
+});
 $('chips').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { filter = b.dataset.f; q = $('q').value = ''; draw(); } });
 $('q').addEventListener('input', e => { q = e.target.value; draw(); });
 $('list').addEventListener('input', e => {
@@ -264,18 +291,18 @@ function signOut(msg) { key = ''; sessDel(); me = null; $('app').hidden = true; 
 $('logout').onclick = () => { sessDel(); location.reload(); };
 $('reload').onclick = () => refresh(true);
 async function refresh(loud) {
-  try { rides = (await call('list')).rides; if (!document.activeElement || !document.activeElement.matches('.usd')) draw(); if (loud) toast('새로 불러왔습니다'); }
+  try { [{ rides }] = await Promise.all([call('list'), getAsks()]); if (!document.activeElement || !document.activeElement.matches('.usd')) draw(); if (loud) toast('새로 불러왔습니다'); }
   catch (e) { if (e.status === 401) signOut(e.message); else if (loud) toast(e.message); }
 }
 async function enter() {
   let d, m;
-  try { [d, m] = await Promise.all([call('list'), post(HK_API, { path: '/api/admin/me', method: 'POST', key, body: {} })]); }
+  try { [d, m] = await Promise.all([call('list'), post(HK_API, { path: '/api/admin/me', method: 'POST', key, body: {} }), getAsks()]); }
   catch (e) { if (e.status === 401 || e.status === 403) return signOut(e.status === 401 && !$('login').hidden ? '로그인 정보를 확인하세요.' : e.message); $('login').hidden = false; lgMsg(e.message); return; }
   sessSet(key); me = m.me || m.staff || m;
   $('login').hidden = true; $('app').hidden = false; $('logout').hidden = false; $('reload').hidden = false; lgMsg('');
   $('whoami').textContent = me.master ? '관리자 비밀번호로 접속 (메일은 직원 계정으로만 발송)' : `${me.name || ''} (${me.email || ''})`;
   rides = d.rides;
-  const no = new URLSearchParams(location.search).get('no'); if (no && rides.some(r => r.no === no)) q = $('q').value = no;
+  const no = new URLSearchParams(location.search).get('no'); if (no && [...rides, ...asks].some(r => r.no === no)) q = $('q').value = no;
   draw();
 }
 setInterval(() => { if (key && !document.hidden && !document.querySelector('dialog[open]')) refresh(false); }, 60e3);
