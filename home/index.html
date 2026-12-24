@@ -347,13 +347,11 @@ function pose(x,y,a){kite.x=x;kite.y=y;kite.a=a;$('pp').setAttribute('transform'
 function launch(){if(kite.g)return;cancelAnimationFrame(sail);route();if(calm){place(1);return}const t0=performance.now(),go=n=>{const t=cl((n-t0)/(innerWidth<820?3600:3000));place(innerWidth<820?1-Math.pow(1-Math.pow(t,1.35),2):1-Math.pow(1-t,2.2));sail=t<1?requestAnimationFrame(go):0};sail=requestAnimationFrame(go)}
 {const e=document.querySelector('.mail');e.addEventListener('mouseenter',()=>sail||kite.run||launch());e.addEventListener('click',launch)}
 let q=0;addEventListener('scroll',()=>{if(!q){q=1;requestAnimationFrame(()=>{q=0;draw()})}},{passive:true});addEventListener('resize',()=>{const k=innerWidth+'|'+tall();if(k!=was)size()});addEventListener('load',size);
-/* when the scroll comes to rest between two pages, finish turning the page, slowly and in the same direction */
-let dir=1,last=0,idle=0,run=0,touch=0;var calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* the page just follows the scroll, on phones and computers alike; only a menu link glides, and any touch of the wheel, keys or screen takes over */
+let run=0;var calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function glide(to){cancelAnimationFrame(run);const from=scrollY,dist=to-from,T0=performance.now(),D=calm?1:cl(520+Math.abs(dist)*.75,650,2600);const step=n=>{const t=cl((n-T0)/D),e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;scrollTo(0,from+dist*e);run=t<1?requestAnimationFrame(step):0};run=requestAnimationFrame(step)}
-function settle(){if(run||touch||innerWidth<820)return;/* phones: the page just follows the finger */const y=scrollY,p=pos(y),i=Math.floor(p),f=p-i;if(f<.004||f>.996||i<0||i>=L.length-1)return;glide((dir>0?f>.07:f>.93)?L[i+1][0]:L[i][1])}
-const wait=()=>{clearTimeout(idle);idle=setTimeout(settle,90)},stop=()=>{if(run){cancelAnimationFrame(run);run=0}wait()};
-addEventListener('scroll',()=>{const y=scrollY;if(!run&&y!=last)dir=y>last?1:-1;last=y;if(!run)wait()},{passive:true});
-addEventListener('wheel',stop,{passive:true});addEventListener('keydown',stop);addEventListener('touchstart',()=>{touch=1;stop()},{passive:true});for(const e of['touchend','touchcancel'])addEventListener(e,()=>{touch=0;wait()},{passive:true});
+const stop=()=>{if(run){cancelAnimationFrame(run);run=0}};
+addEventListener('wheel',stop,{passive:true});addEventListener('keydown',stop);addEventListener('touchstart',stop,{passive:true});
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;e.preventDefault();const i=S.indexOf($(a.getAttribute('href').slice(1)));if(i>=0)glide(L[i][0])});
 /* request bar */
 /* numbers can be typed as well as stepped: a tap selects the number, typing counts at once, leaving the box tidies it up */
