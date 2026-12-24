@@ -2995,8 +2995,16 @@ const hN = h => nightsBetween(h.checkIn, h.checkOut) + (h.ci2 && h.co2 ? nightsB
 const hN1 = h => nightsBetween(h.checkIn, h.checkOut), hN2 = h => h.ci2 && h.co2 ? nightsBetween(h.ci2, h.co2) : 0;
 const roomSell = (h, r) => (+r.qty || 0) * ((+r.rate || 0) * hN1(h) + (+r.rate2 > 0 ? +r.rate2 : +r.rate || 0) * hN2(h));
 const roomNet = (h, r) => (+r.qty || 0) * ((+r.net || 0) * hN1(h) + (+r.net2 > 0 ? +r.net2 : +r.net || 0) * hN2(h));
-const hotelSum = h => h.rooms.reduce((a, r) => a + roomSell(h, r), 0);
-const hotelNet = h => h.rooms.reduce((a, r) => a + roomNet(h, r), 0);
+// Children (2026-12-24): wf.land.chd of the PAX are children. A hotel that charges children's breakfast differently has h.bfc (KRW per child per night).
+// Breakfast priced separately (bfm extra): a child pays bfc instead of the adult bfp. Breakfast in the room rate (incl): bfc is charged on top (blank = free). No bfc or no children = nothing changes.
+function childAdjKRW(h) {
+  const chd = +(wf.land || {}).chd || 0, c = h.bfc === '' || h.bfc == null ? NaN : +h.bfc; if (!(chd > 0) || !Number.isFinite(c)) return 0; // blank = same as before, 0 = children's breakfast is free
+  const heads = hotelHeads(), beds = cardBeds(h), k = heads > 0 && beds > 0 ? Math.min(chd, Math.round(chd * beds / heads)) : chd, delta = h.bfm === 'extra' ? c - (+h.bfp || 0) : c, bm = h.bft === 'incl' ? 1 : (TAXM[h.tax] || 1);
+  return Math.round(k * delta * bm * hN(h));
+}
+const childAdjSell = h => { const k = childAdjKRW(h); return k ? Math.ceil(k / (+wf.hotelFx || 1250) * (1 + (+wf.hotelMarkup || 0) / 100)) : 0; };
+const hotelSum = h => { const v = h.rooms.reduce((a, r) => a + roomSell(h, r), 0); return v > 0 ? v + childAdjSell(h) : v; };
+const hotelNet = h => { const v = h.rooms.reduce((a, r) => a + roomNet(h, r), 0); return v > 0 ? v + childAdjKRW(h) : v; };
 // selling rate per room-night (USD) from the hotel's net rate (KRW): exchange rate + hotel markup, rounded up to a dollar
 const sellRate = net => { const fx = +wf.hotelFx || 1250; return Math.ceil(net / fx * (1 + (+wf.hotelMarkup || 0) / 100)); };
 // the three numbers the buyer quote needs: per pax per night, per pax for the stay, and the hotel total (selling price, USD)
@@ -3164,7 +3172,8 @@ function drawWorkflow() {
       <div class="hbase"><label>세금·봉사료<select data-f="tax">${opt(TAXL, h.tax || 'incl')}</select></label>
         <label>조식<select data-f="bfm">${opt([['incl', '포함'], ['extra', '별도 (1인 가격)']], h.bfm || 'incl')}</select></label>
         ${h.bfm === 'extra' ? `<label>조식 1인 (₩)<input class="bfp" data-f="bfp" type="number" min="0" step="1000" value="${h.bfp || ''}" placeholder="예: 25000"></label>
-        <label>조식 세금 기준<select data-f="bft">${opt([['same', '객실과 같음'], ['incl', '포함']], h.bft || 'same')}</select></label>` : ''}</div>
+        <label>조식 세금 기준<select data-f="bft">${opt([['same', '객실과 같음'], ['incl', '포함']], h.bft || 'same')}</select></label>` : ''}
+        ${true ? `<label title="${h.bfm === 'extra' ? '아동은 성인 조식 대신 이 금액' : '객실 요금에 조식이 포함이면 아동 조식은 추가금 (무료면 비움)'}">아동 조식 1인 (₩)<input class="bfp" data-f="bfc" type="number" min="0" step="1000" value="${h.bfc === '' || h.bfc == null ? '' : h.bfc}" placeholder="${h.bfm === 'extra' ? '비우면 성인과 같음 · 무료는 0' : '추가금 · 비우면 없음'}"></label>` : ''}</div>
       ${h.rooms.map((r, j) => { const c = roomCalc(h, r); return `<div class="hl3">
         <span class="rt" data-rl="${i}:${j}">${esc(r.type)} ${r.qty}실</span>
         <label>회신 요금 / 1실 1박 (₩)<input data-r="${j}" data-rf="quote" type="number" min="0" step="1000" value="${r.quote || ''}" placeholder="호텔 회신 그대로"></label>
@@ -3186,6 +3195,7 @@ function drawWorkflow() {
     <div class="row">
       <label>Land Fee / pax (US$)<input id="w-pp" type="number" min="0" value="${L.perPerson}"></label>
       <label>PAX<input id="w-pax" type="number" min="1" value="${L.pax}" style="width:80px"></label>
+      <label title="만 12세 미만 · PAX 중 아동 수 · 호텔 카드의 아동 조식 가격으로 계산">아동 (만 12세 미만)<input id="w-chd" type="number" min="0" max="${L.pax}" value="${L.chd || 0}" style="width:64px"></label>
       <div><span class="hint">Total</span><br><span class="big" id="w-ltot">${money(L.perPerson * L.pax)}</span></div>
       <span class="hint">${L.manual ? `<b style="color:#b42318">직원 지정 Land Fee</b> · 바이어에게 보내기·PDF·견적 메일 모두 이 금액 (사이트 계산가 ${money(sitePrice())}) <button class="btn ghost sm" id="w-land-site">사이트 계산가로 되돌리기</button>` : `사이트 계산가 ${money(sitePrice())} · 금액을 고치거나 원가표를 고치면 직원 지정 금액이 되어 바이어에게 보내는 견적에도 그대로 들어감`}</span>
     </div>
@@ -3243,20 +3253,20 @@ function hotelCall(m) {
   return (HOTEL_TITLE.test(m) ? m : m + ' 매니저') + '님';
 }
 function hotelMail(h) {
-  const n = hN(h), pax = headsR(current);
+  const n = hN(h), pax = headsR(current), chd = Math.min(+(wf.land || {}).chd || 0, pax), paxKo = chd > 0 ? `성인 ${pax - chd}명, 아동(만 12세 미만) ${chd}명 (조식 아동 요금도 알려 주세요)` : `성인 ${pax}명`;
   const subject = `[하킴트래블코리아] 객실 문의_${h.checkIn ? MON[+h.checkIn.slice(5, 7) - 1] : 'TBD'}_${n}N_${ccShow(wf.country) || 'TBD'}_${pax}PAX_${h.name || '호텔명'}`;
   const body = [`안녕하십니까 ${hotelCall(h.manager)},`, `하킴 트래블 코리아 ${mailName() ? mailName() + '입니다.' : '입니다.'}`, '',
     '아래와 같은 일정으로 예약 가능 여부와 단체 금액 확인 부탁드립니다.', '',
-    ...(!h.ci2 && (h.alts || []).some(a => a.checkIn && a.checkOut) ? [`* 지점: ${h.name || '-'}`, `* 객실 타입: ${roomsKo(h)} (객실 구성 변동 가능)`, `* 투숙 인원: 성인 ${pax}명${h.breakfast ? ', 조식 포함' : ''}`,
+    ...(!h.ci2 && (h.alts || []).some(a => a.checkIn && a.checkOut) ? [`* 지점: ${h.name || '-'}`, `* 객실 타입: ${roomsKo(h)} (객실 구성 변동 가능)`, `* 투숙 인원: ${paxKo}${h.breakfast ? ', 조식 포함' : ''}`,
       `* 손님 국적: ${ccShow(wf.country) || MARKET[current.options.market] || '-'}`, '',
       '※ 아래 옵션 중 한 가지 일정으로만 진행될 예정입니다. 옵션별로 예약 가능 여부와 금액을 각각 회신 부탁드립니다.', '',
       ...[{ checkIn: h.checkIn, checkOut: h.checkOut }, ...h.alts.filter(a => a.checkIn && a.checkOut)].flatMap((a, k) => [`<Option ${k + 1}>`, `* 체크인: ${koDate(a.checkIn) || '미정'}`, `* 체크아웃: ${koDate(a.checkOut) || '미정'} (${nightsBetween(a.checkIn, a.checkOut)}박)`, ''])].slice(0, -1)
-    : h.ci2 ? [`* 지점: ${h.name || '-'}`, `* 객실 타입: ${roomsKo(h)} (객실 구성 변동 가능)`, `* 투숙 인원: 성인 ${pax}명${h.breakfast ? ', 조식 포함' : ''}`,
+    : h.ci2 ? [`* 지점: ${h.name || '-'}`, `* 객실 타입: ${roomsKo(h)} (객실 구성 변동 가능)`, `* 투숙 인원: ${paxKo}${h.breakfast ? ', 조식 포함' : ''}`,
       `* 손님 국적: ${ccShow(wf.country) || MARKET[current.options.market] || '-'}`, '',
       '<1st Call>', `* 체크인: ${koDate(h.checkIn) || '미정'}`, `* 체크아웃: ${koDate(h.checkOut) || '미정'} (${nightsBetween(h.checkIn, h.checkOut)}박)`, '',
       '<2nd Call>', `* 체크인: ${koDate(h.ci2) || '미정'}`, `* 체크아웃: ${koDate(h.co2) || '미정'} (${nightsBetween(h.ci2, h.co2)}박)`]
     : [`* 지점: ${h.name || '-'}`, `* 체크인: ${koDate(h.checkIn) || '미정'}`, `* 체크아웃: ${koDate(h.checkOut) || '미정'} (${n}박)`,
-      `* 객실 타입: ${roomsKo(h)} (객실 구성 변동 가능)`, `* 투숙 인원: 성인 ${pax}명${h.breakfast ? ', 조식 포함' : ''}`,
+      `* 객실 타입: ${roomsKo(h)} (객실 구성 변동 가능)`, `* 투숙 인원: ${paxKo}${h.breakfast ? ', 조식 포함' : ''}`,
       `* 손님 국적: ${ccShow(wf.country) || MARKET[current.options.market] || '-'}`]), '', '감사합니다.'].join('\n');
   return `mailto:${encodeURIComponent(h.email)}?cc=contact@hakeemtravel.com&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
@@ -3374,6 +3384,7 @@ $('wf').addEventListener('input', e => {
   if (el.dataset.hcd) return; // city dates: applied on 'change'
   if (el.id === 'w-pp') { wf.land.perPerson = +el.value || 0; wf.land.manual = true; landChanged(); }
   else if (el.id === 'w-pax') wf.land.pax = Math.max(1, +el.value || 1);
+  else if (el.id === 'w-chd') wf.land.chd = Math.min(wf.land.pax, Math.max(0, +el.value || 0));
   else if (el.id === 'w-note') wf.land.note = el.value;
   else if (el.id === 'w-hnote') wf.hotelNote = el.value;
   else if (el.id === 'w-cty') wf.country = ccShow(el.value);
@@ -3404,9 +3415,9 @@ $('wf').addEventListener('input', e => {
       const nm = tr.querySelector('[data-f="name"]'); nm.setAttribute('list', hotelListId(h)); nm.placeholder = `${h.star ? h.star + '★ ' : ''}${el.value ? el.value + ' ' : ''}hotel (목록에서 선택)`;
       $('w-saved').textContent = '저장 안 됨'; return;
     }
-    h[f] = el.type === 'checkbox' ? el.checked : f === 'bfp' ? +el.value || 0 : el.value;
+    h[f] = el.type === 'checkbox' ? el.checked : f === 'bfp' ? +el.value || 0 : f === 'bfc' ? (el.value === '' ? '' : Math.max(0, +el.value || 0)) : el.value;
     if (f === 'bfm') { recalcHotel(h); drawWorkflow(); $('w-saved').textContent = '저장 안 됨'; return; }
-    if (f === 'tax' || f === 'bfp' || f === 'bft') { recalcHotel(h); hotelRatesRefresh(tr, h); }
+    if (f === 'tax' || f === 'bfp' || f === 'bft' || f === 'bfc') { recalcHotel(h); hotelRatesRefresh(tr, h); }
     if (f === 'name') { const x = dirHotel(h.name); if (x) { if (!h.manager && x.manager) { h.manager = x.manager; tr.querySelector('[data-f="manager"]').value = h.manager; } if (!h.email && x.email) { h.email = x.email.split(/\s*\/\s*/)[0]; tr.querySelector('[data-f="email"]').value = h.email; } } }
     if (f === 'city' || f === 'star') { const nm = tr.querySelector('[data-f="name"]'); nm.setAttribute('list', hotelListId(h)); nm.placeholder = `${h.star ? h.star + '★ ' : ''}hotel (목록에서 선택)`; }
     // a hotel with a rate sheet picked (or its dates set) and no reply rate yet: fill the rates from the sheet by itself
@@ -5005,6 +5016,7 @@ function bOptions(days) {
     ${bFrom && staffTour ? `<div class="field"><span class="label">Tour name</span><input id="b-title" value="${esc(bTitle || bAutoTitle())}" placeholder="투어 이름" title="도시·날짜·바이어가 바뀌면 자동으로 바뀜 · 직접 고치면 그 이름으로 고정 (지우면 자동 이름으로 돌아감)" style="width:100%"><span class="hint">${bTitle ? '직접 정한 이름 · 지우면 자동 이름' : '자동 이름 · 도시·날짜·바이어를 바꾸면 따라 바뀌고 Save 때 저장'}</span></div>` : ''}
     <div class="field bf-itin"><span class="label">Market (차량 기준)</span>${bSeg('market', [['mideast', '중동'], ['india', '인도'], ['other', '기타']], s.market, 'c3')}</div>
     <div class="field two"><div><span class="label">PAX</span>${bStep('data-bnum="pax"', s.pax, 1, 84)}</div>${B_HAS_FOC ? `<div><span class="label">FOC</span>${bStep('data-bnum="foc"', s.foc || 0, 0, 5)}</div>` : ''}</div>
+    <div class="field"><span class="label">아동 <span class="hint">(만 12세 미만 · PAX 중 · 호텔 아동 조식 가격 계산)</span></span>${bStep('data-bnum="chd"', Math.min(s.chd | 0, s.pax), 0, s.pax)}</div>
     ${bCountyField(s)}
     ${bSlabField(s)}
     ${bPxcField(s)}
@@ -5292,13 +5304,14 @@ function wfFollowHotels(was, now, heads0, heads1) {
 }
 function wfFollowBuilder() {
   if (typeof wf === 'undefined' || !wf || !current || typeof bFrom === 'undefined' || bFrom !== current.id || !$('wf')) return;
-  let sig; try { sig = [costSig(siteCost()), sitePrice(), bSel.pax, focOf(bSel), JSON.stringify(planStays().map(x => [x.city, x.checkIn, x.checkOut]))].join('|'); } catch (_) { return; }
+  let sig; try { sig = [costSig(siteCost()), sitePrice(), bSel.pax, focOf(bSel), JSON.stringify(planStays().map(x => [x.city, x.checkIn, x.checkOut])), bSel.chd | 0].join('|'); } catch (_) { return; }
   if (sig === wfFollowSig) return; const first = !wfFollowSig; wfFollowSig = sig;
   const was = first ? null : wfFollowStays, heads0 = wfFollowHeads, heads1 = bHeads(), now = planStays(), dated = now.length > 0 && now.every(x => x.checkIn);
   if (first || dated) wfFollowStays = dated ? now : null; // arrival date cleared for a moment: the last dated stays are kept
   wfFollowHeads = heads1; if (first) return;
   let ch = wfFollowHotels(was && dated ? was : [], was && dated ? now : [], heads0, heads1); const hotelsMoved = ch;
   if (+wf.land.pax !== +bSel.pax) { wf.land.pax = bSel.pax; ch = true; }
+  if ((+wf.land.chd || 0) !== Math.min(bSel.chd | 0, bSel.pax)) { wf.land.chd = Math.min(bSel.chd | 0, bSel.pax); ch = true; }
   if (!wf.land.manual && +wf.land.perPerson !== +sitePrice()) { wf.land.perPerson = sitePrice(); ch = true; }
   if (ch) { try { wfSyncBuilder(); landChanged(); } catch (e) { console.error(e); } } // the price card above the itinerary was drawn with the old hotels
   const sv = $('w-saved') ? $('w-saved').textContent : ''; try { drawWorkflow(); } catch (e) { console.error(e); }
@@ -5491,7 +5504,8 @@ bOn('change', e => {
   if (d.btitle !== undefined) { const k = d.btitle, v = el.value.trim(), e2 = (bEdits[k] ||= { rm: [], add: [] }); if (v && v !== el.placeholder) e2.title = v; else delete e2.title; drawBuilder(); return; }
   if (d.b) { if (d.b === 'order') bSel.order = el.value.split(','); else { bSel[d.b] = el.value; if (d.b === 'market' && marketOf(bSel.country) !== el.value) bSel.country = ''; } if (bSel.tier !== 'L') bSel.vehicle = 'std'; }
   else if (d.bnum === 'foc') bSel.foc = Math.min(5, Math.max(0, +el.value || 0));
-  else if (d.bnum) bSel.pax = Math.min(84, Math.max(1, +el.value || 1));
+  else if (d.bnum === 'chd') bSel.chd = Math.min(bSel.pax | 0, Math.max(0, +el.value || 0));
+  else if (d.bnum) { bSel.pax = Math.min(84, Math.max(1, +el.value || 1)); if ((bSel.chd | 0) > bSel.pax) bSel.chd = bSel.pax; }
   else if (d.bk) { bSel[d.bk] = el.checked; if (bSel.seoul === false && !bSel.jeju && !bSel.busan && !bSel.seoul2 && !EXTRA_KEYS.some(c => bSel[c] && (bSel.order || []).includes(c))) { if (bSvc.on.itin) bSel.seoul = true; else bSel.noCity = true; } else bSel.noCity = false; }
   else if (d.bn) bSel[d.bn] = Math.max(1, Math.min(+el.max, +el.value || 1));
   else if (d.bmeal) bSel.meals = ['lunch', 'dinner'].filter(m => m === d.bmeal ? el.checked : bSel.meals.includes(m));
