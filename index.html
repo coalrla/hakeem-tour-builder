@@ -3450,7 +3450,7 @@ document.querySelectorAll('#gate input.pin').forEach(orig => {
 var pendingReq = false; // set when "Request a quotation" opened the login, so the request goes ahead after login
 function hideGate() { document.getElementById('gate').hidden = true; document.body.classList.remove('gated'); pendingReq = false; }
 function onAuth(fresh) {
-  try { localStorage.setItem(AUTH_KEY, JSON.stringify(authOf())); } catch {}
+  try { localStorage.setItem(AUTH_KEY, JSON.stringify(authOf())); localStorage.removeItem('hk-out'); } catch {} // hk-out: see home/session.html
   if (new URLSearchParams(location.search).get('back') === 'guide') { location.replace('guide/#feedback'); return; } // came from the guide page's "Log in to send"
   document.getElementById('gate').hidden = true; document.body.classList.remove('gated');
   const acct = document.getElementById('acct');
@@ -3463,6 +3463,8 @@ function onAuth(fresh) {
   render();
   if (pendingReq) { pendingReq = false; doRequest(document.querySelector('[data-req]')); }
   vipAfterAuth();
+  // the homepage's "My quotations" (?view=quotations) opens the list itself, once
+  try { const u = new URL(location.href); if (u.searchParams.get('view') === 'quotations') { u.searchParams.delete('view'); u.searchParams.delete('login'); history.replaceState(null, '', u.pathname + u.search + u.hash); showMy(); } } catch {}
 }
 function gateWelcome() {
   const w = document.getElementById('welcome');
@@ -3516,7 +3518,7 @@ document.getElementById('gate').addEventListener('click', async e => {
   }
 });
 document.addEventListener('click', e => {
-  if (e.target.id === 'acct-out') { try { localStorage.removeItem(AUTH_KEY); } catch {} BUYER = null; TOKEN = ''; lastReq = null; REVISE = ''; reviseBar(); hideQuote(); document.getElementById('acct').hidden = true; document.getElementById('auth-btns').hidden = false; document.getElementById('welcome').hidden = true; render(); }
+  if (e.target.id === 'acct-out') { try { localStorage.removeItem(AUTH_KEY); localStorage.setItem('hk-out', '1'); } catch {} BUYER = null; TOKEN = ''; lastReq = null; REVISE = ''; reviseBar(); hideQuote(); document.getElementById('acct').hidden = true; document.getElementById('auth-btns').hidden = false; document.getElementById('welcome').hidden = true; render(); }
   const ab = e.target.closest('[data-auth]'); if (ab) { pendingReq = false; showGate(ab.dataset.auth); gateMsg(''); }
   if (e.target.id === 'g-x' || e.target.id === 'gate') hideGate();
   if (e.target.id === 'welcome-x') document.getElementById('welcome').hidden = true;
@@ -4795,7 +4797,7 @@ function tourStart() {
 }
 document.getElementById('tour-btn').addEventListener('click', tourStart);
 document.addEventListener('keydown', e => { if (!tourEls) return; if (e.key === 'Escape') tourEnd(); if (e.key === 'ArrowRight' && tourI + 1 < TOUR.length) tourShow(tourI + 1); if (e.key === 'ArrowLeft' && tourI > 0) tourShow(tourI - 1); });
-setTimeout(() => { let seen = false; try { seen = !!localStorage.getItem(TOUR_KEY); } catch {} if (!seen && document.getElementById('gate').hidden && document.getElementById('vw').hidden && !document.body.classList.contains('vip-on')) tourStart(); }, 700);
+setTimeout(() => { let seen = false; try { seen = !!localStorage.getItem(TOUR_KEY); } catch {} if (!seen && document.getElementById('gate').hidden && document.getElementById('vw').hidden && !document.body.classList.contains('vip-on') && !document.body.classList.contains('qv-on') && !/[?&]view=quotations/.test(location.search)) tourStart(); }, 700);
 </script>
 </body>
 </html>
