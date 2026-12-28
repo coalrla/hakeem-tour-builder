@@ -39,9 +39,9 @@ header img { height:44px; } header h1 { margin:0; font-size:1.3rem; } header .sp
 .tools select { border:1px solid var(--line); border-radius:7px; padding:4px 6px; background:#fff; }
 .legend i { display:inline-block; width:11px; height:11px; border-radius:3px; margin:0 4px 0 10px; vertical-align:-1px; border:1px solid #0001; }
 #scroll { position:relative; flex:1; min-height:240px; overflow:auto; background:#fff; border:1px solid var(--line); border-radius:12px; overflow-anchor:none; }
-.month h2 { margin:0; padding:14px 14px 6px; font-size:1.05rem; }
-.month table { width:100%; min-width:820px; border-collapse:collapse; font-size:.88rem; }
-.month th { font-size:.74rem; color:var(--muted); text-align:center; padding:6px 4px; border-bottom:1px solid var(--line); }
+.month h2 { margin:0; padding:0 14px; height:44px; line-height:44px; box-sizing:border-box; font-size:1.05rem; position:sticky; top:0; z-index:3; background:#fff; }
+.month table { width:100%; min-width:900px; border-collapse:collapse; font-size:.88rem; }
+.month th { position:sticky; top:44px; z-index:2; background:#fff; box-shadow:0 1px 0 var(--line); font-size:.74rem; color:var(--muted); text-align:center; padding:6px 4px; border-bottom:1px solid var(--line); }
 .month td { border-bottom:1px solid var(--line); padding:3px 4px; text-align:center; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .month input.t, .month select, .month input[type=text] { border:1px solid transparent; border-radius:6px; padding:3px 5px; background:transparent; }
 .month input.t { width:64px; text-align:center; }
@@ -54,10 +54,25 @@ tr.off { background:var(--off); } tr.leave { background:var(--leave); } tr.am { 
 tr.today td:first-child { box-shadow:inset 3px 0 0 var(--brand); }
 td.d { text-align:left; padding-left:10px; } td.sun { color:#b3261e; }
 td.d small { color:#b3261e; margin-left:6px; }
+.rq { font-size:.74rem; border:1px solid var(--brand); color:var(--brand); background:#fff; border-radius:999px; padding:2px 10px; cursor:pointer; white-space:nowrap; font-weight:600; }
+.rq.pend { border-color:#c77d00; color:#8a5600; background:#fff4dc; } .rq.ok { border-color:#2e7d32; color:#2e7d32; background:#eaf6ea; } .rq.no { border-color:#b3261e; color:#b3261e; background:#fdeceb; }
+#s-pend.alert { border-color:#c77d00; color:#8a5600; background:#fff4dc; }
+#md { position:fixed; inset:0; background:#14243b66; display:flex; align-items:center; justify-content:center; z-index:20; padding:12px; }
+#md .box { background:#fff; border-radius:12px; width:min(560px,100%); max-height:90vh; overflow:auto; padding:18px; display:grid; gap:10px; }
+#md h3 { margin:0; font-size:1.05rem; }
+#md label { display:grid; gap:4px; font-size:.8rem; color:var(--muted); }
+#md input, #md select, #md textarea { border:1px solid var(--line); border-radius:8px; padding:8px 10px; background:#fff; color:var(--ink); width:100%; }
+#md .fr { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+#md .bt { display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; }
+#md .it { border:1px solid var(--line); border-radius:10px; padding:10px 12px; display:grid; gap:6px; font-size:.9rem; }
+#md .kvs { display:grid; grid-template-columns:auto 1fr; gap:3px 12px; font-size:.88rem; } #md .kvs span { color:var(--muted); }
+#md .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; } #md .row input { flex:1; min-width:140px; width:auto; }
+.rqc { min-width:78px; }
 #print { display:none; }
 @media (max-width:700px) { header { padding:8px 12px; flex-wrap:wrap; gap:4px 10px; } header img { height:32px; } header h1 { font-size:1.05rem; white-space:nowrap; } header #whoami { order:1; flex-basis:100%; } header #logout { white-space:nowrap; padding:4px 10px; } .acts { flex-wrap:wrap; } .acts .btn { white-space:nowrap; } #app { padding:8px; height:auto; } #scroll { height:70vh; flex:none; } }
 @page { size:A4 portrait; margin:9mm; }
 @media print {
+  #md { display:none !important; }
   html, body { height:auto; background:#fff; }
   body > :not(#print) { display:none !important; }
   #print { display:block; color:#000; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
@@ -110,7 +125,7 @@ input.t[readonly]{background:#f0f0f0;color:#555;cursor:default}
     <div class="kv"><span>근무일</span><b id="s-days">–</b></div>
     <div class="kv"><span>근무시간</span><b id="s-work">–</b></div>
     <div class="kv"><span>초과근무(OT)</span><b id="s-ot">–</b></div>
-    <div class="acts"><span class="hint" id="s-msg" role="status"></span><button class="btn ghost" id="s-save" type="button">저장</button><button class="btn ghost" id="s-xlsx" type="button">엑셀 다운로드</button><button class="btn" id="s-print" type="button">이 달 인쇄 (A4)</button></div>
+    <div class="acts"><span class="hint" id="s-msg" role="status"></span><button class="btn ghost" id="s-pend" type="button" hidden>승인 대기 <b id="s-pn">0</b></button><button class="btn ghost" id="s-save" type="button">저장</button><button class="btn ghost" id="s-xlsx" type="button">엑셀 다운로드</button><button class="btn" id="s-print" type="button">이 달 인쇄 (A4)</button></div>
   </div>
   <div class="tools">
     <span class="hint" id="s-base"></span>
@@ -118,6 +133,7 @@ input.t[readonly]{background:#f0f0f0;color:#555;cursor:default}
   </div>
   <div id="scroll"></div>
 </main>
+<div id="md" hidden><div class="box" id="md-box" role="dialog" aria-modal="true"></div></div>
 <div id="print"></div>
 
 <script>
@@ -146,6 +162,7 @@ const hm = n => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
 
 let key = '', me = null, who = null, base = '10:00', data = {}, view = THIS, shown = [], gen = 0, chain = Promise.resolve();
 const pending = new Map();   // edits not yet confirmed by the server
+const reqs = {};             // time-change requests, keyed by email|date
 // default shift: 09:00-18:00 for this account only, 10:00-19:00 for everyone else
 const baseOf = email => email === 'kmr@hakeemtravel.com' ? '09:00' : '10:00';
 // "9", "930", "0930", "9:30" -> "09:30"; anything else -> null
@@ -198,7 +215,7 @@ function datesOf(ym) {
 function rowHTML(date, r) {
   const i = dayInfo(date), c = calc(date, r); r = r || {};
   const cls = r.type === 'off' ? 'off' : r.type || (i.off ? 'off' : '');
-  const lock = locked(date) ? ' readonly title="자동 기록 시간은 관리자만 수정할 수 있습니다"' : '';
+  const lock = locked(date) ? ' readonly title="자동 기록 시간은 수정 요청으로 바꿀 수 있습니다"' : '';
   return `<tr data-date="${date}" class="${cls}${date === TODAY ? ' today' : ''}">
     <td class="d${i.w === 0 || i.hol ? ' sun' : ''}">${Number(date.slice(5, 7))}/${Number(date.slice(8))} (${i.wd})${i.hol ? `<small>${esc(i.hol)}</small>` : ''}</td>
     <td><input type="text" class="t" inputmode="numeric" maxlength="5" data-f="in"${lock} value="${esc(r.in || '')}" aria-label="${date} 출근"></td>
@@ -206,11 +223,12 @@ function rowHTML(date, r) {
     <td>${c.worked ? hm(c.work) : ''}</td>
     <td>${c.ot ? `<b>${hm(c.ot)}</b>` : c.worked ? '0:00' : ''}</td>
     <td><select data-f="type" aria-label="${date} 구분">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}"${(r.type || '') === k ? ' selected' : ''}>${v}</option>`).join('')}</select></td>
-    <td><input type="text" data-f="note" maxlength="200" value="${esc(r.note || '')}" aria-label="${date} 비고"></td></tr>`;
+    <td><input type="text" data-f="note" maxlength="200" value="${esc(r.note || '')}" aria-label="${date} 비고"></td>
+    <td class="rqc">${rqCell(date)}</td></tr>`;
 }
 function monthHTML(ym) {
   const body = data[ym]
-    ? `<table><thead><tr><th style="text-align:left;padding-left:10px">날짜</th><th>출근</th><th>퇴근</th><th>근무시간<small>(점심시간 1시간)</small></th><th>OT</th><th>구분</th><th>비고</th></tr></thead><tbody>${datesOf(ym).map(d => rowHTML(d, data[ym][d])).join('')}</tbody></table>`
+    ? `<table><thead><tr><th style="text-align:left;padding-left:10px">날짜</th><th>출근</th><th>퇴근</th><th>근무시간<small>(점심시간 1시간)</small></th><th>OT</th><th>구분</th><th>비고</th><th>수정 요청</th></tr></thead><tbody>${datesOf(ym).map(d => rowHTML(d, data[ym][d])).join('')}</tbody></table>`
     : '<p class="hint" style="padding:0 14px;min-height:900px">불러오는 중…</p>';
   return `<h2>${label(ym)}</h2>${body}`;
 }
@@ -225,8 +243,10 @@ function paint(ym) {
 async function loadMonth(ym) {
   const g = gen;
   try {
-    const d = await hr('month', { email: who.email, month: ym });
+    const [d, q] = await Promise.all([hr('month', { email: who.email, month: ym }), hr('requests', { email: who.email, month: ym }).catch(() => ({ requests: [] }))]);
     if (g !== gen) return;
+    Object.keys(reqs).forEach(k => { if (k.startsWith(who.email + '|' + ym)) delete reqs[k]; });
+    (q.requests || []).forEach(r => { reqs[r.email + '|' + r.date] = r; });
     data[ym] = d.days || {};
     pending.forEach(p => { if (p.email === who.email && p.date.startsWith(ym)) data[ym][p.date] = p.rec; });
     paint(ym);
@@ -351,6 +371,99 @@ async function pick(person) {
 }
 $('s-staff').onchange = () => pick(me.staff.find(x => x.email === $('s-staff').value));
 
+/* ---------- time-change requests ---------- */
+const KINDS = ['외근', '출장', '기타'];
+const ST = { pending: ['대기', 'pend'], approved: ['승인', 'ok'], rejected: ['반려', 'no'] };
+const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+const dlabel = d => `${Number(d.slice(5, 7))}/${Number(d.slice(8))} (${dayInfo(d).wd})`;
+const canAsk = date => !(me && me.admin) && date >= LOCK_FROM && date <= TODAY && date >= addD(TODAY, -30);
+function rqCell(date) {
+  const q = reqs[who.email + '|' + date];
+  if (q) { const [t, c] = ST[q.status] || ST.pending; return `<button type="button" class="rq ${c}" data-rq="${date}">${t}</button>`; }
+  return canAsk(date) ? `<button type="button" class="rq" data-rq="${date}">수정 요청</button>` : '';
+}
+const mdOpen = html => { $('md-box').innerHTML = html; $('md').hidden = false; };
+const mdClose = () => { $('md').hidden = true; $('md-box').innerHTML = ''; };
+const span = q => { const c = calc(q.date, { in: q.in, out: q.out }); return `${q.in} – ${q.out}${c.worked ? ` (근무 ${hm(c.work)})` : ''}`; };
+function formHTML(date) {
+  const cur = (data[date.slice(0, 7)] || {})[date] || {}, again = reqs[who.email + '|' + date];
+  return `<h3>시간 수정 요청 · ${dlabel(date)}</h3>
+    <p class="hint" style="margin:0">자동 기록: 출근 ${esc(cur.in || '–')} / 퇴근 ${esc(cur.out || '–')}<br>hakeem@hakeemtravel.com이 승인하면 근무시수표에 반영됩니다. 승인 전에는 기존 기록이 그대로 유지됩니다.</p>
+    ${again && again.status === 'rejected' ? `<p class="err" style="margin:0">이전 요청이 반려되었습니다${again.reply ? ': ' + esc(again.reply) : ''}</p>` : ''}
+    <div class="fr"><label>출근<input id="q-in" maxlength="5" inputmode="numeric" value="${esc(cur.in || base)}"></label>
+    <label>퇴근<input id="q-out" maxlength="5" inputmode="numeric" value="${esc(cur.out || baseOut())}"></label>
+    <label>구분<select id="q-kind">${KINDS.map(k => `<option>${k}</option>`).join('')}</select></label></div>
+    <label>사유 (필수)<textarea id="q-why" maxlength="200" rows="3" placeholder="예: 인천공항 고객 응대 (11:00~18:00)"></textarea></label>
+    <div class="err" id="q-err"></div>
+    <div class="bt"><button type="button" class="btn ghost" data-act="close">닫기</button><button type="button" class="btn" data-act="send" data-date="${date}">요청 보내기</button></div>`;
+}
+function decideHTML(q) {
+  return `<div class="row"><input class="rep" maxlength="100" placeholder="처리 메모 (반려할 때는 필수)"><button type="button" class="btn" data-act="approve">승인</button><button type="button" class="btn ghost" data-act="reject">반려</button></div>`;
+}
+function infoHTML(q) {
+  const [t, c] = ST[q.status] || ST.pending, b = q.before || {};
+  return `<div class="kvs"><span>직원</span><b>${esc(q.name || q.email)}</b><span>날짜</span><b>${dlabel(q.date)}</b>
+    <span>기존 기록</span><b>${esc(b.in || '기록 없음')} – ${esc(b.out || '기록 없음')}</b><span>요청 시간</span><b>${esc(span(q))}</b>
+    <span>구분</span><b>${esc(q.kind)}</b><span>사유</span><b>${esc(q.reason)}</b>
+    <span>상태</span><b><span class="rq ${c}" style="cursor:default">${t}</span>${q.reply ? ' ' + esc(q.reply) : ''}</b></div>`;
+}
+function detailHTML(q) {
+  const admin = me && me.admin;
+  return `<h3>시간 수정 요청</h3><div data-id="${esc(q.id)}">${infoHTML(q)}
+    ${admin && q.status === 'pending' ? decideHTML(q) : ''}<div class="err" id="q-err"></div></div>
+    <div class="bt">${!admin && q.status === 'pending' ? `<button type="button" class="btn ghost" data-act="cancel" data-id="${esc(q.id)}">요청 취소</button>` : ''}
+    ${!admin && q.status === 'rejected' && canAsk(q.date) ? `<button type="button" class="btn" data-act="again" data-date="${q.date}">다시 요청</button>` : ''}
+    <button type="button" class="btn ghost" data-act="close">닫기</button></div>`;
+}
+let pendList = [];
+function listHTML() {
+  return `<h3>승인 대기 ${pendList.length}건</h3>` + (pendList.length
+    ? pendList.map(q => `<div class="it" data-id="${esc(q.id)}">${infoHTML(q)}${decideHTML(q)}</div>`).join('') + '<div class="err" id="q-err"></div>'
+    : '<p class="hint">대기 중인 요청이 없습니다.</p>') + '<div class="bt"><button type="button" class="btn ghost" data-act="close">닫기</button></div>';
+}
+async function refreshPending() {
+  try { const d = await hr('pending'); pendList = d.requests || []; $('s-pn').textContent = pendList.length; $('s-pend').classList.toggle('alert', pendList.length > 0); } catch (e) {}
+}
+$('s-pend').onclick = async () => { await refreshPending(); mdOpen(listHTML()); };
+window.addEventListener('focus', () => { if (me && me.admin && key) refreshPending(); });
+$('scroll').addEventListener('click', e => {
+  const b = e.target.closest('[data-rq]'); if (!b) return;
+  const date = b.dataset.rq, q = reqs[who.email + '|' + date];
+  mdOpen(q ? detailHTML(q) : formHTML(date));
+});
+$('md').addEventListener('click', e => { if (e.target === $('md')) mdClose(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('md').hidden) mdClose(); });
+$('md-box').addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const act = b.dataset.act, err = t => { const el = $('q-err'); if (el) el.textContent = t; };
+  if (act === 'close') return mdClose();
+  if (act === 'again') return mdOpen(formHTML(b.dataset.date).replace(/<p class="err"[^>]*>.*?<\/p>/, ''));
+  try {
+    b.disabled = true;
+    if (act === 'send') {
+      const date = b.dataset.date, tin = parseTime($('q-in').value), tout = parseTime($('q-out').value), why = $('q-why').value.trim();
+      if (!tin || !tout) { b.disabled = false; return err('출근·퇴근 시간을 0930 또는 09:30 형식으로 입력하세요.'); }
+      if (tin === tout) { b.disabled = false; return err('출근과 퇴근 시간이 같습니다.'); }
+      if (!why) { b.disabled = false; return err('사유를 입력하세요.'); }
+      const d = await hr('request', { email: who.email, date, in: tin, out: tout, kind: $('q-kind').value, reason: why });
+      reqs[who.email + '|' + date] = d.request; paint(date.slice(0, 7)); mdClose();
+      $('s-msg').textContent = '수정 요청을 보냈습니다. 승인되면 반영됩니다.';
+    } else if (act === 'cancel') {
+      await hr('cancel', { id: b.dataset.id });
+      Object.keys(reqs).forEach(k => { if (reqs[k].id === b.dataset.id) { const m = k.split('|')[1].slice(0, 7); delete reqs[k]; paint(m); } });
+      mdClose();
+    } else {
+      const it = b.closest('[data-id]'), reply = it.querySelector('.rep').value.trim();
+      if (act === 'reject' && !reply) { b.disabled = false; return err('반려할 때는 사유를 적어 주세요.'); }
+      const d = await hr('decide', { id: it.dataset.id, approve: act === 'approve', reply }), q = d.request;
+      reqs[q.email + '|' + q.date] = q;
+      if (q.email === who.email) loadMonth(q.date.slice(0, 7));
+      await refreshPending();
+      if ($('md-box').querySelector('.it')) mdOpen(listHTML()); else mdClose();
+    }
+  } catch (x) { b.disabled = false; if (x.status === 401) { mdClose(); return signOut(); } err(x.message); }
+});
+
 /* ---------- print ---------- */
 function buildPrint(ym) {
   const t = totals(ym);
@@ -464,6 +577,7 @@ async function enter() {
     $('s-staff').innerHTML = me.staff.map(x => `<option value="${esc(x.email)}">${esc(x.name)}</option>`).join('');
     $('s-staff').hidden = false; $('s-name').hidden = true; $('s-staff').value = me.email;
   }
+  if (me.admin) { $('s-pend').hidden = false; refreshPending(); }
   view = THIS;
   await pick({ email: me.email, name: me.name });
 }
