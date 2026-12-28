@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>My account | Hakeem Travel Korea</title><link rel="icon" type="image/png" href="../favicon.png">
+<style>
+@font-face{font-display:swap;font-family:"ZEN SERIF";src:url(../fonts/zen-serif-latin.woff2) format("woff2")}
+@font-face{font-display:swap;font-family:SUIT;font-weight:100 900;src:url(../fonts/suit-latin.woff2) format("woff2")}
+@font-face{font-display:swap;font-family:"Plex Ar";src:url(../home/fonts/plex-arabic.woff2) format("woff2")}
+@font-face{font-display:swap;font-family:"El Messiri";src:url(../home/fonts/el-messiri-arabic.woff2) format("woff2")}
+:root{--ink:#1b1020;--muted:#5d5266;--vio:#5a2d82;--red:#a3203c;--hair:rgba(27,16,32,.16);--se:"ZEN SERIF",serif;--sa:SUIT,system-ui,sans-serif}
+html[dir=rtl]{--se:"ZEN SERIF","El Messiri",serif;--sa:SUIT,"Plex Ar",system-ui,sans-serif}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+body{background:#fff;color:var(--ink);font:16px/1.55 var(--sa)}
+a,button{all:unset;cursor:pointer}a:focus-visible,button:focus-visible{outline:2px solid var(--vio);outline-offset:3px}
+header{border-bottom:1px solid var(--ink)}header>div{max-width:1240px;margin:auto;padding:0 40px;height:84px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:20px}
+header img{height:44px;display:block}nav{display:flex;gap:28px}nav:last-child{justify-content:flex-end}nav :hover{color:var(--vio)}
+main{max-width:1240px;margin:auto;padding:60px 40px 90px;min-height:70vh}
+h1{font:400 56px/1.12 var(--se)}.sub{color:var(--muted);margin-top:12px}
+.g{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:72px;margin-top:50px}
+h2{font:400 30px/1.25 var(--se);padding-bottom:14px;border-bottom:1px solid var(--ink)}section+section{margin-top:52px}aside h2{font-size:24px}
+ul{list-style:none;padding:0}li{border-bottom:1px solid var(--hair)}
+.r{display:grid;grid-template-columns:minmax(0,1fr) 170px 100px;gap:24px;align-items:center;padding:19px 0}
+.r b{font-weight:500;font-size:18px;line-height:1.4;display:block}.r small{font-size:14.5px;color:var(--muted)}.r .s{font-size:15px;color:var(--muted)}.r .s.go,.r>a,.r>button{color:var(--vio)}
+.r>a,.r>button{justify-self:end;font:400 21px/1.3 var(--se);border-bottom:1px solid transparent}.r>a:hover,.r>button:hover{border-color:var(--vio)}
+.d{padding:2px 0 24px;max-width:600px}.d dl{margin:0}.d dl div{display:grid;grid-template-columns:130px minmax(0,1fr);gap:16px;padding:8px 0;border-top:1px solid var(--hair);font-size:15px}
+[dir=rtl] dd{text-align:right!important}.id{white-space:nowrap}dt{color:var(--muted)}dd{margin:0;overflow-wrap:anywhere;unicode-bidi:plaintext;text-align:start}
+.d p{font-size:15px;color:var(--muted);margin-top:14px}.op{display:flex;flex-wrap:wrap;gap:12px 28px;margin-top:12px}.op button{font:400 21px/1.3 var(--se);color:var(--vio);border-bottom:1px solid transparent}.op button:hover{border-color:var(--vio)}.op button:disabled{opacity:.45;cursor:default}
+.d .bk{margin-top:14px}.er{color:var(--red)!important}
+.no{padding:19px 0;color:var(--muted)}.no a{color:var(--vio);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+aside dl div{padding:12px 0;border-bottom:1px solid var(--hair)}aside dt{font-size:14px}
+.ln{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:18px;font-size:14.5px;color:var(--muted)}.ln>*{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}.ln>:hover{color:var(--vio)}
+.big{font:400 27px/1.3 var(--se);color:var(--vio);display:inline-block;margin-top:26px}
+@media(max-width:820px){header>div{padding:0 20px;height:64px;grid-template-columns:auto 1fr;gap:16px}header nav:first-child{display:none}header img{height:32px}nav{gap:16px;font-size:15px}
+ main{padding:34px 20px 60px}h1{font-size:38px}.g{grid-template-columns:minmax(0,1fr);gap:46px;margin-top:34px}h2{font-size:26px}section+section{margin-top:40px}
+ .r{grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding:15px 0}.r>div{grid-column:1/-1}.d dl div{grid-template-columns:104px minmax(0,1fr)}}
+</style></head><body>
+<header><div><nav><a href="../" data-t>Tour Builder</a></nav><a href="https://www.hakeemtravel.com/" aria-label="Hakeem Travel Korea"><img src="../home/logo.png" alt="Hakeem Travel Korea"></a><nav><button type="button" id="lang" lang="ar">العربية</button><a href="https://www.hakeemtravel.com/" id="home" data-t>Home</a></nav></div></header>
+<main id="m" aria-live="polite"></main>
+<script>
+/* One page for a logged-in buyer: tours and quotations, vehicle reservations, hotel and reception requests, own details.
+   It only reads and links: the quotation itself and the details are opened in the Tour Builder. The one action here is the payment of confirmed vehicles.
+   Log-in: the one saved by the Tour Builder on this site (hk-buyer), or the one the homepage puts after the # of its link. */
+'use strict';
+const API='https://www.hakeemtravel.com/_functions/hk',$=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const AR={'Tour Builder':'مصمم البرامج السياحية','Home':'الرئيسية','My account':'حسابي','Tours':'الجولات السياحية','Vehicles':'السيارات','Hotels and reception':'الفنادق والاستقبال','Your details':'بياناتك','Open':'فتح','Close':'إغلاق','Pay':'الدفع','Loading':'جارٍ التحميل',
+'Quotation ready':'عرض السعر جاهز','Being prepared':'قيد الإعداد','Booked':'مؤكد','Closed':'مغلق','Checking':'قيد المراجعة','Confirmed':'مؤكد','Paid':'مدفوع','Not available':'غير متاح','Requested':'تم الإرسال','Answered by email':'تم الرد بالبريد',
+'Email':'البريد الإلكتروني','Phone':'الهاتف','Country':'الدولة','Promo code':'رمز الخصم','Edit details':'تعديل البيانات','Add a code':'إضافة رمز','Sign out':'تسجيل الخروج','Log in':'تسجيل الدخول','Log in to see your tours, reservations and requests.':'سجّل الدخول لعرض جولاتك وحجوزاتك وطلباتك.',
+'No tours yet.':'لا توجد جولات بعد.','Build a tour':'صمّم جولة','No vehicle reservations yet.':'لا توجد حجوزات سيارات بعد.','No requests yet.':'لا توجد طلبات بعد.','See our services':'اطّلع على خدماتنا','Could not load this part. Please try again.':'تعذر تحميل هذا القسم. حاول مرة أخرى.','Try again':'إعادة المحاولة','No connection. Please try again.':'لا يوجد اتصال. حاول مرة أخرى.',
+'Seoul':'سيول','Busan':'بوسان','Jeju':'جيجو','Private request':'طلب خاص','Tour':'جولة','Number':'الرقم','Total':'المجموع','On request':'عند الطلب','Guests':'الضيوف','Rooms':'الغرف','Check-in':'تسجيل الوصول','Hotel category':'فئة الفندق','Date':'التاريخ','Delegation':'الوفد','Include':'الخدمات','Nights':'الليالي',
+'Hotels':'الفنادق','Meet and greet':'استقبال وترحيب','Interpreter':'مترجم','Government':'حكومي','Corporate':'شركات','Private':'خاص','Standard sedan':'سيدان قياسية','Mini van':'ميني فان','Standard van':'فان قياسي','Luxury sedan':'سيدان فاخرة','VVIP sedan':'سيدان VVIP','VVIP van':'فان VVIP','Coach':'حافلة',
+'Incheon airport':'مطار إنتشون','Gimpo airport':'مطار غيمبو','Busan airport':'مطار بوسان','Jeju airport':'مطار جيجو','10-hour day':'يوم 10 ساعات','Arrival':'الوصول','Departure':'المغادرة','Time to be confirmed':'الوقت يُحدد لاحقًا','Bank transfer':'تحويل بنكي','Pay online':'الدفع عبر الإنترنت',
+'Our team is checking your vehicles. We email you once they are confirmed, and payment opens here.':'يراجع فريقنا سياراتك. سنراسلك عند التأكيد، ثم يُفتح الدفع هنا.','Your vehicles are confirmed. Choose how to pay.':'تم تأكيد سياراتك. اختر طريقة الدفع.','Send the total to this account, with the reservation number as the reference.':'حوّل المجموع إلى هذا الحساب، واكتب رقم الحجز مرجعًا للتحويل.','Payment received. Your vehicles are booked.':'تم استلام الدفع وحجز سياراتك.','These vehicles were not available. Nothing was charged.':'لم تكن هذه السيارات متاحة، ولم يُخصم أي مبلغ.','Our team replies by email with availability and prices.':'يرد فريقنا بالبريد الإلكتروني بالتوفر والأسعار.','Our team has answered by email.':'أجاب فريقنا بالبريد الإلكتروني.'};
+let RT=false,auth=null,me=null,D={},open='',err={};
+const t=s=>RT&&Object.hasOwn(AR,s)?AR[s]:s,T=s=>esc(t(s));
+const UNIT={night:['ليلة واحدة','ليلتان','ليالٍ','ليلة'],guest:['ضيف واحد','ضيفان','ضيوف','ضيفًا'],room:['غرفة واحدة','غرفتان','غرف','غرفة'],day:['يوم واحد','يومان','أيام','يومًا']};
+const many=(n,w)=>{n=+n||0;if(!RT)return`${n} ${w}${n==1?'':'s'}`;const u=UNIT[w],h=n%100;return n==1?u[0]:n==2?u[1]:n+' '+(h>=3&&h<=10?u[2]:u[3])};
+const when=d=>{const x=new Date(String(d||'').slice(0,10)+'T00:00:00Z');return isNaN(x)?'':new Intl.DateTimeFormat(RT?'ar-u-nu-latn':'en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(x)};
+const usd=v=>'US$ '+Number(v||0).toLocaleString('en-US'),dot=L=>L.filter(Boolean).join(' · '),sep=()=>RT?'، ':', ';
+async function server(path,body){const r=await fetch(API,{method:'POST',headers:{'content-type':'text/plain;charset=utf-8'},body:JSON.stringify({path,method:'POST',key:'',body})}),d=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(Error(d.error||'Something went wrong. Please try again.'),{status:r.status});return d}
+const CAR={sedan:'Standard sedan',minivan:'Mini van',van:'Standard van',lux:'Luxury sedan',vvips:'VVIP sedan',vvipv:'VVIP van',bus:'Coach'},CITY={seoul:'Seoul',busan:'Busan',jeju:'Jeju'},PORT={icn:'Incheon airport',gmp:'Gimpo airport',pus:'Busan airport',cju:'Jeju airport'};
+const RIDE={new:['Checking','Our team is checking your vehicles. We email you once they are confirmed, and payment opens here.'],confirmed:['Confirmed','Your vehicles are confirmed. Choose how to pay.'],paid:['Paid','Payment received. Your vehicles are booked.'],declined:['Not available','These vehicles were not available. Nothing was charged.']};
+const INC={'meet-and-greet':'Meet and greet',interpreter:'Interpreter'},DEL={government:'Government',corporate:'Corporate',private:'Private'};
+const row=(id,title,small,state,go,act,body='')=>`<li><div class="r"><div><b>${title}</b><small>${small}</small></div><span class="s${go?' go':''}">${T(state)}</span>${act}</div>${open===id&&body?`<div class="d" id="d">${body}</div>`:''}</li>`;
+const more=(id,label)=>`<button type="button" data-open="${esc(id)}" aria-expanded="${open===id}">${T(open===id?'Close':label)}</button>`,dl=L=>`<dl>${L.filter(x=>x[1]).map(([k,v])=>`<div><dt>${T(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
+function tour(x){const ready=(x.quotes||[]).length,n=x.trip&&x.trip.nights||x.vip&&x.vip.nights,c=String(x.trip&&x.trip.cities||(x.vip&&x.vip.cities||[]).join(', ')).split(/\s*[,·]\s*/).filter(Boolean).map(t).join(sep()),a=x.trip&&x.trip.arrival||x.vip&&x.vip.arrival;
+ const st=x.status=='Booked'||x.status=='Closed'?x.status:ready?'Quotation ready':'Being prepared';
+ return row(x.id,esc(n?many(n,'night')+(c?sep()+c:''):t(x.vip?'Private request':'Tour')),dot([x.pax||x.vip&&x.vip.pax?esc(many(x.pax||x.vip.pax,'guest')):'',esc(when(a)),`<span class="id" dir="ltr">${esc(x.id)}</span>`]),st,st=='Quotation ready',`<a href="../?view=quotations&id=${encodeURIComponent(x.id)}">${T('Open')}</a>`)}
+const what=x=>x.kind=='day'?dot([t(CITY[x.city]),t('10-hour day'),x.days>1?many(x.days,'day'):'']):dot([t(PORT[x.kind]),t(x.dir=='departure'?'Departure':'Arrival')]);
+function ride(r){const f=r.items[0],k=RIDE[r.status]||[r.status,''],ask=r.items.some(x=>!x.usd);
+ const body=dl([['Number',r.no]])+r.items.map(x=>dl([[CAR[x.car]||x.car,`× ${x.vehicles}`],['Date',dot([when(x.date),x.time=='TBA'?t('Time to be confirmed'):x.time,what(x)])],['Guests',String(x.guests)]])).join('')+dl([['Total',ask?dot([r.total?usd(r.total):'',t('On request')]):usd(r.total)]])+`<p>${T(k[1])}</p>`+
+  (r.status=='confirmed'?`<div class="op"><button type="button" data-pay="online">${T('Pay online')}</button><button type="button" data-pay="bank">${T('Bank transfer')}</button></div>${r.bank?`<p>${T('Send the total to this account, with the reservation number as the reference.')}</p><div class="bk">${dl([...r.bank,['Reference',r.no]])}</div>`:''}<p class="er" id="er" role="alert"></p>`:'');
+ return row(r.no,`${T(CAR[f.car]||f.car)} × ${f.vehicles}${r.items.length>1?' +'+(r.items.length-1):''}`,esc(dot([what(f),when(f.date)])),k[0],r.status=='confirmed',more(r.no,r.status=='confirmed'?'Pay':'Open'),body)}
+function ask(r){const x=r.item,done=r.status=='done',h=x.type=='hotels',n=h?x.stay.reduce((s,l)=>s+l.nights,0):0;
+ const body=dl(h?[['Number',r.no],['Check-in',when(x.date)],['Nights',x.stay.map(l=>`${t(CITY[l.city])} ${l.nights}`).join(sep())],['Guests',String(x.guests)],['Rooms',String(x.rooms)],['Hotel category',x.stars.map(s=>s+'★').join(', ')]]:[['Number',r.no],['Date',when(x.date)],['Guests',String(x.guests)],['Delegation',t(DEL[x.delegation])],['Include',x.include.map(i=>t(INC[i])).join(sep())]])+`<p>${T(done?'Our team has answered by email.':'Our team replies by email with availability and prices.')}</p>`;
+ return row(r.no,esc(h?t('Hotels')+sep()+[...new Set(x.stay.map(l=>t(CITY[l.city])))].join(sep()):x.include.map(i=>t(INC[i])).join(sep())),esc(dot([h?many(n,'night'):'',h?many(x.rooms,'room'):many(x.guests,'guest'),when(x.date)])),done?'Answered by email':'Requested',false,more(r.no,'Open'),body)}
+const part=(k,title,one,none,link)=>`<section><h2>${T(title)}</h2>${err[k]?`<p class="no">${T('Could not load this part. Please try again.')} <a href="" data-again="${k}">${T('Try again')}</a></p>`:!D[k]?`<p class="no">${T('Loading')}</p>`:D[k].length?`<ul>${D[k].map(one).join('')}</ul>`:`<p class="no">${T(none)} ${link}</p>`}</section>`;
+const site=()=>'https://www.hakeemtravel.com/'+(RT?'?lang=ar':'');
+function draw(){document.documentElement.lang=RT?'ar':'en';document.documentElement.dir=RT?'rtl':'ltr';document.title=t('My account')+' | Hakeem Travel Korea';document.querySelectorAll('[data-t]').forEach(e=>{e.dataset.t=e.dataset.t||e.textContent;e.textContent=t(e.dataset.t)});$('lang').textContent=RT?'English':'العربية';$('lang').lang=RT?'en':'ar';$('home').href=site();
+ if(!me){$('m').innerHTML=auth?`<p class="sub">${T('Loading')}</p>`:`<h1>${T('My account')}</h1><p class="sub">${T(err.in||'Log in to see your tours, reservations and requests.')}</p>${err.in?`<button type="button" class="big" data-reload>${T('Try again')}</button>`:`<a class="big" href="../?login=1&back=account">${T('Log in')}</a>`}`;return}
+ const svc=`<a href="${esc(site())}">${T('See our services')}</a>`,p=me.promo;
+ $('m').innerHTML=`<h1>${esc(me.name)}</h1><p class="sub">${esc(dot([me.company,me.code]))}</p><div class="g"><div>${part('tours','Tours',tour,'No tours yet.',`<a href="../">${T('Build a tour')}</a>`)}${part('rides','Vehicles',ride,'No vehicle reservations yet.',svc)}${part('asks','Hotels and reception',ask,'No requests yet.',svc)}</div>
+ <aside><h2>${T('Your details')}</h2><dl>${[['Email',me.email],['Phone',me.phone],['Promo code',p&&p.code]].filter(x=>x[1]).map(([k,v])=>`<div><dt>${T(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl><p class="ln"><a href="../?view=profile">${T('Edit details')}</a>${p?'':`<a href="../?view=profile">${T('Add a code')}</a>`}<button type="button" data-out>${T('Sign out')}</button></p></aside></div>`}
+const LOAD={tours:async()=>(await server('/api/my',{auth})).items||[],rides:async()=>(await server('/api/rides',{auth,op:'list'})).rides||[],asks:async()=>(await server('/api/asks',{auth,op:'list'})).asks||[]};
+async function get(k){err[k]=0;try{D[k]=await LOAD[k]()}catch(x){if(x.status==401)return out(true);err[k]=1}if(me)draw()}
+function out(expired){if(!me&&!auth)return;auth=me=null;D={};err={};open='';try{localStorage.removeItem('hk-buyer');if(!expired)localStorage.setItem('hk-out','1')}catch(_){}draw()}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-open],[data-pay],[data-again],[data-out],[data-reload]');if(!b)return;
+ if(b.dataset.open){open=open===b.dataset.open?'':b.dataset.open;const id=b.dataset.open;draw();const n=[...document.querySelectorAll('[data-open]')].find(x=>x.dataset.open===id);if(n)n.focus({preventScroll:true})}
+ else if(b.dataset.again){e.preventDefault();D[b.dataset.again]=null;err[b.dataset.again]=0;draw();get(b.dataset.again)}
+ else if('out'in b.dataset)out();else if('reload'in b.dataset)location.reload();
+ else{const no=open,all=document.querySelectorAll('[data-pay]');all.forEach(x=>x.disabled=true);$('er').textContent='';
+  try{const d=await server('/api/rides',{auth,op:'pay',no,how:b.dataset.pay});if(d.url){location.href=d.url;return}if(d.ride)D.rides=D.rides.map(x=>x.no===d.ride.no?d.ride:x);draw()}
+  catch(x){if(x.status==401)return out(true);all.forEach(y=>y.disabled=false);if($('er'))$('er').textContent=x instanceof TypeError?t('No connection. Please try again.'):x.message}}});
+$('lang').onclick=()=>{RT=!RT;try{localStorage.setItem('hk-lang',RT?'ar':'en')}catch(_){}try{const u=new URL(location.href);u.searchParams.delete('lang');history.replaceState(null,'',u)}catch(_){}draw()};
+(async()=>{let v=new URLSearchParams(location.search).get('lang');try{v?localStorage.setItem('hk-lang',v=='ar'?'ar':'en'):v=localStorage.getItem('hk-lang')}catch(_){}RT=v=='ar';
+ const h=new URLSearchParams(location.hash.slice(1)),L=[];
+ if(h.get('token')){try{history.replaceState(null,'',location.pathname+location.search)}catch(_){}try{if(h.get('email')&&/(^|\.)hakeemtravel\.com$/.test(new URL(document.referrer).hostname))L.push({email:h.get('email'),token:h.get('token')})}catch(_){}}
+ try{const s=JSON.parse(localStorage.getItem('hk-buyer'));if(s&&s.email&&s.token)L.push({email:s.email,token:s.token})}catch(_){}
+ auth=L[0]||null;draw();
+ for(const s of L)try{const d=await server('/api/login',s);me=d.buyer;auth={email:d.buyer.email||s.email,token:d.token||s.token};break}catch(x){if(!x.status||x.status>=500){err.in='No connection. Please try again.'}}
+ if(!me){auth=null;draw();return}err={};try{localStorage.setItem('hk-buyer',JSON.stringify(auth));localStorage.removeItem('hk-out')}catch(_){}
+ draw();Object.keys(LOAD).forEach(get)})();
+</script></body></html>
