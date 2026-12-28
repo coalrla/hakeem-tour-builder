@@ -5,7 +5,7 @@
    ON = false: only https://www.hakeemtravel.com/?new shows the new page. ON = true: everyone sees it.
    To go back: ON = false here, or delete the line in Wix. https://www.hakeemtravel.com/?old always shows the Wix page. */
 (function () {
-  var ON = false;
+  var ON = true;
   var D = document, HOME = 'https://tour-builder.hakeemtravel.com/home/', path = location.pathname.replace(/\/+$/, ''), q = new URLSearchParams(location.search);
   /* small notes for this tab: the last try failed (hk-old), just reloaded (hk-re) */
   var recent = function (k, ms, none) { try { return Date.now() - (+sessionStorage.getItem(k) || 0) < ms; } catch (_) { return none; } }, mark = function (k) { try { sessionStorage.setItem(k, Date.now()); return true; } catch (_) { return false; } };
