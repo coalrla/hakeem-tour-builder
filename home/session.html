@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><title>Session</title></head><body><script>
+/* One log-in for the homepage (www.hakeemtravel.com) and the Tour Builder. The homepage opens this page in a hidden frame and asks who is logged in
+   here, or says that a buyer logged in or signed out there. Only www.hakeemtravel.com gets an answer; from any other page this does nothing.
+   hk-buyer = the Tour Builder's saved log-in, hk-out = the buyer signed out, so the other side signs out too. */
+(function () {
+  var HOME = 'https://www.hakeemtravel.com';
+  addEventListener('message', function (e) {
+    if (e.origin !== HOME || e.source !== parent || !e.data || e.data.hk !== 1) return;
+    try {
+      if (e.data.op === 'in' && typeof e.data.email === 'string' && typeof e.data.token === 'string' && e.data.token) {
+        localStorage.setItem('hk-buyer', JSON.stringify({ email: e.data.email, token: e.data.token })); localStorage.removeItem('hk-out');
+      } else if (e.data.op === 'out') { localStorage.removeItem('hk-buyer'); localStorage.setItem('hk-out', '1'); }
+      else if (e.data.op === 'get') {
+        var s = JSON.parse(localStorage.getItem('hk-buyer') || 'null');
+        parent.postMessage({ hk: 1, email: s && s.email || '', token: s && s.token || '', out: !s && localStorage.getItem('hk-out') === '1' }, HOME);
+      }
+    } catch (_) {}
+  });
+})();
+</script></body></html>
