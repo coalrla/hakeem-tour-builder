@@ -33,6 +33,7 @@
     if (t.indexOf('id="bar"') < 0 || !/<\/html>\s*$/.test(t)) throw 0;
     over = true; clearTimeout(late);
     t = t.replace('<meta name="robots" content="noindex,nofollow">', '<link rel="canonical" href="https://www.hakeemtravel.com/">');
-    D.open(); D.write(t); D.close();
+    /* Wix replaces document.open on its pages; with no arguments its version calls the three-argument form, which opens a blank window. The browser's own open does not. */
+    Document.prototype.open.call(D); D.write(t); D.close();
   }).catch(back);
 })();
