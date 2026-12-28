@@ -7443,7 +7443,7 @@ function drawRides(f) {
   if (!list.length) return;
   if (f === 'ride') tb.querySelectorAll('td.empty').forEach(x => x.closest('tr').remove());
   const html = list.map(r => { const b = r.buyer, st = RIDE_ST[r.status] || [r.status, 'closed'], pax = r.items.reduce((n, x) => n + x.guests, 0), first = r.items.map(x => x.date).sort()[0];
-    return `<tr class="ridrow" data-ride="${esc(r.no)}" style="cursor:pointer"><td class="rdt">${fmtT(r.createdAt)}</td><td><b>${esc(b.company || '–')}</b> <span class="tag" style="background:#1d6b481f;color:#1d6b48">차량 예약</span><br><span class="hint">${esc(r.no)}</span><br><span class="sub">${esc(b.name)}</span></td>
+    return `<tr class="ridrow" data-ride="${esc(r.no)}" style="cursor:pointer"><td class="rdt">${fmtRow(r.createdAt)}</td><td><b>${esc(b.company || '–')}</b> <span class="tag" style="background:#1d6b481f;color:#1d6b48">차량 예약</span><br><span class="hint">${esc(r.no)}</span><br><span class="sub">${esc(b.name)}</span></td>
       <td>${r.items.slice(0, 2).map(x => `<span style="white-space:nowrap">${esc(RIDE_CAR[x.car] || x.car)} ${x.vehicles}대</span> <span class="sub">${esc(rideWhat(x))}</span>`).join('<br>')}${r.items.length > 2 ? `<br><span class="sub">외 ${r.items.length - 2}건</span>` : ''}</td>
       <td>${esc(String(first || '').replace(/-/g, '.'))}</td><td class="num">${pax}</td><td>Vehicle</td><td class="num">–</td><td class="num">${usd(rideTotal(r))}</td>
       <td><span class="st ${st[1]}">${st[0]}</span>${r.status === 'confirmed' ? `<br><span class="sub">${RIDE_HOW[r.how] || '방법 선택 전'}</span>` : ''}</td><td>–</td><td><button type="button" class="btn sm" data-ridego="${esc(r.no)}">열기</button></td></tr>`; }).join('');
