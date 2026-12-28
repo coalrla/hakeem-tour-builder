@@ -1520,19 +1520,19 @@ function hkFetch(path, method, body, key) {
 
 /* ===== Hakeem Travel Korea — tour builder itinerary engine =====
    Rates are kept on the server (the admin page loads them after login); this copy has the itinerary rules only. */
-// Groups of 85–300 (2026-12-28): one coach and one guide per 42 travelling, one 2.5 t luggage truck per two coaches. Same columns as the plans below + [coaches, luggage trucks].
-const MAX_PAX = 300, BIG_GROUPS = [[126, 'bus', 'bus', 2, 3, 2], [168, 'bus', 'bus', 2, 4, 2], [210, 'bus', 'bus', 2, 5, 3], [252, 'bus', 'bus', 2, 6, 3], [294, 'bus', 'bus', 2, 7, 4], [MAX_PAX, 'bus', 'bus', 2, 8, 4]];
+// Groups of 81–300 (2026-12-28): one coach and one guide per 40 travelling (Talia), one 2.5 t luggage truck per two coaches. Same columns as the plans below + [coaches, luggage trucks].
+const MAX_PAX = 300, BIG_GROUPS = [[120, 'bus', 'bus', 2, 3, 2], [160, 'bus', 'bus', 2, 4, 2], [200, 'bus', 'bus', 2, 5, 3], [240, 'bus', 'bus', 2, 6, 3], [280, 'bus', 'bus', 2, 7, 4], [MAX_PAX, 'bus', 'bus', 2, 8, 4]];
 const CONFIG = {
   fx: 1250, roundTo: 5,
   vehicles: { staria: {}, solati: {}, bus: {} }, guide: 0, luggage: 0, luggageTrips: 2, margins: [[2, 0], [4, 0], [6, 0], [8, 0], [10, 0], [40, 0]], hanbokUSD: 0, addons: { perfume: 0, cooking: 0 },
   // Vehicle plan by group size: [up to N pax, transfers, touring days, luggage van]. Other markets use the India plan;
   // the buyer can ask for extra luggage (sel.luggage) and gets the luggage van on arrival and departure.
   plans: {
-    mideast: [[3, 'staria', 'staria', 0], [5, 'solati', 'staria', 0], [6, 'solati', 'solati', 0], [10, 'solati', 'solati', 1], [20, 'bus', 'bus', 0], [42, 'bus', 'bus', 1], [50, 'bus', 'bus', 0, 2], [84, 'bus', 'bus', 2, 2], ...BIG_GROUPS],
-    india: [[4, 'staria', 'staria', 0], [5, 'solati', 'staria', 0], [8, 'solati', 'solati', 0], [10, 'solati', 'solati', 1], [40, 'bus', 'bus', 0], [42, 'bus', 'bus', 0], [50, 'bus', 'bus', 0, 2], [84, 'bus', 'bus', 2, 2], ...BIG_GROUPS],
+    mideast: [[3, 'staria', 'staria', 0], [5, 'solati', 'staria', 0], [6, 'solati', 'solati', 0], [10, 'solati', 'solati', 1], [20, 'bus', 'bus', 0], [40, 'bus', 'bus', 1], [50, 'bus', 'bus', 0, 2], [80, 'bus', 'bus', 2, 2], ...BIG_GROUPS],
+    india: [[4, 'staria', 'staria', 0], [5, 'solati', 'staria', 0], [8, 'solati', 'solati', 0], [10, 'solati', 'solati', 1], [40, 'bus', 'bus', 0], [50, 'bus', 'bus', 0, 2], [80, 'bus', 'bus', 2, 2], ...BIG_GROUPS],
   },
   // Price brackets: each is priced at its smallest group size. Cut where the vehicle plan or the margin changes.
-  brackets: [[1, 1], [2, 2], [3, 3], [4, 4], [5, 5], [6, 6], [7, 8], [9, 10], [11, 12], [13, 20], [21, 40], [41, 42], [43, 50], [51, 60], [61, 70], [71, 84], [85, 100], [101, 126], [127, 150], [151, 168], [169, 210], [211, 252], [253, 294], [295, 300]],
+  brackets: [[1, 1], [2, 2], [3, 3], [4, 4], [5, 5], [6, 6], [7, 8], [9, 10], [11, 12], [13, 20], [21, 40], [41, 42], [43, 50], [51, 60], [61, 70], [71, 80], [81, 100], [101, 120], [121, 140], [141, 160], [161, 200], [201, 240], [241, 280], [281, 300]],
   // add-ons Hakeem books and pays (priced in the land fee); beauty and medical add-ons are booked by us and paid by the guests
   addonPaid: { perfume: 'Perfume Workshop', cooking: 'Korean Cooking Class' },
   budgetMaxAdmission: 20000,      // Budget: skip stops whose admission is above this (KRW)
