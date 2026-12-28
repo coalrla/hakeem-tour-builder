@@ -3641,7 +3641,8 @@ const qdText = s => { const a = qdLists(s), m = s.manual || {}; for (const k of 
 function qdOcc(s) {
   const p = s.price || {}, C = (s.hotelCities || []).filter(c => (c.hotels || []).length); if (!s.fmt || !p.hotelPerPerson || (s.pxc || []).length || !C.length) return [];
   const N = { 4: 'Quad', 3: 'Triple', 2: 'Twin', 1: 'Single' }, at = (h, o) => ((h.occ || []).find(x => +x.o === o && +x.pp > 0) || {}).pp, base = (p.landPerPerson || 0) + (p.servicesPerPerson || 0);
-  return [4, 3, 2, 1].filter(o => C.every(c => c.hotels.every(h => at(h, o)))).map(o => ({ o, short: N[o], label: o === 1 ? 'Single room' : N[o] + ' sharing', lo: base + C.reduce((a, c) => a + Math.min(...c.hotels.map(h => at(h, o))), 0), hi: base + C.reduce((a, c) => a + Math.max(...c.hotels.map(h => at(h, o))), 0) }));
+  const O = [4, 3, 2, 1].filter(o => C.every(c => c.hotels.every(h => at(h, o)))); if (O.length === 1 && O[0] === 1 && C.some(c => c.hotels.some(h => (h.occ || []).length > 1))) return []; // triple in one city, twin in the other: only the single is shared, so the average is shown
+  return O.map(o => ({ o, short: N[o], label: o === 1 ? 'Single room' : N[o] + ' sharing', lo: base + C.reduce((a, c) => a + Math.min(...c.hotels.map(h => at(h, o))), 0), hi: base + C.reduce((a, c) => a + Math.max(...c.hotels.map(h => at(h, o))), 0) }));
 }
 function quoteDoc(s) {
   const e = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
