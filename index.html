@@ -1202,7 +1202,7 @@ html.tall-frame .itin-map:not(.full) { position: static; }
     <label><span>Phone <span class="g-opt">(optional)</span></span><span class="g-phone-row"><select id="g-dial" aria-label="Country calling code"><option value="">Code</option></select><input id="g-phone-num" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="1012345678" aria-label="Phone number, digits only"></span><input id="g-phone" type="hidden"></label>
     <label>4-digit PIN<input id="g-pw" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password"></label>
     <label>Confirm PIN<input id="g-pw2" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password"></label>
-    <label><span>Promo code <span class="g-opt">(optional, from a trade fair)</span></span><input id="g-promo" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30"></label>
+    <label><span>Promo code <span class="g-opt">(optional)</span></span><input id="g-promo" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30"></label>
     <input id="g-website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px">
     <button type="button" class="btn" id="g-signup">Sign up</button>
     <p class="g-note">Already have an account? <button type="button" class="linkbtn" data-g="in">Log in</button></p>
@@ -3820,7 +3820,7 @@ function showProfile() {
       </div>
       <div class="prof-act"><button type="button" class="btn" id="pf-save">Save changes</button><span class="prof-msg" id="pf-msg"></span></div>
     </div>
-    <div class="card prof"><h3 style="margin:0">Promo code</h3>${b.promo ? `<p class="q-note" style="margin:6px 0 12px">Code <b>${esc(b.promo.code)}</b>${b.promo.fair ? ` (${esc(b.promo.fair)})` : ''} is on your account${b.promo.live ? '.' : ', but it is no longer active.'} Got a new code? Enter it below.</p>` : '<p class="q-note" style="margin:6px 0 12px">Received a promo code at a trade fair? Enter it here and your discount shows with your prices.</p>'}
+    <div class="card prof"><h3 style="margin:0">Promo code</h3>${b.promo ? `<p class="q-note" style="margin:6px 0 12px">Code <b>${esc(b.promo.code)}</b>${b.promo.fair ? ` (${esc(b.promo.fair)})` : ''} is on your account${b.promo.live ? '.' : ', but it is no longer active.'} Got a new code? Enter it below.</p>` : '<p class="q-note" style="margin:6px 0 12px">Have a promo code? Enter it here and your discount shows with your prices.</p>'}
       <div class="prof-grid"><label>Promo code<input id="pf-promo" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30"></label></div>
       <div class="prof-act"><button type="button" class="btn ghost" id="pf-promo-go">Apply code</button><span class="prof-msg" id="pf-msg4"></span></div>
     </div>
@@ -4655,7 +4655,7 @@ function gPhoneSync() {
   tag(up.querySelector('.g-two'), 1);
   tag(up.querySelector('label[for="g-email-id"]'), 2); tag(up.querySelector('.g-mail'), 2);
   tag(up.querySelector('label[for="g-country-in"]'), 3); tag(document.getElementById('g-country-box'), 3); tag(up.querySelector('.g-phone-row') && up.querySelector('.g-phone-row').closest('label'), 3);
-  tag(document.getElementById('g-pw') && document.getElementById('g-pw').closest('label'), 4); tag(document.getElementById('g-pw2') && document.getElementById('g-pw2').closest('label'), 4);
+  tag(document.getElementById('g-pw') && document.getElementById('g-pw').closest('label'), 4); tag(document.getElementById('g-pw2') && document.getElementById('g-pw2').closest('label'), 4); tag(document.getElementById('g-promo') && document.getElementById('g-promo').closest('label'), 4);
   up.insertAdjacentHTML('afterbegin', '<div class="gs-head" aria-live="polite"></div>');
   document.getElementById('g-signup').insertAdjacentHTML('beforebegin', '<div class="gs-nav"><button type="button" class="btn ghost" id="gs-back">Back</button><button type="button" class="btn" id="gs-next">Next</button></div>');
   const val = id => ((document.getElementById(id) || {}).value || '').trim();
