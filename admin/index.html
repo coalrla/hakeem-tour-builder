@@ -6792,10 +6792,20 @@ function vipCardHTML() {
     ${vipNew ? `<div class="inv-new"><span class="inv-link">${esc(VIP_URL + vipNew)}</span><button class="btn ghost sm" data-invcopy="${esc(vipNew)}">복사</button></div>` : ''}
     ${L.length ? `<table class="ht"><tr><th>링크</th><th>이메일</th><th>메모</th><th>만든 사람</th><th>만든 날</th><th>유효</th><th>상태</th><th></th></tr>${L.slice(0, 30).map(v => `<tr${v.usedAt || v.revokedAt ? ' class="used"' : ''}><td><span class="inv-link">…${esc(v.code.slice(-6))}</span> <button class="linkbtn" data-invcopy="${esc(v.code)}">복사</button></td><td>${esc(v.email || '누구나')}</td><td>${esc(v.note || '')}</td><td>${esc(v.by || '')}</td><td>${fmtT(v.createdAt)}</td><td>${fmtT(v.expiresAt)}</td><td>${st(v)}</td><td>${!v.usedAt && !v.revokedAt ? `<button class="linkbtn" data-invrevoke="${esc(v.code)}">취소</button>` : ''}</td></tr>`).join('')}</table>` : ''}</div>`;
 }
+// fair promo codes (2026-12-28): codes and rates live only on the server; buyers type a code at sign-up or in My profile
+let promoDraft = null;
+const promoNow = () => (promoDraft ||= (BUY.promos || []).map(p => ({ ...p })));
+function promoCardHTML() {
+  const L = promoNow();
+  return `<div class="card"><div class="byh"><b>박람회 프로모션 코드</b><span class="hint">박람회마다 코드 하나. 바이어가 가입할 때나 My profile에서 넣으면 투어 land fee에 할인이 붙습니다. 다른 할인(담당자·회사)이 있으면 큰 쪽 하나만 적용됩니다. 할인을 비워 두면 코드는 작동하지 않습니다.</span></div>
+    ${L.length ? `<table class="ht"><tr><th>코드</th><th>박람회 (바이어에게도 보임, 영어)</th><th>도시</th><th>할인</th><th>코드 입력 가능 (시작~끝)</th><th>할인 적용 마감</th><th>사용</th><th class="num">가입자</th><th></th></tr>${L.map((p, i) => `<tr data-pi="${i}"><td><input data-pf="code" value="${esc(p.code)}" style="width:110px;text-transform:uppercase"></td><td><input data-pf="fair" value="${esc(p.fair || '')}" style="min-width:190px" placeholder="예: Egypt Luxury Roadshow"></td><td><input data-pf="city" value="${esc(p.city || '')}" style="width:90px"></td><td>${discInputs(p.discount, 'data-pd')}${p.discount ? '' : '<div class="hint">할인 없음 = 작동 안 함</div>'}</td><td><input data-pf="from" type="date" value="${esc(p.from || '')}"> ~ <input data-pf="to" type="date" value="${esc(p.to || '')}"></td><td><input data-pf="until" type="date" value="${esc(p.until || '')}"></td><td><label class="hint"><input type="checkbox" data-pf="on"${p.on !== false ? ' checked' : ''}> 켬</label></td><td class="num">${p.used || 0}</td><td><button class="linkbtn" data-pdel="${i}">삭제</button></td></tr>`).join('')}</table>` : '<div class="hint" style="margin:8px 0">아직 코드가 없습니다.</div>'}
+    <div class="inv-new"><button class="btn ghost" id="pm-add">코드 추가</button><button class="btn" id="pm-save">코드 저장</button><span class="saved" id="pm-msg"></span></div>
+    <p class="hint">영문 대문자·숫자·하이픈 3~20자. "입력 가능" 기간이 지나면 새로 넣을 수 없고, "할인 적용 마감" 날짜 이후에는 이미 넣은 바이어도 할인이 끝납니다(비우면 끌 때까지). 코드를 끄면 바로 모두 중단됩니다.</p></div>`;
+}
 async function openBuyers() {
   $('buyers').innerHTML = '<div class="card">불러오는 중…</div>';
   try { BUY = await api('/api/admin/buyers'); } catch (e) { $('buyers').innerHTML = `<div class="card">${KERR(e)}<br><span class="hint">Wix 서버 파일(hakeem-core.js)이 최신인지 확인해 주세요.</span></div>`; return; }
-  buyDirty = {}; compDirty = {}; drawBuyers();
+  buyDirty = {}; compDirty = {}; promoDraft = null; drawBuyers();
 }
 const discText = d => !d ? '' : d.type === 'pct' ? `${d.value}%` : `US$${d.value}/인`;
 const discInputs = (d, attr) => `<span class="disc"><select ${attr}="type"><option value="">할인 없음</option><option value="pct"${d && d.type === 'pct' ? ' selected' : ''}>%</option><option value="usd"${d && d.type === 'usd' ? ' selected' : ''}>US$/인</option></select><input ${attr}="value" type="number" min="0" step="1" value="${d ? d.value : ''}" placeholder="0"></span>`;
@@ -6806,21 +6816,23 @@ function drawBuyers() {
   const pending = BUY.buyers.filter(b => !b.approved).length;
   $('buyers').innerHTML = `<div class="bar"><input id="by-q" placeholder="코드·회사·이름·이메일 검색" value="${esc(buyFilter)}"><span class="count">바이어 ${BUY.buyers.length}명 · 차단 ${pending}명</span><a class="btn ghost" href="./fair.html" target="_blank" rel="noopener" style="text-decoration:none" title="해외 박람회에서 받은 명함 데이터베이스 (새 탭)">박람회 명함 ↗</a><button class="btn" id="by-save">저장</button><span class="saved" id="by-msg"></span></div>
   ${vipCardHTML()}
+  ${promoCardHTML()}
   <p class="hint">가입하면 바로 승인되고(할인 없음), 승인을 해제하면 로그인이 막힙니다. 로그인은 이메일 + 4자리 PIN이고, 5번 틀리면 15분 동안 잠깁니다. PIN을 잊은 바이어는 로그인 화면의 'Forgot your PIN?'에서 이메일로 받은 6자리 코드로 직접 바꿉니다. 'PIN 초기화'는 예외용으로, 저장하면 다음 로그인 때 입력한 4자리가 새 PIN이 됩니다. 할인은 담당자별 할인이 있으면 그것을, 없으면 회사 할인을 적용하고, 사이트에 원래 가격을 취소선으로 함께 보여줍니다.</p>
   ${keys.length ? keys.map(k => { const c = BUY.companies[k] || { name: groups[k][0].company }, cd = compDirty[k] && compDirty[k].discount !== undefined ? compDirty[k].discount : c.discount;
     return `<div class="card bygroup"><div class="byh"><b>${esc(c.name || groups[k][0].company)}</b> <span class="hint">${esc(k)}</span><span class="sp" style="flex:1"></span><label class="hint">회사 할인 ${discInputs(cd, `data-cd="${esc(k)}" data-cf`)}</label></div>
       <table class="ht"><tr><th>코드</th><th>이름</th><th>이메일 · 전화</th><th>가입</th><th>최근 접속</th><th class="num">요청</th><th>승인</th><th style="width:130px">담당자 할인<br>(회사 할인보다 우선)</th><th>견적서 로고</th><th style="width:110px">메모</th></tr>
       ${groups[k].map(b => { const u = { ...b, ...(buyDirty[b.code] || {}) };
-        return `<tr data-code="${esc(b.code)}"${u.approved ? '' : ' class="pend"'}><td><b>${esc(b.code)}</b></td><td>${esc(b.name)}</td><td><a href="mailto:${esc(b.email)}">${esc(b.email)}</a><br><span class="hint">${esc(b.phone)}</span></td>
+        return `<tr data-code="${esc(b.code)}"${u.approved ? '' : ' class="pend"'}><td><b>${esc(b.code)}</b></td><td>${esc(b.name)}${b.promo ? `<br><span class="tag" title="가입자가 입력한 박람회 코드 ${esc(b.promo.code)}">박람회: ${esc(b.promo.fair || b.promo.code)}</span>` : ''}</td><td><a href="mailto:${esc(b.email)}">${esc(b.email)}</a><br><span class="hint">${esc(b.phone)}</span></td>
           <td>${fmtT(b.createdAt)}</td><td>${b.lastLogin ? fmtT(b.lastLogin) : '–'}</td><td class="num">${b.requests || 0}</td>
           <td><div class="bchk"><label class="hint"><input type="checkbox" data-bf="approved"${u.approved ? ' checked' : ''}> ${u.approved ? '승인됨' : '차단'}</label><label class="hint"><input type="checkbox" data-bf="vip"${u.vip ? ' checked' : ''}> VIP</label>${u.vip ? '<span class="tag tvip">VIP</span>' : ''}<label class="hint"><input type="checkbox" data-bf="resetPassword"${u.resetPassword ? ' checked' : ''}> PIN 초기화</label></div>${b.hasPassword === false ? '<div class="hint">PIN 미설정</div>' : ''}</td>
-          <td>${discInputs(u.discount, 'data-bd')}${!u.discount && cd ? `<div class="hint">회사 할인 ${discText(cd)} 적용</div>` : ''}</td>
+          <td>${discInputs(u.discount, 'data-bd')}${!u.discount && cd ? `<div class="hint">회사 할인 ${discText(cd)} 적용</div>` : ''}${b.promo ? `<div class="hint">박람회 코드 ${esc(b.promo.code)} (큰 쪽 하나만 적용)</div>` : ''}</td>
           <td style="white-space:nowrap">${u.logo !== undefined ? (u.logo ? `<img src="${esc(u.logo)}" alt="" style="max-height:28px;max-width:110px;vertical-align:middle"> <span class="hint">저장 필요</span>` : '<span class="hint">삭제됨 · 저장 필요</span>') : b.hasLogo ? '<span class="hint">있음</span>' : '<span class="hint">없음</span>'}<br><label class="linkbtn" style="cursor:pointer">올리기<input type="file" data-blogo accept="image/png,image/jpeg,image/webp" hidden></label>${b.hasLogo || u.logo ? ' · <button class="linkbtn" data-blogorm>삭제</button>' : ''}</td>
           <td><input data-bf="note" value="${esc(u.note || '')}" placeholder="메모"></td></tr>`; }).join('')}</table></div>`; }).join('') : '<div class="card empty">아직 가입한 바이어가 없습니다.</div>'}`;
 }
 const readDisc = (root, attr) => { const t = root.querySelector(`[${attr}="type"]`).value, v = +root.querySelector(`[${attr}="value"]`).value || 0; return t && v > 0 ? { type: t, value: v } : null; };
 $('buyers').addEventListener('input', e => {
-  const el = e.target;
+  const el = e.target, prow = el.closest('tr[data-pi]');
+  if (prow) { const p = promoNow()[+prow.dataset.pi]; if (el.dataset.pf) p[el.dataset.pf] = el.type === 'checkbox' ? el.checked : el.dataset.pf === 'code' ? el.value.toUpperCase().replace(/\s+/g, '') : el.value; else if (el.hasAttribute('data-pd')) p.discount = readDisc(prow, 'data-pd'); $('pm-msg').textContent = '저장 안 됨'; return; }
   if (el.dataset.xn !== undefined || el.dataset.xs !== undefined) { const L = vipExpDraft = vipExpNow(), i = +(el.dataset.xn ?? el.dataset.xs);
     if (el.dataset.xn !== undefined) L[i].name = el.value; else L[i].subs = el.value.split(',').map(x => x.trim()).filter(Boolean);
     $('xp-msg').textContent = '저장 안 됨'; return; }
@@ -6846,6 +6858,15 @@ $('buyers').addEventListener('change', async e => {
   if (e.target.id === 'vip-est') { const on = e.target.checked; try { const d = await api('/api/admin/buyers', { method: 'POST', body: JSON.stringify({ vipConfig: { showEstimate: on } }) }); BUY.vipConfig = d.vipConfig; $('inv-msg').textContent = on ? '예상 금액 표시 켬' : 'Price on request로 표시'; } catch (err) { e.target.checked = !on; $('inv-msg').textContent = KERR(err); } return; }
   if (e.target.tagName === 'SELECT') e.target.dispatchEvent(new Event('input', { bubbles: true })); });
 $('buyers').addEventListener('click', async e => {
+  if (e.target.dataset.pdel !== undefined) { const L = promoNow(), p = L[+e.target.dataset.pdel]; if (!confirm(`코드 ${p.code || ''}을(를) 목록에서 지울까요? (이미 입력한 바이어는 할인이 끝납니다. 보관하려면 "켬"만 끄세요.)`)) return; L.splice(+e.target.dataset.pdel, 1); drawBuyers(); $('pm-msg').textContent = '저장 안 됨'; return; }
+  if (e.target.id === 'pm-add') { promoNow().push({ code: '', fair: '', city: '', discount: null, from: '', to: '', until: '', on: true }); drawBuyers(); $('pm-msg').textContent = '저장 안 됨'; return; }
+  if (e.target.id === 'pm-save') { const L = promoNow(), codes = L.map(p => p.code);
+    if (codes.some(c => !/^[A-Z0-9][A-Z0-9-]{2,19}$/.test(c))) { $('pm-msg').textContent = '코드는 영문 대문자·숫자·하이픈 3~20자로 적어 주세요.'; return; }
+    if (new Set(codes).size !== codes.length) { $('pm-msg').textContent = '같은 코드가 두 번 있습니다.'; return; }
+    if (L.some(p => /[\u3131-\uD79D]/.test((p.fair || '') + (p.city || '')))) { $('pm-msg').textContent = '박람회·도시 이름은 바이어에게 보이므로 영어로 적어 주세요.'; return; }
+    try { const d = await api('/api/admin/buyers', { method: 'POST', body: JSON.stringify({ promos: L.map(({ used, ...p }) => p) }) }); BUY.promos = d.promos; promoDraft = null; drawBuyers(); $('pm-msg').textContent = '저장됨'; }
+    catch (err) { $('pm-msg').textContent = KERR(err); }
+    return; }
   if (e.target.dataset.xdel !== undefined) { vipExpDraft = vipExpNow(); vipExpDraft.splice(+e.target.dataset.xdel, 1); drawBuyers(); return; }
   if (e.target.id === 'xp-add') { vipExpDraft = vipExpNow(); vipExpDraft.push({ name: '', subs: [] }); drawBuyers(); const n = document.querySelectorAll('[data-xn]'); if (n.length) n[n.length - 1].focus(); return; }
   if (e.target.id === 'xp-save') { const L = vipExpNow().filter(x => x.name.trim());

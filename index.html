@@ -1202,6 +1202,7 @@ html.tall-frame .itin-map:not(.full) { position: static; }
     <label><span>Phone <span class="g-opt">(optional)</span></span><span class="g-phone-row"><select id="g-dial" aria-label="Country calling code"><option value="">Code</option></select><input id="g-phone-num" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="1012345678" aria-label="Phone number, digits only"></span><input id="g-phone" type="hidden"></label>
     <label>4-digit PIN<input id="g-pw" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password"></label>
     <label>Confirm PIN<input id="g-pw2" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password"></label>
+    <label><span>Promo code <span class="g-opt">(optional, from a trade fair)</span></span><input id="g-promo" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30"></label>
     <input id="g-website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px">
     <button type="button" class="btn" id="g-signup">Sign up</button>
     <p class="g-note">Already have an account? <button type="button" class="linkbtn" data-g="in">Log in</button></p>
@@ -3481,12 +3482,12 @@ document.getElementById('gate').addEventListener('click', async e => {
   if (b.dataset.g) { showGate(b.dataset.g); gateMsg(''); return; }
   const v = id => document.getElementById(id).value.trim();
   if (b.id === 'g-signup') {
-    const body = { email: v('g-email'), name: v('g-name'), company: companyOf(v('g-email'), v('g-name')), country: v('g-country'), phone: phoneVal(), password: document.getElementById('g-pw').value, website: v('g-website'), ...(VIP_INVITE ? { invite: VIP_INVITE } : {}) };
+    const body = { email: v('g-email'), name: v('g-name'), company: companyOf(v('g-email'), v('g-name')), country: v('g-country'), phone: phoneVal(), password: document.getElementById('g-pw').value, website: v('g-website'), promo: v('g-promo'), ...(VIP_INVITE ? { invite: VIP_INVITE } : {}) };
     if (!body.name || !body.country || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)) return gateMsg('Please fill in your first and last name, country and a valid email.');
     if (!/^\d{4}$/.test(body.password)) return gateMsg('Please choose a 4-digit PIN.');
     if (body.password !== document.getElementById('g-pw2').value) return gateMsg('The two PINs do not match.');
     b.disabled = true; gateMsg('Creating your access code…', true);
-    try { const r = await gateCall('/api/signup', body); BUYER = r.buyer; TOKEN = r.token || ''; if (VIP_INVITE && !(BUYER && BUYER.vip)) vipClear(); onAuth(true); if (r.inviteError) vipBar(esc(r.inviteError)); } catch (err) { gateMsg(err.message); } finally { b.disabled = false; }
+    try { const r = await gateCall('/api/signup', body); BUYER = r.buyer; TOKEN = r.token || ''; if (VIP_INVITE && !(BUYER && BUYER.vip)) vipClear(); onAuth(true); if (r.inviteError) vipBar(esc(r.inviteError)); else if (r.promoError) vipBar(esc(r.promoError)); else if (BUYER && BUYER.promo && body.promo) vipBar(`Promo code applied${BUYER.promo.fair ? ': ' + esc(BUYER.promo.fair) : ''}. Your discount shows with your prices.`); } catch (err) { gateMsg(err.message); } finally { b.disabled = false; }
   }
   if (b.id === 'g-r-send') {
     const email = v('g-r-email');
@@ -3819,6 +3820,10 @@ function showProfile() {
       </div>
       <div class="prof-act"><button type="button" class="btn" id="pf-save">Save changes</button><span class="prof-msg" id="pf-msg"></span></div>
     </div>
+    <div class="card prof"><h3 style="margin:0">Promo code</h3>${b.promo ? `<p class="q-note" style="margin:6px 0 12px">Code <b>${esc(b.promo.code)}</b>${b.promo.fair ? ` (${esc(b.promo.fair)})` : ''} is on your account${b.promo.live ? '.' : ', but it is no longer active.'} Got a new code? Enter it below.</p>` : '<p class="q-note" style="margin:6px 0 12px">Received a promo code at a trade fair? Enter it here and your discount shows with your prices.</p>'}
+      <div class="prof-grid"><label>Promo code<input id="pf-promo" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30"></label></div>
+      <div class="prof-act"><button type="button" class="btn ghost" id="pf-promo-go">Apply code</button><span class="prof-msg" id="pf-msg4"></span></div>
+    </div>
     <div class="card prof"><h3 style="margin:0">Your logo on quotations</h3><p class="q-note" style="margin:6px 0 12px">Add your company logo and every quotation PDF you get from us shows it at the top, so you can pass it to your clients as your own. Hakeem Travel Korea appears only as a small "in partnership with" line at the bottom. PNG, JPG or WEBP; a wide logo on a white or transparent background works best.</p>
       <div class="prof-logo" style="display:flex;align-items:center;gap:16px;flex-wrap:wrap"><div id="pf-logo-box" style="min-width:200px;min-height:70px;border:1px dashed var(--line);border-radius:10px;display:grid;place-items:center;padding:10px;background:#fff"><span class="hint">No logo yet</span></div>
         <label class="btn ghost" style="cursor:pointer">Upload logo<input id="pf-logo" type="file" accept="image/png,image/jpeg,image/webp" hidden></label><button type="button" class="btn ghost" id="pf-logo-rm" hidden>Remove</button><span class="prof-msg" id="pf-msg3"></span></div>
@@ -3852,6 +3857,14 @@ document.addEventListener('change', async e => {
   const m = document.getElementById('pf-msg3'); m.className = 'prof-msg ok'; m.textContent = 'Uploading…';
   try { const u = await logoData(e.target.files[0]); const d = await profileCall({ op: 'logo', logo: u }); logoShow(d.logo ?? u); m.textContent = 'Saved. Your quotations will show this logo.'; }
   catch (err) { m.className = 'prof-msg err'; m.textContent = err.message; } e.target.value = '';
+});
+document.addEventListener('click', async e => {
+  if (e.target.id !== 'pf-promo-go') return;
+  const m = document.getElementById('pf-msg4'), code = document.getElementById('pf-promo').value.trim();
+  if (!code) { m.className = 'prof-msg err'; m.textContent = 'Please enter your promo code.'; return; }
+  m.className = 'prof-msg ok'; m.textContent = 'Checking…';
+  try { const d = await profileCall({ op: 'promo', code }); BUYER = d.buyer; if (d.token) TOKEN = d.token; onAuth(false); showProfile(); const m2 = document.getElementById('pf-msg4'); m2.className = 'prof-msg ok'; m2.textContent = 'Code applied. Your discount shows with your prices.'; }
+  catch (err) { m.className = 'prof-msg err'; m.textContent = err.message; }
 });
 document.addEventListener('click', async e => {
   if (e.target.id !== 'pf-logo-rm') return;
@@ -3956,6 +3969,7 @@ document.addEventListener('click', e => {
 // "Private request" in the header. They send a brief (dates, guests, destinations, hotels, vehicle, experiences, notes);
 // our team designs the tour and the quotation arrives in My quotations. Price on request (our team can switch on an estimate).
 var VIP_KEY = 'hk_vip_invite', VIP_INVITE = '';
+try { const pc = (new URL(location.href).searchParams.get('promo') || '').trim(), el = document.getElementById('g-promo'); if (el && /^[A-Za-z0-9-]{3,20}$/.test(pc)) el.value = pc.toUpperCase(); } catch {} // a fair QR code can link to ?promo=CODE
 try { const u = new URL(location.href), c = (u.searchParams.get('vip') || '').trim(); if (/^[A-Za-z0-9_-]{6,40}$/.test(c)) { VIP_INVITE = c; sessionStorage.setItem(VIP_KEY, c); u.searchParams.delete('vip'); history.replaceState(null, '', u.pathname + u.search + u.hash); } else VIP_INVITE = sessionStorage.getItem(VIP_KEY) || ''; } catch {}
 const VIP_CITIES = ['Seoul', 'Busan', 'Jeju', 'Gyeongju', 'Gangneung', 'Jeonju', 'Yeosu', 'Not sure yet'];
 const VIP_HOTELS = ['5-star luxury', '5-star', 'Boutique / design hotel', 'Specific hotels'];
