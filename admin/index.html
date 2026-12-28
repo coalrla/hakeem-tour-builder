@@ -903,7 +903,7 @@ label.chip.bpick { border-color: #b42318 !important; color: #b42318 !important; 
     <div class="dash" id="dash"></div>
     <div class="bar">
       <input id="q" placeholder="회사·이름·이메일 검색">
-      <select id="fst" hidden><option value="">전체 상태</option><option value="new">New</option><option value="land">Land quoted</option><option value="hotel">Hotel quoted</option><option value="booked">Confirmed</option><option value="closed">Closed</option><option value="deleted">삭제됨</option></select>
+      <select id="fst" hidden><option value="">전체 상태</option><option value="new">New</option><option value="land">Land quoted</option><option value="hotel">Hotel quoted</option><option value="booked">Confirmed</option><option value="closed">Closed</option><option value="ride">차량 예약</option><option value="deleted">삭제됨</option></select>
       <select id="fyr" title="접수 연도"><option value="">전체 연도</option></select>
       <select id="fmo" title="접수 월"><option value="">전체 월</option><option value="01">1월</option><option value="02">2월</option><option value="03">3월</option><option value="04">4월</option><option value="05">5월</option><option value="06">6월</option><option value="07">7월</option><option value="08">8월</option><option value="09">9월</option><option value="10">10월</option><option value="11">11월</option><option value="12">12월</option></select>
       <select id="fas"><option value="">전체 담당</option></select>
@@ -2165,11 +2165,11 @@ async function load() {
     drawMailConn();
     $('login').hidden = true; $('list').hidden = false; $('logout').hidden = false; $('tabs').hidden = false; $('tab-pipe').hidden = !(ME && ME.master); $('err').textContent = '';
     sessSet(key);
-    fillStaff(); draw();
+    fillStaff(); draw(); loadRides();
     if (!BUY) api('/api/admin/buyers').then(x => { BUY = x; draw(); }).catch(() => {});
     api('/api/admin/feedback').then(x => { FB = x.list || []; drawMailConn(); if (new URLSearchParams(location.search).get('feedback') === '1') { history.replaceState(null, '', location.pathname); openFeedback(); } }).catch(() => {});
     { const im = (location.hash.match(/[#&]import=([^&]+)/) || [])[1]; if (im) { history.replaceState(null, '', location.pathname + location.search); try { bImport(bImportParse(im)); } catch (err) { alertBox('불러오지 못했습니다: ' + err.message); } } }
-    const sp = new URLSearchParams(location.search), op = sp.get('open'), rp = sp.get('reply') === '1'; if (op) { history.replaceState(null, '', location.pathname); open(op).then(() => { if (rp) openDraftReply(); }).catch(() => {}); }
+    const sp = new URLSearchParams(location.search), op = sp.get('open'), rp = sp.get('reply') === '1'; if (sp.get('ride')) { const no = sp.get('ride'); history.replaceState(null, '', location.pathname); loadRides().then(() => openRide(no)); } if (op) { history.replaceState(null, '', location.pathname); open(op).then(() => { if (rp) openDraftReply(); }).catch(() => {}); }
   } catch (e) {
     console.error(e); $('login').hidden = false; $('list').hidden = true; $('err').textContent = key ? KERR(e) : '';
     if (!e.status || e.status === 401) sessDel();
@@ -2222,7 +2222,7 @@ function drawDash() {
     const arr = [near ? `<b>14일 내 ${near}</b>` : '14일 내 0', `이후 ${later}`, past ? `지남 ${past}` : '', none ? `미정 ${none}` : ''].filter(Boolean).join(' · ');
     return `<button type="button" class="dc${f === k ? ' on' : ''}" data-dst="${k}"><span class="dl">${label}</span><span class="dn">${list.length}<small>건</small></span>${k === 'deleted' ? '<span class="ds">관리자만 복구</span>' : ''}</button>`; };
   const by = k => live.filter(r => stOf(r) === k), del = base.filter(r => r.deletedAt);
-  $('dash').innerHTML = card('', 'In progress', live.filter(r => stOf(r) !== 'closed')) + card('new', 'New', by('new')) + card('land', 'Land quoted', by('land')) + card('hotel', 'Hotel quoted', by('hotel')) + card('booked', 'Confirmed', by('booked')) + card('closed', 'Closed', by('closed')) + (ME && ME.master && del.length ? card('deleted', 'Deleted', del) : '');
+  $('dash').innerHTML = card('', 'In progress', live.filter(r => stOf(r) !== 'closed')) + card('new', 'New', by('new')) + card('land', 'Land quoted', by('land')) + card('hotel', 'Hotel quoted', by('hotel')) + card('booked', 'Confirmed', by('booked')) + card('closed', 'Closed', by('closed')) + (RIDES.length ? `<button type="button" class="dc${f === 'ride' ? ' on' : ''}" data-dst="ride" style="--dc:#1d6b48"><span class="dl">차량 예약</span><span class="dn">${RIDES.filter(x => x.status === 'new' || x.status === 'confirmed').length}<small>건</small></span><span class="ds">확인·결제 대기</span></button>` : '') + (ME && ME.master && del.length ? card('deleted', 'Deleted', del) : '');
 }
 $('dash').onclick = e => { const b = e.target.closest('[data-dst]'); if (!b) return; $('fst').value = b.dataset.dst; draw(); };
 function fillStaff() {
@@ -2254,6 +2254,7 @@ function draw() {
   let lastYr = '';
   $('rows').innerHTML = (f === 'deleted' ? '' : '<tr class="newrow" data-newtour="1"><td colspan="11"><b>+ 새 투어 만들기</b><span>빈 투어로 시작 · 첫 저장 때 이 목록에 추가되고 Hotel·수배·Invoice 탭이 열림</span></td></tr>') + (list.length ? list.map(r => { const yr = String(r.createdAt || '').slice(0, 4), yh = yr !== lastYr ? `<tr class="yrow"><td colspan="11">${yr ? yr + '년' : '날짜 없음'}</td></tr>` : ''; lastYr = yr; return yh + `<tr data-id="${r.id}"><td class="rdt">${fmtRow(r.createdAt)}</td><td><b>${esc(coName(r) || '–')}</b>${r.vip ? ' <span class="tag tvip" title="VIP 바이어의 Private request">VIP</span>' : ''}${r.pkg ? ` <span class="tag tpkg" title="바이어가 스페셜 패키지 '${esc(r.pkg)}'에서 시작한 요청">패키지</span>` : ''}${r.draftOpen ? ' <span class="tag tchg" title="견적 회신 초안이 아직 안 나갔어요: 열어서 회신 초안 열기 → 보내기">회신 초안</span>' : ''}${worksTags(r.worksMail)}${r.source === 'mail' ? ' <span class="tag tmail" title="메일로 온 문의를 자동으로 올린 요청 (AI 초안)">메일 문의</span>' : r.source === 'staff' ? ' <span class="tag">직원 작성</span>' : r.edited ? ' <span class="tag">수정</span>' : ''}${r.copyOf ? ` <span class="tag tcopy" title="${esc(r.copyOf)}의 복사본">복사본</span>` : ''}${r.changes ? ` <span class="tag tchg" title="바이어가 견적 수정을 요청했어요">수정 요청 ${r.changes}</span>` : ''}${r.revisionOf ? ` <span class="tag" title="이전 요청 ${esc(r.revisionOf)}">재요청</span>` : ''}${r.builtBy ? `<br><span class="hint">빌드: ${esc(r.builtBy)}</span>` : ''}${r.buyerCode ? `<br><span class="hint">${esc(r.buyerCode)}</span>` : ''}<br><span class="sub">${esc(r.name)}</span></td><td>${(([h, ...rt]) => `<span style="white-space:nowrap">${esc(h)}</span>${rt.length ? `<br><span class="sub">${rt.join(' · ').split(' → ').map(x => `<span style="white-space:nowrap">${esc(x)}</span>`).join(' → ')}</span>` : ''}`)(nd(r.trip).split(' · '))}</td><td>${fmt(r.arrival)}</td><td class="num">${r.pax}</td><td>${esc(r.tier)} · ${THEME[r.theme] || r.theme}</td>${feeCells(r)}<td>${r.deletedAt ? `<span class="st ${r.status}">${STATUS[r.status] || r.status}</span>` : `<span class="st-wrap"><span class="st ${stOf(r)}">${({ new: 'New', land: 'Land', hotel: 'Hotel', booked: 'Confirmed', closed: 'Closed' })[stOf(r)] || esc(r.status)}&nbsp;▾</span><select class="st-sel" data-rst="${esc(r.id)}" title="상태 바꾸기">${[['new', 'New'], ['land', 'Land quoted'], ['hotel', 'Hotel quoted'], ['booked', 'Confirmed'], ['closed', 'Closed']].map(([k, l]) => `<option value="${k}"${stOf(r) === k ? ' selected' : ''}>${l}</option>`).join('')}</select></span>`}</td><td style="white-space:nowrap">${esc(r.assignee) || '<span class="sub">미지정</span>'}</td><td>${r.deletedAt ? `<span class="hint">${fmtT(r.deletedAt)} · ${esc(r.deletedBy || '')}</span>${ME && ME.master ? ` <button class="rdel" data-rrestore="${esc(r.id)}">복구</button>` : ''}` : canDel(r) ? `<button class="rdel" data-rdel="${esc(r.id)}" title="${r.source === 'staff' ? '내가 만든 투어 삭제 (목록에서 숨김, 관리자가 복구 가능)' : '관리자 삭제 (목록에서 숨김, 복구 가능)'}">삭제</button>` : ''}${r.deletedAt ? '' : `<button class="rdel rcopy" data-rcopy="${esc(r.id)}" title="이 투어와 같은 투어를 하나 더 만듭니다 (복사본으로 표시)">복사</button>`}</td></tr>`; }).join('')
     : `<tr><td colspan="11" class="empty">${f === 'deleted' ? '삭제된 요청 없음.' : '견적 요청 없음.'}</td></tr>`);
+  drawRides(f);
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-openreq]'); if (b) open(b.dataset.openreq).catch(err => alert(KERR(err))); });
 // VIP private request (2026-12-11): the buyer's brief above the tabs. The itinerary in the builder is only a starting point
@@ -7200,6 +7201,68 @@ document.addEventListener('change', async e => {
     finally { b.disabled = false; sync(); }
   };
 })();
+// ---- vehicle reservations from the homepage (2026-12-28): they pile up in this list next to the quote requests.
+// Open one to confirm it (with the price per vehicle), decline it, or mark a bank transfer as received. Same server calls as admin/rides.html,
+// which stays as it was. New and confirmed reservations show in the default list; the "차량 예약" card shows all of them.
+let RIDES = [], rideTyped = {}, rideCur = '';
+const RIDE_CAR = { sedan: 'Standard sedan', minivan: 'Mini van', van: 'Standard van', lux: 'Luxury sedan', vvips: 'VVIP sedan', vvipv: 'VVIP van', bus: 'Coach' };
+const RIDE_KIND = { icn: '인천공항', gmp: '김포공항', pus: '김해공항', cju: '제주공항', day: '10시간 대절' }, RIDE_CITY = { seoul: '서울', busan: '부산', jeju: '제주' };
+const RIDE_ST = { new: ['확인 대기', 'new'], confirmed: ['결제 대기', 'land'], paid: ['결제 완료', 'booked'], declined: ['불가', 'closed'] };
+const RIDE_HOW = { online: '온라인 결제 선택', bank: '계좌 송금 선택' };
+const rideWhat = x => x.kind === 'day' ? `${RIDE_CITY[x.city]} ${RIDE_KIND.day}` : `${RIDE_KIND[x.kind]} ${x.dir === 'departure' ? '샌딩' : '픽업'}`;
+const rideDates = x => { const d = v => v.replace(/-/g, '.'); if (!(x.days > 1)) return d(x.date); const z = new Date(Date.parse(x.date + 'T00:00:00Z') + (x.days - 1) * 864e5).toISOString().slice(0, 10); return `${d(x.date)} ~ ${d(z.slice(5))} (${x.days}일)`; };
+const ridePrice = (r, i) => { const v = (rideTyped[r.no] || {})[i]; return v === undefined ? r.items[i].usd || 0 : Number(v) || 0; };
+const rideTotal = r => r.items.reduce((t, x, i) => t + (r.status === 'new' ? ridePrice(r, i) : x.usd || 0) * x.vehicles * (x.days || 1), 0);
+const rideCall = (op, extra) => api('/api/admin/rides', { method: 'POST', body: JSON.stringify({ op, ...extra }) });
+async function loadRides() { try { RIDES = (await rideCall('list')).rides || []; } catch { RIDES = []; } draw(); }
+function drawRides(f) {
+  const tb = $('rows'); tb.querySelectorAll('tr.ridrow').forEach(x => x.remove());
+  const k = ($('q').value || '').trim().toLowerCase();
+  const list = RIDES.filter(r => (f === 'ride' || (!f && (r.status === 'new' || r.status === 'confirmed'))) && (!k || [r.no, r.buyer.company, r.buyer.name, r.buyer.email, r.buyer.code].join(' ').toLowerCase().includes(k)));
+  if (!list.length) return;
+  if (f === 'ride') tb.querySelectorAll('td.empty').forEach(x => x.closest('tr').remove());
+  const html = list.map(r => { const b = r.buyer, st = RIDE_ST[r.status] || [r.status, 'closed'], pax = r.items.reduce((n, x) => n + x.guests, 0), first = r.items.map(x => x.date).sort()[0];
+    return `<tr class="ridrow" data-ride="${esc(r.no)}" style="cursor:pointer"><td class="rdt">${fmtT(r.createdAt)}</td><td><b>${esc(b.company || '–')}</b> <span class="tag" style="background:#1d6b481f;color:#1d6b48">차량 예약</span><br><span class="hint">${esc(r.no)}</span><br><span class="sub">${esc(b.name)}</span></td>
+      <td>${r.items.slice(0, 2).map(x => `<span style="white-space:nowrap">${esc(RIDE_CAR[x.car] || x.car)} ${x.vehicles}대</span> <span class="sub">${esc(rideWhat(x))}</span>`).join('<br>')}${r.items.length > 2 ? `<br><span class="sub">외 ${r.items.length - 2}건</span>` : ''}</td>
+      <td>${esc(String(first || '').replace(/-/g, '.'))}</td><td class="num">${pax}</td><td>Vehicle</td><td class="num">–</td><td class="num">${usd(rideTotal(r))}</td>
+      <td><span class="st ${st[1]}">${st[0]}</span>${r.status === 'confirmed' ? `<br><span class="sub">${RIDE_HOW[r.how] || '방법 선택 전'}</span>` : ''}</td><td>–</td><td><button type="button" class="btn sm" data-ridego="${esc(r.no)}">열기</button></td></tr>`; }).join('');
+  const nr = tb.querySelector('tr.newrow'); if (nr) nr.insertAdjacentHTML('afterend', html); else tb.insertAdjacentHTML('afterbegin', html);
+}
+$('rows').addEventListener('click', e => { const t = e.target.closest('tr[data-ride]'); if (t) openRide(t.dataset.ride); });
+function rideBox() {
+  let d = $('ridebox'); if (d) return d;
+  d = document.createElement('dialog'); d.id = 'ridebox'; d.style.cssText = 'border:0;border-radius:14px;padding:0;width:min(820px,calc(100vw - 24px));max-height:92vh';
+  d.addEventListener('click', e => { if (e.target === d) d.close(); }); document.body.appendChild(d);
+  d.addEventListener('input', e => { if (!e.target.matches('.rideusd')) return; const r = RIDES.find(x => x.no === rideCur), i = +e.target.dataset.i; (rideTyped[r.no] = rideTyped[r.no] || {})[i] = e.target.value.replace(/[^\d.]/g, ''); drawRideBox(); const el = d.querySelector(`.rideusd[data-i="${i}"]`); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } });
+  d.addEventListener('click', e => { const b = e.target.closest('[data-rideop]'); if (b) rideDo(b.dataset.rideop); if (e.target.closest('[data-rideclose]')) d.close(); });
+  return d;
+}
+function openRide(no) { const r = RIDES.find(x => x.no === no); if (!r) return alert('차량 예약을 찾지 못했습니다. 새로고침 해 주세요.'); rideCur = no; rideBox().showModal(); drawRideBox(); }
+function drawRideBox() {
+  const r = RIDES.find(x => x.no === rideCur); if (!r) return; const b = r.buyer, isNew = r.status === 'new', st = RIDE_ST[r.status] || [r.status, 'closed'];
+  const state = r.status === 'confirmed' ? (RIDE_HOW[r.how] || '결제 방법 고르기 전') : r.status === 'paid' ? `${r.paid && r.paid.how === 'bank' ? '계좌 송금' : '온라인 결제' + (r.paid && r.paid.number ? ' · Wix 주문 ' + r.paid.number : '')}` : '';
+  rideBox().innerHTML = `<div style="padding:18px 20px;display:grid;gap:10px;font-size:.9rem"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="font-size:1.1rem">${esc(r.no)}</b><span class="st ${st[1]}">${st[0]}</span><span class="hint">${esc(state)}</span><span style="flex:1"></span><span class="hint">접수 ${fmtT(r.createdAt)}</span><button type="button" class="btn ghost sm" data-rideclose="1">닫기</button></div>
+    <div><b>${esc(b.company)}</b> · ${esc(b.name)} · <a href="mailto:${esc(b.email)}">${esc(b.email)}</a>${b.phone ? ' · ' + esc(b.phone) : ''} <span class="hint">${esc(b.code)}</span></div>
+    <div style="overflow:auto"><table style="width:100%"><thead><tr><th>날짜</th><th>차량</th><th>서비스</th><th>인원</th><th class="num">대당 US$</th><th class="num">합계</th></tr></thead><tbody>${r.items.map((x, i) => `<tr><td>${esc(rideDates(x))} ${x.time === 'TBA' ? '시간 미정' : esc(x.time)}</td><td><b>${esc(RIDE_CAR[x.car] || x.car)}</b> ${x.vehicles}대</td><td>${esc(rideWhat(x))}${x.lang ? ` · ${x.lang === 'ko' ? '한국어 기사' : '영어 기사'}` : ''}</td><td>${x.guests}명</td>
+      <td class="num">${isNew ? `<input class="rideusd" data-i="${i}" inputmode="decimal" value="${esc((rideTyped[r.no] || {})[i] ?? (x.usd || ''))}" style="width:100px;text-align:right" aria-label="대당 요금">` : usd(x.usd || 0)}</td><td class="num">${usd((isNew ? ridePrice(r, i) : x.usd || 0) * x.vehicles * (x.days || 1))}</td></tr>`).join('')}</tbody></table></div>
+    <details><summary class="hint">기록 ${(r.log || []).length}</summary>${[...(r.log || [])].reverse().map(l => `<div class="hint">${fmtT(l.at)} · ${esc(l.by)} · ${esc(l.text)}</div>`).join('')}</details>
+    <div style="display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap"><span>합계 <b style="font-size:1.15rem">${usd(rideTotal(r))}</b></span>${isNew || r.status === 'confirmed' ? `<button type="button" class="btn ghost" data-rideop="decline">${isNew ? '불가' : '예약 취소'}</button>` : ''}${isNew ? '<button type="button" class="btn" data-rideop="confirm">확정</button>' : r.status === 'confirmed' ? '<button type="button" class="btn" data-rideop="paid">입금 확인</button>' : ''}</div>
+    <p class="hint" id="rideMsg" style="margin:0">확정하면 바이어에게 결제 링크가 든 영문 메일이 가고, 취소·입금 확인도 영문 메일이 갑니다. 온라인 결제는 자동으로 완료 처리되고, 계좌 송금은 입금을 본 뒤 직접 누르세요.</p></div>`;
+}
+async function rideDo(op) {
+  const r = RIDES.find(x => x.no === rideCur); if (!r) return; const msg = $('rideMsg');
+  if (op === 'confirm') { const i = r.items.findIndex((x, j) => !(ridePrice(r, j) > 0)); if (i >= 0) { msg.textContent = '모든 차량의 요금을 넣어 주세요.'; const el = $('ridebox').querySelector(`.rideusd[data-i="${i}"]`); if (el) el.focus(); return; } }
+  const ask = { confirm: `${r.buyer.company} · ${usd(rideTotal(r))}\n확정하고 바이어에게 결제 링크가 든 영문 메일을 보낼까요?`, decline: `${r.no} 결제를 닫고 바이어에게 영문 안내 메일을 보낼까요?`, paid: `${usd(rideTotal(r))} 입금을 통장에서 확인하셨나요? 바이어에게 영문 입금 확인 메일이 갑니다.` }[op];
+  if (!window.confirm(ask)) return;
+  let reason = ''; if (op === 'decline') reason = window.prompt('바이어에게 보낼 사유 (영어, 비워도 됩니다)', '') || '';
+  const btns = [...$('ridebox').querySelectorAll('button')]; btns.forEach(x => { x.disabled = true; });
+  try {
+    const d = await rideCall(op, { no: r.no, seen: r.updatedAt, ...(op === 'confirm' ? { usd: r.items.map((x, i) => ridePrice(r, i)) } : {}), ...(op === 'decline' ? { reason: reason.trim() } : {}) });
+    delete rideTyped[r.no]; RIDES = RIDES.map(x => x.no === d.ride.no ? d.ride : x); draw(); drawRideBox();
+    const m = $('rideMsg'); if (d.mail && d.mail.sent) m.textContent = '처리했고 메일을 보냈습니다.';
+    else if (d.mail) m.innerHTML = `예약 상태는 바뀌었습니다. ${esc(d.mail.why || '')} 아래 내용을 ${esc(r.buyer.email)} 로 직접 보내 주세요.<br><b>${esc(d.mail.subject || '')}</b><textarea readonly rows="10" style="width:100%">${esc(d.mail.text || '')}</textarea>`;
+  } catch (e) { btns.forEach(x => { x.disabled = false; }); $('rideMsg').textContent = e.status === 401 ? '다시 로그인해 주세요.' : e.message; if (e.status === 409) loadRides(); }
+}
 </script>
 </body>
 </html>
