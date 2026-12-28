@@ -657,6 +657,8 @@ tbody tr:hover { background: #faf8fd; }
 .hf b { font-size: 1.3rem; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
 .hf em { font-style: normal; font-size: .74rem; color: var(--muted); }
 .hf.tot { border-color: var(--gold); background: #fffdf7; } .hf.tot b { color: var(--gold); }
+.hf-occ { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 22px; padding: 8px 12px; border: 1px solid #ead9b3; border-radius: 10px; background: #fff; font-size: .86rem; color: var(--ink); font-variant-numeric: tabular-nums; } .hf-occ em { font-style: normal; color: var(--muted); font-size: .76rem; }
+.hocc { border-collapse: collapse; margin: 10px 0 4px; font-size: .86rem; font-variant-numeric: tabular-nums; } .hocc th, .hocc td { padding: 6px 16px 6px 0; text-align: left; border-bottom: 1px solid #ead9b3; } .hocc th { font-size: .74rem; color: var(--muted); font-weight: 700; }
 .hf-empty { grid-column: 1 / -1; font-size: .82rem; color: var(--muted); padding: 10px 12px; border: 1px dashed #e2cf9f; border-radius: 10px; background: #fffdf7; }
 .hsumbox { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 1.4fr; gap: 8px; margin: 0 0 16px; padding: 12px; border: 1.5px solid var(--gold); border-radius: 12px; background: var(--gold-soft); }
 @media (max-width: 900px) { .hsumbox { grid-template-columns: 1fr 1fr; } }
@@ -3012,13 +3014,33 @@ const hotelNet = h => { const v = h.rooms.reduce((a, r) => a + roomNet(h, r), 0)
 // selling rate per room-night (USD) from the hotel's net rate (KRW): exchange rate + hotel markup, rounded up to a dollar
 const sellRate = net => { const fx = +wf.hotelFx || 1250; return Math.ceil(net / fx * (1 + (+wf.hotelMarkup || 0) / 100)); };
 // the three numbers the buyer quote needs: per pax per night, per pax for the stay, and the hotel total (selling price, USD)
+// price per guest by room sharing (2026-12-28): a group in singles and twins / doubles pays different hotel prices, so the average per pax alone hides them. Whole stay, before the US$5 rounding.
+// Shown only when one card mixes room sizes and its beds hold exactly the paying guests (then guests x price adds up to the hotel total); no FOC rooms, no children's breakfast.
+const OCC_KO = o => o === 1 ? '싱글' : `${o}인 1실`;
+function occPrices(h) {
+  const rs = h.rooms.filter(r => +r.qty > 0 && +r.rate > 0), pax = +wf.land.pax || 1, by = {};
+  if (rs.length !== h.rooms.filter(r => +r.qty > 0).length || hotelHeads() !== pax || cardBeds(h) !== pax || childAdjSell(h)) return null;
+  rs.forEach(r => { const o = roomOcc(r), x = by[o] ||= { occ: o, guests: 0, sum: 0 }; x.guests += o * r.qty; x.sum += roomSell(h, r); });
+  const list = Object.values(by).sort((a, b) => b.occ - a.occ); // most sharing first
+  return list.length > 1 && hN(h) > 0 ? list.map(x => ({ ...x, pp: x.sum / x.guests })) : null;
+}
+// the same over all included hotels: only when every hotel has the same number of guests in each room size
+function occTotals(t) {
+  const per = (t.offered || []).map(occPrices), sig = l => l.map(x => `${x.occ}:${x.guests}`).join(); if (!per.length || per.some(l => !l || sig(l) !== sig(per[0]))) return null;
+  // hotels one after the other in one city are added up; the trip total is all of them
+  return per[0].map((x, i) => ({ occ: x.occ, guests: x.guests, pp: per.reduce((a, l) => a + l[i].pp, 0) }));
+}
+function occSumHTML(t) {
+  const l = occTotals(t); if (!l) return ''; const land = +wf.land.perPerson || 0, til = hTil(t);
+  return `<table class="hocc"><tr><th>객실별 1인 금액</th><th>인원</th><th>Hotel / pax</th><th>Tour Fee / pax</th></tr>${l.map(x => `<tr><td><b>${OCC_KO(x.occ)}</b></td><td>${x.guests}명</td><td>${money(Math.ceil(x.pp))}${til}</td><td><b>${money(Math.ceil(land + x.pp))}${til}</b></td></tr>`).join('')}</table><div class="hint" style="margin-bottom:12px">위 / pax 금액은 전체 평균입니다. 이 표는 US$5 올림 전 금액이고 직원 화면에만 보입니다.</div>`;
+}
 function hotelFigs(h) {
   const n = hN(h), tot = hotelSum(h), net = hotelNet(h), pax = +wf.land.pax || 1;
   if (!tot || !n) return `<div class="hf-empty">${n ? 'Net (₩)을 넣으면 Per pax / night · Per pax total · Total이 계산됩니다' : 'Check-in · Check-out 날짜를 넣으면 계산됩니다'}</div>`;
-  const kr = v => '₩' + Math.round(v).toLocaleString('ko-KR');
-  return `<div class="hf"><span>Per pax / night</span><b>${money(Math.ceil(tot / pax / n))}</b><em>Net ${kr(net / pax / n)}</em></div>
-    <div class="hf"><span>Per pax total</span><b>${money(Math.ceil(tot / pax))}</b><em>${n}N · Net ${kr(net / pax)}</em></div>
-    <div class="hf tot"><span>Total</span><b>${money(tot)}</b><em>${roomCount(h)} rooms × ${n}N · ${pax} pax · Net ${kr(net)}</em></div>`;
+  const kr = v => '₩' + Math.round(v).toLocaleString('ko-KR'), oc = occPrices(h), avg = oc ? ' · 평균' : '';
+  return `<div class="hf"><span>Per pax / night${avg}</span><b>${money(Math.ceil(tot / pax / n))}</b><em>Net ${kr(net / pax / n)}</em></div>
+    <div class="hf"><span>Per pax total${avg}</span><b>${money(Math.ceil(tot / pax))}</b><em>${n}N · Net ${kr(net / pax)}</em></div>
+    <div class="hf tot"><span>Total</span><b>${money(tot)}</b><em>${roomCount(h)} rooms × ${n}N · ${pax} pax · Net ${kr(net)}</em></div>${oc ? `<div class="hf-occ">${oc.map(x => `<span><b>${OCC_KO(x.occ)}</b> ${x.guests}명 · 1인 <b>${money(Math.ceil(x.pp))}</b> <em>1박 ${money(Math.ceil(x.pp / n))}</em></span>`).join('')}</div>` : ''}`;
 }
 function hotelLine(h) {
   const n = hN(h), tot = hotelSum(h), net = hotelNet(h);
@@ -3221,6 +3243,7 @@ function drawWorkflow() {
       <div class="hs-c"><span>Hotel Total</span><b id="w-ht">${money(t.total)}${hTil(t)}</b><em>${L.pax} pax</em></div>
       <div class="hs-c main"><span>Tour Fee / pax</span><b id="w-app">${money(L.perPerson + t.pp)}${hTil(t)}</b><em>Total <b id="w-atot">${money(t.landTotal + t.total)}${hTil(t)}</b></em></div>
     </div>
+    <div id="w-hocc">${occSumHTML(t)}</div>
     <div id="w-hwarn">${hotelWarnHTML()}</div>
     <div id="w-hopt">${hotelOptHTML(t)}</div>
     <div class="row">
@@ -3373,7 +3396,7 @@ async function sumSync() {
 function updateSums() {
   const L = wf.land, t = hotelTotals(); wfSyncBuilder();
   $('w-ltot').textContent = money(L.perPerson * L.pax); $('w-ht').textContent = money(t.total) + hTil(t); $('w-hpp').textContent = money(t.pp) + hTil(t); if ($('w-hss')) $('w-hss').textContent = t.ss ? money(t.ss) + hTil(t) : '–';
-  $('w-app').textContent = money(L.perPerson + t.pp) + hTil(t); $('w-atot').textContent = money(t.landTotal + t.total) + hTil(t); if ($('w-hopt')) $('w-hopt').innerHTML = hotelOptHTML(t); if ($('w-hwarn')) $('w-hwarn').innerHTML = hotelWarnHTML();
+  $('w-app').textContent = money(L.perPerson + t.pp) + hTil(t); $('w-atot').textContent = money(t.landTotal + t.total) + hTil(t); if ($('w-hopt')) $('w-hopt').innerHTML = hotelOptHTML(t); if ($('w-hocc')) $('w-hocc').innerHTML = occSumHTML(t); if ($('w-hwarn')) $('w-hwarn').innerHTML = hotelWarnHTML();
   if ($('w-margin')) $('w-margin').textContent = marginText();
 }
 function hotelRatesRefresh(tr, h) {
