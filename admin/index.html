@@ -657,6 +657,8 @@ tbody tr:hover { background: #faf8fd; }
 .hf b { font-size: 1.3rem; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
 .hf em { font-style: normal; font-size: .74rem; color: var(--muted); }
 .hf.tot { border-color: var(--gold); background: #fffdf7; } .hf.tot b { color: var(--gold); }
+.hf-occ { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 22px; padding: 8px 12px; border: 1px solid #ead9b3; border-radius: 10px; background: #fff; font-size: .86rem; color: var(--ink); font-variant-numeric: tabular-nums; } .hf-occ em { font-style: normal; color: var(--muted); font-size: .76rem; }
+.hocc { border-collapse: collapse; margin: 10px 0 4px; font-size: .86rem; font-variant-numeric: tabular-nums; } .hocc th, .hocc td { padding: 6px 16px 6px 0; text-align: left; border-bottom: 1px solid #ead9b3; } .hocc th { font-size: .74rem; color: var(--muted); font-weight: 700; }
 .hf-empty { grid-column: 1 / -1; font-size: .82rem; color: var(--muted); padding: 10px 12px; border: 1px dashed #e2cf9f; border-radius: 10px; background: #fffdf7; }
 .hsumbox { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 1.4fr; gap: 8px; margin: 0 0 16px; padding: 12px; border: 1.5px solid var(--gold); border-radius: 12px; background: var(--gold-soft); }
 @media (max-width: 900px) { .hsumbox { grid-template-columns: 1fr 1fr; } }
@@ -956,17 +958,19 @@ label.chip.bpick { border-color: #b42318 !important; color: #b42318 !important; 
 <script>
 /* ===== Hakeem Travel Korea — tour builder itinerary engine =====
    Rates are kept on the server (the admin page loads them after login); this copy has the itinerary rules only. */
+// Groups of 81–300 (2026-12-28): one coach and one guide per 40 travelling (Talia), one 2.5 t luggage truck per two coaches. Same columns as the plans below + [coaches, luggage trucks].
+const MAX_PAX = 300, BIG_GROUPS = [[120, 'bus', 'bus', 2, 3, 2], [160, 'bus', 'bus', 2, 4, 2], [200, 'bus', 'bus', 2, 5, 3], [240, 'bus', 'bus', 2, 6, 3], [280, 'bus', 'bus', 2, 7, 4], [MAX_PAX, 'bus', 'bus', 2, 8, 4]];
 const CONFIG = {
   fx: 1250, roundTo: 5,
   vehicles: { staria: {}, solati: {}, bus: {}, county: {} }, guide: 0, luggage: 0, luggageTrips: 2, luggageWing: 180000 /* 2.5 t wing-body luggage truck, KRW one way (groups of 51+) */, margins: [[2, 0], [4, 0], [6, 0], [8, 0], [10, 0], [40, 0]], hanbokUSD: 0, addons: { perfume: 0, cooking: 0 },
   // Vehicle plan by group size: [up to N pax, transfers, touring days, luggage van]. Other markets use the India plan;
   // the buyer can ask for extra luggage (sel.luggage) and gets the luggage van on arrival and departure.
   plans: {
-    mideast: [[3, 'staria', 'staria', 0], [5, 'solati', 'staria', 0], [6, 'solati', 'solati', 0], [10, 'solati', 'solati', 1], [20, 'bus', 'bus', 0], [42, 'bus', 'bus', 1], [50, 'bus', 'bus', 0, 2], [84, 'bus', 'bus', 2, 2]],
-    india: [[4, 'staria', 'staria', 0], [5, 'solati', 'staria', 0], [8, 'solati', 'solati', 0], [10, 'solati', 'solati', 1], [40, 'bus', 'bus', 0], [42, 'bus', 'bus', 0], [50, 'bus', 'bus', 0, 2], [84, 'bus', 'bus', 2, 2]],
+    mideast: [[3, 'staria', 'staria', 0], [5, 'solati', 'staria', 0], [6, 'solati', 'solati', 0], [10, 'solati', 'solati', 1], [20, 'bus', 'bus', 0], [40, 'bus', 'bus', 1], [50, 'bus', 'bus', 0, 2], [80, 'bus', 'bus', 2, 2], ...BIG_GROUPS],
+    india: [[4, 'staria', 'staria', 0], [5, 'solati', 'staria', 0], [8, 'solati', 'solati', 0], [10, 'solati', 'solati', 1], [40, 'bus', 'bus', 0], [50, 'bus', 'bus', 0, 2], [80, 'bus', 'bus', 2, 2], ...BIG_GROUPS],
   },
   // Price brackets: each is priced at its smallest group size. Cut where the vehicle plan or the margin changes.
-  brackets: [[1, 1], [2, 2], [3, 3], [4, 4], [5, 5], [6, 6], [7, 8], [9, 10], [11, 12], [13, 20], [21, 40], [41, 42], [43, 50], [51, 60], [61, 70], [71, 84]],
+  brackets: [[1, 1], [2, 2], [3, 3], [4, 4], [5, 5], [6, 6], [7, 8], [9, 10], [11, 12], [13, 20], [21, 40], [41, 42], [43, 50], [51, 60], [61, 70], [71, 80], [81, 100], [101, 120], [121, 140], [141, 160], [161, 200], [201, 240], [241, 280], [281, 300]],
   // add-ons Hakeem books and pays (priced in the land fee); beauty and medical add-ons are booked by us and paid by the guests
   addonPaid: { perfume: 'Perfume Workshop', cooking: 'Korean Cooking Class' },
   budgetMaxAdmission: 20000,      // Budget: skip stops whose admission is above this (KRW)
@@ -986,15 +990,15 @@ const countyFor = (sel, a, b = a) => !!(sel && sel.county) && countyFits(a, b);
 function planFor(pax, market, luggage, man, county) {
   const row = CONFIG.plans[planMarket(market)].find(r => pax <= r[0]) || CONFIG.plans.india[CONFIG.plans.india.length - 1];
   const c = county && countyFits(pax); // County: one vehicle for transfers and touring, always with the luggage van on arrival and departure
-  return vehManPlan({ pickup: c ? 'county' : row[1], tour: c ? 'county' : row[2], luggage: c || !!row[3] || !!luggage, extraLuggage: !c && !row[3] && !!luggage, n: c ? 1 : row[4] || 1, wing: !c && row[3] === 2 }, pax, man); // n = buses (one guide each); wing = 2.5 t wing-body luggage truck
+  return vehManPlan({ pickup: c ? 'county' : row[1], tour: c ? 'county' : row[2], luggage: c || !!row[3] || !!luggage, extraLuggage: !c && !row[3] && !!luggage, n: c ? 1 : row[4] || 1, wing: !c && row[3] === 2, trucks: c ? 1 : row[5] || 1 }, pax, man); // n = buses (one guide each); wing = 2.5 t wing-body luggage truck
 }
-// big groups (43+ travelling): staff set the vehicles themselves in the admin tour builder (sel.vehMan = { bus, solati, staria, guides, lug: 'wing' | 'van' | '' })
-const VEH_MAN_FROM = 43, VEH_MAN_TYPES = ['bus', 'solati', 'staria'];
+// big groups (41+ travelling): staff set the vehicles themselves in the admin tour builder (sel.vehMan = { bus, solati, staria, guides, lug: 'wing' | 'van' | '' })
+const VEH_MAN_FROM = 41, VEH_MAN_MAX = 30, VEH_MAN_TYPES = ['bus', 'solati', 'staria'];
 function vehManPlan(p, pax, man) {
   if (!man || typeof man !== 'object' || pax < VEH_MAN_FROM) return p;
-  const fleet = VEH_MAN_TYPES.map(t => ({ t, n: Math.max(0, Math.min(9, man[t] | 0)) })).filter(f => f.n); if (!fleet.length) return p;
-  const g = man.guides === undefined || man.guides === null || man.guides === '' ? fleet.reduce((a, f) => a + f.n, 0) : Math.max(0, Math.min(9, man.guides | 0));
-  return { ...p, fleet, n: g, manual: true, tour: fleet[0].t, pickup: fleet[0].t, luggage: !!man.lug, wing: man.lug === 'wing', extraLuggage: false };
+  const fleet = VEH_MAN_TYPES.map(t => ({ t, n: Math.max(0, Math.min(VEH_MAN_MAX, man[t] | 0)) })).filter(f => f.n); if (!fleet.length) return p;
+  const g = man.guides === undefined || man.guides === null || man.guides === '' ? fleet.reduce((a, f) => a + f.n, 0) : Math.max(0, Math.min(VEH_MAN_MAX, man.guides | 0));
+  return { ...p, fleet, n: g, manual: true, tour: fleet[0].t, pickup: fleet[0].t, luggage: !!man.lug, wing: man.lug === 'wing', trucks: man.lug === 'wing' ? p.trucks : 1, extraLuggage: false };
 }
 // vehicle cost of one touring day / one transfer: every vehicle of the plan
 const vehDay = p => p.fleet ? p.fleet.reduce((a, f) => a + CONFIG.vehicles[f.t].day * f.n, 0) : CONFIG.vehicles[p.tour].day * (p.n || 1);
@@ -1004,18 +1008,19 @@ const fleetEn = p => p.fleet.map(f => `${f.n} ${f.t === 'bus' ? 'coach bus' : f.
 const isDriving = p => p.tour === 'staria';
 // FOC (free of charge, e.g. tour leaders): travel with the group but do not pay. Vehicles and rooms count them; the price is per paying guest.
 const FOC_MAX = 5;
-const focOf = s => Math.max(0, Math.min(FOC_MAX, s.foc | 0, s.pax | 0, 84 - (s.pax | 0))); // at most 84 travelling (two buses)
+const focOf = s => Math.max(0, Math.min(FOC_MAX, s.foc | 0, s.pax | 0, MAX_PAX - (s.pax | 0))); // at most MAX_PAX travelling
 const headsOf = s => (s.pax | 0) + focOf(s);
 const marginFor = pax => (CONFIG.margins.find(([n]) => pax <= n) || CONFIG.margins[CONFIG.margins.length - 1])[1];
 const VEH_EN = { staria: 'van (Staria)', solati: 'minibus (Solati)', bus: 'bus (28 or 45-seater)', county: 'minibus (Hyundai County)' };
 const VEH_KO = { staria: '스타리아', solati: '솔라티', bus: '대형버스', county: '카운티' };
+const trucksOf = p => p.trucks || 1, truckEn = p => trucksOf(p) > 1 ? `${trucksOf(p)} luggage trucks` : 'luggage truck', truckKo = p => trucksOf(p) > 1 ? ` ${trucksOf(p)}대` : '';
 function vehicleLabel(p) {
-  if (p.fleet) return `${fleetEn(p)} with driver${p.n ? ` + ${p.n} English-speaking guide${p.n > 1 ? 's' : ''}` : ''}` + (p.luggage ? ', plus luggage truck on arrival and departure' : '');
-  if (p.n > 1) return `${p.n} private coach buses with driver + ${p.n} English-speaking guides (one per bus)` + (p.luggage ? ', plus luggage truck on arrival and departure' : '');
+  if (p.fleet) return `${fleetEn(p)} with driver${p.n ? ` + ${p.n} English-speaking guide${p.n > 1 ? 's' : ''}` : ''}` + (p.luggage ? `, plus ${truckEn(p)} on arrival and departure` : '');
+  if (p.n > 1) return `${p.n} private coach buses with driver + ${p.n} English-speaking guides (one per bus)` + (p.luggage ? `, plus ${truckEn(p)} on arrival and departure` : '');
   const tour = p.tour === 'staria' ? 'Private van (Staria) with English-speaking driving guide' : `Private ${VEH_EN[p.tour]} with driver + English-speaking guide`;
   return tour + (p.pickup !== p.tour ? `, ${VEH_EN[p.pickup]} for airport and station transfers` : '') + (p.luggage ? ', plus luggage van on arrival and departure' : '');
 }
-const vehicleKo = p => p.fleet ? `${fleetKo(p)} + 가이드 ${p.n}명${p.luggage ? (p.wing ? ' + 짐차(2.5톤 윙바디)' : ' + 짐차') : ''}` : p.n > 1 ? `${VEH_KO[p.tour]} ${p.n}대 + 가이드 ${p.n}명${p.luggage ? ' + 짐차(2.5톤 윙바디)' : ''}` : p.pickup === p.tour ? `${VEH_KO[p.tour]}${p.tour === 'staria' ? ' + 드라이빙가이드' : ''}${p.luggage ? ' + 짐차' : ''}`
+const vehicleKo = p => p.fleet ? `${fleetKo(p)} + 가이드 ${p.n}명${p.luggage ? (p.wing ? ` + 짐차(2.5톤 윙바디)${truckKo(p)}` : ' + 짐차') : ''}` : p.n > 1 ? `${VEH_KO[p.tour]} ${p.n}대 + 가이드 ${p.n}명${p.luggage ? ` + 짐차(2.5톤 윙바디)${truckKo(p)}` : ''}` : p.pickup === p.tour ? `${VEH_KO[p.tour]}${p.tour === 'staria' ? ' + 드라이빙가이드' : ''}${p.luggage ? ' + 짐차' : ''}`
   : `픽업·샌딩 ${VEH_KO[p.pickup]}${p.luggage ? ' + 짐차' : ''} / 투어 ${VEH_KO[p.tour]}${p.tour === 'staria' ? ' + 드라이빙가이드' : ''}`;
 const vehicleShort = p => p.pickup === p.tour ? ({ staria: 'Staria van', solati: 'Solati minibus', bus: 'Bus', county: 'County minibus' })[p.tour] : `${({ staria: 'Staria', solati: 'Solati', bus: 'Bus', county: 'County' })[p.tour]} + ${({ staria: 'Staria', solati: 'Solati', bus: 'Bus', county: 'County' })[p.pickup]} transfers`;
 
@@ -1897,7 +1902,7 @@ const bracketLabel = ([a, b]) => a === b ? `${a} pax` : `${a}–${b} pax`;
 // pax = the group size the price is worked out for (a bracket's smallest group). sel gives market, extra luggage, vehicle upgrade.
 function priceFor(days, pax, sel) {
   const p = planFor(pax, sel.market, sel.luggage, sel.vehMan, sel.county), V = CONFIG.vehicles, guide = isDriving(p) ? 0 : CONFIG.guide;
-  let common = p.luggage ? (p.wing ? CONFIG.luggageWing : CONFIG.luggage) * CONFIG.luggageTrips : 0, personal = 0, guidedDays = 0, halfDays = 0, hanbok = 0; const n = p.fleet ? p.n : (p.n || 1); // n guides (one per bus; staff-set for big groups)
+  let common = p.luggage ? (p.wing ? CONFIG.luggageWing * trucksOf(p) : CONFIG.luggage) * CONFIG.luggageTrips : 0, personal = 0, guidedDays = 0, halfDays = 0, hanbok = 0; const n = p.fleet ? p.n : (p.n || 1); // n guides (one per bus; staff-set for big groups)
   for (const d of days) {
     common += paidTransfers(d).length * vehTr(p);
     for (const [, x] of d.tickets || []) personal += x;
@@ -1942,7 +1947,7 @@ function quoteFor(days, sel) {
   const foc = focOf(sel), f = focPrice(days, sel.pax, foc, sel);
   return { ...f.r, pax: sel.pax, foc, heads: f.heads, perHead: f.r.perPerson, perPerson: f.perPerson, bracket: f.br, total: f.perPerson * sel.pax, plan: planFor(f.heads, sel.market, sel.luggage, sel.vehMan, sel.county) };
 }
-const bracketTable = (days, sel, cty = countyFor(sel, headsOf(sel))) => CONFIG.brackets.filter(([a]) => (!cty || a + Math.min(focOf(sel), a) <= COUNTY_PAX[1]) && (a < 43 || headsOf(sel) >= 43) && (!sel.vehicle || sel.vehicle === 'std' || upgradeOK(sel.vehicle, a + focOf(sel)))) // two-bus brackets (43+) only for groups of 43 or more
+const bracketTable = (days, sel, cty = countyFor(sel, headsOf(sel))) => CONFIG.brackets.filter(([a]) => (!cty || a + Math.min(focOf(sel), a) <= COUNTY_PAX[1]) && (a < 41 || headsOf(sel) >= (a < 81 ? 41 : 81)) && (!sel.vehicle || sel.vehicle === 'std' || upgradeOK(sel.vehicle, a + focOf(sel)))) // two-bus brackets (41+) only for groups of 41 or more, 81+ only for 81 or more
   .map(br => { const foc = Math.min(focOf(sel), br[0]), s = { ...sel, county: cty && countyFits(br[0] + foc) }; if (cty) br = [br[0], Math.min(br[1], COUNTY_PAX[1] - foc)]; // County: rows cut at 13 travelling
     const f = focPrice(days, br[0], foc, s); return { bracket: br, perPerson: f.perPerson, plan: planFor(f.heads, s.market, s.luggage, s.vehMan, s.county) }; });
 
@@ -1959,7 +1964,7 @@ const slabVeh = p => { const K = { staria: 'Van', solati: 'Minibus', bus: 'Coach
 // price of a group = the rate worked out for its smallest size; FOC guests travel free (vehicles count them, their land cost without margin is shared by the paying guests)
 function slabTable(days, sel) {
   const S = bSlabOf(sel);
-  return slabGroups(S).map(([a, b]) => { const foc = Math.max(0, Math.min(FOC_MAX, +S.foc[a] || 0, a, 84 - a)), heads = a + foc, s1 = { ...sel, county: countyFor(sel, heads, b + foc) }, r = priceFor(days, heads, s1); // County only for groups that stay within 11–13
+  return slabGroups(S).map(([a, b]) => { const foc = Math.max(0, Math.min(FOC_MAX, +S.foc[a] || 0, a, MAX_PAX - a)), heads = a + foc, s1 = { ...sel, county: countyFor(sel, heads, b + foc) }, r = priceFor(days, heads, s1); // County only for groups that stay within 11–13
     return { range: [a, b], foc, heads, perPerson: foc ? mround((r.perPerson * heads - r.margin * foc) / a, CONFIG.roundTo) : r.perPerson, plan: planFor(heads, sel.market, sel.luggage, sel.vehMan, s1.county) }; });
 }
 const slabSnap = (days, sel) => slabTable(days, sel).map(x => ({ min: x.range[0], max: x.range[1], foc: x.foc, perPerson: x.perPerson, vehicle: slabVeh(x.plan) }));
@@ -1968,14 +1973,14 @@ const bCountyField = s => { if (!(CONFIG.vehicles.county || {}).day) return ''; 
   return `<div class="field"><span class="label">Vehicle <small class="hint">11–13명</small></span>${bSeg('county', [['', '기본 차량'], ['1', '카운티']], s.county ? '1' : '', 'c2')}<span class="hint">${!fit ? `${headsOf(s)}명이라 기본 차량으로 계산 (카운티는 11–13명)` : s.county ? `픽업·샌딩·투어 모두 카운티${S.on ? ' · Slab은 11–13명 안의 구간만' : ''} · 단가는 요금표` : '카운티로 바꾸면 픽업·샌딩·투어 차량이 카운티'}</span></div>`; };
 function bSlabSet(el) {
   const S = (bSel.slab = { ...bSlabOf(bSel) }), k = el.dataset.bslab, v = el.value;
-  if (k === 'min') { S.min = Math.min(84, Math.max(1, +v || 1)); if (S.max < S.min) S.max = S.min; }
-  else if (k === 'max') { S.max = Math.min(84, Math.max(1, +v || 1)); if (S.min > S.max) S.min = S.max; }
+  if (k === 'min') { S.min = Math.min(MAX_PAX, Math.max(1, +v || 1)); if (S.max < S.min) S.max = S.min; }
+  else if (k === 'max') { S.max = Math.min(MAX_PAX, Math.max(1, +v || 1)); if (S.min > S.max) S.min = S.max; }
   else if (k === 'cuts') S.cuts = v.trim() === SLAB_DEF ? '' : v.trim();
   else if (k === 'foc') { S.foc = { ...S.foc }; const n = Math.max(0, Math.min(FOC_MAX, +v || 0)); if (n) S.foc[el.dataset.bslabk] = n; else delete S.foc[el.dataset.bslabk]; }
 }
 const bSlabField = s => { const S = bSlabOf(s);
   return `<div class="field bslab"><span class="label">Slab <small class="hint">인원 구간별 견적</small></span><button type="button" class="btn${S.on ? '' : ' ghost'}" data-bslabtgl="1" title="인원을 정하지 않고 구간별 1인 가격으로 견적">${S.on ? 'Slab 켜짐 · 끄기' : 'Slab 견적'}</button>
-    ${S.on ? `<div class="field two" style="margin-top:8px"><div><span class="label">Min PAX</span>${bStep('data-bslab="min"', S.min, 1, 84)}</div><div><span class="label">Max PAX</span>${bStep('data-bslab="max"', S.max, 1, 84)}</div></div>
+    ${S.on ? `<div class="field two" style="margin-top:8px"><div><span class="label">Min PAX</span>${bStep('data-bslab="min"', S.min, 1, MAX_PAX)}</div><div><span class="label">Max PAX</span>${bStep('data-bslab="max"', S.max, 1, MAX_PAX)}</div></div>
     <span class="label" style="display:block;margin-top:8px">구간 <small class="hint">예: 1, 2-4, 5, 6-10</small></span><input data-bslab="cuts" value="${esc(S.cuts || SLAB_DEF)}" style="width:100%" spellcheck="false">
     <div class="hint">각 구간은 그 구간의 최소 인원 기준 · 호텔은 따로 표시 · 구간별 FOC는 오른쪽 Tour Fee 카드에서 입력</div>` : ''}</div>`; };
 const bSlabCard = () => { const S = bSlabOf(bSel); if (!S.on) return ''; const days = builtDays(), t = slabTable(days, bSel);
@@ -2005,10 +2010,10 @@ const pxcHeads = (days, sel) => { const a = bPxcOf(sel), base = (sel.pax | 0) + 
   return out.join(' · '); };
 function bPxcSet(el) {
   const a = (bSel.pxc = bPxcOf(bSel).map(x => ({ ...x }))), [k, i] = el.dataset.bpc.split('|'), x = a[+i]; if (!x) return;
-  if (k === 't') x.t = el.value === 'leave' ? 'leave' : 'join'; else if (k === 'day') x.day = Math.max(1, Math.min(99, +el.value || 1)); else if (k === 'n') x.n = Math.max(1, Math.min(84, +el.value || 1));
+  if (k === 't') x.t = el.value === 'leave' ? 'leave' : 'join'; else if (k === 'day') x.day = Math.max(1, Math.min(99, +el.value || 1)); else if (k === 'n') x.n = Math.max(1, Math.min(MAX_PAX, +el.value || 1));
 }
 const bPxcField = s => { const a = bPxcOf(s), nd = (bLast || []).length || 99;
-  return `<div class="field bpxc"><span class="label">인원 변동 <small class="hint">중간 합류 · 중간 출국</small></span>${a.map((x, i) => `<div style="display:flex;gap:4px;align-items:center;margin-bottom:4px"><select data-bpc="t|${i}"><option value="join"${x.t !== 'leave' ? ' selected' : ''}>합류</option><option value="leave"${x.t === 'leave' ? ' selected' : ''}>출국</option></select><span class="hint">Day</span><input type="number" min="1" max="${nd}" data-bpc="day|${i}" value="${x.day}" style="width:52px"><input type="number" min="1" max="84" data-bpc="n|${i}" value="${x.n}" style="width:52px"><span class="hint">명</span><button type="button" class="btn ghost" data-bpcdel="${i}" title="삭제">×</button></div>`).join('')}<button type="button" class="btn ghost" data-bpcadd="1">+ 합류/출국 추가</button>${a.length ? '<div class="hint">PAX = 합류·출국 인원까지 포함한 총 인원 · 차량은 PAX·FOC 기준으로 고정 · 합류/출국 인원은 별도 이동 차량 비용 + 함께한 날의 입장료·식사 등만 부담</div>' : ''}</div>`; };
+  return `<div class="field bpxc"><span class="label">인원 변동 <small class="hint">중간 합류 · 중간 출국</small></span>${a.map((x, i) => `<div style="display:flex;gap:4px;align-items:center;margin-bottom:4px"><select data-bpc="t|${i}"><option value="join"${x.t !== 'leave' ? ' selected' : ''}>합류</option><option value="leave"${x.t === 'leave' ? ' selected' : ''}>출국</option></select><span class="hint">Day</span><input type="number" min="1" max="${nd}" data-bpc="day|${i}" value="${x.day}" style="width:52px"><input type="number" min="1" max="${MAX_PAX}" data-bpc="n|${i}" value="${x.n}" style="width:52px"><span class="hint">명</span><button type="button" class="btn ghost" data-bpcdel="${i}" title="삭제">×</button></div>`).join('')}<button type="button" class="btn ghost" data-bpcadd="1">+ 합류/출국 추가</button>${a.length ? '<div class="hint">PAX = 합류·출국 인원까지 포함한 총 인원 · 차량은 PAX·FOC 기준으로 고정 · 합류/출국 인원은 별도 이동 차량 비용 + 함께한 날의 입장료·식사 등만 부담</div>' : ''}</div>`; };
 const bPxcCard = () => { if (!bPxcOf(bSel).length) return ''; const days = builtDays(), a = pxcSnap(days, bSel), q = quoteFor(days, bSel), k = a.reduce((s, x) => s + x.n, 0), full = (bSel.pax | 0) - k, tot = full * q.perPerson + a.reduce((s, x) => s + x.n * x.perPerson, 0);
   return `<div style="flex:1 0 100%;margin-top:6px"><span class="label">인원 변동 · 별도 요금 (Land Fee / 인)</span><div class="bq-split">${a.map(x => `<span title="${esc(x.vehicle)} · 별도 이동 차량 포함">${x.t === 'leave' ? 'Day ' + x.to + ' 출국' : 'Day ' + x.from + ' 합류'} ${x.n}명 <b>${money(x.perPerson)}</b></span>`).join('')}</div><div class="hint">${full < 1 ? '⚠ 합류·출국 인원이 PAX 이상입니다 · PAX는 합류·출국 인원까지 포함한 총 인원' : `총 ${bSel.pax}명 = 전체 일정 ${full}명 × ${money(q.perPerson)} + 중간 ${k}명 · Land 합계 <b>${money(tot)}</b> · 호텔은 PDF에서 숙박일수만큼 자동 조정`}</div><div class="hint">날짜별 인원: ${pxcHeads(days, bSel)}</div></div>`; };
 
@@ -2032,7 +2037,7 @@ function costBreakdown(days, sel) {
     FD.forEach(f => common.push({ item: `이동일 관광·지역 이동 차량 ${halfs.length}일${xN(f)} (${VEH_KO[f.t]})`, detail: halfs.map(x => 'D' + (x.i + 1) + (x.d.drive && !(x.d.adds || []).length && !x.d.moveOwn ? ' 차량 이동' : '')).join(', ') + ' · 종일 차량', unit: V[f.t].day, qty: halfs.length * f.n }));
     if (guide && nb) common.push({ item: `이동일 관광·지역 이동 가이드 ${halfs.length}일${ngT}`, detail: '', unit: guide, qty: halfs.length * nb });
   }
-  if (p.luggage) common.push({ item: `짐차${p.wing ? ' 2.5톤 윙바디' : ''} (도착·출국)${p.extraLuggage ? ' · 고객 요청' : ''}`, detail: '', unit: p.wing ? CONFIG.luggageWing : CONFIG.luggage, qty: CONFIG.luggageTrips });
+  if (p.luggage) common.push({ item: `짐차${p.wing ? ' 2.5톤 윙바디' + truckKo(p) : ''} (도착·출국)${p.extraLuggage ? ' · 고객 요청' : ''}`, detail: '', unit: p.wing ? CONFIG.luggageWing : CONFIG.luggage, qty: CONFIG.luggageTrips * (p.wing ? trucksOf(p) : 1) });
   if (tours.length + halfs.length) common.push({ item: '생수·티슈', detail: `(${base}명 + 가이드 ${nb}) × ${tours.length + halfs.length}일`, unit: CONFIG.water + CONFIG.tissue, qty: (base + nb) * (tours.length + halfs.length) });
   { const g = (CONFIG.guides || 1) * nb, gd = days.map((d, i) => ({ d, i })).filter(x => x.d.kind === 'tour' || moveTourCity(x.d));
     if (gd.length && CONFIG.guideMeal) common.push({ item: `가이드 식대 ${gd.length * g}회`, detail: `가이드 ${g}명 × 가이드 투어 ${gd.length}일 (${gd.map(x => 'D' + (x.i + 1)).join(', ')})`, unit: CONFIG.guideMeal, qty: gd.length * g }); }
@@ -2888,7 +2893,7 @@ function hotelCities() {
     return { city: CITY_EN[g.city] || g.city, cityKey: g.city, ranges, nights: ranges.reduce((a, r) => a + r.nights, 0), hotels: list.map(c => {
       const sum = c.cards.reduce((a, h) => a + hotelSum(h), 0), ss = c.cards.reduce((a, h) => a + cardSS(h, pax), 0), stars = new Set(c.cards.map(h => +h.star || 0));
       return { key: c.key, picked: list.length > 1 && pc[g.city] === c.key, name: uniq(c.cards.map(h => en(h.name) || 'Hotel to be confirmed'), ' + '), star: stars.size === 1 ? [...stars][0] : 0, rooms: uniq(c.cards.map(roomsEn), ' / '),
-        nights: c.cards.reduce((a, h) => a + hN(h), 0), sum, ss: ss > 0 ? Math.ceil(ss / 5) * 5 : 0, perPerson: Math.ceil(sum / pax / 5) * 5 }; }) }; // per guest, rounded up to US$5
+        nights: c.cards.reduce((a, h) => a + hN(h), 0), sum, ss: ss > 0 ? Math.ceil(ss / 5) * 5 : 0, perPerson: Math.ceil(sum / pax / 5) * 5, occ: choiceOcc(c.cards) }; }) }; // per guest, rounded up to US$5
   }).filter(c => c.hotels.length);
 }
 let bHotelDirty = false, bLandDirty = false;
@@ -3009,13 +3014,56 @@ const hotelNet = h => { const v = h.rooms.reduce((a, r) => a + roomNet(h, r), 0)
 // selling rate per room-night (USD) from the hotel's net rate (KRW): exchange rate + hotel markup, rounded up to a dollar
 const sellRate = net => { const fx = +wf.hotelFx || 1250; return Math.ceil(net / fx * (1 + (+wf.hotelMarkup || 0) / 100)); };
 // the three numbers the buyer quote needs: per pax per night, per pax for the stay, and the hotel total (selling price, USD)
+// price per guest by room sharing (2026-12-28): singles and twins / doubles pay different hotel prices, so the average per pax alone hides them. Whole stay, before the US$5 rounding.
+// [{ occ, guests, pp, booked }], most sharing first; null when a room has no rate or the rooms do not hold exactly the group (nobody can say who sleeps where).
+// Only twins / doubles and more beds than guests: the guests left over have a room to themselves and pay all of it.
+// guests x price adds up to the hotel total: what FOC guests (single rooms first) and children's breakfast cost is shared by all paying guests.
+// Twin and single are always given when they can be: a size that is not booked takes the hotel's own rate for it, a single without one the same price as Single Supple.
+const OCC_KO = o => o === 1 ? '싱글' : `${o}인 1실`;
+function occPrices(h) {
+  const booked = h.rooms.filter(r => +r.qty > 0), n = hN(h), pax = +wf.land.pax || 1, total = hotelSum(h), by = {}; if (!booked.length || booked.some(r => !(+r.rate > 0)) || !(n > 0) || !(total > 0)) return null;
+  booked.forEach(r => { const o = roomOcc(r), x = by[o] ||= { occ: o, guests: 0, sum: 0, booked: true }; x.guests += o * r.qty; x.sum += roomSell(h, r); });
+  const heads = hotelHeads(), beds = cardBeds(h), alone = beds - heads, tw = by[2];
+  Object.values(by).forEach(x => { x.pp = x.sum / x.guests; });
+  if (alone) { if (alone < 0 || !tw || Object.keys(by).length > 1 || alone > tw.guests / 2) return null; by[1] = { occ: 1, guests: alone, booked: true, pp: tw.pp * 2 }; tw.guests -= alone * 2; tw.booked = tw.guests > 0; }
+  const list = Object.values(by).sort((a, b) => a.occ - b.occ);
+  let foc = heads - pax, paid = 0; list.forEach(x => { const f = Math.min(foc, x.guests); foc -= f; x.guests -= f; paid += x.guests * x.pp; });
+  const add = (total - paid) / pax; list.forEach(x => { x.pp += add; });
+  [2, 1].filter(o => !by[o]).forEach(o => {
+    const r = h.rooms.find(x => !(+x.qty > 0) && +x.rate > 0 && roomOcc(x) === o), ss = o === 1 && !r ? cardSS(h, pax) : 0;
+    if (r) list.push({ occ: o, guests: 0, booked: false, pp: roomSell(h, { ...r, qty: 1 }) / o + add }); else if (ss > 0) list.push({ occ: 1, guests: 0, booked: false, pp: total / pax + ss });
+  });
+  return list.sort((a, b) => b.occ - a.occ);
+}
+// one hotel choice (its cards are stays one after the other): US$ per guest by room sharing, in steps of US$5; only the sizes every card has.
+// guests x price = the quoted hotel total (average per guest rounded up to US$5, x pax), so the quotation and the invoice agree: of the prices that do, the ones closest to the real room prices.
+function choiceOcc(cards) {
+  const per = cards.map(occPrices), up5 = v => Math.ceil(+(v / 5).toFixed(6)) * 5; if (!per.length || per.some(l => !l)) return [];
+  const at = (l, o) => l.find(y => y.occ === o), L = per[0].filter(x => per.every(l => at(l, x.occ))).map(x => ({ o: x.occ, raw: per.reduce((a, l) => a + at(l, x.occ).pp, 0), n: x.guests, same: per.every(l => at(l, x.occ).guests === x.guests) }));
+  const out = L.map(x => ({ o: x.o, pp: up5(x.raw) })), paid = L.map((x, i) => i).filter(i => L[i].n > 0), pax = +wf.land.pax || 1;
+  if (!paid.length || L.some(x => !x.same) || paid.reduce((a, i) => a + L[i].n, 0) !== pax) return out;
+  const T = up5(cards.reduce((a, h) => a + hotelSum(h), 0) / pax) * pax, last = paid[paid.length - 1]; let best = null;
+  (function pick(k, left, v, off) {
+    if (paid[k] === last) { const pp = left / L[last].n, d = Math.abs(pp - L[last].raw), m = Math.max(off, d); if (pp > 0 && pp % 5 === 0 && (!best || m < best.m)) best = { m, v: [...v, pp] }; return; }
+    const x = L[paid[k]]; for (let s = -4; s <= 4; s++) { const pp = up5(x.raw) + s * 5; pick(k + 1, left - pp * x.n, [...v, pp], Math.max(off, Math.abs(pp - x.raw))); }
+  })(0, T, [], 0);
+  if (best && best.m <= 25) paid.forEach((i, k) => { out[i].pp = best.v[k]; });
+  return out;
+}
+// FIT / Group of the open request's quotation: chosen in the PDF preview (saved as qdFmt), else Group from 10 paying guests (as in the request number)
+const qdFmtOf = (r, pax) => r && (r.qdFmt === 'fit' || r.qdFmt === 'group') ? r.qdFmt : pax >= 10 ? 'group' : 'fit';
+const wfOcc = t => qdOcc({ fmt: 'group', price: { landPerPerson: +wf.land.perPerson || 0, hotelPerPerson: t.pp }, hotelCities: hotelCities() });
+function occSumHTML(t) {
+  const l = t.total > 0 ? wfOcc(t) : [], land = +wf.land.perPerson || 0, f = x => money(x.lo) + (x.hi > x.lo ? ` – ${money(x.hi)}` : ''); if (l.length < 2) return '';
+  return `<table class="hocc"><tr><th>객실별 1인 금액</th><th>Hotel / pax</th><th>Tour Fee / pax</th></tr>${l.map(x => `<tr><td><b>${OCC_KO(x.o)}</b></td><td>${f({ lo: x.lo - land, hi: x.hi - land })}</td><td><b>${f(x)}</b></td></tr>`).join('')}</table><div class="hint" style="margin-bottom:12px">견적서 PDF에는 이 금액이 나옵니다. 위 / pax 금액은 전체 평균입니다.</div>`;
+}
 function hotelFigs(h) {
   const n = hN(h), tot = hotelSum(h), net = hotelNet(h), pax = +wf.land.pax || 1;
   if (!tot || !n) return `<div class="hf-empty">${n ? 'Net (₩)을 넣으면 Per pax / night · Per pax total · Total이 계산됩니다' : 'Check-in · Check-out 날짜를 넣으면 계산됩니다'}</div>`;
-  const kr = v => '₩' + Math.round(v).toLocaleString('ko-KR');
-  return `<div class="hf"><span>Per pax / night</span><b>${money(Math.ceil(tot / pax / n))}</b><em>Net ${kr(net / pax / n)}</em></div>
-    <div class="hf"><span>Per pax total</span><b>${money(Math.ceil(tot / pax))}</b><em>${n}N · Net ${kr(net / pax)}</em></div>
-    <div class="hf tot"><span>Total</span><b>${money(tot)}</b><em>${roomCount(h)} rooms × ${n}N · ${pax} pax · Net ${kr(net)}</em></div>`;
+  const kr = v => '₩' + Math.round(v).toLocaleString('ko-KR'), oc = (l => l && l.length > 1 ? l : null)((occPrices(h) || []).filter(x => x.booked)), avg = oc ? ' · 평균' : '';
+  return `<div class="hf"><span>Per pax / night${avg}</span><b>${money(Math.ceil(tot / pax / n))}</b><em>Net ${kr(net / pax / n)}</em></div>
+    <div class="hf"><span>Per pax total${avg}</span><b>${money(Math.ceil(tot / pax))}</b><em>${n}N · Net ${kr(net / pax)}</em></div>
+    <div class="hf tot"><span>Total</span><b>${money(tot)}</b><em>${roomCount(h)} rooms × ${n}N · ${pax} pax · Net ${kr(net)}</em></div>${oc ? `<div class="hf-occ">${oc.map(x => `<span><b>${OCC_KO(x.occ)}</b> ${x.guests}명 · 1인 <b>${money(Math.ceil(x.pp))}</b> <em>1박 ${money(Math.ceil(x.pp / n))}</em></span>`).join('')}</div>` : ''}`;
 }
 function hotelLine(h) {
   const n = hN(h), tot = hotelSum(h), net = hotelNet(h);
@@ -3218,6 +3266,7 @@ function drawWorkflow() {
       <div class="hs-c"><span>Hotel Total</span><b id="w-ht">${money(t.total)}${hTil(t)}</b><em>${L.pax} pax</em></div>
       <div class="hs-c main"><span>Tour Fee / pax</span><b id="w-app">${money(L.perPerson + t.pp)}${hTil(t)}</b><em>Total <b id="w-atot">${money(t.landTotal + t.total)}${hTil(t)}</b></em></div>
     </div>
+    <div id="w-hocc">${occSumHTML(t)}</div>
     <div id="w-hwarn">${hotelWarnHTML()}</div>
     <div id="w-hopt">${hotelOptHTML(t)}</div>
     <div class="row">
@@ -3272,24 +3321,24 @@ function hotelMail(h) {
   return `mailto:${encodeURIComponent(h.email)}?cc=contact@hakeemtravel.com&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 function buyerMail(withHotel) {
-  const r = current, L = wf.land, t = hotelTotals();
+  const r = current, L = wf.land, t = hotelTotals(), grp = qdFmtOf(r, L.pax) === 'group', tot = v => grp ? '' : ` (total ${money(v)})`, oc = withHotel && t.total > 0 ? wfOcc(t) : []; // by room sharing; Group: no totals
   const subject = `${withHotel ? 'Quotation incl. hotels' : 'Land fee quotation'} – Korea ${r.trip.nights}N${r.trip.days}D – ${L.pax} pax – Hakeem Travel Korea`;
   const lines = [`Dear ${r.contact.name},`, '', `Thank you for your request. Please find our ${withHotel ? 'quotation including hotels' : 'land fee quotation'} below.`, '',
     `Travel dates: ${r.trip.arrival ? `${enDate(r.trip.arrival)} – ${enDate(r.trip.departure)}` : 'to be confirmed'} (${durEn(r.trip)})`,
     `Cities: ${r.trip.cities}`, `Group: ${L.pax} pax · ${r.options.tier}`, '',
-    `Land fee: ${money(L.perPerson)} per person (total ${money(L.perPerson * L.pax)})`];
+    `Land fee: ${money(L.perPerson)} per person${tot(L.perPerson * L.pax)}`];
   if (withHotel) {
     lines.push('', 'Hotels:');
     if (t.options) { // choices by city (2026-12-11): each city's hotels once, in English, then the lowest and highest total
       const pc = wf.hotelPickCity || {};
       hotelCities().forEach(c => { lines.push('', `${c.city} (${c.nights} nights)${c.hotels.length > 1 ? ' – please choose one:' : ''}`);
-        c.hotels.forEach((h, i) => lines.push(`- ${c.hotels.length > 1 ? `Option ${i + 1}: ` : ''}${h.name}${h.star ? ` ${h.star}*` : ''}, ${h.rooms}, ${money(h.perPerson)} per person for ${h.nights} nights${c.hotels.length > 1 && pc[c.cityKey] === String(h.key || '') ? ' (confirmed)' : ''}`)); });
+        c.hotels.forEach((h, i) => lines.push(`- ${c.hotels.length > 1 ? `Option ${i + 1}: ` : ''}${h.name}${h.star ? ` ${h.star}*` : ''}, ${h.rooms}, ${oc.length ? oc.map(x => `${x.short.toLowerCase()} ${money(h.occ.find(y => y.o === x.o).pp)}`).join(' / ') : money(h.perPerson)} per person for ${h.nights} nights${c.hotels.length > 1 && pc[c.cityKey] === String(h.key || '') ? ' (confirmed)' : ''}`)); });
       const pp = t.options.map(o => o.pp), lo = Math.min(...pp), hi = Math.max(...pp);
-      lines.push('', `Hotel cost: ${money(lo)} – ${money(hi)} per person, depending on the hotels you choose`, `Total package: ${money(L.perPerson + lo)} – ${money(L.perPerson + hi)} per person`);
+      if (oc.length) lines.push('', ...oc.map(x => `Tour fee (land + hotel), ${x.label.toLowerCase()}: ${money(x.lo)} – ${money(x.hi)} per person, depending on the hotels you choose`)); else lines.push('', `Hotel cost: ${money(lo)} – ${money(hi)} per person, depending on the hotels you choose`, `Total package: ${money(L.perPerson + lo)} – ${money(L.perPerson + hi)} per person`);
     } else (t.options || [t]).forEach(o => {
       if (t.options) lines.push('', `${o.label}:`);
       o.offered.forEach(h => lines.push(`- ${CITY_EN[h.city]}: ${hotelEn(h.name)}, ${roomsEn(h)}, ${hN(h)} nights${h.breakfast ? ', breakfast included' : ''}`));
-      lines.push(`Hotel cost: ${money(o.pp)} per person (total ${money(o.total)})`, `Total package${t.options ? ' (' + o.label + ')' : ''}: ${money(L.perPerson + o.pp)} per person (total ${money(t.landTotal + o.total)})`);
+      if (oc.length) lines.push('', ...oc.map(x => `Tour fee (land + hotel), ${x.label.toLowerCase()}: ${money(x.lo)} per person`), ...(grp ? [] : [`Total: ${money(t.landTotal + o.total)}`])); else lines.push(`Hotel cost: ${money(o.pp)} per person${tot(o.total)}`, `Total package${t.options ? ' (' + o.label + ')' : ''}: ${money(L.perPerson + o.pp)} per person${tot(t.landTotal + o.total)}`);
     });
     if (wf.hotelNote) lines.push('', wf.hotelNote);
   }
@@ -3300,7 +3349,7 @@ function buyerMail(withHotel) {
 
 // ---- buyer-facing quotation (printed to PDF)
 function quotationPDF(withHotel) {
-  const r = current, L = wf.land, t = hotelTotals();
+  const r = current, L = wf.land, t = hotelTotals(), T = v => qdFmtOf(r, L.pax) === 'group' ? '' : v; // Group: no total column
   const today = new Date().toISOString().slice(0, 10);
   $('qsheet').innerHTML = `
     <div class="qh"><img src="${document.querySelector('header img.logo').src}" alt="Hakeem Travel Korea"><div style="text-align:right"><h2>${withHotel ? 'Quotation' : 'Land Fee Quotation'}</h2><div class="sub">Ref. ${r.id} · ${enDate(today)}</div></div></div>
@@ -3313,10 +3362,10 @@ function quotationPDF(withHotel) {
       ${r.diet.length || r.dietOther ? `<tr><th>Dietary</th><td>${esc([...r.diet, r.dietOther].filter(Boolean).join(', '))}</td></tr>` : ''}
     </table>
     <table>
-      <tr><th>Item</th><th style="text-align:right">Per person</th><th style="text-align:right">Total (${L.pax} pax)</th></tr>
-      <tr><td>Land fee (guide, vehicle, transfers, admissions, domestic travel)</td><td style="text-align:right">${money(L.perPerson)}</td><td style="text-align:right">${money(L.perPerson * L.pax)}</td></tr>
-      ${withHotel ? (t.options || [t]).map(o => `<tr><td>Hotels${t.options ? ' · ' + esc(o.label) : ''}</td><td style="text-align:right">${money(o.pp)}</td><td style="text-align:right">${money(o.total)}</td></tr>
-      <tr class="tot"><td>Total${t.options ? ' · ' + esc(o.label) : ''}</td><td style="text-align:right">${money(L.perPerson + o.pp)}</td><td style="text-align:right">${money(t.landTotal + o.total)}</td></tr>`).join('') : ''}
+      <tr><th>Item</th><th style="text-align:right">Per person</th>${T(`<th style="text-align:right">Total (${L.pax} pax)</th>`)}</tr>
+      <tr><td>Land fee (guide, vehicle, transfers, admissions, domestic travel)</td><td style="text-align:right">${money(L.perPerson)}</td>${T(`<td style="text-align:right">${money(L.perPerson * L.pax)}</td>`)}</tr>
+      ${withHotel ? (t.options || [t]).map(o => `<tr><td>Hotels${t.options ? ' · ' + esc(o.label) : ''}</td><td style="text-align:right">${money(o.pp)}</td>${T(`<td style="text-align:right">${money(o.total)}</td>`)}</tr>
+      <tr class="tot"><td>Total${t.options ? ' · ' + esc(o.label) : ''}</td><td style="text-align:right">${money(L.perPerson + o.pp)}</td>${T(`<td style="text-align:right">${money(t.landTotal + o.total)}</td>`)}</tr>`).join('') : ''}
     </table>
     ${withHotel ? `<b>Hotels</b><table><tr><th>City</th><th>Hotel</th><th>Check-in</th><th>Check-out</th><th>Rooms</th></tr>
       ${t.offered.map(h => `<tr><td>${CITY_EN[h.city]}</td><td>${esc(hotelEn(h.name))}<span style="font-weight:400;font-size:.85em;color:#8a8f98"> or similar</span>${h.breakfast ? ' (breakfast incl.)' : ''}</td><td>${enDate(h.checkIn)}</td><td>${enDate(h.checkOut)}</td><td>${esc(roomsEn(h))}</td></tr>`).join('')}</table>
@@ -3370,7 +3419,7 @@ async function sumSync() {
 function updateSums() {
   const L = wf.land, t = hotelTotals(); wfSyncBuilder();
   $('w-ltot').textContent = money(L.perPerson * L.pax); $('w-ht').textContent = money(t.total) + hTil(t); $('w-hpp').textContent = money(t.pp) + hTil(t); if ($('w-hss')) $('w-hss').textContent = t.ss ? money(t.ss) + hTil(t) : '–';
-  $('w-app').textContent = money(L.perPerson + t.pp) + hTil(t); $('w-atot').textContent = money(t.landTotal + t.total) + hTil(t); if ($('w-hopt')) $('w-hopt').innerHTML = hotelOptHTML(t); if ($('w-hwarn')) $('w-hwarn').innerHTML = hotelWarnHTML();
+  $('w-app').textContent = money(L.perPerson + t.pp) + hTil(t); $('w-atot').textContent = money(t.landTotal + t.total) + hTil(t); if ($('w-hopt')) $('w-hopt').innerHTML = hotelOptHTML(t); if ($('w-hocc')) $('w-hocc').innerHTML = occSumHTML(t); if ($('w-hwarn')) $('w-hwarn').innerHTML = hotelWarnHTML();
   if ($('w-margin')) $('w-margin').textContent = marginText();
 }
 function hotelRatesRefresh(tr, h) {
@@ -4553,10 +4602,17 @@ function qdLists(s) {
   if (!(s.hotels || []).length && inc.some(x => /breakfast at hotel/i.test(x))) { inc = inc.filter(x => !/breakfast at hotel/i.test(x)); if (!exc.some(x => /hotel/i.test(x))) exc.unshift('Hotel accommodation and breakfast'); }
   const it = (s.itinerary || []).length;
   return { included: inc, excluded: exc,
-    remarks: [`This quotation is valid until ${qdValid(s.sentAt)}.`, ...((s.hotels || []).length || (s.hotelCities || []).length ? ['Hotel rates are subject to availability at the time of booking.'] : []), ...((s.hotelCities || []).some(c => (c.hotels || []).some(h => +h.ss > 0)) ? ['Single Supple. is the extra cost per guest who changes from a shared room to a single room (whole stay, room only). It is not included in the tour fee.'] : []), ...(s.slab && s.slab.length ? ['Land Fee is per paying guest and depends on the group size: the rate of the group that your final number of guests falls into applies.' + (s.hideOther ? '' : ' Hotel fee is quoted separately.')] : []), ...(it ? ['This tour is limited to 10 hours per day. An additional fee of USD 80 per extra hour will apply.', 'Please note that the itinerary is subject to change depending on local conditions.'] : [])],
+    remarks: [`This quotation is valid until ${qdValid(s.sentAt)}.`, ...((s.hotels || []).length || (s.hotelCities || []).length ? ['Hotel rates are subject to availability at the time of booking.'] : []), ...(!qdOcc({ ...s, price: { hotelPerPerson: 1 } }).length && (s.hotelCities || []).some(c => (c.hotels || []).some(h => +h.ss > 0)) ? ['Single Supple. is the extra cost per guest who changes from a shared room to a single room (whole stay, room only). It is not included in the tour fee.'] : []), ...(s.slab && s.slab.length ? ['Land Fee is per paying guest and depends on the group size: the rate of the group that your final number of guests falls into applies.' + (s.hideOther ? '' : ' Hotel fee is quoted separately.')] : []), ...(it ? ['This tour is limited to 10 hours per day. An additional fee of USD 80 per extra hour will apply.', 'Please note that the itinerary is subject to change depending on local conditions.'] : [])],
     conditions: it ? ['Gyeongbokgung Palace may be replaced with Changdeokgung Palace on Tuesdays.', 'The menu and itinerary are subject to change depending on local conditions.', 'The above prices are based on adult rates.', 'Child policy (3–12 years): twin sharing 100%, extra bed 75%, no bed 50%; infant (0–24 months): no charge, no service provided.', 'Guests travel together; separate activities during touring hours are not included.', 'Unused services are non-refundable.', 'If a guest is denied entry into Korea, the tour fare is non-refundable.', 'Cancellations must be made at least 14 days before the tour starts. Later cancellations are non-refundable.'] : [] };
 }
 const qdText = s => { const a = qdLists(s), m = s.manual || {}; for (const k of Object.keys(a)) if (Array.isArray(m[k]) && m[k].length) a[k] = m[k]; return a; };
+// Prices per guest by room sharing (2026-12-28). Group (s.fmt 'group'): per guest only, the total is on the invoice. FIT ('fit'): per guest and total. Older quotations have no fmt and keep the average per guest.
+// Each hotel has occ = [{ o: guests per room, pp: US$ per guest for the stay }]. Returns [{ o, label, short, lo, hi }] (tour fee per guest, lowest and highest hotels), or [] when the hotels have no such prices.
+function qdOcc(s) {
+  const p = s.price || {}, C = (s.hotelCities || []).filter(c => (c.hotels || []).length); if (!s.fmt || !p.hotelPerPerson || (s.pxc || []).length || !C.length) return [];
+  const N = { 4: 'Quad', 3: 'Triple', 2: 'Twin', 1: 'Single' }, at = (h, o) => ((h.occ || []).find(x => +x.o === o && +x.pp > 0) || {}).pp, base = (p.landPerPerson || 0) + (p.servicesPerPerson || 0);
+  return [4, 3, 2, 1].filter(o => C.every(c => c.hotels.every(h => at(h, o)))).map(o => ({ o, short: N[o], label: o === 1 ? 'Single room' : N[o] + ' sharing', lo: base + C.reduce((a, c) => a + Math.min(...c.hotels.map(h => at(h, o))), 0), hi: base + C.reduce((a, c) => a + Math.max(...c.hotels.map(h => at(h, o))), 0) }));
+}
 function quoteDoc(s) {
   // hotel breakfast only when the quote actually has hotels (none chosen, or land-only version -> drop it)
   if (!(s.hotels || []).length && (s.included || []).some(x => /breakfast at hotel/i.test(x))) { s = { ...s, included: s.included.filter(x => !/breakfast at hotel/i.test(x)), excluded: [...(s.excluded || [])] }; if (!s.excluded.some(x => /hotel/i.test(x))) s.excluded.unshift('Hotel accommodation and breakfast'); }
@@ -4595,20 +4651,21 @@ function quoteDoc(s) {
   const sv = s.services || [], svcSum = k => sv.filter(x => x.type === k).reduce((a, x) => a + (x.amount || 0), 0);
   const svcCats = [['veh', 'Vehicle Fee'], ['guide', 'Guide Fee'], ['flight', 'Flight · KTX Fee'], ['other', 'Other Services Fee']].filter(([k]) => sv.some(x => x.type === k));
   const nCat = svcCats.length + (p.hotelPerPerson ? 1 : 0), bigLbl = p.landPerPerson ? 'Tour Fee' : nCat > 1 ? 'Total Fee' : svcCats.length ? svcCats[0][1] : 'Hotel Fee';
+  const GR = s.fmt === 'group', OC = qdOcc(s), OT = qdOcc({ ...s, price: { ...p, hotelPerPerson: 1 } }), /* hotel table: also on a land-only quotation */ rng = x => x.lo === x.hi ? usd(x.lo) : `${usd(x.lo)} – ${usd(x.hi)}`;
   return `<div class="hq-doc">
 <div class="qd-hd">${PL ? `<img class="qd-plogo" src="${e(PL)}" alt="${e((s.buyer && s.buyer.company) || 'Partner')}">` : `<img src="${e(logo)}" alt="Hakeem Travel Korea">`}<div class="qd-ref"><span>Quotation</span><b>${e(s.ref || '')}</b>${s.draft ? 'Draft · ' : ''}${dt((s.sentAt || '').slice(0, 10))}</div></div>
 <div class="qd-hero"${SLB ? ' style="grid-template-columns:minmax(0,1fr)"' : ''}><div><div class="qd-k">${PL ? e((s.buyer && s.buyer.company) || 'Korea Tour') : 'Hakeem Travel Korea'}${s.docKind && s.docKind !== 'Private tour of Korea' ? ' · ' + e(s.docKind) : ''}</div><h1${SLB ? ' style="display:inline-block;margin-right:14px"' : ''}>${(t => { const i = t.indexOf(' · '), a = (i < 0 ? t : t.slice(0, i)).replace(/ Korea$/, ' Korea Tour'); return `<b class="qd-h1a">${e(a)}</b>${i < 0 ? '' : (SLB ? ' / ' : '<br>') + e(t.slice(i + 3))}`; })(String(s.title || ''))}</h1><div class="qd-rt"${SLB ? ' style="display:inline-block"' : ''}>${e(tr.cities || '')}</div>${s.buyer ? `<div class="qd-for">Prepared for <b>${e(s.buyer.name)}</b>${s.buyer.company ? ', ' + e(s.buyer.company) : ''}${s.buyer.code ? ` · ${e(s.buyer.code)}` : ''}</div>` : ''}${SLB ? `<div style="margin-top:16px;font-size:10.5px;letter-spacing:.14em;font-weight:800;text-transform:uppercase;color:#E8D9B0">Land Fee by group size <span style="letter-spacing:.02em;text-transform:none;font-weight:600;opacity:.8">· per paying guest${(s.pxc || []).length ? ' · full tour' : ''}${s.hideOther ? '' : ' · hotel fee quoted separately'}</span></div><table style="table-layout:fixed;width:100%;text-align:center;border-collapse:separate;border-spacing:3px;border:0;margin-top:4px"><tr>${SLB.map(x => `<th style="font-size:11px;font-weight:700;letter-spacing:0;text-transform:none;white-space:nowrap;padding:6px 2px;background:rgba(255,255,255,.16);border:0;border-radius:6px;color:#fff;text-align:center">${x.min === x.max ? x.min : x.min + '–' + x.max} Pax${x.foc ? `<br>+ ${x.foc} FOC` : ''}</th>`).join('')}</tr><tr>${SLB.map(x => `<td style="font-size:14px;font-weight:800;white-space:nowrap;padding:9px 2px;background:#fff;border:0;border-radius:6px;color:#1F1530;text-align:center">${usd(x.perPerson)}</td>`).join('')}</tr><tr>${SLB.map(x => `<td style="font-size:9.5px;line-height:1.25;padding:2px;border:0;color:rgba(255,255,255,.72);text-align:center">${e(x.vehicle || '')}</td>`).join('')}</tr></table>` : ''}</div>
 <div class="qd-pbox"${SLB ? ' style="display:none"' : ''}>${SLB ? `<div class="qd-row"><span><b>Land Fee</b> <small>per paying guest · by group size</small></span><span></span></div><div class="qd-row"><span></span><span class="qd-sep">See the table below</span></div>` : p.landPerPerson ? `<div class="qd-row"><span>Land Fee <small>${PXC ? `${p.pax - PXN} full-tour guests · ` : ''}per ${per}</small></span><span>${p.landWas && !PL ? `<s>${usd(p.landWas)}</s>` : ''}${usd(p.landPerPerson)}</span></div>` : ''}
-${PXC ? PXC.map(x => `<div class="qd-row"><span>Land Fee <small>${x.n} guest${x.n > 1 ? 's' : ''} ${x.t === 'leave' ? 'leaving on Day ' + x.to : 'joining on Day ' + x.from} · per guest</small></span><span>${usd(x.perPerson)}</span></div>`).join('') : ''}${HR ? `<div class="qd-row"><span>Hotel Fee <small>one hotel per city · per ${per}</small></span><span>${usd(hMin)} – ${usd(hMax)}</span></div>` : HO ? HO.map(o => `<div class="qd-row"><span>Hotel Fee · ${e(o.label)} <small>per ${per}</small></span><span>${usd(o.hotelPerPerson)}</span></div>`).join('') : p.hotelPerPerson && (p.landPerPerson || p.servicesTotal) ? `<div class="qd-row"><span>Hotel Fee <small>per ${per}</small></span><span>${usd(p.hotelPerPerson)}</span></div>` : p.landPerPerson && !s.hideOther ? `<div class="qd-row"><span>Hotel Fee</span><span class="qd-sep">Quoted separately</span></div>` : ''}
+${PXC ? PXC.map(x => `<div class="qd-row"><span>Land Fee <small>${x.n} guest${x.n > 1 ? 's' : ''} ${x.t === 'leave' ? 'leaving on Day ' + x.to : 'joining on Day ' + x.from} · per guest</small></span><span>${usd(x.perPerson)}</span></div>`).join('') : ''}${OC.length ? '' : HR ? `<div class="qd-row"><span>Hotel Fee <small>one hotel per city · per ${per}</small></span><span>${usd(hMin)} – ${usd(hMax)}</span></div>` : HO ? HO.map(o => `<div class="qd-row"><span>Hotel Fee · ${e(o.label)} <small>per ${per}</small></span><span>${usd(o.hotelPerPerson)}</span></div>`).join('') : p.hotelPerPerson && (p.landPerPerson || p.servicesTotal) ? `<div class="qd-row"><span>Hotel Fee <small>per ${per}</small></span><span>${usd(p.hotelPerPerson)}</span></div>` : p.landPerPerson && !s.hideOther ? `<div class="qd-row"><span>Hotel Fee</span><span class="qd-sep">Quoted separately</span></div>` : ''}
 ${PXC && (p.hotelPerPerson || HR) ? PXC.map(x => { const g = PXG(x); return `<div class="qd-row"><span>Hotel Fee <small>${x.n} guest${x.n > 1 ? 's' : ''} ${x.t === 'leave' ? 'leaving' : 'joining'} · ${g.att} of ${g.tn} nights</small></span><span>${g.min === g.max ? usd(g.min) : usd(g.min) + ' – ' + usd(g.max)}</span></div>`; }).join('') : ''}
 ${svcCats.length > 1 || (svcCats.length && p.hotelPerPerson) ? svcCats.map(([k, l]) => `<div class="qd-row"><span>${l} <small>per ${per}</small></span><span>${usd(Math.ceil(svcSum(k) / Math.max(1, p.pax || 1)))}</span></div>`).join('') : ''}
-<div class="qd-big"${SLB ? ' style="display:none"' : ''}><span>${bigLbl}${p.landPerPerson && !p.hotelPerPerson && !s.hideOther ? ' <small>excl. hotels</small>' : ''}</span>
-<div class="qd-bg2${HO || HR ? ' qd-ho' : ''}">${HO || HR ? (HR || HO).map(o => `<div><i>${e(o.label)} · per ${per}</i><b>${usd(o.totalPerPerson)}</b><span class="qd-tot">Total · ${p.pax} PAX${p.foc ? ` + ${p.foc} FOC` : ''}: ${usd(PXC ? pxTot(o.total, o.hotelPerPerson, o.label === 'Lowest' ? 'min' : 'max') : o.total)}</span></div>`).join('') : `<div><i>Per ${per}${(s.pxc || []).length ? ' · full tour' : ''}</i><b>${usd(p.totalPerPerson)}</b></div><div${PXC ? ' style="align-items:center"' : ''}><i${PXC ? ' style="white-space:normal"' : ''}>Total · ${p.pax} PAX${p.foc ? ` + ${p.foc} FOC` : ''}${PXC ? `<br><span style="font-size:8.5px;font-weight:600">(${p.pax - PXN} full tour + ${PXN} mid-tour)</span>` : ''}</i><b>${usd(PXC ? pxTot(p.total, p.hotelPerPerson || 0, 'min') : p.total)}</b></div>`}</div></div></div></div>
+<div class="qd-big"${SLB ? ' style="display:none"' : ''}><span>${bigLbl}${p.landPerPerson && !p.hotelPerPerson && !s.hideOther ? ' <small>excl. hotels</small>' : ''}${OC.length ? ` <small>${p.landPerPerson ? 'land + hotel · ' : ''}per ${per}</small>` : ''}</span>
+<div class="qd-bg2${!OC.length && (HO || HR) ? ' qd-ho' : ''}">${OC.length ? OC.map(x => `<div><i>${x.label}</i><b${x.lo === x.hi ? '' : ' style="font-size:17px;white-space:nowrap"'}>${rng(x)}</b></div>`).join('') + (GR ? '' : `<div><i style="white-space:normal">Total · ${p.pax} PAX${p.foc ? ` + ${p.foc} FOC` : ''}<br><span style="font-size:9px;font-weight:600">for the rooms listed</span></i>${HR ? `<b style="font-size:17px;white-space:nowrap">${HR[0].total === HR[1].total ? usd(HR[0].total) : `${usd(HR[0].total)} – ${usd(HR[1].total).slice(4)}`}</b>` : `<b>${usd(p.total)}</b>`}</div>`) : HO || HR ? (HR || HO).map(o => `<div><i>${e(o.label)} · per ${per}</i><b>${usd(o.totalPerPerson)}</b>${GR ? '' : `<span class="qd-tot">Total · ${p.pax} PAX${p.foc ? ` + ${p.foc} FOC` : ''}: ${usd(PXC ? pxTot(o.total, o.hotelPerPerson, o.label === 'Lowest' ? 'min' : 'max') : o.total)}</span>`}</div>`).join('') : `<div><i>Per ${per}${(s.pxc || []).length ? ' · full tour' : ''}</i><b>${usd(p.totalPerPerson)}</b></div>${GR ? '' : `<div${PXC ? ' style="align-items:center"' : ''}><i${PXC ? ' style="white-space:normal"' : ''}>Total · ${p.pax} PAX${p.foc ? ` + ${p.foc} FOC` : ''}${PXC ? `<br><span style="font-size:8.5px;font-weight:600">(${p.pax - PXN} full tour + ${PXN} mid-tour)</span>` : ''}</i><b>${usd(PXC ? pxTot(p.total, p.hotelPerPerson || 0, 'min') : p.total)}</b></div>`}`}</div></div></div></div>
 <div class="qd-body">
 <h2>Trip details</h2><div class="qd-facts" style="grid-template-columns:repeat(${Math.max(1, facts.filter(r => r[1]).length)},minmax(0,1fr))">${facts.filter(r => r[1]).map(([k, v]) => `<div class="qd-fact"><span>${k}</span><b>${e(v)}</b></div>`).join('')}</div>
 
-${HC.length ? `<h2>Hotels</h2>${HCn > 1 ? `<div class="qd-hlk">Choose one hotel in each city. Prices are per ${per} for the whole stay in that city (breakfast included); your hotel fee is the sum of the hotels you choose.</div>` : ''}${HC.map((c, ci) => `<h3 class="qd-hc">${e(String(c.city).toUpperCase())} · ${(c.ranges || []).map(r => `${e(sd(r.checkIn, r.checkOut))} (${r.nights}N)`).join(' + ') || `${c.nights}N`}</h3><table style="table-layout:fixed;width:100%"><colgroup><col style="width:11%"><col style="width:31%"><col style="width:20%"><col style="width:12%"><col style="width:26%"></colgroup><tr><th>${c.hotels.length > 1 ? 'Option' : ''}</th><th>Hotel</th><th>Rooms</th><th>Stay</th><th style="text-align:right">Per ${per} · whole stay</th></tr>${c.hotels.map((h, i) => `<tr><td style="white-space:nowrap"><b>${c.hotels.length > 1 ? `Option ${i + 1}` : 'Hotel'}</b></td><td><b>${e(h.name)}</b><span style="font-weight:400;font-size:.85em;color:#8a8f98"> or similar</span>${h.picked ? ' <span class="qd-ok">✓ Confirmed</span>' : ''}${+h.star ? `<div class="qd-star">${'★'.repeat(+h.star)} <span>${+h.star}-star</span></div>` : ''}</td><td>${e(h.rooms)}</td><td style="white-space:nowrap">${h.nights} night${h.nights > 1 ? 's' : ''}</td><td style="text-align:right;white-space:nowrap"><b>${usd(h.perPerson)}</b>${h.nights > 1 ? `<div class="qd-pn">${usd(Math.ceil(h.perPerson / h.nights / 5) * 5)} per night</div>` : ''}${+h.ss > 0 ? `<div class="qd-pn">Single Supple. +${usd(h.ss)}</div>` : ''}${PXC ? PXC.map(x => { const k = PXN8(x, ci); return `<div class="qd-pn">${x.n} ${x.t === 'leave' ? 'leaving Day ' + x.to : 'joining Day ' + x.from}: ${k ? usd(PXGH(h, c, ci, x)) + ' · ' + k + ' night' + (k > 1 ? 's' : '') : 'not staying'}</div>`; }).join('') : ''}</td></tr>`).join('')}</table>`).join('')}` : ((s.hotelOptions || []).length > 1 ? s.hotelOptions.map(o => ({ t: 'Hotels · ' + OL(o.label), l: o.hotels || [] })) : [{ t: 'Hotels', l: s.hotels || [] }]).map(G => G.l.length ? `<h2>${e(G.t)}</h2><table><tr><th>City</th><th>Hotel</th><th>Check-in – Check-out</th><th>Stay</th><th>Rooms</th></tr>${G.l.map(h => `<tr><td><b>${e(h.city)}</b></td><td><b>${e(h.name)}</b>${+h.star ? `<div class="qd-star">${'★'.repeat(+h.star)} <span>${+h.star}-star</span></div>` : ''}</td><td>${h.checkIn ? `${e(dt(h.checkIn))} – ${e(dt(h.checkOut))}` : 'To be confirmed'}</td><td style="white-space:nowrap">${h.nights} night${h.nights > 1 ? 's' : ''}</td><td>${e(h.rooms)}</td></tr>`).join('')}</table>` : '').join('')}
-${sv.length ? `<h2>Services</h2><table><tr><th>Date</th><th>Service</th><th>City</th><th style="text-align:right">Rate</th><th style="text-align:right">Qty</th><th style="text-align:right">Amount</th></tr>${sv.map(x => `<tr><td>${x.date ? e(dt(x.date)) : x.day ? 'Day ' + x.day : '–'}</td><td><b>${e(x.label)}</b></td><td>${e(x.city || '')}</td><td style="text-align:right">${usd(x.unit)}</td><td style="text-align:right">${x.qty}${x.per === 'item' ? '' : x.per === 'pax' ? ' pax' : x.per === 'day' ? (/extra/i.test(x.label) ? ' hrs' : ' days') : ' veh.'}</td><td style="text-align:right"><b>${usd(x.amount)}</b></td></tr>`).join('')}<tr><td colspan="5" style="text-align:right"><b>Services total</b></td><td style="text-align:right"><b>${usd(p.servicesTotal || sv.reduce((a, x) => a + x.amount, 0))}</b></td></tr></table>` : ''}
+${HC.length ? `<h2>Hotels</h2>${HCn > 1 ? `<div class="qd-hlk">Choose one hotel in each city. Prices are per ${per} for the whole stay in that city (breakfast included); your hotel fee is the sum of the hotels you choose.</div>` : ''}${HC.map((c, ci) => `<h3 class="qd-hc">${e(String(c.city).toUpperCase())} · ${(c.ranges || []).map(r => `${e(sd(r.checkIn, r.checkOut))} (${r.nights}N)`).join(' + ') || `${c.nights}N`}</h3><table style="table-layout:fixed;width:100%"><colgroup><col style="width:11%"><col style="width:31%"><col style="width:20%"><col style="width:12%"><col style="width:26%"></colgroup><tr><th>${c.hotels.length > 1 ? 'Option' : ''}</th><th>Hotel</th><th>Rooms</th><th>Stay</th><th style="text-align:right">Per ${per} · whole stay</th></tr>${c.hotels.map((h, i) => `<tr><td style="white-space:nowrap"><b>${c.hotels.length > 1 ? `Option ${i + 1}` : 'Hotel'}</b></td><td><b>${e(h.name)}</b><span style="font-weight:400;font-size:.85em;color:#8a8f98"> or similar</span>${h.picked ? ' <span class="qd-ok">✓ Confirmed</span>' : ''}${+h.star ? `<div class="qd-star">${'★'.repeat(+h.star)} <span>${+h.star}-star</span></div>` : ''}</td><td>${e(h.rooms)}</td><td style="white-space:nowrap">${h.nights} night${h.nights > 1 ? 's' : ''}</td><td style="text-align:right;white-space:nowrap">${OT.length ? OT.map(x => `<div><span class="qd-pn">${x.short}</span> <b>${usd(h.occ.find(y => +y.o === x.o).pp)}</b></div>`).join('') : `<b>${usd(h.perPerson)}</b>${h.nights > 1 ? `<div class="qd-pn">${usd(Math.ceil(h.perPerson / h.nights / 5) * 5)} per night</div>` : ''}${+h.ss > 0 ? `<div class="qd-pn">Single Supple. +${usd(h.ss)}</div>` : ''}`}${PXC ? PXC.map(x => { const k = PXN8(x, ci); return `<div class="qd-pn">${x.n} ${x.t === 'leave' ? 'leaving Day ' + x.to : 'joining Day ' + x.from}: ${k ? usd(PXGH(h, c, ci, x)) + ' · ' + k + ' night' + (k > 1 ? 's' : '') : 'not staying'}</div>`; }).join('') : ''}</td></tr>`).join('')}</table>`).join('')}` : ((s.hotelOptions || []).length > 1 ? s.hotelOptions.map(o => ({ t: 'Hotels · ' + OL(o.label), l: o.hotels || [] })) : [{ t: 'Hotels', l: s.hotels || [] }]).map(G => G.l.length ? `<h2>${e(G.t)}</h2><table><tr><th>City</th><th>Hotel</th><th>Check-in – Check-out</th><th>Stay</th><th>Rooms</th></tr>${G.l.map(h => `<tr><td><b>${e(h.city)}</b></td><td><b>${e(h.name)}</b>${+h.star ? `<div class="qd-star">${'★'.repeat(+h.star)} <span>${+h.star}-star</span></div>` : ''}</td><td>${h.checkIn ? `${e(dt(h.checkIn))} – ${e(dt(h.checkOut))}` : 'To be confirmed'}</td><td style="white-space:nowrap">${h.nights} night${h.nights > 1 ? 's' : ''}</td><td>${e(h.rooms)}</td></tr>`).join('')}</table>` : '').join('')}
+${sv.length ? `<h2>Services</h2><table><tr><th>Date</th><th>Service</th><th>City</th><th style="text-align:right">Rate</th><th style="text-align:right">Qty</th><th style="text-align:right">Amount</th></tr>${sv.map(x => `<tr><td>${x.date ? e(dt(x.date)) : x.day ? 'Day ' + x.day : '–'}</td><td><b>${e(x.label)}</b></td><td>${e(x.city || '')}</td><td style="text-align:right">${usd(x.unit)}</td><td style="text-align:right">${x.qty}${x.per === 'item' ? '' : x.per === 'pax' ? ' pax' : x.per === 'day' ? (/extra/i.test(x.label) ? ' hrs' : ' days') : ' veh.'}</td><td style="text-align:right"><b>${usd(x.amount)}</b></td></tr>`).join('')}${GR ? '' : `<tr><td colspan="5" style="text-align:right"><b>Services total</b></td><td style="text-align:right"><b>${usd(p.servicesTotal || sv.reduce((a, x) => a + x.amount, 0))}</b></td></tr>`}</table>` : ''}
 ${(s.itinerary || []).length ? '<h2>Day-by-day itinerary</h2>' : ''}${hasT || hasS ? `<div class="qd-hlk">${[hasT && H.theme ? `<span class="qd-hl t">${e(H.theme)}</span> stops are chosen for your theme` : '', hasS && H.season ? `<span class="qd-hl s"${SZ ? ` style="--qz:${SZ[0]};--qzb:${SZ[1]}"` : ''}>${e(H.season)}</span> stops are seasonal highlights` : ''].filter(Boolean).join(' · ')}</div>` : ''}${(s.itinerary || []).map(d => `<div class="qd-day"><div class="qd-n">DAY<b>${d.day}</b>${d.date ? `<em>${e(dt(d.date).replace(/ \d{4}$/, ''))}</em><em class="qd-wd">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(String(d.date).slice(0, 10) + 'T00:00:00Z').getUTCDay()] || ''}</em>` : ''}</div><div><h3>${e(d.title)}</h3>${PXC ? PXC.filter(x => (x.t === 'leave' ? x.to : x.from) === d.day).map(x => `<div class="qd-tags" style="margin:4px 0 0"><span class="qd-tag exp">${x.n} guest${x.n > 1 ? 's' : ''} ${x.t === 'leave' ? 'leaving the group' : 'joining the group'}</span></div>`).join('') : ''}${d.route ? `<div class="qd-rt">${e(d.route)}</div>` : ''}
 ${(d.stops || []).length || (d.adds || []).length ? `<ul>${((d.seq || []).length ? d.seq : [...(d.stops || []), ...(d.adds || [])]).map(x => { const t = ((d.hl || {}).theme || []).includes(x), z = ((d.hl || {}).season || []).includes(x); return `<li${t || z ? ` class="${[t && 'hl-t', z && 'hl-s'].filter(Boolean).join(' ')}"${z && SZ ? ` style="--qz:${SZ[0]};--qzb:${SZ[1]}"` : ''}` : ''}>${e(x)}${t && H.theme ? `<span class="qd-hl t">${e(H.theme)}</span>` : ''}${z && H.season ? `<span class="qd-hl s">${e(H.season)}</span>` : ''}</li>`; }).join('')}</ul>` : ''}
 ${(d.extras || []).length || (d.meals || []).length ? `<div class="qd-tags">${(d.extras || []).map(x => `<span class="qd-tag exp">${e(x)}</span>`).join('')}${(d.meals || []).length ? `<span class="qd-tag">${e(d.meals.join(' & '))} at local restaurants</span>` : ''}</div>` : ''}</div></div>`).join('')}
@@ -4623,11 +4680,18 @@ ${s.note ? `<h2>Note from our team</h2><div class="qd-note">${e(s.note)}</div>` 
 const B_HAS_FOC = focOf({ foc: 1, pax: 1 }) === 1;
 let bNote = '';
 // ---- import: a quote inquiry turned into builder data by Claude (tour-builder-import skill).
-// { sel: {...buyer-page selection}, arrival: 'YYYY-MM-DD', buyer: { email, country }, title, note }, as JSON, as base64url, or as a link with #import=<base64url>
+// { sel: {...buyer-page selection}, arrival: 'YYYY-MM-DD', buyer: { email, country }, title, note, edits }, as JSON, as base64url, or as a link with #import=<base64url>
 function bImportParse(t) {
   t = String(t).trim(); const m = t.match(/[#&]import=([^&\s]+)/); if (m) t = m[1];
   if (!t.startsWith('{')) { const b = atob(decodeURIComponent(t).replace(/-/g, '+').replace(/_/g, '/')); t = new TextDecoder().decode(Uint8Array.from(b, c => c.charCodeAt(0))); }
   const o = JSON.parse(t); if (!o || typeof o !== 'object' || !o.sel || typeof o.sel !== 'object') throw new Error('sel 항목이 없습니다'); return o;
+}
+// day edits, keyed like the saved ones ('seoul:0' = first touring day of the Seoul stay): { rm: [places taken out], add: [places added], ord: [order of places], title: 'day title' }
+function bImportEdits(src) {
+  const out = {}, list = v => (Array.isArray(v) ? v : []).filter(x => typeof x === 'string').slice(0, 30);
+  if (!src || typeof src !== 'object' || Array.isArray(src)) return out;
+  for (const [k, e] of Object.entries(src).slice(0, 40)) if (e && typeof e === 'object') out[k] = { rm: list(e.rm), add: list(e.add).filter(x => x in SIGHTS), ord: list(e.ord), title: typeof e.title === 'string' ? e.title.trim().slice(0, 120) : '' };
+  return out;
 }
 function bImport(o) {
   showTab('builder'); // leaves a request's work screen first (that resets the builder), then the imported data goes in
@@ -4635,7 +4699,7 @@ function bImport(o) {
   bBuyer = { id: at > 0 ? em.slice(0, at) : '', dom: at > 0 ? em.slice(at + 1) : '', country: String((o.buyer && o.buyer.country) || o.sel.country || '') };
   bSel = bLoad(JSON.parse(JSON.stringify(o.sel))); bSel.order = orderOf(bSel);
   bSvc = bSvcLoad(o.svc && typeof o.svc === 'object' ? { ...o.svc, on: Object.fromEntries(Object.entries((o.svc && o.svc.on) || {}).filter(([, v]) => typeof v === 'boolean')) } : null); // e.g. { on: { hotel: false } } = land only; services-only: { on: { itin: false, hotel: false, veh: true, other: true }, veh: {...}, other: { items: [...] } }
-  bEdits = {}; bOrder = {}; bHotels = []; bMarkup = 10; bFold = {}; bAddOpen = {}; bFrom = ''; bFromReq = null;
+  bEdits = bImportEdits(o.edits); bOrder = {}; bHotels = []; bMarkup = 10; bFold = {}; bAddOpen = {}; bFrom = ''; bFromReq = null;
   bArrival = /^\d{4}-\d{2}-\d{2}$/.test(o.arrival || '') ? o.arrival : '';
   bTitle = typeof o.title === 'string' ? o.title.slice(0, 160) : ''; bNote = typeof o.note === 'string' ? o.note.slice(0, 2000) : '';
   try { drawBuilder(); } catch (e) { console.error(e); }
@@ -4680,7 +4744,17 @@ async function elToPdf(el, filename, msg, asBlob) {
 const pdfName = s => String(s || 'Hakeem Travel Korea').replace(/[\\/:*?"<>|·]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) + '.pdf';
 // Included / Not included / Remarks / Tour condition typed by staff in the preview (one line = one item; empty = automatic wording), saved on the request
 function qdEditable(ov) { ov.querySelectorAll('.hq-doc [data-qtl]').forEach(u => { u.contentEditable = 'true'; u.spellCheck = false; u.title = '눌러서 바로 수정 · Enter = 새 줄 · 자동 저장'; }); }
-function qdRedraw() { const ov = $('qd-overlay'), d = ov && ov.querySelector('.hq-doc'); if (!d || !qdSnap) return; d.outerHTML = quoteDoc(qdSnap); qdEditable(ov); qdKoHint(); }
+function qdRedraw() { const ov = $('qd-overlay'), d = ov && ov.querySelector('.hq-doc'); if (!d || !qdSnap) return; d.outerHTML = quoteDoc(qdSnap); if (qdSnap.draft && !qdSnap.noEdit) qdEditable(ov); qdKoHint(); }
+// FIT (per guest + total) or Group (per guest only: land, twin, single), chosen in the preview; kept on the request, so the buyer's page and the mailed PDF follow it
+function qdFmtBar(s) { const g = s.fmt === 'group'; return `<span class="qd-fmt" title="FIT: 랜드피 · 트윈 · 싱글 1인 금액 + 총액 · Group: 1인 금액만">${[['fit', 'FIT', !g], ['group', 'Group', g]].map(([k, l, on]) => `<button type="button" class="btn sm${on ? '' : ' ghost'}" data-qdfmt="${k}" aria-pressed="${on}">${l}</button>`).join('')}</span><span class="hint" id="qf-msg">${qdFmtNote(s)}</span>`; }
+const qdFmtNote = s => (s.hotelCities || []).length && s.price && s.price.hotelPerPerson && !qdOcc(s).length ? '<span style="color:#b3261e">트윈·싱글 금액을 나눌 수 없어 평균으로 나옵니다 (객실 수·요금 확인)</span>' : s.fmt === 'group' ? '1인 금액만' : '1인 + 총액';
+async function qdFmtSet(k) {
+  const ov = $('qd-overlay'), s = qdSnap; if (!ov || !s || !s.draft || s.fmt === k) return;
+  s.fmt = k; qdRedraw(); const bar = ov.querySelector('.qd-fmt'); $('qf-msg').remove(); bar.outerHTML = qdFmtBar(s);
+  const id = String(s.ref || '').replace(/-Q\d+$/, ''), r = typeof current !== 'undefined' && current && current.id === id ? current : null; if (r) r.qdFmt = k; if (typeof bFromReq !== 'undefined' && bFromReq && bFromReq.id === id) bFromReq.qdFmt = k;
+  if (r && $('w-hocc')) $('w-hocc').innerHTML = occSumHTML(hotelTotals());
+  try { await api('/api/admin/qdtext?id=' + encodeURIComponent(id), { method: 'POST', body: JSON.stringify({ fmt: k }) }); } catch (err) { if ($('qf-msg')) $('qf-msg').textContent = '선택 저장 실패 · ' + KERR(err); }
+}
 let qdTextT = null;
 function qdTextEdit(reset) {
   const ov = $('qd-overlay'), s = qdSnap; if (!ov || !s) return;
@@ -4724,16 +4798,16 @@ function qdShow(snap) {
   let ov = $('qd-overlay');
   if (!ov) {
     const st = document.createElement('style');
-    st.textContent = QD_CSS + '#qd-overlay{position:fixed;inset:0;z-index:200;overflow:auto;background:#ECE8E1}#qd-overlay[hidden]{display:none}.qd-bar{position:sticky;top:0;z-index:2;display:flex;gap:8px;justify-content:flex-end;align-items:center;padding:12px 20px;background:rgba(236,232,225,.92);font-size:.9rem}.qd-bar .sp{flex:1}#qd-overlay .hq-doc{margin:8px auto 40px;box-shadow:0 10px 30px rgba(0,0,0,.12)}#qd-overlay [data-qtl][contenteditable=true]{outline:1px dashed transparent;outline-offset:3px;border-radius:6px;cursor:text}#qd-overlay [data-qtl][contenteditable=true]:hover,#qd-overlay [data-qtl][contenteditable=true]:focus{outline-color:#6D5BD0;background:#FDFCFF}@media print{body.qd-on>*:not(#qd-overlay){display:none !important}body.qd-on #qd-overlay{position:static;overflow:visible;background:#fff}body.qd-on .qd-bar{display:none !important}body.qd-on #qd-overlay .hq-doc{box-shadow:none;margin:0}}';
+    st.textContent = QD_CSS + '#qd-overlay{position:fixed;inset:0;z-index:200;overflow:auto;background:#ECE8E1}#qd-overlay[hidden]{display:none}.qd-bar{position:sticky;top:0;z-index:2;display:flex;gap:8px;justify-content:flex-end;align-items:center;padding:12px 20px;background:rgba(236,232,225,.92);font-size:.9rem}.qd-bar .sp{flex:1}.qd-fmt{display:inline-flex;gap:4px}#qd-overlay .hq-doc{margin:8px auto 40px;box-shadow:0 10px 30px rgba(0,0,0,.12)}#qd-overlay [data-qtl][contenteditable=true]{outline:1px dashed transparent;outline-offset:3px;border-radius:6px;cursor:text}#qd-overlay [data-qtl][contenteditable=true]:hover,#qd-overlay [data-qtl][contenteditable=true]:focus{outline-color:#6D5BD0;background:#FDFCFF}@media print{body.qd-on>*:not(#qd-overlay){display:none !important}body.qd-on #qd-overlay{position:static;overflow:visible;background:#fff}body.qd-on .qd-bar{display:none !important}body.qd-on #qd-overlay .hq-doc{box-shadow:none;margin:0}}';
     document.head.appendChild(st);
     ov = document.createElement('div'); ov.id = 'qd-overlay'; ov.hidden = true; document.body.appendChild(ov);
     ov.addEventListener('input', e => { if (e.target.closest && e.target.closest('[data-qtl]')) qdTextEdit(); });
     ov.addEventListener('change', e => { const c = e.target.closest && e.target.closest('[data-qdhide]'); if (c && qdSnap) { QD_HIDE_OTHER = c.checked; qdSnap.hideOther = c.checked; qdRedraw(); } });
     ov.addEventListener('focusout', e => { if (e.target.closest && e.target.closest('[data-qtl]') && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('[data-qtl]'))) qdRedraw(); }); // automatic wording back for emptied lists, condition colours
-    ov.addEventListener('click', e => { if (e.target.closest('[data-qtreset]')) { qdTextEdit(true); return; } if (e.target.closest('[data-qdclose]')) { ov.hidden = true; document.body.classList.remove('qd-on'); } if (e.target.closest('[data-qdprint]') && !qdKoBlock()) window.print(); if (e.target.closest('[data-qdpdf]')) qdDownload(); });
+    ov.addEventListener('click', e => { { const k = e.target.closest('[data-qdfmt]'); if (k) { qdFmtSet(k.dataset.qdfmt); return; } } if (e.target.closest('[data-qtreset]')) { qdTextEdit(true); return; } if (e.target.closest('[data-qdclose]')) { ov.hidden = true; document.body.classList.remove('qd-on'); } if (e.target.closest('[data-qdprint]') && !qdKoBlock()) window.print(); if (e.target.closest('[data-qdpdf]')) qdDownload(); });
   }
   const ko = (snap.hotels || []).some(h => /[가-힣]/.test(h.name));
-  ov.innerHTML = `<div class="qd-bar">${ko ? '<span class="hint" style="color:#b3261e">호텔 이름이 한글입니다. 바이어용은 영문 이름으로 고쳐 주세요 · </span>' : ''}<span class="hint" id="qd-ko" style="color:#b3261e"></span>${snap.draft && snap.docKind === 'Land quotation' ? `<label class="hint" style="display:flex;gap:5px;align-items:center;cursor:pointer"><input type="checkbox" data-qdhide="1"${snap.hideOther ? ' checked' : ''}> Hotel Fee 줄 숨기기</label>` : ''}${snap.draft ? '<span class="hint">미리보기 · 아직 바이어에게 보내지 않음</span>' : `<span class="hint">${esc(snap.ref || '')} · ${fmtT(snap.sentAt)} 보냄${snap.by ? ' · ' + esc(snap.by) : ''}</span>`}<span class="sp"></span><button class="btn ghost sm" data-qdclose="1">닫기</button><span class="hint" id="qd-msg"></span><button class="btn ghost sm" data-qdprint="1">인쇄</button><button class="btn sm" data-qdpdf="1">PDF 다운로드</button></div>${quoteDoc(snap)}`; qdSnap = snap;
+  ov.innerHTML = `<div class="qd-bar">${ko ? '<span class="hint" style="color:#b3261e">호텔 이름이 한글입니다. 바이어용은 영문 이름으로 고쳐 주세요 · </span>' : ''}<span class="hint" id="qd-ko" style="color:#b3261e"></span>${snap.draft && snap.docKind === 'Land quotation' ? `<label class="hint" style="display:flex;gap:5px;align-items:center;cursor:pointer"><input type="checkbox" data-qdhide="1"${snap.hideOther ? ' checked' : ''}> Hotel Fee 줄 숨기기</label>` : ''}${snap.draft ? qdFmtBar(snap) : ''}${snap.draft ? '<span class="hint">미리보기 · 아직 바이어에게 보내지 않음</span>' : `<span class="hint">${esc(snap.ref || '')} · ${fmtT(snap.sentAt)} 보냄${snap.by ? ' · ' + esc(snap.by) : ''}</span>`}<span class="sp"></span><button class="btn ghost sm" data-qdclose="1">닫기</button><span class="hint" id="qd-msg"></span><button class="btn ghost sm" data-qdprint="1">인쇄</button><button class="btn sm" data-qdpdf="1">PDF 다운로드</button></div>${quoteDoc(snap)}`; qdSnap = snap;
   if (snap.draft && !snap.noEdit) { qdEditable(ov); const sp = ov.querySelector('.qd-bar .sp'); if (sp) sp.insertAdjacentHTML('beforebegin', `<span class="hint">Included · Not included · Remarks · Tour condition 문구는 눌러서 바로 수정 (Enter = 새 줄)</span><button class="btn ghost sm" data-qtreset="1"${Object.keys(snap.manual || {}).length ? '' : ' hidden'}>자동 문구로</button><span class="hint" id="qt-msg"></span>`); }
   ov.hidden = false; document.body.classList.add('qd-on'); ov.scrollTop = 0; qdKoHint();
 }
@@ -4764,8 +4838,12 @@ function qdMode(s, mode) {
   if (s.draft && (s.hotelCities || []).length && typeof wf !== 'undefined' && wf && wf.hotels && typeof current !== 'undefined' && current && current.id && String(s.ref || '').indexOf(current.id) === 0) {
     try { const mine = hotelCities(), nm = x => String(x || '').trim().toLowerCase(); s.hotelCities.forEach(c => { const m = mine.find(x => nm(x.city) === nm(c.city)); if (m) (c.hotels || []).forEach(h => { if (+h.ss > 0) return; const y = m.hotels.find(z => nm(z.name) === nm(h.name)); if (y && +y.ss > 0) h.ss = y.ss; }); }); } catch (_) {}
   }
-  if (mode === 'land') { s.docKind = 'Land quotation'; s.hideOther = QD_HIDE_OTHER; p.hotelPerPerson = 0; p.totalPerPerson = p.landPerPerson; p.total = p.landPerPerson * n; s.hotels = []; if (!(s.excluded || []).some(x => /hotel/i.test(x))) (s.excluded ||= []).unshift('Hotel accommodation (quoted separately)'); }
-  else if (mode === 'hotel') { s.docKind = 'Hotel quotation'; p.landPerPerson = 0; p.landWas = 0; p.totalPerPerson = p.hotelPerPerson || 0; p.total = (p.hotelPerPerson || 0) * n; s.itinerary = []; s.included = []; s.excluded = []; s.vehicle = ''; s.manual = s.manual && s.manual.remarks ? { remarks: s.manual.remarks } : {}; s.noEdit = true;
+  // price by room sharing and FIT / Group: a quotation saved before 2026-12-28 has none, so a draft of the open request takes them from here
+  if (s.draft) { const mine = typeof current !== 'undefined' && current && current.id && String(s.ref || '').indexOf(current.id) === 0;
+    if (mine && typeof wf !== 'undefined' && wf && wf.hotels) try { const live = hotelCities(), nm = x => String(x || '').trim().toLowerCase(); (s.hotelCities || []).forEach(c => { const m = live.find(x => nm(x.city) === nm(c.city)); if (m) (c.hotels || []).forEach(h => { if ((h.occ || []).length) return; const y = m.hotels.find(z => z.key && z.key === h.key) || m.hotels.find(z => nm(z.name) === nm(h.name) && z.rooms === h.rooms); if (y && Math.abs(y.perPerson - h.perPerson) < 5) h.occ = y.occ; }); }); } catch (_) {}
+    s.fmt = mine && current.qdFmt ? current.qdFmt : s.fmt || (p.landPerPerson || mode === 'hotel' ? qdFmtOf(null, n) : 'fit'); }
+  if (mode === 'land') { s.docKind = 'Land quotation'; s.hideOther = QD_HIDE_OTHER; p.hotelPerPerson = 0; p.totalPerPerson = p.landPerPerson; p.total = p.landPerPerson * n; s.hotels = []; s.hotelCities = null; s.hotelOptions = null; p.hotelOptions = null; s.included = (s.included || []).filter(x => !/^hotel accommodation/i.test(x)); /* no hotel names or prices */ if (!(s.excluded || []).some(x => /hotel/i.test(x))) (s.excluded ||= []).unshift('Hotel accommodation (quoted separately)'); }
+  else if (mode === 'hotel') { s.docKind = 'Hotel quotation'; p.landPerPerson = 0; p.landWas = 0; p.totalPerPerson = p.hotelPerPerson || 0; p.total = (p.hotelPerPerson || 0) * n; s.services = []; p.servicesPerPerson = 0; p.servicesTotal = 0; s.itinerary = []; s.included = []; s.excluded = []; s.vehicle = ''; s.manual = s.manual && s.manual.remarks ? { remarks: s.manual.remarks } : {}; s.noEdit = true;
     const hc = (s.hotelCities || []).filter(c => (c.hotels || []).length); if (hc.length && hc.every(c => c.hotels.length === 1)) { const hp = hc.reduce((a, c) => a + Math.ceil((+c.hotels[0].perPerson || 0) / 5) * 5, 0); p.hotelPerPerson = hp; p.totalPerPerson = hp; p.total = hp * n; } } // hotel-only: wording edited on the tour / land version; hotel fee = the hotels' prices (each rounded up to US$5) added up
   else s.docKind = s.docKind || 'Private tour of Korea';
   return s;
@@ -4874,7 +4952,7 @@ function bStayHotelHTML(s, si) {
   const est = h && h.name && date ? hotelRateEstimate(s.city, h.star || bStarOf(h.name), date, addDays(date, n)) : null;
   const sub = h ? h.rooms.reduce((a, x) => a + (x.qty | 0) * (+x.net || 0), 0) : 0, x = h && h.name && dirHotel(h.name);
   const cl = h && h.name ? contractLine(h, date, date && addDays(date, n)) : '', ct = cl && !/객실 문의 필요|날짜를 넣으면/.test(cl) ? contractRate(h.name, h.rooms[0] && h.rooms[0].type, date, addDays(date, n)) : null;
-  const rooms = h ? h.rooms.map((x, j) => `<div class="bhr"><select data-bhr="${si}|${j}|type">${opt(ROOMS.some(z => z[0] === x.type) ? ROOMS : [...ROOMS, [x.type, x.type]], x.type)}</select><input type="number" min="0" max="60" data-bhr="${si}|${j}|qty" value="${x.qty}">실 × 1박 ₩<input class="net" type="number" min="0" step="1000" data-bhr="${si}|${j}|net" value="${x.net || ''}" placeholder="원가 (세금 포함)"><button class="btn ghost sm" data-bhx="${si}|${j}" title="이 객실 빼기">✕</button></div>`).join('') : '';
+  const rooms = h ? h.rooms.map((x, j) => `<div class="bhr"><select data-bhr="${si}|${j}|type">${opt(ROOMS.some(z => z[0] === x.type) ? ROOMS : [...ROOMS, [x.type, x.type]], x.type)}</select><input type="number" min="0" max="${MAX_PAX}" data-bhr="${si}|${j}|qty" value="${x.qty}">실 × 1박 ₩<input class="net" type="number" min="0" step="1000" data-bhr="${si}|${j}|net" value="${x.net || ''}" placeholder="원가 (세금 포함)"><button class="btn ghost sm" data-bhx="${si}|${j}" title="이 객실 빼기">✕</button></div>`).join('') : '';
   return `<div class="bhot"><div class="bhh"><span class="hint">${date ? `${date.slice(5).replace('-', '/')}–${addDays(date, n).slice(5).replace('-', '/')}` : `Day ${s.from + 1}–${s.to + 2}`}</span>
       <select class="bhst" data-bhst="${si}" aria-label="Star">${[['', 'All'], ['3', '3★'], ['4', '4★'], ['5', '5★']].map(([v, l]) => `<option value="${v}"${bStayStarOf(s, si) === v ? ' selected' : ''}>${l}</option>`).join('')}</select>
       <input class="bhn" list="b-hotel-${s.city}${bStayStarOf(s, si) ? '-' + bStayStarOf(s, si) : ''}" data-bhn="${si}" value="${esc(h ? h.name : '')}" placeholder="${bStayStarOf(s, si) ? bStayStarOf(s, si) + '★ ' : ''}호텔 (업체 목록에서 고르거나 이름 입력)">
@@ -4945,22 +5023,22 @@ function bAutoTitle() {
   const head = dom ? dom[0].toUpperCase() + dom.slice(1) : 'Tour', start = bArrival || (rq && rq.trip && rq.trip.arrival) || '';
   return start ? `${head}_${yymmdd(start)}` : head;
 }
-// ---- vehicles for big groups (43+ travelling): every type with a check box and a count; the automatic plan comes pre-ticked
+// ---- vehicles for big groups (41+ travelling): every type with a check box and a count; the automatic plan comes pre-ticked
 function bVehAuto(s) { const p = planFor(headsOf(s), s.market, s.luggage); return { bus: p.tour === 'bus' ? p.n : 0, solati: p.tour === 'solati' ? p.n : 0, staria: p.tour === 'staria' ? p.n : 0, guides: p.n, lug: p.luggage ? (p.wing ? 'wing' : 'van') : '' }; }
 function bVehMan(s) {
-  const m = s.vehMan || bVehAuto(s), row = (t, l) => `<div class="bvm-r"><label><input type="checkbox" data-bvm="${t}"${m[t] ? ' checked' : ''}> ${l}</label>${bStep(`data-bvmn="${t}"`, m[t] || 1, 1, 9)}<span class="hint">대</span></div>`;
+  const m = s.vehMan || bVehAuto(s), row = (t, l) => `<div class="bvm-r"><label><input type="checkbox" data-bvm="${t}"${m[t] ? ' checked' : ''}> ${l}</label>${bStep(`data-bvmn="${t}"`, m[t] || 1, 1, VEH_MAN_MAX)}<span class="hint">대</span></div>`;
   return `<div class="field bvm"><span class="label">차량 구성 <small>${headsOf(s)}명 · 직접 조정${s.vehMan ? ' · <button type="button" class="linkbtn" data-bvmreset="1">자동 구성으로</button>' : ' (자동 구성)'}</small></span>
     ${row('bus', '대형버스')}${row('solati', '솔라티')}${row('staria', '스타리아')}
-    <div class="bvm-r"><label>가이드</label>${bStep('data-bvmn="guides"', m.guides ?? 0, 0, 9)}<span class="hint">명</span></div>
-    <div class="bvm-r"><label><input type="checkbox" data-bvm="wing"${m.lug === 'wing' ? ' checked' : ''}> 짐차 2.5톤 윙바디</label></div>
+    <div class="bvm-r"><label>가이드</label>${bStep('data-bvmn="guides"', m.guides ?? 0, 0, VEH_MAN_MAX)}<span class="hint">명</span></div>
+    <div class="bvm-r"><label><input type="checkbox" data-bvm="wing"${m.lug === 'wing' ? ' checked' : ''}> 짐차 2.5톤 윙바디${truckKo(planFor(headsOf(s), s.market, s.luggage))}</label></div>
     <div class="bvm-r"><label><input type="checkbox" data-bvm="van"${m.lug === 'van' ? ' checked' : ''}> 짐차 (일반)</label></div></div>`;
 }
 function bVehSet(el) {
   const m = { ...(bSel.vehMan || bVehAuto(bSel)) }, d = el.dataset;
   if (d.bvm === 'wing' || d.bvm === 'van') m.lug = el.checked ? d.bvm : '';
   else if (d.bvm) { const box = el.closest('.bvm-r').querySelector('input[type=number]'); m[d.bvm] = el.checked ? Math.max(1, +box.value || 1) : 0; }
-  else if (d.bvmn === 'guides') { m.guides = Math.max(0, Math.min(9, +el.value || 0)); m.gSet = true; }
-  else if (d.bvmn) { const n = Math.max(1, Math.min(9, +el.value || 1)); m[d.bvmn] = n; }
+  else if (d.bvmn === 'guides') { m.guides = Math.max(0, Math.min(VEH_MAN_MAX, +el.value || 0)); m.gSet = true; }
+  else if (d.bvmn) { const n = Math.max(1, Math.min(VEH_MAN_MAX, +el.value || 1)); m[d.bvmn] = n; }
   if (d.bvmn !== 'guides' && !m.gSet && (VEH_MAN_TYPES.includes(d.bvm) || VEH_MAN_TYPES.includes(d.bvmn))) m.guides = (m.bus || 0) + (m.solati || 0); // guides follow the buses and minibuses (Staria: driving guide) until set by hand
   if (!VEH_MAN_TYPES.some(t => m[t])) { alertBox('차량을 하나 이상 선택해 주세요'); drawBuilder(); return; }
   bSel.vehMan = m; drawBuilder();
@@ -5016,7 +5094,7 @@ function bOptions(days) {
     <div class="field"><span class="label">Buyer</span>${buyer}</div>
     ${bFrom && staffTour ? `<div class="field"><span class="label">Tour name</span><input id="b-title" value="${esc(bTitle || bAutoTitle())}" placeholder="투어 이름" title="도시·날짜·바이어가 바뀌면 자동으로 바뀜 · 직접 고치면 그 이름으로 고정 (지우면 자동 이름으로 돌아감)" style="width:100%"><span class="hint">${bTitle ? '직접 정한 이름 · 지우면 자동 이름' : '자동 이름 · 도시·날짜·바이어를 바꾸면 따라 바뀌고 Save 때 저장'}</span></div>` : ''}
     <div class="field bf-itin"><span class="label">Market (차량 기준)</span>${bSeg('market', [['mideast', '중동'], ['india', '인도'], ['other', '기타']], s.market, 'c3')}</div>
-    <div class="field two"><div><span class="label">PAX</span>${bStep('data-bnum="pax"', s.pax, 1, 84)}</div>${B_HAS_FOC ? `<div><span class="label">FOC</span>${bStep('data-bnum="foc"', s.foc || 0, 0, 5)}</div>` : ''}</div>
+    <div class="field two"><div><span class="label">PAX</span>${bStep('data-bnum="pax"', s.pax, 1, MAX_PAX)}</div>${B_HAS_FOC ? `<div><span class="label">FOC</span>${bStep('data-bnum="foc"', s.foc || 0, 0, 5)}</div>` : ''}</div>
     <div class="field"><span class="label">아동 <span class="hint">(만 12세 미만 · PAX 중 · 호텔 아동 조식 가격 계산)</span></span>${bStep('data-bnum="chd"', Math.min(s.chd | 0, s.pax), 0, s.pax)}</div>
     ${bCountyField(s)}
     ${bSlabField(s)}
@@ -5439,7 +5517,7 @@ function bSvcCard(days) {
   const other = !bSvc.on.other ? '' : `<div class="sv-sec"><div class="sv-h"><b>Other</b><span class="hint">공항 VIP Meet &amp; Greet 등 요금표에 없는 서비스 · 이름은 바이어 견적서에 그대로 나가니 영어로</span></div>
     ${bSvc.other.items.map((x, i) => { const l = oline(i), ko = /[ㄱ-ㅎ가-힣]/.test(x.label || ''); return `<div class="sv-row o">${dateIn(`other.items.${i}`, x)}
       <input type="text" maxlength="120" data-sv="other.items.${i}.label" value="${esc(x.label || '')}" placeholder="e.g. Airport VIP Meet &amp; Greet – arrival" style="${ko ? 'border-color:#c0392b' : ''}" title="${ko ? '한국어가 있습니다. 바이어 견적서에는 영어만' : ''}">
-      <label class="sv-u">US$<input type="number" min="0" data-sv="other.items.${i}.usd" value="${x.usd || 0}"></label><label class="hint">× <input type="number" min="1" max="99" data-sv="other.items.${i}.qty" value="${x.qty || 1}" style="width:48px"></label>${amt(l)}<button class="rx" data-svdel="other.items.${i}" title="삭제">✕</button></div>${ko ? '<div class="hint" style="color:#c0392b">한국어가 있습니다. 바이어 견적서에는 영어만 씁니다.</div>' : ''}`; }).join('')}
+      <label class="sv-u">US$<input type="number" min="0" data-sv="other.items.${i}.usd" value="${x.usd || 0}"></label><label class="hint">× <input type="number" min="1" max="${MAX_PAX}" data-sv="other.items.${i}.qty" value="${x.qty || 1}" style="width:48px"></label>${amt(l)}<button class="rx" data-svdel="other.items.${i}" title="삭제">✕</button></div>${ko ? '<div class="hint" style="color:#c0392b">한국어가 있습니다. 바이어 견적서에는 영어만 씁니다.</div>' : ''}`; }).join('')}
     <button class="linkbtn" data-svadd="other">+ 서비스 추가</button></div>`;
   return `<div class="card bsvcard"><div class="bsh"><span class="label">Services</span><span class="sp"></span><span class="hint">합계 <b>${money(q.total)}</b> · 1인 ${money(q.perPerson || 0)}</span></div>${veh}${guide}${flight}${other}${!bSvc.on.veh && !bSvc.on.guide && !bSvc.on.flight && !bSvc.on.other ? '<div class="hint">왼쪽 Services에서 Vehicle·Guide·Flight·Other를 켜면 여기서 일정·금액을 넣을 수 있습니다.</div>' : ''}</div>`;
 }
@@ -5506,7 +5584,7 @@ bOn('change', e => {
   if (d.b) { if (d.b === 'order') bSel.order = el.value.split(','); else { bSel[d.b] = el.value; if (d.b === 'market' && marketOf(bSel.country) !== el.value) bSel.country = ''; } if (bSel.tier !== 'L') bSel.vehicle = 'std'; }
   else if (d.bnum === 'foc') bSel.foc = Math.min(5, Math.max(0, +el.value || 0));
   else if (d.bnum === 'chd') bSel.chd = Math.min(bSel.pax | 0, Math.max(0, +el.value || 0));
-  else if (d.bnum) { bSel.pax = Math.min(84, Math.max(1, +el.value || 1)); if ((bSel.chd | 0) > bSel.pax) bSel.chd = bSel.pax; }
+  else if (d.bnum) { bSel.pax = Math.min(MAX_PAX, Math.max(1, +el.value || 1)); if ((bSel.chd | 0) > bSel.pax) bSel.chd = bSel.pax; }
   else if (d.bk) { bSel[d.bk] = el.checked; if (bSel.seoul === false && !bSel.jeju && !bSel.busan && !bSel.seoul2 && !EXTRA_KEYS.some(c => bSel[c] && (bSel.order || []).includes(c))) { if (bSvc.on.itin) bSel.seoul = true; else bSel.noCity = true; } else bSel.noCity = false; }
   else if (d.bn) bSel[d.bn] = Math.max(1, Math.min(+el.max, +el.value || 1));
   else if (d.bmeal) bSel.meals = ['lunch', 'dinner'].filter(m => m === d.bmeal ? el.checked : bSel.meals.includes(m));
@@ -7080,7 +7158,8 @@ async function mbqMake(r, quote, mode, extra) {
   return { att: { filename, type: 'application/pdf', data }, subject: `${M.kind} – Korea ${t.nights}N${t.days}D – ${pax} pax – Hakeem Travel Korea`,
     body: [`Dear ${r.contact.name || 'Sir/Madam'},`, '', 'Thank you for your request.',
       `Please find attached our ${M.what} for your Korea trip${t.arrival ? ` (${enDate(t.arrival)} – ${enDate(t.departure)})` : ''}, ${t.nights}N${t.days}D${t.cities ? ', ' + t.cities : ''}.`, '',
-      `${M.label}: ${usd(pp)} per person, based on ${pax} paying guests${foc}.`, ...(mode === 'land' ? ['Hotel accommodation is not included and can be quoted separately.'] : []),
+      ...((oc, lo) => oc.length ? [...(mode === 'tour' ? [`Land fee: ${usd(p.landPerPerson)} per person`] : []), ...oc.map(x => `${mode === 'tour' ? 'Tour fee (land + hotel)' : 'Hotel fee'}, ${x.label.toLowerCase()}: ${lo(x)} per person`), ...(q.fmt === 'group' ? [] : [`Total: ${(q.hotelCities || []).some(c => (c.hotels || []).length > 1) ? 'depends on the hotels you choose' : usd(p.total) + ' for the rooms listed in the quotation'}`]), `Based on ${pax} paying guests${foc}.`]
+        : [`${M.label}: ${usd(pp)} per person, based on ${pax} paying guests${foc}.`])(qdOcc(q), x => x.lo === x.hi ? usd(x.lo) : `${usd(x.lo)} – ${usd(x.hi)}`), ...(mode === 'land' ? ['Hotel accommodation is not included and can be quoted separately.'] : []),
       ...(extra && extra.lines && extra.lines.length ? ['', ...extra.lines] : []),
       '', 'All prices are subject to availability at the time of booking.', 'Please let us know if you would like any changes.', '',
       'Best regards,', ...(staffEn(mailName()) ? [staffEn(mailName())] : []), 'Hakeem Travel Korea'].join('\n') };

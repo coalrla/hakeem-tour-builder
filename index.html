@@ -1275,7 +1275,7 @@ html.tall-frame .itin-map:not(.full) { position: static; }
           <div class="pax-col"><label class="label" for="pax">Travelers</label>
             <div class="stepper">
               <button type="button" id="pax-dn" aria-label="Fewer travelers">−</button>
-              <input id="pax" type="number" min="1" max="84" value="10" inputmode="numeric" aria-label="Number of travelers">
+              <input id="pax" type="number" min="1" max="300" value="10" inputmode="numeric" aria-label="Number of travelers">
               <button type="button" id="pax-up" aria-label="More travelers">+</button>
             </div></div>
           <div class="pax-col"><label class="label" for="foc">FOC</label>
@@ -1520,17 +1520,19 @@ function hkFetch(path, method, body, key) {
 
 /* ===== Hakeem Travel Korea — tour builder itinerary engine =====
    Rates are kept on the server (the admin page loads them after login); this copy has the itinerary rules only. */
+// Groups of 81–300 (2026-12-28): one coach and one guide per 40 travelling (Talia), one 2.5 t luggage truck per two coaches. Same columns as the plans below + [coaches, luggage trucks].
+const MAX_PAX = 300, BIG_GROUPS = [[120, 'bus', 'bus', 2, 3, 2], [160, 'bus', 'bus', 2, 4, 2], [200, 'bus', 'bus', 2, 5, 3], [240, 'bus', 'bus', 2, 6, 3], [280, 'bus', 'bus', 2, 7, 4], [MAX_PAX, 'bus', 'bus', 2, 8, 4]];
 const CONFIG = {
   fx: 1250, roundTo: 5,
   vehicles: { staria: {}, solati: {}, bus: {} }, guide: 0, luggage: 0, luggageTrips: 2, margins: [[2, 0], [4, 0], [6, 0], [8, 0], [10, 0], [40, 0]], hanbokUSD: 0, addons: { perfume: 0, cooking: 0 },
   // Vehicle plan by group size: [up to N pax, transfers, touring days, luggage van]. Other markets use the India plan;
   // the buyer can ask for extra luggage (sel.luggage) and gets the luggage van on arrival and departure.
   plans: {
-    mideast: [[3, 'staria', 'staria', 0], [5, 'solati', 'staria', 0], [6, 'solati', 'solati', 0], [10, 'solati', 'solati', 1], [20, 'bus', 'bus', 0], [42, 'bus', 'bus', 1], [50, 'bus', 'bus', 0, 2], [84, 'bus', 'bus', 2, 2]],
-    india: [[4, 'staria', 'staria', 0], [5, 'solati', 'staria', 0], [8, 'solati', 'solati', 0], [10, 'solati', 'solati', 1], [40, 'bus', 'bus', 0], [42, 'bus', 'bus', 0], [50, 'bus', 'bus', 0, 2], [84, 'bus', 'bus', 2, 2]],
+    mideast: [[3, 'staria', 'staria', 0], [5, 'solati', 'staria', 0], [6, 'solati', 'solati', 0], [10, 'solati', 'solati', 1], [20, 'bus', 'bus', 0], [40, 'bus', 'bus', 1], [50, 'bus', 'bus', 0, 2], [80, 'bus', 'bus', 2, 2], ...BIG_GROUPS],
+    india: [[4, 'staria', 'staria', 0], [5, 'solati', 'staria', 0], [8, 'solati', 'solati', 0], [10, 'solati', 'solati', 1], [40, 'bus', 'bus', 0], [50, 'bus', 'bus', 0, 2], [80, 'bus', 'bus', 2, 2], ...BIG_GROUPS],
   },
   // Price brackets: each is priced at its smallest group size. Cut where the vehicle plan or the margin changes.
-  brackets: [[1, 1], [2, 2], [3, 3], [4, 4], [5, 5], [6, 6], [7, 8], [9, 10], [11, 12], [13, 20], [21, 40], [41, 42], [43, 50], [51, 60], [61, 70], [71, 84]],
+  brackets: [[1, 1], [2, 2], [3, 3], [4, 4], [5, 5], [6, 6], [7, 8], [9, 10], [11, 12], [13, 20], [21, 40], [41, 42], [43, 50], [51, 60], [61, 70], [71, 80], [81, 100], [101, 120], [121, 140], [141, 160], [161, 200], [201, 240], [241, 280], [281, 300]],
   // add-ons Hakeem books and pays (priced in the land fee); beauty and medical add-ons are booked by us and paid by the guests
   addonPaid: { perfume: 'Perfume Workshop', cooking: 'Korean Cooking Class' },
   budgetMaxAdmission: 20000,      // Budget: skip stops whose admission is above this (KRW)
@@ -1545,22 +1547,23 @@ const CONFIG = {
 const planMarket = m => m === 'mideast' ? 'mideast' : 'india';
 function planFor(pax, market, luggage) {
   const row = CONFIG.plans[planMarket(market)].find(r => pax <= r[0]) || CONFIG.plans.india[CONFIG.plans.india.length - 1];
-  return { pickup: row[1], tour: row[2], luggage: !!row[3] || !!luggage, extraLuggage: !row[3] && !!luggage, n: row[4] || 1, wing: row[3] === 2 }; // n = buses (one guide each); wing = 2.5 t wing-body luggage truck
+  return { pickup: row[1], tour: row[2], luggage: !!row[3] || !!luggage, extraLuggage: !row[3] && !!luggage, n: row[4] || 1, wing: row[3] === 2, trucks: row[5] || 1 }; // n = buses (one guide each); wing = 2.5 t wing-body luggage truck
 }
 const isDriving = p => p.tour === 'staria';
 // FOC (free of charge, e.g. tour leaders): travel with the group but do not pay. Vehicles and rooms count them; the price is per paying guest.
 const FOC_MAX = 5;
-const focOf = s => Math.max(0, Math.min(FOC_MAX, s.foc | 0, s.pax | 0, 84 - (s.pax | 0))); // at most 84 travelling (two buses)
+const focOf = s => Math.max(0, Math.min(FOC_MAX, s.foc | 0, s.pax | 0, MAX_PAX - (s.pax | 0))); // at most MAX_PAX travelling
 const headsOf = s => (s.pax | 0) + focOf(s);
 const marginFor = pax => (CONFIG.margins.find(([n]) => pax <= n) || CONFIG.margins[CONFIG.margins.length - 1])[1];
 const VEH_EN = { staria: 'van (Staria)', solati: 'minibus (Solati)', bus: 'bus (28 or 45-seater)' };
 const VEH_KO = { staria: '스타리아', solati: '솔라티', bus: '대형버스' };
+const trucksOf = p => p.trucks || 1, truckEn = p => trucksOf(p) > 1 ? `${trucksOf(p)} luggage trucks` : 'luggage truck', truckKo = p => trucksOf(p) > 1 ? ` ${trucksOf(p)}대` : '';
 function vehicleLabel(p) {
-  if (p.n > 1) return `${p.n} private coach buses with driver + ${p.n} English-speaking guides (one per bus)` + (p.luggage ? ', plus luggage truck on arrival and departure' : '');
+  if (p.n > 1) return `${p.n} private coach buses with driver + ${p.n} English-speaking guides (one per bus)` + (p.luggage ? `, plus ${truckEn(p)} on arrival and departure` : '');
   const tour = p.tour === 'staria' ? 'Private van (Staria) with English-speaking driving guide' : `Private ${VEH_EN[p.tour]} with driver + English-speaking guide`;
   return tour + (p.pickup !== p.tour ? `, ${VEH_EN[p.pickup]} for airport and station transfers` : '') + (p.luggage ? ', plus luggage van on arrival and departure' : '');
 }
-const vehicleKo = p => p.n > 1 ? `${VEH_KO[p.tour]} ${p.n}대 + 가이드 ${p.n}명${p.luggage ? ' + 짐차(2.5톤 윙바디)' : ''}` : p.pickup === p.tour ? `${VEH_KO[p.tour]}${p.tour === 'staria' ? ' + 드라이빙가이드' : ''}${p.luggage ? ' + 짐차' : ''}`
+const vehicleKo = p => p.n > 1 ? `${VEH_KO[p.tour]} ${p.n}대 + 가이드 ${p.n}명${p.luggage ? ` + 짐차(2.5톤 윙바디)${truckKo(p)}` : ''}` : p.pickup === p.tour ? `${VEH_KO[p.tour]}${p.tour === 'staria' ? ' + 드라이빙가이드' : ''}${p.luggage ? ' + 짐차' : ''}`
   : `픽업·샌딩 ${VEH_KO[p.pickup]}${p.luggage ? ' + 짐차' : ''} / 투어 ${VEH_KO[p.tour]}${p.tour === 'staria' ? ' + 드라이빙가이드' : ''}`;
 const vehicleShort = p => p.pickup === p.tour ? ({ staria: 'Staria van', solati: 'Solati minibus', bus: 'Bus' })[p.tour] : `${({ staria: 'Staria', solati: 'Solati', bus: 'Bus' })[p.tour]} + ${({ staria: 'Staria', solati: 'Solati', bus: 'Bus' })[p.pickup]} transfers`;
 
@@ -2569,7 +2572,7 @@ const roomName = c => (ROOM_TYPES.find(x => x[0] === c) || [c, c])[1];
 function roomsText() { return roomsNow().filter(r => r.qty > 0).map(r => `${r.qty} x ${roomName(r.type)}${r.xb && r.type !== 'SGL' ? ` + ${EXTRA_BED}` : ''}`).join(', ') || '-'; }
 function renderRooms() {
   const rows = roomsNow();
-  document.getElementById('room-rows').innerHTML = rows.map((r, i) => `<span class="room-row"><select data-ri="${i}" aria-label="Room type">${ROOM_TYPES.map(([c, n]) => `<option value="${c}"${r.type === c ? ' selected' : ''}>${n}</option>`).join('')}</select><input data-ri="${i}" type="number" min="0" max="40" value="${r.qty}" aria-label="Number of rooms">${r.type !== 'SGL' ? `<label class="xb" title="${EXTRA_BED}"><input type="checkbox" data-ri="${i}" data-xb="1"${r.xb ? ' checked' : ''}>+ Extra bed</label>` : ''}${rows.length > 1 ? `<button type="button" class="x" data-rx="${i}" aria-label="Remove">×</button>` : ''}</span>`).join('');
+  document.getElementById('room-rows').innerHTML = rows.map((r, i) => `<span class="room-row"><select data-ri="${i}" aria-label="Room type">${ROOM_TYPES.map(([c, n]) => `<option value="${c}"${r.type === c ? ' selected' : ''}>${n}</option>`).join('')}</select><input data-ri="${i}" type="number" min="0" max="${MAX_PAX}" value="${r.qty}" aria-label="Number of rooms">${r.type !== 'SGL' ? `<label class="xb" title="${EXTRA_BED}"><input type="checkbox" data-ri="${i}" data-xb="1"${r.xb ? ' checked' : ''}>+ Extra bed</label>` : ''}${rows.length > 1 ? `<button type="button" class="x" data-rx="${i}" aria-label="Remove">×</button>` : ''}</span>`).join('');
   const beds = rows.reduce((a, r) => a + r.qty * roomCap(r), 0);
   document.getElementById('room-hint').innerHTML = `${Number(rows.reduce((a, r) => a + r.qty, 0))} rooms for up to ${Number(beds)} guests (group of ${Number(headsOf(sel))}${focOf(sel) ? ` incl. ${focOf(sel)} FOC` : ''})${beds < headsOf(sel) ? ' · <span style="color:#d32f2f;font-weight:600">not enough beds yet</span>' : ''}`;
 }
@@ -2578,7 +2581,7 @@ document.getElementById('room-rows').addEventListener('change', e => {
   roomPick = roomsNow().map(r => ({ ...r }));
   if (e.target.dataset.xb) roomPick[+i].xb = e.target.checked;
   else if (e.target.tagName === 'SELECT') { roomPick[+i].type = e.target.value; if (e.target.value === 'SGL') roomPick[+i].xb = false; }
-  else { roomPick[+i].qty = Math.max(0, Math.min(40, Math.round(+e.target.value) || 0)); roomPick[+i].auto = false; }
+  else { roomPick[+i].qty = Math.max(0, Math.min(MAX_PAX, Math.round(+e.target.value) || 0)); roomPick[+i].auto = false; }
   if (roomPick.length === 1 && !e.target.type?.match(/number/) && roomPick[0].auto !== false) { roomPick[0].auto = true; roomPick[0].qty = roomAuto(roomPick[0]); }
   renderRooms(); updateRequest();
 });
@@ -3193,10 +3196,10 @@ function syncButtons() {
   if (document.activeElement !== cIn) cIn.value = cName(sel.country);
   document.getElementById('pax').value = sel.pax;
   sel.foc = focOf(sel); document.getElementById('foc').value = sel.foc;
-  document.getElementById('foc-dn').disabled = sel.foc <= 0; document.getElementById('foc-up').disabled = sel.foc >= Math.min(FOC_MAX, sel.pax, 84 - sel.pax);
+  document.getElementById('foc-dn').disabled = sel.foc <= 0; document.getElementById('foc-up').disabled = sel.foc >= Math.min(FOC_MAX, sel.pax, MAX_PAX - sel.pax);
   const fh = document.getElementById('foc-hint'); fh.hidden = !sel.foc; fh.textContent = sel.foc ? `${sel.pax} paying + ${sel.foc} FOC = ${headsOf(sel)} travelling. Prices are per paying guest and cover the FOC.` : '';
   document.getElementById('pax-dn').disabled = sel.pax <= 1;
-  document.getElementById('pax-up').disabled = sel.pax >= 84;
+  document.getElementById('pax-up').disabled = sel.pax >= MAX_PAX;
   for (const k of ['nSeoul', 'nJeju', 'nBusan', 'nSeoul2']) document.getElementById(k).value = sel[k];
   const dest = document.querySelector('.dest');
   sel.order = orderOf(sel);
@@ -3215,12 +3218,12 @@ document.querySelectorAll('.seg').forEach(g => g.addEventListener('click', e => 
 }));
 const clampInput = (id, v) => { const el = document.getElementById(id); return Math.min(+el.max, Math.max(+el.min, Math.round(+v || +el.min))); };
 document.getElementById('foc-dn').onclick = () => { sel.foc = Math.max(0, focOf(sel) - 1); syncButtons(); render(); };
-document.getElementById('foc-up').onclick = () => { sel.foc = Math.min(FOC_MAX, sel.pax, 84 - sel.pax, focOf(sel) + 1); syncButtons(); render(); };
-document.getElementById('foc').addEventListener('change', e => { sel.foc = Math.max(0, Math.min(FOC_MAX, sel.pax, 84 - sel.pax, parseInt(e.target.value, 10) || 0)); syncButtons(); render(); });
+document.getElementById('foc-up').onclick = () => { sel.foc = Math.min(FOC_MAX, sel.pax, MAX_PAX - sel.pax, focOf(sel) + 1); syncButtons(); render(); };
+document.getElementById('foc').addEventListener('change', e => { sel.foc = Math.max(0, Math.min(FOC_MAX, sel.pax, MAX_PAX - sel.pax, parseInt(e.target.value, 10) || 0)); syncButtons(); render(); });
 document.getElementById('pax-dn').onclick = () => { sel.pax = clampInput('pax', sel.pax - 1); syncButtons(); render(); };
 document.getElementById('pax-up').onclick = () => { sel.pax = clampInput('pax', sel.pax + 1); syncButtons(); render(); };
 const paxEl = document.getElementById('pax');
-paxEl.addEventListener('input', e => { const v = parseInt(e.target.value, 10); if (v >= 1 && v <= 84) { sel.pax = v; render(); } });
+paxEl.addEventListener('input', e => { const v = parseInt(e.target.value, 10); if (v >= 1 && v <= MAX_PAX) { sel.pax = v; render(); } });
 paxEl.addEventListener('change', e => { sel.pax = clampInput('pax', e.target.value); syncButtons(); render(); });
 // +/− steppers only (the phone step buttons also carry data-step)
 document.querySelectorAll('[data-step][data-d]').forEach(b => b.onclick = () => { const k = b.dataset.step; sel[k] = clampInput(k, sel[k] + +b.dataset.d); syncButtons(); render(); });
@@ -3319,13 +3322,13 @@ buildItinerary = (orig => s => { const days = orig(s), off = s.stopOff || {};
 // compact summary bar at the top once the quote card has scrolled out of view
 document.getElementById('mini-req').addEventListener('click', () => document.getElementById('send-btn').click());
 // homepage hand-off (2026-12-23): ?arrival=YYYY-MM-DD&pax=N fills the arrival date and the group size, before or after log-in (no account needed).
-// Anything not valid is ignored: a past or impossible date, a pax that is not a whole number from 1 to 84. Only one arrival date; the stay follows the nights per city.
+// Anything not valid is ignored: a past or impossible date, a pax that is not a whole number from 1 to MAX_PAX. Only one arrival date; the stay follows the nights per city.
 function urlPrefill() {
   let q; try { q = new URLSearchParams(location.search); } catch { return false; }
   const a = (q.get('arrival') || '').trim(), p = (q.get('pax') || '').trim();
   let changed = false;
   const pm = /^\d{1,3}$/.test(p) ? parseInt(p, 10) : 0;
-  if (pm >= 1 && pm <= 84) { sel.pax = pm; changed = true; }
+  if (pm >= 1 && pm <= MAX_PAX) { sel.pax = pm; changed = true; }
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(a);
   if (m) {
     const y = +m[1], mo = +m[2], d = +m[3], dt = new Date(y, mo - 1, d), now = new Date(), tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1), last = new Date(now.getFullYear() + 3, now.getMonth(), now.getDate());
@@ -3633,6 +3636,13 @@ function qdLists(s) {
     conditions: it ? ['Gyeongbokgung Palace may be replaced with Changdeokgung Palace on Tuesdays.', 'The menu and itinerary are subject to change depending on local conditions.', 'The above prices are based on adult rates.', 'Child policy (3–12 years): twin sharing 100%, extra bed 75%, no bed 50%; infant (0–24 months): no charge, no service provided.', 'Guests travel together; separate activities during touring hours are not included.', 'Unused services are non-refundable.', 'If a guest is denied entry into Korea, the tour fare is non-refundable.', 'Cancellations must be made at least 14 days before the tour starts. Later cancellations are non-refundable.'] : [] };
 }
 const qdText = s => { const a = qdLists(s), m = s.manual || {}; for (const k of Object.keys(a)) if (Array.isArray(m[k]) && m[k].length) a[k] = m[k]; return a; };
+// Prices per guest by room sharing (2026-12-28). Group (s.fmt 'group'): per guest only, the total is on the invoice. FIT ('fit'): per guest and total. Older quotations have no fmt and keep the average per guest.
+// Each hotel has occ = [{ o: guests per room, pp: US$ per guest for the stay }]. Returns [{ o, label, short, lo, hi }] (tour fee per guest, lowest and highest hotels), or [] when the hotels have no such prices.
+function qdOcc(s) {
+  const p = s.price || {}, C = (s.hotelCities || []).filter(c => (c.hotels || []).length); if (!s.fmt || !p.hotelPerPerson || (s.pxc || []).length || !C.length) return [];
+  const N = { 4: 'Quad', 3: 'Triple', 2: 'Twin', 1: 'Single' }, at = (h, o) => ((h.occ || []).find(x => +x.o === o && +x.pp > 0) || {}).pp, base = (p.landPerPerson || 0) + (p.servicesPerPerson || 0);
+  return [4, 3, 2, 1].filter(o => C.every(c => c.hotels.every(h => at(h, o)))).map(o => ({ o, short: N[o], label: o === 1 ? 'Single room' : N[o] + ' sharing', lo: base + C.reduce((a, c) => a + Math.min(...c.hotels.map(h => at(h, o))), 0), hi: base + C.reduce((a, c) => a + Math.max(...c.hotels.map(h => at(h, o))), 0) }));
+}
 function quoteDoc(s) {
   const e = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const usd = n => 'US$ ' + Number(n || 0).toLocaleString('en-US');
@@ -3659,19 +3669,20 @@ function quoteDoc(s) {
   const sv = s.services || [], svcSum = k => sv.filter(x => x.type === k).reduce((a, x) => a + (x.amount || 0), 0);
   const svcCats = [['veh', 'Vehicle Fee'], ['guide', 'Guide Fee'], ['flight', 'Flight · KTX Fee'], ['other', 'Other Services Fee']].filter(([k]) => sv.some(x => x.type === k));
   const nCat = svcCats.length + (p.hotelPerPerson ? 1 : 0), bigLbl = p.landPerPerson ? 'Tour Fee' : nCat > 1 ? 'Total Fee' : svcCats.length ? svcCats[0][1] : 'Hotel Fee';
+  const GR = s.fmt === 'group', OC = qdOcc(s), OT = qdOcc({ ...s, price: { ...p, hotelPerPerson: 1 } }), /* hotel table: also on a land-only quotation */ rng = x => x.lo === x.hi ? usd(x.lo) : `${usd(x.lo)} – ${usd(x.hi)}`;
   return `<div class="hq-doc">
 <div class="qd-hd">${PL ? `<img class="qd-plogo" src="${e(PL)}" alt="${e((s.buyer && s.buyer.company) || 'Partner')}">` : `<img src="${e(logo)}" alt="Hakeem Travel Korea">`}<div class="qd-ref"><span>Quotation</span><b>${e(s.ref || '')}</b>${s.draft ? 'Draft · ' : ''}${dt((s.sentAt || '').slice(0, 10))}</div></div>
 <div class="qd-hero"><div><div class="qd-k">${PL ? e((s.buyer && s.buyer.company) || 'Korea Tour') : 'Hakeem Travel Korea'}${s.docKind && s.docKind !== 'Private tour of Korea' ? ' · ' + e(s.docKind) : ''}</div><h1>${(t => { const i = t.indexOf(' · '), a = (i < 0 ? t : t.slice(0, i)).replace(/ Korea$/, ' Korea Tour'); return `<b class="qd-h1a">${e(a)}</b>${i < 0 ? '' : '<br>' + e(t.slice(i + 3))}`; })(String(s.title || ''))}</h1><div class="qd-rt">${e(tr.cities || '')}</div>${s.buyer ? `<div class="qd-for">Prepared for <b>${e(s.buyer.name)}</b>${s.buyer.company ? ', ' + e(s.buyer.company) : ''}${s.buyer.code ? ` · ${e(s.buyer.code)}` : ''}</div>` : ''}</div>
 <div class="qd-pbox">${p.landPerPerson ? `<div class="qd-row"><span>Land Fee <small>per ${per}</small></span><span>${p.landWas && !PL ? `<s>${usd(p.landWas)}</s>` : ''}${usd(p.landPerPerson)}</span></div>` : ''}
-${HR ? `<div class="qd-row"><span>Hotel Fee <small>one hotel per city · per ${per}</small></span><span>${usd(hMin)} – ${usd(hMax)}</span></div>` : HO ? HO.map(o => `<div class="qd-row"><span>Hotel Fee · ${e(o.label)} <small>per ${per}</small></span><span>${usd(o.hotelPerPerson)}</span></div>`).join('') : p.hotelPerPerson && (p.landPerPerson || p.servicesTotal) ? `<div class="qd-row"><span>Hotel Fee <small>per ${per}</small></span><span>${usd(p.hotelPerPerson)}</span></div>` : p.landPerPerson ? `<div class="qd-row"><span>Hotel Fee</span><span class="qd-sep">Quoted separately</span></div>` : ''}
+${OC.length ? '' : HR ? `<div class="qd-row"><span>Hotel Fee <small>one hotel per city · per ${per}</small></span><span>${usd(hMin)} – ${usd(hMax)}</span></div>` : HO ? HO.map(o => `<div class="qd-row"><span>Hotel Fee · ${e(o.label)} <small>per ${per}</small></span><span>${usd(o.hotelPerPerson)}</span></div>`).join('') : p.hotelPerPerson && (p.landPerPerson || p.servicesTotal) ? `<div class="qd-row"><span>Hotel Fee <small>per ${per}</small></span><span>${usd(p.hotelPerPerson)}</span></div>` : p.landPerPerson ? `<div class="qd-row"><span>Hotel Fee</span><span class="qd-sep">Quoted separately</span></div>` : ''}
 ${svcCats.length > 1 || (svcCats.length && p.hotelPerPerson) ? svcCats.map(([k, l]) => `<div class="qd-row"><span>${l} <small>per ${per}</small></span><span>${usd(Math.ceil(svcSum(k) / Math.max(1, p.pax || 1)))}</span></div>`).join('') : ''}
-<div class="qd-big"><span>${bigLbl}${p.landPerPerson && !p.hotelPerPerson ? ' <small>excl. hotels</small>' : ''}</span>
-<div class="qd-bg2${HO || HR ? ' qd-ho' : ''}">${HO || HR ? (HR || HO).map(o => `<div><i>${e(o.label)} · per ${per}</i><b>${usd(o.totalPerPerson)}</b><span class="qd-tot">Total · ${p.pax} PAX${p.foc ? ` + ${p.foc} FOC` : ''}: ${usd(o.total)}</span></div>`).join('') : `<div><i>Per ${per}</i><b>${usd(p.totalPerPerson)}</b></div><div><i>Total · ${p.pax} PAX${p.foc ? ` + ${p.foc} FOC` : ''}</i><b>${usd(p.total)}</b></div>`}</div></div></div></div>
+<div class="qd-big"><span>${bigLbl}${p.landPerPerson && !p.hotelPerPerson ? ' <small>excl. hotels</small>' : ''}${OC.length ? ` <small>${p.landPerPerson ? 'land + hotel · ' : ''}per ${per}</small>` : ''}</span>
+<div class="qd-bg2${!OC.length && (HO || HR) ? ' qd-ho' : ''}">${OC.length ? OC.map(x => `<div><i>${x.label}</i><b${x.lo === x.hi ? '' : ' style="font-size:17px;white-space:nowrap"'}>${rng(x)}</b></div>`).join('') + (GR ? '' : `<div><i style="white-space:normal">Total · ${p.pax} PAX${p.foc ? ` + ${p.foc} FOC` : ''}<br><span style="font-size:9px;font-weight:600">for the rooms listed</span></i>${HR ? `<b style="font-size:17px;white-space:nowrap">${HR[0].total === HR[1].total ? usd(HR[0].total) : `${usd(HR[0].total)} – ${usd(HR[1].total).slice(4)}`}</b>` : `<b>${usd(p.total)}</b>`}</div>`) : HO || HR ? (HR || HO).map(o => `<div><i>${e(o.label)} · per ${per}</i><b>${usd(o.totalPerPerson)}</b>${GR ? '' : `<span class="qd-tot">Total · ${p.pax} PAX${p.foc ? ` + ${p.foc} FOC` : ''}: ${usd(o.total)}</span>`}</div>`).join('') : `<div><i>Per ${per}</i><b>${usd(p.totalPerPerson)}</b></div>${GR ? '' : `<div><i>Total · ${p.pax} PAX${p.foc ? ` + ${p.foc} FOC` : ''}</i><b>${usd(p.total)}</b></div>`}`}</div></div></div></div>
 <div class="qd-body">
 <h2>Trip details</h2><div class="qd-facts">${facts.filter(r => r[1]).map(([k, v]) => `<div class="qd-fact"><span>${k}</span><b>${e(v)}</b></div>`).join('')}</div>
 
-${HC.length ? `<h2>Hotels</h2>${HCn > 1 ? `<div class="qd-hlk">Choose one hotel in each city. Prices are per ${per} for the whole stay in that city (breakfast included); your hotel fee is the sum of the hotels you choose.</div>` : ''}${HC.map(c => `<h3 class="qd-hc">${e(String(c.city).toUpperCase())} · ${(c.ranges || []).map(r => `${e(sd(r.checkIn, r.checkOut))} (${r.nights}N)`).join(' + ') || `${c.nights}N`}</h3><table style="table-layout:fixed;width:100%"><colgroup><col style="width:11%"><col style="width:31%"><col style="width:20%"><col style="width:12%"><col style="width:26%"></colgroup><tr><th>${c.hotels.length > 1 ? 'Option' : ''}</th><th>Hotel</th><th>Rooms</th><th>Stay</th><th style="text-align:right">Per ${per} · whole stay</th></tr>${c.hotels.map((h, i) => `<tr><td style="white-space:nowrap"><b>${c.hotels.length > 1 ? `Option ${i + 1}` : 'Hotel'}</b></td><td><b>${e(h.name)}</b>${h.picked ? ' <span class="qd-ok">✓ Confirmed</span>' : ''}${+h.star ? `<div class="qd-star">${'★'.repeat(+h.star)} <span>${+h.star}-star</span></div>` : ''}</td><td>${e(h.rooms)}</td><td style="white-space:nowrap">${h.nights} night${h.nights > 1 ? 's' : ''}</td><td style="text-align:right;white-space:nowrap"><b>${usd(h.perPerson)}</b>${h.nights > 1 ? `<div class="qd-pn">${usd(Math.ceil(h.perPerson / h.nights / 5) * 5)} per night</div>` : ''}</td></tr>`).join('')}</table>`).join('')}` : ((s.hotelOptions || []).length > 1 ? s.hotelOptions.map(o => ({ t: 'Hotels · ' + OL(o.label), l: o.hotels || [] })) : [{ t: 'Hotels', l: s.hotels || [] }]).map(G => G.l.length ? `<h2>${e(G.t)}</h2><table><tr><th>City</th><th>Hotel</th><th>Check-in – Check-out</th><th>Stay</th><th>Rooms</th></tr>${G.l.map(h => `<tr><td><b>${e(h.city)}</b></td><td><b>${e(h.name)}</b>${+h.star ? `<div class="qd-star">${'★'.repeat(+h.star)} <span>${+h.star}-star</span></div>` : ''}</td><td>${h.checkIn ? `${e(dt(h.checkIn))} – ${e(dt(h.checkOut))}` : 'To be confirmed'}</td><td style="white-space:nowrap">${h.nights} night${h.nights > 1 ? 's' : ''}</td><td>${e(h.rooms)}</td></tr>`).join('')}</table>` : '').join('')}
-${sv.length ? `<h2>Services</h2><table><tr><th>Date</th><th>Service</th><th>City</th><th style="text-align:right">Rate</th><th style="text-align:right">Qty</th><th style="text-align:right">Amount</th></tr>${sv.map(x => `<tr><td>${x.date ? e(dt(x.date)) : x.day ? 'Day ' + x.day : '–'}</td><td><b>${e(x.label)}</b></td><td>${e(x.city || '')}</td><td style="text-align:right">${usd(x.unit)}</td><td style="text-align:right">${x.qty}${x.per === 'item' ? '' : x.per === 'pax' ? ' pax' : x.per === 'day' ? (/extra/i.test(x.label) ? ' hrs' : ' days') : ' veh.'}</td><td style="text-align:right"><b>${usd(x.amount)}</b></td></tr>`).join('')}<tr><td colspan="5" style="text-align:right"><b>Services total</b></td><td style="text-align:right"><b>${usd(p.servicesTotal || sv.reduce((a, x) => a + x.amount, 0))}</b></td></tr></table>` : ''}
+${HC.length ? `<h2>Hotels</h2>${HCn > 1 ? `<div class="qd-hlk">Choose one hotel in each city. Prices are per ${per} for the whole stay in that city (breakfast included); your hotel fee is the sum of the hotels you choose.</div>` : ''}${HC.map(c => `<h3 class="qd-hc">${e(String(c.city).toUpperCase())} · ${(c.ranges || []).map(r => `${e(sd(r.checkIn, r.checkOut))} (${r.nights}N)`).join(' + ') || `${c.nights}N`}</h3><table style="table-layout:fixed;width:100%"><colgroup><col style="width:11%"><col style="width:31%"><col style="width:20%"><col style="width:12%"><col style="width:26%"></colgroup><tr><th>${c.hotels.length > 1 ? 'Option' : ''}</th><th>Hotel</th><th>Rooms</th><th>Stay</th><th style="text-align:right">Per ${per} · whole stay</th></tr>${c.hotels.map((h, i) => `<tr><td style="white-space:nowrap"><b>${c.hotels.length > 1 ? `Option ${i + 1}` : 'Hotel'}</b></td><td><b>${e(h.name)}</b>${h.picked ? ' <span class="qd-ok">✓ Confirmed</span>' : ''}${+h.star ? `<div class="qd-star">${'★'.repeat(+h.star)} <span>${+h.star}-star</span></div>` : ''}</td><td>${e(h.rooms)}</td><td style="white-space:nowrap">${h.nights} night${h.nights > 1 ? 's' : ''}</td><td style="text-align:right;white-space:nowrap">${OT.length ? OT.map(x => `<div><span class="qd-pn">${x.short}</span> <b>${usd(h.occ.find(y => +y.o === x.o).pp)}</b></div>`).join('') : `<b>${usd(h.perPerson)}</b>${h.nights > 1 ? `<div class="qd-pn">${usd(Math.ceil(h.perPerson / h.nights / 5) * 5)} per night</div>` : ''}`}</td></tr>`).join('')}</table>`).join('')}` : ((s.hotelOptions || []).length > 1 ? s.hotelOptions.map(o => ({ t: 'Hotels · ' + OL(o.label), l: o.hotels || [] })) : [{ t: 'Hotels', l: s.hotels || [] }]).map(G => G.l.length ? `<h2>${e(G.t)}</h2><table><tr><th>City</th><th>Hotel</th><th>Check-in – Check-out</th><th>Stay</th><th>Rooms</th></tr>${G.l.map(h => `<tr><td><b>${e(h.city)}</b></td><td><b>${e(h.name)}</b>${+h.star ? `<div class="qd-star">${'★'.repeat(+h.star)} <span>${+h.star}-star</span></div>` : ''}</td><td>${h.checkIn ? `${e(dt(h.checkIn))} – ${e(dt(h.checkOut))}` : 'To be confirmed'}</td><td style="white-space:nowrap">${h.nights} night${h.nights > 1 ? 's' : ''}</td><td>${e(h.rooms)}</td></tr>`).join('')}</table>` : '').join('')}
+${sv.length ? `<h2>Services</h2><table><tr><th>Date</th><th>Service</th><th>City</th><th style="text-align:right">Rate</th><th style="text-align:right">Qty</th><th style="text-align:right">Amount</th></tr>${sv.map(x => `<tr><td>${x.date ? e(dt(x.date)) : x.day ? 'Day ' + x.day : '–'}</td><td><b>${e(x.label)}</b></td><td>${e(x.city || '')}</td><td style="text-align:right">${usd(x.unit)}</td><td style="text-align:right">${x.qty}${x.per === 'item' ? '' : x.per === 'pax' ? ' pax' : x.per === 'day' ? (/extra/i.test(x.label) ? ' hrs' : ' days') : ' veh.'}</td><td style="text-align:right"><b>${usd(x.amount)}</b></td></tr>`).join('')}${GR ? '' : `<tr><td colspan="5" style="text-align:right"><b>Services total</b></td><td style="text-align:right"><b>${usd(p.servicesTotal || sv.reduce((a, x) => a + x.amount, 0))}</b></td></tr>`}</table>` : ''}
 ${(s.itinerary || []).length ? '<h2>Day-by-day itinerary</h2>' : ''}${hasT || hasS ? `<div class="qd-hlk">${[hasT && H.theme ? `<span class="qd-hl t">${e(H.theme)}</span> stops are chosen for your theme` : '', hasS && H.season ? `<span class="qd-hl s"${SZ ? ` style="--qz:${SZ[0]};--qzb:${SZ[1]}"` : ''}>${e(H.season)}</span> stops are seasonal highlights` : ''].filter(Boolean).join(' · ')}</div>` : ''}${(s.itinerary || []).map(d => `<div class="qd-day"><div class="qd-n">DAY<b>${d.day}</b>${d.date ? `<em>${e(dt(d.date).replace(/ \d{4}$/, ''))}</em><em class="qd-wd">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(String(d.date).slice(0, 10) + 'T00:00:00Z').getUTCDay()] || ''}</em>` : ''}</div><div><h3>${e(d.title)}</h3>${d.route ? `<div class="qd-rt">${e(d.route)}</div>` : ''}
 ${(d.stops || []).length || (d.adds || []).length ? `<ul>${((d.seq || []).length ? d.seq : [...(d.stops || []), ...(d.adds || [])]).map(x => { const t = ((d.hl || {}).theme || []).includes(x), z = ((d.hl || {}).season || []).includes(x); return `<li${t || z ? ` class="${[t && 'hl-t', z && 'hl-s'].filter(Boolean).join(' ')}"${z && SZ ? ` style="--qz:${SZ[0]};--qzb:${SZ[1]}"` : ''}` : ''}>${e(x)}${t && H.theme ? `<span class="qd-hl t">${e(H.theme)}</span>` : ''}${z && H.season ? `<span class="qd-hl s">${e(H.season)}</span>` : ''}</li>`; }).join('')}</ul>` : ''}
 ${(d.extras || []).length || (d.meals || []).length ? `<div class="qd-tags">${(d.extras || []).map(x => `<span class="qd-tag exp">${e(x)}</span>`).join('')}${(d.meals || []).length ? `<span class="qd-tag">${e(d.meals.join(' & '))} at local restaurants</span>` : ''}</div>` : ''}</div></div>`).join('')}
@@ -3734,7 +3745,7 @@ function cbPriced(s) {
   const land = p.landPerPerson ? f(p.landPerPerson) + m.add : 0, hotel = p.hotelPerPerson ? f(p.hotelPerPerson) : 0, extra = !land && m.add ? m.add : 0; // no land fee (services only): the US$ per guest goes on the total
   Object.assign(p, { landPerPerson: land, landWas: null, hotelPerPerson: p.hotelPerPerson ? hotel : p.hotelPerPerson, servicesTotal: svT + extra * px, servicesPerPerson: svP + extra, totalPerPerson: land + hotel + svP + extra, total: (land + hotel) * px + svT + extra * px });
   if (Array.isArray(p.hotelOptions)) p.hotelOptions = p.hotelOptions.map(o => { const h = f(o.hotelPerPerson || 0); return { ...o, hotelPerPerson: h, totalPerPerson: land + h + svP + extra, total: (land + h) * px + svT + extra * px }; });
-  (c.hotelCities || []).forEach(ct => (ct.hotels || []).forEach(h => { h.perPerson = f(h.perPerson); }));
+  (c.hotelCities || []).forEach(ct => (ct.hotels || []).forEach(h => { h.perPerson = f(h.perPerson); (h.occ || []).forEach(x => { x.pp = f(x.pp); }); }));
   return c;
 }
 function cbPanel(s) {
@@ -3773,9 +3784,9 @@ document.addEventListener('dblclick', e => {
 // ---- hotels sent unconfirmed: the buyer picks one hotel per city (2026-12-11); staff see it on the Hotel tab
 function hpPanel(s) {
   const C = (s.hotelCities || []).filter(c => (c.hotels || []).length > 1 && c.cityKey); if (!C.length) return '';
-  const usd = n => 'US$ ' + Number(n || 0).toLocaleString('en-US'), done = C.every(c => c.hotels.some(h => h.picked));
+  const usd = n => 'US$ ' + Number(n || 0).toLocaleString('en-US'), done = C.every(c => c.hotels.some(h => h.picked)), oc = qdOcc(s);
   return `<div class="card hp-card"><h3 style="margin:0">${done ? 'Your hotels' : 'Choose your hotels'}</h3><p class="q-note" style="margin:6px 0 12px">${done ? 'Your hotel choice is confirmed and our team can see it. You can still change it here.' : 'Pick one hotel in each city and press Confirm. Your hotel fee is the sum of the hotels you choose.'}</p>
-    ${C.map(c => `<div class="hp-city"><b>${esc(c.city)}</b>${c.hotels.map(h => `<label class="hp-opt"><input type="radio" name="hp-${esc(c.cityKey)}" value="${esc(h.key || '')}" data-hpc="${esc(c.cityKey)}"${h.picked ? ' checked' : ''}><span>${esc(h.name)}${+h.star ? ` <small>${'★'.repeat(+h.star)}</small>` : ''}</span><em>${usd(h.perPerson)} / guest</em></label>`).join('')}</div>`).join('')}
+    ${C.map(c => `<div class="hp-city"><b>${esc(c.city)}</b>${c.hotels.map(h => `<label class="hp-opt"><input type="radio" name="hp-${esc(c.cityKey)}" value="${esc(h.key || '')}" data-hpc="${esc(c.cityKey)}"${h.picked ? ' checked' : ''}><span>${esc(h.name)}${+h.star ? ` <small>${'★'.repeat(+h.star)}</small>` : ''}</span><em>${oc.length ? oc.map(x => `${x.short} ${usd(h.occ.find(y => +y.o === x.o).pp)}`).join(' · ') : usd(h.perPerson)} / guest</em></label>`).join('')}</div>`).join('')}
     <div class="prof-act"><button type="button" class="btn" id="hp-ok">Confirm hotels</button><span class="prof-msg" id="hp-msg"></span></div></div>`;
 }
 document.addEventListener('click', async e => {
@@ -4112,7 +4123,7 @@ function showVip(o) {
       <div class="prof-grid">
         <label><span>Arrival date <span class="hint">(if known)</span></span><input id="vp-arrival" type="date" min="${today}"></label>
         <label>Nights in Korea<input id="vp-nights" type="number" min="1" max="60" value="5"></label>
-        <label>Number of guests<input id="vp-pax" type="number" min="1" max="84" value="2"></label>
+        <label>Number of guests<input id="vp-pax" type="number" min="1" max="300" value="2"></label>
         <label><span>Children and ages <span class="hint">(optional)</span></span><input id="vp-children" maxlength="120" placeholder="e.g. 2 children, 8 and 12"></label>
       </div>
       <div class="vip-sec">Destinations</div>${chips('vp-city', VIP_CITIES)}
@@ -4203,7 +4214,7 @@ function vpWizDraw() {
   const S = [
     ['Who is travelling?', 'Choose the trip that fits best, and the number of guests.', `<div class="vw-cards">${VP_OCC.map(([t, d]) => card('occ', t, d, occ === t)).join('')}</div>
       <input class="vw-text" id="vw-occ-other" maxlength="120" value="${esc(VP_OCC_TXT)}" placeholder="e.g. A 60th birthday celebration with the whole family" aria-label="Describe the trip"${occ === 'Something else' ? '' : ' hidden'}>
-      <div class="vw-row"><div><span class="vw-lab">Guests in total</span>${step('pax', pax, 1, 84)}</div><div><span class="vw-lab">Of whom children</span>${step('kids', kids, 0, Math.max(0, pax - 1))}</div></div>`],
+      <div class="vw-row"><div><span class="vw-lab">Guests in total</span>${step('pax', pax, 1, MAX_PAX)}</div><div><span class="vw-lab">Of whom children</span>${step('kids', kids, 0, Math.max(0, pax - 1))}</div></div>`],
     ['When, and for how long?', 'Click the first day of the tour, then the last day. Or set the number of nights.', `<div class="vw-when"><div class="vw-cal" id="vw-cal">${vpCal()}</div>
       <div><span class="vw-lab" style="margin-top:0">Nights in Korea</span><div class="vw-row" style="margin-top:8px">${step('nightsx', nights, 1, 60)}</div>
       <span class="vw-lab">No dates yet?</span>${chip('nodate', 'Dates not fixed yet', !fEl('vp-arrival').value)}
@@ -4254,7 +4265,7 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-vw]'); if (!t || !fEl('vp-wiz')) return;
   const k = t.dataset.vw, v = t.dataset.v, err = fEl('vw-err');
   if (k === 'occ') { VP_OCC_ON = VP_OCC_ON === v ? '' : v; vpOccNote(); if (/Family/.test(v) && !vpKids() && +fEl('vp-pax').value < 3) fEl('vp-pax').value = 3; if (/Honeymoon/.test(v)) { fEl('vp-pax').value = 2; fEl('vp-children').value = ''; } }
-  if (k === 'pax') { const p = Math.min(84, Math.max(1, (+fEl('vp-pax').value || 1) + +v)); fEl('vp-pax').value = p; if (vpKids() > p - 1) fEl('vp-children').value = p > 1 ? `${p - 1} child${p > 2 ? 'ren' : ''}` : ''; }
+  if (k === 'pax') { const p = Math.min(MAX_PAX, Math.max(1, (+fEl('vp-pax').value || 1) + +v)); fEl('vp-pax').value = p; if (vpKids() > p - 1) fEl('vp-children').value = p > 1 ? `${p - 1} child${p > 2 ? 'ren' : ''}` : ''; }
   if (k === 'kids') { const c = Math.max(0, vpKids() + +v); fEl('vp-children').value = c ? `${c} child${c > 1 ? 'ren' : ''}` : ''; }
   if (k === 'nodate') { fEl('vp-arrival').value = ''; }
   if (k === 'day') { // first click: tour starts; second click on a later day: tour ends (nights = days between)
@@ -4375,7 +4386,7 @@ document.addEventListener('click', async e => {
   const b = e.target, m = document.getElementById(b.id === 'vp-send2' ? 'vp-msg2' : 'vp-msg'), brief = vipBrief(), err = t => { m.className = 'prof-msg err'; m.textContent = t; if (b.id === 'vp-send2') { vpSheet(true); const mm = document.getElementById('vp-msg'); mm.className = 'prof-msg err'; mm.textContent = t; } };
   if (!brief.cities.length) return err('Please choose at least one destination (or "Not sure yet").');
   if (!(brief.nights >= 1 && brief.nights <= 60)) return err('Please enter the number of nights (1 to 60).');
-  if (!(brief.pax >= 1 && brief.pax <= 84)) return err('Please enter the number of guests (1 to 84).');
+  if (!(brief.pax >= 1 && brief.pax <= MAX_PAX)) return err(`Please enter the number of guests (1 to ${MAX_PAX}).`);
   b.disabled = true; m.className = 'prof-msg ok'; m.textContent = 'Sending…';
   try {
     const d = await vipCall({ op: 'request', brief, chat: VC, website: document.getElementById('vp-website').value }); vcSave([]);
