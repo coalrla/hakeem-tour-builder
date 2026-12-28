@@ -362,14 +362,14 @@ document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');i
 /* numbers can be typed as well as stepped: a tap selects the number, typing counts at once, leaving the box tidies it up */
 /* Arabic and Persian keyboards type their own digits */
 const digits=v=>v.replace(/[٠-٩۰-۹]/g,c=>c.charCodeAt(0)&15);
-let typing=null,tapped=null,before='';const most=k=>k=='Guests'?200:k=='Rooms'?150:30;
+let typing=null,tapped=null,before='';const most=k=>k=='Guests'?300:k=='Rooms'?150:30;
 document.addEventListener('focusin',e=>{const i=e.target;if(i.classList.contains('nm')){before=i.value;tapped=i;i.select()}});
 document.addEventListener('click',e=>{if(tapped&&e.target===tapped)tapped.select();tapped=null});
 document.addEventListener('input',e=>{const i=e.target;if(!i.classList.contains('nm'))return;const k=i.dataset.k,v=+(i.value=digits(i.value).replace(/\D/g,''));if(!v)return;const n=Math.min(v,most(k||'Guests'));if(n!=v)i.value=n;put(i,n)});
 document.addEventListener('focusout',e=>{const i=e.target;if(!i.classList.contains('nm'))return;if(!i.value)put(i,+before);i.value=i.dataset.k?a[i.dataset.k]:g});
 const put=(i,n)=>{typing=i;if(i.dataset.k){a[i.dataset.k]=n;fill()}else sg(n-g);typing=null};
 document.addEventListener('keydown',e=>{const i=e.target;if(!i.classList||!i.classList.contains('nm'))return;if(e.key=='Enter'){e.preventDefault();i.blur()}if(e.key!='Escape'&&e.key!='Tab')e.stopPropagation()},true);
-let g=1;const go=()=>{$('go1').href=$('go2').href='https://tour-builder.hakeemtravel.com/?arrival='+encodeURIComponent($('arr').value)+'&pax='+g},sg=d=>{g=cl(g+d,1,200);if(typing!==$('g'))$('g').value=g;go()};$('m').onclick=()=>sg(-1);$('pl').onclick=()=>sg(1);
+let g=1;const go=()=>{$('go1').href=$('go2').href='https://tour-builder.hakeemtravel.com/?arrival='+encodeURIComponent($('arr').value)+'&pax='+g},sg=d=>{g=cl(g+d,1,300);if(typing!==$('g'))$('g').value=g;go()};$('m').onclick=()=>sg(-1);$('pl').onclick=()=>sg(1);
 const sd=()=>{const v=$('arr').value;$('dt').textContent=v?new Date(v+'T00:00').toLocaleDateString(LOC(),{day:'numeric',month:'long',year:'numeric'}):'Choose a date';go()};$('ab').onclick=()=>openCal($('ab'),{value:$('arr').value,set:v=>{$('arr').value=v;sd()}});sd();
 $('ask').onsubmit=e=>{e.preventDefault();$('go1').click()};
 /* a small working model of Tour Builder: it plays by itself until someone touches it */
