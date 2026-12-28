@@ -658,6 +658,9 @@ tbody tr:hover { background: #faf8fd; }
 .hf em { font-style: normal; font-size: .74rem; color: var(--muted); }
 .hf.tot { border-color: var(--gold); background: #fffdf7; } .hf.tot b { color: var(--gold); }
 .hf-occ { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 22px; padding: 8px 12px; border: 1px solid #ead9b3; border-radius: 10px; background: #fff; font-size: .86rem; color: var(--ink); font-variant-numeric: tabular-nums; } .hf-occ em { font-style: normal; color: var(--muted); font-size: .76rem; }
+.hbulk { margin: 12px 0; padding: 12px; border: 1.5px solid var(--gold); border-radius: 12px; background: #fffdf7; } .hbulk h4 { margin: 0 0 8px; font-size: .92rem; } .hbulk .hbr { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; } .hbulk label { display: grid; gap: 3px; font-size: .72rem; color: var(--muted); font-weight: 600; } .hbulk .rpill input { width: 70px; padding: 4px 6px; } .hbulk .bfp { width: 120px; } .hbulk .hbm { margin-top: 8px; font-size: .82rem; }
+.hdev { font-size: .8rem; color: #8a5a00; margin: 6px 0; } .hdev:empty { display: none; }
+.hcalc { margin: 8px 0; } .hx { margin-top: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; } .hx-in { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; margin-bottom: 10px; } .hcard .hx-in label { width: 128px; } .hx table { border-collapse: collapse; width: 100%; font-size: .86rem; font-variant-numeric: tabular-nums; } .hx td { padding: 5px 8px 5px 0; border-bottom: 1px solid var(--line); vertical-align: top; } .hx td:first-child { color: var(--muted); white-space: nowrap; } .hx td:last-child { text-align: right; font-weight: 700; white-space: nowrap; } .hx tr.hx-r td { font-weight: 800; color: var(--ink); background: #faf6ec; } .hx tr.hx-t td { font-weight: 800; color: var(--gold); } .hx-ok { color: #0c6b60; font-size: .84rem; margin-top: 8px; } .hx-bad { color: #b42318; font-size: .84rem; margin-top: 8px; font-weight: 700; }
 .hocc { border-collapse: collapse; margin: 10px 0 4px; font-size: .86rem; font-variant-numeric: tabular-nums; } .hocc th, .hocc td { padding: 6px 16px 6px 0; text-align: left; border-bottom: 1px solid #ead9b3; } .hocc th { font-size: .74rem; color: var(--muted); font-weight: 700; }
 .hf-empty { grid-column: 1 / -1; font-size: .82rem; color: var(--muted); padding: 10px 12px; border: 1px dashed #e2cf9f; border-radius: 10px; background: #fffdf7; }
 .hsumbox { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 1.4fr; gap: 8px; margin: 0 0 16px; padding: 12px; border: 1.5px solid var(--gold); border-radius: 12px; background: var(--gold-soft); }
@@ -3156,6 +3159,7 @@ function hotelWarnHTML() {
     for (const c of g.list) {
       const n = c.cards.reduce((a, h) => a + hN(h), 0), off = ss.length && c.cards.some(h => hotelRanges(h).some(([a, b]) => !runs.some(x => a >= x.checkIn && b <= x.checkOut)));
       if (off) out.push(`${city} ${c.disp}: 호텔 날짜가 일정과 다릅니다`); else if (need && n !== need) out.push(`${city} ${c.disp}: 호텔 ${n}박, 일정 ${need}박`);
+      const no = c.cards.flatMap(h => h.rooms.filter(r => +r.qty > 0 && !(+r.rate > 0)).map(r => `${h.name || '(미정)'} ${r.type}`)); if (no.length) out.push(`${city} ${no.join(', ')}: 요금이 비어 있어 합계에서 빠져 있습니다`);
       const few = c.cards.find(h => cardBeds(h) < heads); if (few) out.push(`${city} ${few.name || '(미정)'}: 객실 정원 ${cardBeds(few)}명, 인원 ${heads}명`);
     }
   }
@@ -3191,6 +3195,115 @@ function renderWorkflow() {
   drawWorkflow(); asWfSig = asWfNow(); // what was just loaded = saved (auto-save starts from here)
   sumSync(); // tours saved before 2026-12-15 get their tour fee (land + hotel) in the list when opened
 }
+// ---- defaults for all hotels (2026-12-28): typed once above the hotel cards (wf.hotelDef) and copied to every card that still has the previous default.
+// A card staff changed keeps its own value and says so; "기본값으로" puts it back, "모두에 적용" overwrites every card, "되돌리기" undoes the last step.
+const HD_L = { star: 'Star', rooms: 'Rooms', tax: '세금·봉사료', bfm: '조식', bfp: '조식 1인', bft: '조식 세금 기준', bfc: '아동 조식' }, HD_0 = { tax: 'incl', bfm: 'incl', bfp: 0, bft: 'same', bfc: '' };
+let hdUndo = null, hdMsg = '', hdRooms = null, hdFor = '';
+const hdHas = f => !!wf.hotelDef && wf.hotelDef[f] !== undefined;
+const hdRoomList = l => (l || []).filter(r => String(r.type || '').trim() && +r.qty > 0).map(r => ({ type: String(r.type).trim(), qty: +r.qty }));
+const hdKey = (f, v) => f === 'rooms' ? JSON.stringify(hdRoomList(v).map(r => [r.type.toUpperCase(), r.qty]).sort()) : f === 'bfc' ? (v === '' || v == null ? '' : String(+v)) : f === 'bfp' ? String(+v || 0) : String(v || HD_0[f] || '');
+const hdOf = (h, f) => hdKey(f, h[f]);
+// the value shown above: the default, else what all cards have in common, else undefined (cards differ)
+function hdNow(f) { if (hdHas(f)) return wf.hotelDef[f]; const hs = wf.hotels; if (!hs.length || hs.some(h => hdOf(h, f) !== hdOf(hs[0], f))) return undefined; return f === 'rooms' ? hdRoomList(hs[0].rooms) : hs[0][f] ?? HD_0[f] ?? ''; }
+function hdPut(h, f, v) {
+  if (f !== 'rooms') { h[f] = v; if (f === 'bfm' && v === 'extra' && !(+h.bfp > 0) && hdHas('bfp')) h.bfp = wf.hotelDef.bfp; recalcHotel(h); return; }
+  const left = [...h.rooms], up = x => String(x || '').trim().toUpperCase(); delete h._rt; // same room type = its rates stay; a type no longer booked keeps its rates with 0 rooms
+  const want = hdRoomList(v), next = want.map(r => { const k = left.findIndex(x => up(x.type) === up(r.type)); return k >= 0 ? { ...left.splice(k, 1)[0], qty: r.qty } : null; });
+  want.forEach((r, j) => { if (next[j]) return; const k = left.findIndex(x => roomOcc(x) === capOf(r.type)); next[j] = k >= 0 ? { ...left.splice(k, 1)[0], type: r.type, qty: r.qty } : { type: r.type, qty: r.qty, net: 0, rate: 0 }; }); // DBL renamed TWN: the same room size keeps its rate
+  h.rooms = [...next, ...left.filter(x => +x.quote > 0 || +x.net > 0 || +x.rate > 0).map(x => ({ ...x, qty: 0 }))]; recalcHotel(h);
+}
+const hdSkip = (h, f) => f === 'star' ? !!h.name : (f === 'bfp' || f === 'bft') && h.bfm !== 'extra'; // a hotel already chosen has its own star; breakfast price only counts when it is charged separately
+const hdDev = h => Object.keys(HD_L).filter(f => hdHas(f) && !hdSkip(h, f) && hdOf(h, f) !== hdKey(f, wf.hotelDef[f]));
+const hdDevHTML = (h, i) => { const d = hdDev(h); return d.length ? `따로 수정됨: <b>${d.map(f => HD_L[f]).join(' · ')}</b> <button type="button" class="btn ghost sm" data-hdback="${i}">기본값으로</button>` : ''; };
+const hdSave = () => { hdUndo = JSON.stringify({ hotels: wf.hotels, def: wf.hotelDef || null }); };
+const hdDone = () => { drawWorkflow(); $('w-saved').textContent = '저장 안 됨'; };
+function hdSet(f, v) {
+  const was = hdNow(f), first = !hdHas(f), key = hdKey(f, v); let n = 0, kept = 0; if (hdHas(f) && hdKey(f, was) === key) return;
+  hdSave(); (wf.hotelDef ||= {})[f] = v;
+  wf.hotels.forEach(h => { const cur = hdOf(h, f); if (cur === key || (f === 'star' && h.name)) return;
+    const priced = first && f in HD_0 && h.rooms.some(r => +r.quote > 0 || +r.net > 0); // no default until now: a card with the hotel's rate already typed keeps its own tax and breakfast, so its price never moves by surprise
+    const open = !priced && ((was !== undefined && cur === hdKey(f, was)) || (f === 'bfp' && !(+h.bfp > 0)) || (first && was === undefined && f in HD_0 && cur === hdKey(f, HD_0[f])) || (f === 'rooms' && !hdRoomList(h.rooms).length));
+    if (open) { hdPut(h, f, v); n++; } else kept++; });
+  hdMsg = `${HD_L[f]}: 호텔 ${n}곳에 적용${kept ? ` · 이미 요금을 넣었거나 따로 수정한 ${kept}곳은 그대로` : ''}`; hdDone();
+}
+// a hotel card added later starts with the defaults
+function hdNew(h) { Object.keys(HD_L).forEach(f => { if (hdHas(f) && !(f === 'star' && h.name)) hdPut(h, f, f === 'rooms' ? wf.hotelDef.rooms : wf.hotelDef[f]); }); return h; }
+function hdHTML() {
+  if (hdFor !== current.id) { hdFor = current.id; hdUndo = null; hdMsg = ''; hdRooms = null; }
+  if (!wf.hotels.length) return '';
+  const v = Object.fromEntries(Object.keys(HD_L).map(f => [f, hdNow(f)])), mix = '카드마다 다름', sel = (f, list) => `<select data-hd="${f}">${v[f] === undefined ? `<option value="" selected disabled>${mix}</option>` : ''}${opt(list, v[f])}</select>`;
+  const rs = hdRooms || (v.rooms && v.rooms.length ? v.rooms : [{ type: '', qty: '' }]), dev = wf.hotels.some(h => hdDev(h).length);
+  return `<div class="hbulk"><h4>모든 호텔 기본값 <span class="hint">여기에 한 번 넣으면 아래 호텔에 모두 적용됩니다. 호텔마다 다르면 그 카드에서 고치세요.</span></h4><div class="hbr">
+    <label>Star<select data-hd="star">${v.star === undefined ? `<option value="" selected disabled>${mix}</option>` : ''}${opt([['', 'All'], ['3', '3★'], ['4', '4★'], ['5', '5★']], String(v.star || ''))}</select></label>
+    <div class="hrooms"><span class="hr-l">Rooms</span>${rs.map((r, j) => `<span class="rpill"><input data-hd="rooms" data-hdr="${j}" data-k="type" value="${esc(r.type)}" placeholder="${v.rooms === undefined && !hdRooms ? mix : 'TWN'}" aria-label="기본 룸타입"><input data-hd="rooms" data-hdr="${j}" data-k="qty" type="number" min="0" value="${r.qty}" aria-label="기본 객실 수"><em>실</em>${rs.length > 1 ? `<button type="button" class="rx" data-hdrx="${j}" title="이 룸타입 빼기">✕</button>` : ''}</span>`).join('')}<button type="button" class="btn ghost sm" data-hdradd="1">+ Room type</button></div>
+    <label>세금·봉사료${sel('tax', TAXL)}</label><label>조식${sel('bfm', [['incl', '포함'], ['extra', '별도 (1인 가격)']])}</label>
+    ${v.bfm === 'extra' || wf.hotels.some(h => h.bfm === 'extra') ? `<label>조식 1인 (₩)<input class="bfp" data-hd="bfp" type="number" min="0" step="1000" value="${v.bfp || ''}" placeholder="${v.bfp === undefined ? mix : '예: 25000'}"></label><label>조식 세금 기준${sel('bft', [['same', '객실과 같음'], ['incl', '포함']])}</label>` : ''}
+    <label>아동 조식 1인 (₩)<input class="bfp" data-hd="bfc" type="number" min="0" step="1000" value="${v.bfc ?? ''}" placeholder="${v.bfc === undefined ? mix : '비우면 없음'}"></label></div>
+    ${hdMsg || dev ? `<div class="hbm">${esc(hdMsg)} ${hdUndo ? '<button type="button" class="btn ghost sm" data-hdundo="1">되돌리기</button>' : ''} ${dev ? '<button type="button" class="btn ghost sm" data-hdall="1" title="따로 수정한 카드까지 기본값으로 바꿉니다">따로 수정한 호텔에도 모두 적용</button>' : ''}</div>` : ''}</div>`;
+}
+function hdChange(el) {
+  const f = el.dataset.hd; if (!f) return;
+  if (f !== 'rooms') { hdSet(f, f === 'bfp' ? Math.max(0, +el.value || 0) : f === 'bfc' ? (el.value === '' ? '' : Math.max(0, +el.value || 0)) : el.value); return; }
+  const box = el.closest('.hrooms'), l = [...box.querySelectorAll('[data-k="type"]')].map(x => ({ type: x.value.trim(), qty: box.querySelector(`[data-hdr="${x.dataset.hdr}"][data-k="qty"]`).value }));
+  if (l.length === 1 && el.dataset.k === 'type' && l[0].type) l[0].qty = autoQty(l[0].type, current);
+  if (l.some(r => !r.type || !(+r.qty > 0))) { hdRooms = l; box.querySelectorAll('[data-k="qty"]').forEach((x, j) => { x.value = l[j].qty; }); return; } // still being typed
+  hdRooms = null; hdSet('rooms', hdRoomList(l));
+}
+function hdClick(b) {
+  const d = b.dataset;
+  if (d.hdradd) { hdRooms = [...(hdRooms || hdNow('rooms') || []), { type: '', qty: '' }]; drawWorkflow(); return true; }
+  if (d.hdrx !== undefined) { const l = [...(hdRooms || hdNow('rooms') || [])]; l.splice(+d.hdrx, 1); if (l.length && l.every(r => r.type && +r.qty > 0)) { hdRooms = null; hdSet('rooms', hdRoomList(l)); drawWorkflow(); } else { hdRooms = l; drawWorkflow(); } return true; }
+  if (d.hdundo) { const u = hdUndo && JSON.parse(hdUndo); if (u) { wf.hotels = u.hotels; if (u.def) wf.hotelDef = u.def; else delete wf.hotelDef; } hdUndo = null; hdRooms = null; hdMsg = '되돌렸습니다'; hdDone(); return true; }
+  if (d.hdall || d.hdback !== undefined) { hdSave(); const hs = d.hdall ? wf.hotels : [wf.hotels[+d.hdback]].filter(Boolean); hs.forEach(h => { for (let k = 0; k < 2; k++) hdDev(h).forEach(f => hdPut(h, f, wf.hotelDef[f])); }); hdMsg = d.hdall ? '모든 호텔을 기본값으로 바꿨습니다' : `${hs[0] && hs[0].name || '호텔'}: 기본값으로 바꿨습니다`; hdDone(); return true; }
+  return false;
+}
+// ---- how a hotel's price is worked out, step by step (2026-12-28). The steps do their own arithmetic (not roomCalc / sellRate / roomSell) and are then compared with the card, so a wrong figure shows.
+// Numbers typed in the panel are a trial (hxT): the card and the quotation change only with "카드에 적용".
+let hxOpen = new Set(), hxT = {}, hxFor = '';
+function hxSteps(h, fx, mk) {
+  const won = v => '₩' + Math.round(v).toLocaleString('ko-KR'), us = v => 'US$ ' + (Math.round(v * 100) / 100).toLocaleString('en-US'), tax = { t10: 1.1, t21: 1.21 }[h.tax] || 1, bt = h.bft === 'incl' ? 1 : tax, n1 = hN1(h), n2 = hN2(h), pax = +wf.land.pax || 1, L = [], row = (a, b, c, k) => L.push([a, b, c, k || '']);
+  let sum = 0, typed = false; const m = 1 + mk / 100, sell = net => Math.ceil(net / fx * m), f1 = v => (Math.round(v * 100) / 100).toLocaleString('en-US'), sellTxt = net => `${won(net)} ÷ ${fx.toLocaleString('en-US')}${mk ? ` × ${Math.round(m * 1000) / 1000} (마진 ${mk}%)` : ''} = ${f1(net / fx * m)} → 올림`;
+  for (const r of h.rooms.filter(x => +x.qty > 0)) {
+    const occ = +r.occ > 0 ? +r.occ : capOf(r.type), q = +r.quote || 0, bf = h.bfm === 'extra' ? +h.bfp || 0 : 0; row(`${r.type} ${r.qty}실`, `1실 ${occ}명`, '', 'hx-r'); let net = +r.net || 0;
+    if (q) { row('객실', `회신 ${won(q)}${tax > 1 ? ` × ${tax}` : ' (세금·봉사료 포함)'}`, won(q * tax)); if (bf) row('조식', `${won(bf)}${bt > 1 ? ` × ${bt}` : ' (세금 포함)'} × ${occ}명`, won(bf * bt * occ)); else row('조식', h.bfm === 'extra' ? '별도인데 1인 가격이 비어 있음' : '객실 요금에 포함', won(0)); net = Math.round(q * tax + bf * bt * occ); row('Net / 1실 1박', '객실 + 조식', won(net)); }
+    else row('Net / 1실 1박', net ? '직접 입력' : '요금이 비어 있음', won(net));
+    const rate = +r.rate || 0, calc = net > 0 ? sell(net) : rate, use = !q && rate ? rate : calc; if (net > 0) row('판매가 / 1실 1박', sellTxt(net), us(calc)); if (use !== calc || net <= 0) { row('판매가 / 1실 1박', '직접 입력한 금액 사용', us(use)); typed = true; }
+    const net2 = +r.net2 || 0, use2 = n2 ? (net2 > 0 ? sell(net2) : use) : 0; if (n2 && net2 > 0) row('2nd Call 판매가', sellTxt(net2), us(use2));
+    const v = r.qty * (use * n1 + use2 * n2); sum += v;
+    row(`${r.type} 합계`, n2 && use2 !== use ? `${r.qty}실 × (${us(use)} × ${n1}박 + ${us(use2)} × ${n2}박)` : `${us(use)} × ${r.qty}실 × ${n1 + n2}박${n2 ? ` (${n1}박 + ${n2}박)` : ''}`, us(v)); row(`${r.type} 1인`, `${us(v)} ÷ ${occ * r.qty}명 (정원)`, us(v / (occ * r.qty)));
+  }
+  const kid = sum > 0 ? childAdjSell(h) : 0; if (kid) row('아동 조식 조정', `아동 ${+wf.land.chd || 0}명`, us(kid)); sum += kid;
+  row('호텔 합계', '객실 합계를 모두 더함', us(sum), 'hx-t'); row('1인 평균', `${us(sum)} ÷ ${pax}명 = ${f1(sum / pax)} → US$5 단위 올림`, us(Math.ceil(+(sum / pax / 5).toFixed(6)) * 5), 'hx-t');
+  return { L, sum, typed };
+}
+const hxWith = (t, fn) => { const a = wf.hotelFx, b = wf.hotelMarkup; wf.hotelFx = t.fx; wf.hotelMarkup = t.mk; try { return fn(); } finally { wf.hotelFx = a; wf.hotelMarkup = b; } };
+const hxCur = i => hxT[i] || { h: wf.hotels[i], fx: +wf.hotelFx || 1250, mk: +wf.hotelMarkup || 0 };
+function hxOut(i) {
+  const t = hxCur(i), x = hxWith(t, () => hxSteps(t.h, t.fx, t.mk)), sys = hxWith(t, () => hotelSum(t.h)), occ = hxWith(t, () => choiceOcc([t.h])), same = Math.abs(sys - x.sum) < 0.01, was = hotelSum(wf.hotels[i]);
+  return `<table>${x.L.map(([a, b, c, k]) => `<tr class="${k}"><td>${esc(a)}</td><td>${esc(b)}</td><td>${esc(c)}</td></tr>`).join('')}${occ.map(o => `<tr class="hx-t"><td>견적서 ${OCC_KO(o.o)} 1인</td><td>인원 × 금액이 총액과 맞게 US$5 단위로 조정</td><td>${money(o.pp)}</td></tr>`).join('')}</table>
+    ${hxT[i] ? `<div class="hx-ok">시험 계산입니다. 견적에는 반영되지 않았습니다. 지금 카드 합계 ${money(was)} → 시험 합계 ${money(x.sum)}</div>` : same ? `<div class="hx-ok">✓ 카드 합계 ${money(sys)}와 같습니다${x.typed ? ' (직접 입력한 판매가 사용)' : ''}. 회신 요금·조식 금액이 호텔 메일과 같은지만 확인하세요.</div>` : `<div class="hx-bad">카드 합계 ${money(sys)}와 다릅니다. 판매가(Sell)나 Net을 직접 고쳤는지 확인하세요.</div>`}`;
+}
+function hxHTML(h, i) {
+  if (hxFor !== current.id + '|' + wf.hotels.length) { hxFor = current.id + '|' + wf.hotels.length; hxOpen = new Set(); hxT = {}; }
+  const on = hxOpen.has(i), t = hxCur(i), n = (k, l, v, a = '') => `<label>${l}<input data-hx="${i}" data-hk="${k}" type="number" min="0" step="any" value="${v || (k === 'mk' ? 0 : '')}"${a}></label>`, s = (k, l, list, v) => `<label>${l}<select data-hx="${i}" data-hk="${k}">${opt(list, v)}</select></label>`;
+  return `<div class="hcalc"><button type="button" class="btn ghost sm" data-hxo="${i}" aria-expanded="${on}">${on ? '계산 과정 닫기' : '계산 과정 보기'}</button>${on ? `<div class="hx"><div class="hint" style="margin-bottom:8px">숫자를 바꿔 시험해 볼 수 있습니다. "카드에 적용"을 누르기 전에는 견적이 바뀌지 않습니다.</div><div class="hx-in">
+    ${t.h.rooms.map((r, j) => +r.qty > 0 || +r.quote > 0 ? n('quote:' + j, `${esc(r.type)} 회신 요금 (₩)`, r.quote) + n('qty:' + j, `${esc(r.type)} 객실 수`, r.qty) : '').join('')}${s('tax', '세금·봉사료', TAXL, t.h.tax || 'incl')}${s('bfm', '조식', [['incl', '포함'], ['extra', '별도 (1인 가격)']], t.h.bfm || 'incl')}${n('bfp', '조식 1인 (₩)', t.h.bfp)}${s('bft', '조식 세금 기준', [['same', '객실과 같음'], ['incl', '포함']], t.h.bft || 'same')}${n('fx', 'FX (₩/US$)', t.fx)}${n('mk', 'Markup (%)', t.mk)}</div>
+    <div data-hxout="${i}">${hxOut(i)}</div><div class="acts" data-hxact="${i}"${hxT[i] ? '' : ' hidden'}><button type="button" class="btn sm" data-hxapply="${i}" title="회신 요금·객실 수·세금·조식을 이 카드에 넣습니다. FX·Markup은 모든 호텔에 쓰는 값이라 위 칸에서 바꿉니다">카드에 적용</button><button type="button" class="btn ghost sm" data-hxreset="${i}">시험 지우기</button><span class="hint">FX·Markup은 모든 호텔 공통이라 적용되지 않습니다</span></div></div>` : ''}</div>`;
+}
+function hxInput(el) {
+  const i = +el.dataset.hx, [k, j] = el.dataset.hk.split(':'), t = hxT[i] ||= JSON.parse(JSON.stringify(hxCur(i)));
+  if (k === 'fx') t.fx = +el.value || 1250; else if (k === 'mk') t.mk = Math.max(0, +el.value || 0);
+  else if (j !== undefined) { const r = t.h.rooms[+j]; r[k] = Math.max(0, +el.value || 0); if (k === 'quote' && !r.quote) { r.net = 0; r.rate = 0; } } else t.h[k] = k === 'bfp' ? Math.max(0, +el.value || 0) : el.value;
+  hxWith(t, () => recalcHotel(t.h)); const o = document.querySelector(`[data-hxout="${i}"]`), a = document.querySelector(`[data-hxact="${i}"]`); if (o) o.innerHTML = hxOut(i); if (a) a.hidden = false;
+}
+function hxClick(b) {
+  const d = b.dataset;
+  if (d.hxo !== undefined) { const i = +d.hxo; if (hxOpen.has(i)) { hxOpen.delete(i); delete hxT[i]; } else hxOpen.add(i); }
+  else if (d.hxreset !== undefined) delete hxT[+d.hxreset];
+  else if (d.hxapply !== undefined) { const i = +d.hxapply, t = hxT[i], h = wf.hotels[i]; if (t && h) { ['tax', 'bfm', 'bfp', 'bft'].forEach(k => { h[k] = t.h[k]; }); h.rooms.forEach((r, j) => { const x = t.h.rooms[j]; if (!x) return; r.qty = x.qty; if ((+r.quote || 0) !== (+x.quote || 0)) { r.quote = x.quote; if (!r.quote) { r.net = 0; r.rate = 0; } } }); recalcHotel(h); } delete hxT[i]; hdDone(); return true; }
+  else return false;
+  const tr = b.closest('tr'), i = +tr.dataset.i, box = tr.querySelector('.hcalc'); box.outerHTML = hxHTML(wf.hotels[i], i); return true;
+}
 function drawWorkflow() {
   const L = wf.land, t = hotelTotals();
   const hrow = (h, i) => `<tr data-i="${i}"><td><div class="hcard">
@@ -3204,6 +3317,7 @@ function drawWorkflow() {
         <label>Reservation email<input data-f="email" value="${esc(h.email)}" placeholder="reservation@hotel.com"></label>
       </div>
       <div class="hint hinfo" data-hinfo="${i}">${hotelInfo(h)}</div>
+      <div class="hdev" data-hdev="${i}">${hdDevHTML(h, i)}</div>
       <div class="hl2 hl2r">
         ${h.ci2 ? '<span class="hcall">1st Call</span>' : ''}<label>Check-in<input data-f="checkIn" type="date" value="${h.checkIn}"></label>
         <label>Check-out<input data-f="checkOut" type="date" value="${h.checkOut}"></label>
@@ -3236,6 +3350,7 @@ function drawWorkflow() {
         <div class="rbasis" data-rb="${i}:${j}">${c ? c.basis : '회신 요금을 넣으면 Net이 자동 계산됩니다 (직접 Net 입력도 가능)'}</div>
       </div>`; }).join('')}
       <div class="hfig" data-fig="${i}">${hotelFigs(h)}</div>
+      ${hxHTML(h, i)}
       <div class="hl4"><span class="hint hsum" data-sum="${i}">${hotelLine(h)}</span><label class="chk"><input data-f="offer" type="checkbox"${h.offer ? ' checked' : ''}> Include in quote</label></div>
       </div>
     </div></div></td></tr>`;
@@ -3275,7 +3390,7 @@ function drawWorkflow() {
       <label>Hotel markup (%)<input id="w-hmk" type="number" min="0" step="1" value="${wf.hotelMarkup || 0}" style="width:80px"></label>
       <span class="hint">회신 요금(₩)을 넣으면 환율·마진으로 판매가(US$) 자동 계산 · Include in quote 체크한 호텔이 Itinerary 견적·PDF에 들어갑니다</span>
     </div>
-    ${hotelGroups(hrow)}
+    ${(g => hdHTML() + g)(hotelGroups(hrow))}
     <label class="hint" style="display:block;margin-top:10px">호텔 견적 메모 (영어)</label>
     <textarea id="w-hnote" placeholder="e.g. Rates include breakfast and taxes.">${esc(wf.hotelNote)}</textarea>
     <div class="acts">
@@ -3429,6 +3544,8 @@ function hotelRatesRefresh(tr, h) {
 }
 $('wf').addEventListener('input', e => {
   const el = e.target;
+  if (el.dataset.hd) return; // defaults for all hotels: applied on 'change'
+  if (el.dataset.hx) { hxInput(el); return; } // trial numbers in the calculation panel: nothing is saved
   // hotel confirmed per city: handled here, because the 'input' event redraws the sums table before 'change' could reach it
   if (el.dataset.hpc) { const [c, k] = el.dataset.hpc.split('|'); wf.hotelPickCity = { ...(wf.hotelPickCity || {}), [c]: k }; if (!k) delete wf.hotelPickCity[c]; drawWorkflow(); $('w-saved').textContent = '저장 안 됨'; return; }
   if (el.dataset.hcd) return; // city dates: applied on 'change'
@@ -3476,6 +3593,8 @@ $('wf').addEventListener('input', e => {
   }
   document.querySelectorAll('[data-sum]').forEach(s => { s.textContent = hotelLine(wf.hotels[+s.dataset.sum]); });
   document.querySelectorAll('[data-fig]').forEach(s => { s.innerHTML = hotelFigs(wf.hotels[+s.dataset.fig]); });
+  document.querySelectorAll('[data-hdev]').forEach(s => { s.innerHTML = hdDevHTML(wf.hotels[+s.dataset.hdev], +s.dataset.hdev); });
+  document.querySelectorAll('.hcalc').forEach(s => { const i = +s.closest('tr').dataset.i; if (hxOpen.has(i) && !hxT[i]) s.outerHTML = hxHTML(wf.hotels[i], i); });
   document.querySelectorAll('[data-rl]').forEach(s => { const [i, j] = s.dataset.rl.split(':').map(Number), r = wf.hotels[i].rooms[j]; s.textContent = `${r.type} ${r.qty}실`; });
   document.querySelectorAll('[data-rs]').forEach(s => { const [i, j] = s.dataset.rs.split(':').map(Number), h = wf.hotels[i]; s.textContent = roomLine(h.rooms[j], hN(h), h); });
   updateSums(); $('w-saved').textContent = '저장 안 됨';
@@ -3483,10 +3602,12 @@ $('wf').addEventListener('input', e => {
 $('wf').addEventListener('click', e => { if (e.target.closest('[data-hmerge]')) { hotelMerge(true); drawWorkflow(); $('w-saved').textContent = '저장 안 됨'; return; }
   const b = e.target.closest('[data-htab]'); if (!b) return; wfHotelTab = b.dataset.htab;
   document.querySelectorAll('.htab').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.hgroups > [data-hc]').forEach(x => { x.hidden = x.dataset.hc !== wfHotelTab; }); });
-$('wf').addEventListener('change', e => { if (e.target.dataset.hcd) { const [c, f] = e.target.dataset.hcd.split('|'), v = e.target.value; wf.hotels.filter(h => h.city === c).forEach(h => { h[f] = v; }); drawWorkflow(); $('w-saved').textContent = '저장 안 됨'; return; }
+$('wf').addEventListener('change', e => { if (e.target.dataset.hd) { hdChange(e.target); return; } if (e.target.dataset.hx) return;
+  if (e.target.dataset.hcd) { const [c, f] = e.target.dataset.hcd.split('|'), v = e.target.value; wf.hotels.filter(h => h.city === c).forEach(h => { h[f] = v; }); drawWorkflow(); $('w-saved').textContent = '저장 안 됨'; return; }
   if (e.target.dataset.hpc) { const [c, k] = e.target.dataset.hpc.split('|'); wf.hotelPickCity = { ...(wf.hotelPickCity || {}), [c]: k }; if (!k) delete wf.hotelPickCity[c]; } if (e.target.matches('select, input[type=checkbox], input[type=date], input[type=radio]')) { drawWorkflow(); $('w-saved').textContent = '저장 안 됨'; } });
 $('wf').addEventListener('click', e => {
   const b = e.target.closest('button, a'); if (!b) return;
+  if (hdClick(b) || hxClick(b)) return;
   if (b.dataset.hct !== undefined) { e.preventDefault(); const h = wf.hotels[+b.closest('tr').dataset.i]; applyContract(h, true); drawWorkflow(); $('w-saved').textContent = '요금표 요금 입력 · 저장 안 됨'; return; }
   if (b.dataset.hest !== undefined) { e.preventDefault(); const h = wf.hotels[+b.closest('tr').dataset.i]; h.rooms.forEach(r => { r.quote = +b.dataset.hest; }); h.tax = 'incl'; recalcHotel(h); drawWorkflow(); $('w-saved').textContent = '기준 요금 입력 · 저장 안 됨'; return; }
   if (b.dataset.ask !== undefined) { e.preventDefault(); const h = wf.hotels[+b.dataset.ask]; if (!h.ci2 && !h.solo) addCall2(h); if (h.status === 'todo') h.status = 'asked'; openMail(hotelMail(h), 'hotel'); drawWorkflow(); return; }
@@ -3505,9 +3626,9 @@ $('wf').addEventListener('click', e => {
   if (b.dataset.altdel !== undefined) { e.preventDefault(); const [i, k] = b.dataset.altdel.split(':').map(Number); wf.hotels[i].alts.splice(k, 1); drawWorkflow(); $('w-saved').textContent = '저장 안 됨'; return; }
   if (b.dataset.radd !== undefined) { e.preventDefault(); wf.hotels[+b.dataset.radd].rooms.push({ type: 'DBL', qty: 1, net: 0, rate: 0 }); drawWorkflow(); $('w-saved').textContent = '저장 안 됨'; return; }
   if (b.dataset.rdel !== undefined) { e.preventDefault(); const [i, j] = b.dataset.rdel.split(':').map(Number); wf.hotels[i].rooms.splice(j, 1); drawWorkflow(); $('w-saved').textContent = '저장 안 됨'; return; }
-  if (b.dataset.hcity) { const [city, ci, co, nm, hop] = b.dataset.hcity.split('|'); const rq = (current.rooms || []).filter(x => x.qty > 0); const st0 = (String((current.hotel || [])[0] || '').match(/[345]/) || [''])[0], nh = { city, star: nm ? (starOfDir(dirHotel(nm)) || st0) : st0, name: nm || '', manager: '', email: '', checkIn: ci, checkOut: co, rooms: reqRooms(current), breakfast: true, tax: 'incl', bfm: 'incl', bfp: 0, bft: 'same', status: 'todo', offer: true, opt: hop || '' }; if (typeof normHotel === 'function') normHotel(nh); addCall2(nh); { const tw = wf.hotels.find(x => x.city === nh.city && x.checkIn === nh.checkIn && x.ci2); if (tw) { nh.ci2 = tw.ci2; nh.co2 = tw.co2; } else { const later = planStays().find(x => x.city === nh.city && x.checkIn && nh.checkIn && x.checkIn > nh.checkIn); if (later) { nh.ci2 = later.checkIn; nh.co2 = later.checkOut; } } } // one hotel per city: a new inquiry also asks for the 2nd call
+  if (b.dataset.hcity) { const [city, ci, co, nm, hop] = b.dataset.hcity.split('|'); const rq = (current.rooms || []).filter(x => x.qty > 0); const st0 = (String((current.hotel || [])[0] || '').match(/[345]/) || [''])[0], nh = { city, star: nm ? (starOfDir(dirHotel(nm)) || st0) : st0, name: nm || '', manager: '', email: '', checkIn: ci, checkOut: co, rooms: reqRooms(current), breakfast: true, tax: 'incl', bfm: 'incl', bfp: 0, bft: 'same', status: 'todo', offer: true, opt: hop || '' }; if (typeof normHotel === 'function') normHotel(nh); hdNew(nh); addCall2(nh); { const tw = wf.hotels.find(x => x.city === nh.city && x.checkIn === nh.checkIn && x.ci2); if (tw) { nh.ci2 = tw.ci2; nh.co2 = tw.co2; } else { const later = planStays().find(x => x.city === nh.city && x.checkIn && nh.checkIn && x.checkIn > nh.checkIn); if (later) { nh.ci2 = later.checkIn; nh.co2 = later.checkOut; } } } // one hotel per city: a new inquiry also asks for the 2nd call
     wf.hotels.push(nh); drawWorkflow(); return; }
-  if (b.id === 'w-hadd') { const s = stays(current)[0] || {}; wf.hotels.push(addCall2({ city: s.city || 'seoul', star: (String((current.hotel || [])[0] || '').match(/[345]/) || [''])[0], name: '', manager: '', email: '', checkIn: s.checkIn || '', checkOut: s.checkOut || '', rooms: reqRooms(current), breakfast: true, tax: 'incl', bfm: 'incl', bfp: 0, bft: 'same', status: 'todo', offer: true })); drawWorkflow(); return; }
+  if (b.id === 'w-hadd') { const s = stays(current)[0] || {}; wf.hotels.push(addCall2(hdNew({ city: s.city || 'seoul', star: (String((current.hotel || [])[0] || '').match(/[345]/) || [''])[0], name: '', manager: '', email: '', checkIn: s.checkIn || '', checkOut: s.checkOut || '', rooms: reqRooms(current), breakfast: true, tax: 'incl', bfm: 'incl', bfp: 0, bft: 'same', status: 'todo', offer: true }))); drawWorkflow(); return; }
   if (b.id === 'w-qpdf') return quotationPDF(false);
   if (b.id === 'w-hpdf') return hotelPdf(); // buyer hotel quotation, hotels by city (same layout as the tour PDF)
   if (b.id === 'w-qmail') { e.preventDefault(); openMail(buyerMail(false), 'quote'); return; }
