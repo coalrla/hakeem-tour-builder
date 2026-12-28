@@ -4626,11 +4626,18 @@ ${s.note ? `<h2>Note from our team</h2><div class="qd-note">${e(s.note)}</div>` 
 const B_HAS_FOC = focOf({ foc: 1, pax: 1 }) === 1;
 let bNote = '';
 // ---- import: a quote inquiry turned into builder data by Claude (tour-builder-import skill).
-// { sel: {...buyer-page selection}, arrival: 'YYYY-MM-DD', buyer: { email, country }, title, note }, as JSON, as base64url, or as a link with #import=<base64url>
+// { sel: {...buyer-page selection}, arrival: 'YYYY-MM-DD', buyer: { email, country }, title, note, edits }, as JSON, as base64url, or as a link with #import=<base64url>
 function bImportParse(t) {
   t = String(t).trim(); const m = t.match(/[#&]import=([^&\s]+)/); if (m) t = m[1];
   if (!t.startsWith('{')) { const b = atob(decodeURIComponent(t).replace(/-/g, '+').replace(/_/g, '/')); t = new TextDecoder().decode(Uint8Array.from(b, c => c.charCodeAt(0))); }
   const o = JSON.parse(t); if (!o || typeof o !== 'object' || !o.sel || typeof o.sel !== 'object') throw new Error('sel 항목이 없습니다'); return o;
+}
+// day edits, keyed like the saved ones ('seoul:0' = first touring day of the Seoul stay): { rm: [places taken out], add: [places added], ord: [order of places], title: 'day title' }
+function bImportEdits(src) {
+  const out = {}, list = v => (Array.isArray(v) ? v : []).filter(x => typeof x === 'string').slice(0, 30);
+  if (!src || typeof src !== 'object' || Array.isArray(src)) return out;
+  for (const [k, e] of Object.entries(src).slice(0, 40)) if (e && typeof e === 'object') out[k] = { rm: list(e.rm), add: list(e.add).filter(x => x in SIGHTS), ord: list(e.ord), title: typeof e.title === 'string' ? e.title.trim().slice(0, 120) : '' };
+  return out;
 }
 function bImport(o) {
   showTab('builder'); // leaves a request's work screen first (that resets the builder), then the imported data goes in
@@ -4638,7 +4645,7 @@ function bImport(o) {
   bBuyer = { id: at > 0 ? em.slice(0, at) : '', dom: at > 0 ? em.slice(at + 1) : '', country: String((o.buyer && o.buyer.country) || o.sel.country || '') };
   bSel = bLoad(JSON.parse(JSON.stringify(o.sel))); bSel.order = orderOf(bSel);
   bSvc = bSvcLoad(o.svc && typeof o.svc === 'object' ? { ...o.svc, on: Object.fromEntries(Object.entries((o.svc && o.svc.on) || {}).filter(([, v]) => typeof v === 'boolean')) } : null); // e.g. { on: { hotel: false } } = land only; services-only: { on: { itin: false, hotel: false, veh: true, other: true }, veh: {...}, other: { items: [...] } }
-  bEdits = {}; bOrder = {}; bHotels = []; bMarkup = 10; bFold = {}; bAddOpen = {}; bFrom = ''; bFromReq = null;
+  bEdits = bImportEdits(o.edits); bOrder = {}; bHotels = []; bMarkup = 10; bFold = {}; bAddOpen = {}; bFrom = ''; bFromReq = null;
   bArrival = /^\d{4}-\d{2}-\d{2}$/.test(o.arrival || '') ? o.arrival : '';
   bTitle = typeof o.title === 'string' ? o.title.slice(0, 160) : ''; bNote = typeof o.note === 'string' ? o.note.slice(0, 2000) : '';
   try { drawBuilder(); } catch (e) { console.error(e); }
