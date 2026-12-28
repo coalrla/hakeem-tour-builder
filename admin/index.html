@@ -3011,11 +3011,12 @@ function childAdjKRW(h) {
   const heads = hotelHeads(), beds = cardBeds(h), k = heads > 0 && beds > 0 ? Math.min(chd, Math.round(chd * beds / heads)) : chd, delta = h.bfm === 'extra' ? c - (+h.bfp || 0) : c, bm = h.bft === 'incl' ? 1 : (TAXM[h.tax] || 1);
   return Math.round(k * delta * bm * hN(h));
 }
-const childAdjSell = h => { const k = childAdjKRW(h); return k ? Math.ceil(k / (+wf.hotelFx || 1250) * (1 + (+wf.hotelMarkup || 0) / 100)) : 0; };
+const childAdjSell = h => { const k = childAdjKRW(h); return k ? ceilUsd(k / (+wf.hotelFx || 1250) * (1 + (+wf.hotelMarkup || 0) / 100)) : 0; };
 const hotelSum = h => { const v = h.rooms.reduce((a, r) => a + roomSell(h, r), 0); return v > 0 ? v + childAdjSell(h) : v; };
 const hotelNet = h => { const v = h.rooms.reduce((a, r) => a + roomNet(h, r), 0); return v > 0 ? v + childAdjKRW(h) : v; };
 // selling rate per room-night (USD) from the hotel's net rate (KRW): exchange rate + hotel markup, rounded up to a dollar
-const sellRate = net => { const fx = +wf.hotelFx || 1250; return Math.ceil(net / fx * (1 + (+wf.hotelMarkup || 0) / 100)); };
+const sellRate = net => { const fx = +wf.hotelFx || 1250; return ceilUsd(net / fx * (1 + (+wf.hotelMarkup || 0) / 100)); };
+function ceilUsd(v) { return Math.ceil(+v.toFixed(6)); } // up to a whole dollar, without the computer's tiny decimal error: 200 x 1.1 = 220.00000000000003 is 220, not 221 (2026-12-28)
 // the three numbers the buyer quote needs: per pax per night, per pax for the stay, and the hotel total (selling price, USD)
 // price per guest by room sharing (2026-12-28): singles and twins / doubles pay different hotel prices, so the average per pax alone hides them. Whole stay, before the US$5 rounding.
 // [{ occ, guests, pp, booked }], most sharing first; null when a room has no rate or the rooms do not hold exactly the group (nobody can say who sleeps where).
@@ -3268,16 +3269,16 @@ function hxSteps(h, fx, mk) {
   const won = v => (v < 0 ? '-₩' : '₩') + Math.abs(Math.round(v)).toLocaleString('ko-KR'), us = v => 'US$ ' + (Math.round(v * 100) / 100).toLocaleString('en-US'), n1 = hN1(h), n2 = hN2(h), pax = +wf.land.pax || 1, L = [], row = (a, b, c, k) => L.push([a, b, c, k || '']);
   const tax = { t10: 1.1, t21: 1.21 }[h.tax] || 1, bt = h.bft === 'incl' ? 1 : tax, m = 1 + mk / 100, f1 = v => { const two = Math.round(v * 100) / 100; return (Number.isInteger(two) && Math.abs(v - two) > 1e-6 ? Math.round(v * 1e4) / 1e4 : two).toLocaleString('en-US', { maximumFractionDigits: 4 }); };
   let sum = 0, typed = false, extra = false; const missing = [];
-  // the card rounds up with the computer's tiny decimal error (200 x 1.1 = 220.00000000000003): when that alone adds a dollar, say so
-  const up = v => { const c = Math.ceil(v), e = c !== Math.ceil(+v.toFixed(6)); if (e) extra = true; return [c, `${f1(v)} → ${e ? '소수점 처리 때문에 US$1 더 올라감' : '올림'}`]; };
+  // rounded up to a dollar, ignoring the computer's tiny decimal error (as ceilUsd). Rates saved before 2026-12-28 can be US$1 higher for that reason: say so
+  const up = v => [Math.ceil(+v.toFixed(6)), `${f1(v)} → 올림`], old = (net, rate) => { const v = net / fx * m; if (net > 0 && rate === Math.ceil(v) && rate !== up(v)[0]) extra = true; };
   const sell = net => up(net / fx * m)[0], how = net => `${won(net)} ÷ ${fx.toLocaleString('en-US')}${mk ? ` × ${+m.toFixed(6)} (마진 ${mk}%)` : ''} = ${up(net / fx * m)[1]}`;
   for (const r of h.rooms.filter(x => +x.qty > 0)) {
     const occ = +r.occ > 0 ? +r.occ : capOf(r.type), q = +r.quote || 0, bf = h.bfm === 'extra' ? +h.bfp || 0 : 0, rate = +r.rate || 0; let net = +r.net || 0; row(`${r.type} ${r.qty}실`, `1실 ${occ}명`, '', 'hx-r');
     if (!q && !net && !rate) { missing.push(r.type); row('요금 없음', '이 객실은 합계에서 빠져 있음', us(0)); continue; }
     if (q) { row('객실', `회신 ${won(q)}${tax > 1 ? ` × ${tax}` : ' (세금·봉사료 포함)'}`, won(q * tax)); if (bf) row('조식', `${won(bf)}${bt > 1 ? ` × ${bt}` : ' (세금 포함)'} × ${occ}명`, won(bf * bt * occ)); else row('조식', h.bfm === 'extra' ? '별도인데 1인 가격이 비어 있음' : '객실 요금에 포함', won(0)); net = Math.round(q * tax + bf * bt * occ); row('Net / 1실 1박', '객실 + 조식', won(net)); }
     else if (net) row('Net / 1실 1박', '직접 입력', won(net));
-    const calc = net > 0 ? sell(net) : rate, use = !q && rate ? rate : calc; if (net > 0) row('판매가 / 1실 1박', how(net), us(calc)); if (use !== calc || net <= 0) { row('판매가 / 1실 1박', '카드에 직접 입력한 금액 사용', us(use)); typed = true; }
-    const net2 = +r.net2 || 0, rate2 = +r.rate2 || 0, calc2 = net2 > 0 ? sell(net2) : use, use2 = n2 ? rate2 || calc2 : 0; if (n2 && net2 > 0) row('2nd Call 판매가', how(net2), us(calc2)); if (n2 && use2 !== calc2) { row('2nd Call 판매가', '카드에 저장된 금액 사용', us(use2)); typed = true; }
+    const calc = net > 0 ? sell(net) : rate, use = !q && rate ? rate : calc; if (net > 0) row('판매가 / 1실 1박', how(net), us(calc)); old(net, rate); if (use !== calc || net <= 0) { row('판매가 / 1실 1박', '카드에 직접 입력한 금액 사용', us(use)); typed = true; }
+    const net2 = +r.net2 || 0, rate2 = +r.rate2 || 0, calc2 = net2 > 0 ? sell(net2) : use, use2 = n2 ? rate2 || calc2 : 0; if (n2 && net2 > 0) row('2nd Call 판매가', how(net2), us(calc2)); if (n2) old(net2, rate2); if (n2 && use2 !== calc2) { row('2nd Call 판매가', '카드에 저장된 금액 사용', us(use2)); typed = true; }
     const v = r.qty * (use * n1 + use2 * n2); sum += v;
     row(`${r.type} 합계`, n2 && use2 !== use ? `${r.qty}실 × (${us(use)} × ${n1}박 + ${us(use2)} × ${n2}박)` : `${us(use)} × ${r.qty}실 × ${n1 + n2}박${n2 ? ` (${n1}박 + ${n2}박)` : ''}`, us(v)); row(`${r.type} 1인`, `${us(v)} ÷ ${occ * r.qty}명 (정원)`, us(v / (occ * r.qty)));
   }
@@ -3313,7 +3314,7 @@ function hxOut(i) {
   const t = hxCur(i), [x, sys, quote] = hxWith(i, t, () => [hxSteps(t.h, t.fx, t.mk), hotelSum(t.h), hxQuote(t.h)]), same = Math.abs(sys - x.sum) < 0.01, was = hotelSum(wf.hotels[i]);
   const bad = [!x.nights && 'Check-in · Check-out 날짜가 없어 0박으로 계산됩니다.', x.missing.length && `${x.missing.join(', ')} 요금이 비어 있어 합계에서 빠져 있습니다.`, !same && `카드 합계 ${money(sys)}와 다릅니다. 판매가(Sell)나 Net을 직접 고쳤는지 확인하세요.`].filter(Boolean);
   return `<table>${[...x.L, ...quote].map(([a, b, c, k]) => `<tr class="${k}"><td>${esc(a)}</td><td>${esc(b)}</td><td>${esc(c)}</td></tr>`).join('')}</table>${bad.map(b => `<div class="hx-bad">${esc(b)}</div>`).join('')}
-    ${x.extra ? '<div class="hx-bad">소수점 처리 때문에 판매가가 1실 1박에 US$1 높게 계산된 줄이 있습니다.</div>' : ''}
+    ${x.extra ? '<div class="hx-bad">예전 계산으로 저장되어 판매가가 1실 1박에 US$1 높은 객실이 있습니다. 회신 요금이나 Net을 다시 입력하면 맞는 금액으로 바뀝니다.</div>' : ''}
     ${hxT[i] ? `<div class="hx-ok">시험 계산입니다. 견적에는 반영되지 않았습니다. 지금 카드 합계 ${money(was)} → 시험 합계 ${money(x.sum)}</div>` : same && !bad.length ? `<div class="hx-ok">✓ 카드 합계 ${money(sys)}와 같습니다${x.typed ? ' (직접 입력한 판매가 사용)' : ''}. 회신 요금·조식 금액이 호텔 메일과 같은지만 확인하세요.</div>` : ''}${hxNote[i] ? `<div class="hx-ok">${esc(hxNote[i])}</div>` : ''}`;
 }
 function hxHTML(h, i) {
@@ -5099,7 +5100,7 @@ function bHotelQuote(days) {
   const netKRW = set.reduce((a, n) => a + n.rooms.reduce((b, x) => b + (x.qty | 0) * (+x.net || 0), 0), 0);
   if (bHotelFixed) return { netKRW, perPerson: bHotelFixed.perPerson, total: bHotelFixed.total, ss: bHotelFixed.ss, priced: set.length, nights: nights.length, fixed: true, options: bHotelFixed.options }; // from the Hotel tab
   if (!netKRW) return null;
-  const total = Math.ceil(netKRW / CONFIG.fx * (1 + (+bMarkup || 0) / 100)), perPerson = Math.ceil(total / Math.max(1, bSel.pax) / 5) * 5;
+  const total = ceilUsd(netKRW / CONFIG.fx * (1 + (+bMarkup || 0) / 100)), perPerson = Math.ceil(total / Math.max(1, bSel.pax) / 5) * 5;
   return { netKRW, perPerson, total: perPerson * bSel.pax, priced: set.length, nights: nights.length };
 }
 // consecutive nights in the same city = one stay; a stay's hotel is written to each of its nights (server keeps nights)
