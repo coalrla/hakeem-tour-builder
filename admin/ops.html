@@ -745,6 +745,26 @@ function syncAuto(old,runs,skip,fill0,defs){
 }
 /* 가이드 비용 총액 = 일비 + OT (자동 계산, 수정 불가) */
 function guideTotal(r){const d=num(r.daily),o=num(r.ot);r.amt=(d==null&&o==null)?'':(d||0)+(o||0);return r.amt}
+/* 가이드 비용은 하루에 한 줄: 투어 기간(요청 일정 + 호텔·차량·가이드 일정)의 날짜마다 줄이 있고, 지역·유형·가이드는 차량·투어 가이드 표에서 자동으로 채워집니다 */
+function gDays(t){const out=[];vouPeriods(t).forEach(p=>rpDays(p.s,p.e).forEach(d=>{if(!out.includes(d))out.push(d)}));return out.sort()}
+function syncGuideDays(t,S,runs,gr){
+  const skip=S.dgSkip||[],old=S.cats.guide||[],manual=old.filter(r=>!r.auto),autoOld=new Map(old.filter(r=>r.auto&&r.key).map(r=>[r.key,r]));
+  const mDay=d=>manual.filter(x=>x.start===d),want=[];
+  gr.forEach(r=>{const s=r.start||r.end,e=r.end||r.start;if(!s)return;rpDays(s,e).forEach(d=>{
+    const nm=String(r.vendor||'').trim();
+    if(nm&&mDay(d).some(x=>String(x.desc||'').includes(nm)))return; /* 그 날 직접 입력한 줄이 이미 있음 */
+    want.push({date:d,region:r.region||'',vendor:r.vendor||'',gtype:r.kind==='드라이빙'?'드라이빙':'일반',key:r.key+'@'+d})})});
+  gDays(t).forEach(d=>{if(want.some(w=>w.date===d)||mDay(d).length)return;
+    const rg=(runs||[]).find(r=>r.start&&r.start<=d&&(r.end||r.start)>=d);
+    const h=(t.hotels||[]).find(x=>x.checkin&&x.checkin<=d&&(x.checkout||x.checkin)>=d);
+    want.push({date:d,region:(rg&&rg.region)||(h&&h.city)||'',vendor:'',gtype:'일반',key:'D@'+d})});
+  const use=want.filter(w=>!skip.includes(w.key)),keys=new Set(use.map(w=>w.key));
+  const gone={};autoOld.forEach((r,k)=>{if(!keys.has(k)&&r.start&&(r.daily!==''||r.ot!==''))(gone[r.start]=gone[r.start]||[]).push(r)});
+  const auto=use.map(w=>{let row=autoOld.get(w.key);
+    if(!row){row={daily:'',ot:'',amt:'',pay:'현금'};const g=(gone[w.date]||[]).shift();if(g){row.daily=g.daily;row.ot=g.ot}}
+    return Object.assign(row,{start:w.date,end:w.date,region:w.region,vendor:w.vendor,desc:w.vendor,gtype:w.gtype,key:w.key,auto:true,pay:'현금'})});
+  S.cats.guide=[...manual,...auto].map((r,i)=>[r,i]).sort((a,b)=>(a[0].start||'9999').localeCompare(b[0].start||'9999')||a[1]-b[1]).map(x=>x[0]);
+}
 function syncVehCost(t){
   const S=t.settle;S.vehSkip=S.vehSkip||[];S.dgSkip=S.dgSkip||[];
   /* 드라이빙 가이드: 차량 비용은 정산하지 않고(자동 줄 없음), 같은 구간이 가이드 비용으로 들어갑니다 */
@@ -756,9 +776,8 @@ function syncVehCost(t){
   (t.guides||[]).filter(g=>!g.auto&&g.status!=='해당 없음'&&g.status!=='예약 취소'&&String(g.name||'').trim()).forEach(g=>{
     const nm=String(g.name).trim();
     if(dRuns.some(r=>r.vendor===nm))return; /* 차량에서 드라이빙으로 이미 들어온 가이드 */
-    if((S.cats.guide||[]).some(x=>!x.auto&&String(x.desc||'').includes(nm)))return; /* 직접 입력한 줄이 이미 있음 */
     const kk='G|'+(g.city||'')+'|'+nm;gc[kk]=(gc[kk]||0)+1;gRuns.push({region:g.city||'',vendor:nm,kind:'일반',start:g.from||'',end:g.to||'',key:kk+'#'+gc[kk]})});
-  S.cats.guide=syncAuto(S.cats.guide,[...dRuns,...gRuns],S.dgSkip,r=>({start:r.start,end:r.end,region:r.region,vendor:r.vendor,desc:r.vendor||'',gtype:r.kind==='드라이빙'?'드라이빙':'일반',key:r.key}),{amt:'',daily:'',ot:'',gtype:'일반',pay:'현금'});
+  syncGuideDays(t,S,runs,[...dRuns,...gRuns]);
   /* 유형이 드라이빙인 차량 구간 → 투어 가이드 표에도 자동 추가 (같은 도시·기간의 가이드가 이미 입력돼 있으면 추가하지 않음) */
   S.gSkip=S.gSkip||[];t.guides=t.guides||[];
   const cover=r=>t.guides.some(g=>!g.auto&&g.city&&r.region&&(String(g.city).includes(r.region)||r.region.includes(String(g.city)))&&(g.from||'0000')<=(r.end||'9999')&&(g.to||'9999')>=(r.start||'0000'));
@@ -784,7 +803,30 @@ const VENDORS={'서울':['CFC','타시오','광버스','가현투어'],'부산':
 const vendorOpts=region=>{const r=String(region||''),k=Object.keys(VENDORS).find(x=>r.includes(x));return[...(k?VENDORS[k]:[]),...VENDOR_ALL]};
 const vendorCell=(kk,r)=>{const o=vendorOpts(r.region),v=r.vendor||'',custom=!!r.vcustom||(v!==''&&!o.includes(v)),cur=custom?V_CUSTOM:v;
   return `<select class="f" id="${fid(kk+'.vsel')}" data-path="${kk}.vsel" aria-label="운송회사">${['',...o,V_CUSTOM].map(x=>`<option value="${esc(x)}" ${x===cur?'selected':''}>${x===''?'선택':esc(x)}</option>`).join('')}</select>${custom?inp(kk+'.vendor',v,{ph:'운송회사 직접 입력'}):''}`};
+const WDK=['일','월','화','수','목','금','토'];
+const gDate=s=>{const d=pd(s);return d?`${d.getMonth()+1}/${d.getDate()} (${WDK[d.getDay()]})`:''};
+/* 가이드별·월별 일비 / OT / 총액 */
+function guideSumData(t){const m={};((t.settle&&t.settle.cats&&t.settle.cats.guide)||[]).forEach(r=>{const nm=rpName(r.desc),d=r.start||r.end;if(!nm||!d)return;const k=d.slice(0,7)+'|'+nm,o=m[k]||(m[k]={month:d.slice(0,7),name:nm,days:0,daily:0,ot:0});o.days++;o.daily+=num(r.daily)||0;o.ot+=num(r.ot)||0});return Object.values(m).sort((a,b)=>a.month.localeCompare(b.month)||a.name.localeCompare(b.name,'ko'))}
+function guideSumHTML(t){
+  const L=guideSumData(t);if(!L.length)return '<div class="note" style="padding:6px 12px">가이드 이름이 입력된 날이 있으면 월별·가이드별 합계가 여기에 나옵니다.</div>';
+  const W=v=>fmtW(v);let h='',pm='';
+  L.forEach(o=>{h+=`<tr><td>${pm===o.month?'':o.month.replace('-','년 ')+'월'}</td><td>${esc(o.name)}</td><td class="num">${o.days}일</td><td class="num">${W(o.daily)}</td><td class="num">${W(o.ot)}</td><td class="num"><b>${W(o.daily+o.ot)}</b></td></tr>`;pm=o.month});
+  return `<div style="padding:6px 12px 2px"><b style="font-size:12.5px">월별 · 가이드별 합계 <span class="note">(가이드 정산에 이 금액이 들어갑니다)</span></b></div>`+tbl(['월','가이드','근무일','일비 (원)','OT (원)','총액 (원)'],h,'');
+}
+function guideDayTable(t){
+  const S=ensureSettle(t),L=S.cats.guide;
+  const blocks=[];L.forEach((r,i)=>{const g=r.region||'';const l=blocks[blocks.length-1];if(l&&l.g===g)l.idx.push(i);else blocks.push({g,idx:[i]})});
+  const names=[...new Set([...guideNames(t)])];
+  const nameOpts=reg=>[...new Set([...guideOpts(reg,false),...names])];
+  const rows=blocks.map(bk=>{
+    const hd=`<tr class="rgnrow"><td colspan="3">${esc(bk.g||'(지역 없음)')} · ${bk.idx.length}일</td><td><select class="f vbulk" data-gbulk="desc" data-idx="${bk.idx.join(',')}" aria-label="${esc(bk.g)} 가이드 일괄 변경"><option value="">가이드 일괄…</option>${nameOpts(bk.g).map(x=>`<option>${esc(x)}</option>`).join('')}<option value="__clear">(비우기)</option></select></td><td colspan="4"></td></tr>`;
+    return hd+bk.idx.map(i=>{const r=L[i],kk=`settle.cats.guide.${i}`;
+      return `<tr><td>${r.auto?`<span class="nw">${esc(gDate(r.start))}</span>`:inp(kk+'.start',r.start,{type:'date',cls:'date',label:'날짜'})}</td><td>${inp(kk+'.region',r.region,{ph:'지역',cls:'w-sm'})}</td><td>${sel(kk+'.gtype',gtype(r),GTYPES,'유형 (일반 / 드라이빙 / 기타)')}</td><td>${inp(kk+'.desc',r.desc,{ph:'가이드명'})}</td><td>${inp(kk+'.daily',r.daily,{type:'number',num:1,cls:'num',ph:'KRW',label:'일비 (원)'})}</td><td>${inp(kk+'.ot',r.ot,{type:'number',num:1,cls:'num',ph:'KRW',label:'OT (원)'})}</td><td>${inp(kk+'.amt',r.amt,{type:'number',num:1,cls:'num',ro:1,label:'총액 (원) — 일비+OT 자동 계산'})}</td><td>${r.auto?'<span class="note" title="자동 생성된 줄 (지역·유형·가이드를 고치면 수동 줄로 바뀝니다)">자동</span> ':''}${delBtn('settle.cats.guide',i)}</td></tr>`}).join('')}).join('');
+  const bar=`<div class="note" style="padding:8px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>가이드별 일괄 입력</b><select class="f" id="gb-name" aria-label="가이드 선택" style="width:auto"><option value="">가이드 선택</option>${names.map(x=>`<option>${esc(x)}</option>`).join('')}</select>일비 <input class="f num" type="number" id="gb-daily" placeholder="KRW" style="width:110px"> OT <input class="f num" type="number" id="gb-ot" placeholder="KRW" style="width:110px"><button class="btn small" type="button" id="btn-gbulk">그 가이드의 모든 날에 적용</button><span class="sub2">비워 둔 칸은 바꾸지 않습니다</span></div>`;
+  return bar+tbl(['날짜','지역','유형','가이드','일비 (원)','OT (원)','총액 (원)',''],rows,'투어 날짜가 없습니다. 투어 시작일·종료일을 입력하거나 "내역 추가"로 입력하세요.')+`<div id="gc-sum">${guideSumHTML(t)}</div>`;
+}
 function autoTable(t,k){
+  if(k==='guide')return guideDayTable(t);
   const S=ensureSettle(t),isV=k==='vehicle',f=isV?'vendor':'desc';
   const rows=S.cats[k].map((r,i)=>{const kk=`settle.cats.${k}.${i}`;
     return `<tr><td>${inp(kk+'.start',r.start,{type:'date',cls:'date',label:'시작일'})}</td><td>${inp(kk+'.end',r.end,{type:'date',cls:'date',label:'종료일'})}</td><td>${inp(kk+'.region',r.region,{ph:'지역',cls:'w-sm'})}</td>${isV?'':`<td>${sel(kk+'.gtype',gtype(r),GTYPES,'유형 (일반 / 드라이빙 / 기타)')}</td>`}<td>${isV?vendorCell(kk,r):inp(kk+'.'+f,r[f],{ph:'내역 (가이드명)'})}</td>${isV?`<td>${inp(kk+'.amt',r.amt,{type:'number',num:1,cls:'num',ph:'KRW',label:'금액 (원)'})}</td>`:`<td>${inp(kk+'.daily',r.daily,{type:'number',num:1,cls:'num',ph:'KRW',label:'일비 (원)'})}</td><td>${inp(kk+'.ot',r.ot,{type:'number',num:1,cls:'num',ph:'KRW',label:'OT (원)'})}</td><td>${inp(kk+'.amt',r.amt,{type:'number',num:1,cls:'num',ro:1,label:'총액 (원) — 일비+OT 자동 계산'})}</td>`}${isV?`<td>${sel(kk+'.pay',r.pay,PAYS,'결제 수단')}</td>`:''}<td>${r.auto?'<span class="note" title="자동 생성된 줄 (직접 고치면 수동 줄로 바뀝니다)">자동</span> ':''}${delBtn('settle.cats.'+k,i)}</td></tr>`}).join('');
@@ -809,6 +851,16 @@ function ensureSettle(t){
   if(t.drivingGuide){(t.vehicle||[]).forEach(v=>{v.driving=true});t.drivingGuide=false}
   (t.vehicle||[]).forEach(v=>{if(!v.kind)v.kind=v.driving?'드라이빙':'운송업체';delete v.driving});
   S.cats.guide.forEach(r=>{if(!r.gtype)r.gtype=r.driving?'드라이빙':'일반';delete r.driving});
+  /* 여러 날짜 줄(시작일~종료일)은 일수로 균등 배분해 일별 줄로 나눕니다 */
+  {const out=[];S.cats.guide.forEach(r=>{
+    const s0=r.start||r.end;
+    if(!s0){out.push(r);return}
+    const ds=rpDays(s0,r.end||r.start),n=ds.length;
+    if(n<=1){r.start=r.end=s0;if(r.auto&&r.key&&!String(r.key).includes('@'))r.key+='@'+s0;else if(r.auto&&!r.key)r.auto=false;out.push(r);return}
+    const sp=v=>{const x=num(v);if(x==null)return ds.map(()=>'');const q=Math.round(x),b0=Math.floor(q/n),rem=q-b0*n;return ds.map((_,i)=>b0+(i<rem?1:0))};
+    const dd=sp(r.daily),oo=sp(r.ot);
+    ds.forEach((d,i)=>{const o={...r,start:d,end:d,daily:dd[i],ot:oo[i]};if(r.auto&&r.key)o.key=r.key+'@'+d;else if(r.auto)o.auto=false;guideTotal(o);out.push(o)})});
+   S.cats.guide=out}
   syncVehCost(t);
   S.cats.guide.forEach(r=>{r.pay='현금';guideTotal(r)});
   if(!S.shop)S.shop=[];
@@ -840,7 +892,7 @@ function settleHTML(t){
     return `<div class="scat"><header><div><h3>${lab}</h3><span class="sub2" id="sc-sum-${k}"></span></div>
       <div class="tools">${k==='guide'?'<span class="sub2">가이드 비용은 항상 현금</span>':`<select class="bulk" data-bulk="${k}" aria-label="${lab} 결제 수단 일괄 변경"><option value="">일괄 결제 수단…</option>${payList(t,k).map(p=>`<option>${esc(p)}</option>`).join('')}</select>`}
       <button class="btn small" type="button" data-add="sc:${k}">+ 내역 추가</button></div></header>
-      ${k==='guide'?`<div id="gc-wrap">${autoTable(t,'guide')}</div><div class="note" style="padding:6px 12px">시작일·종료일·지역을 건마다 입력합니다. 차량(Transportation)에서 구간별로 "드라이빙"을 체크하면 해당 구간이 자동으로 들어옵니다("자동" 표시).${(t.vehicle||[]).some(v=>vkind(v)==='드라이빙')?` <button class="btn small" type="button" id="btn-gc-reset" style="margin-left:8px">드라이빙 구간 다시 채우기</button>`:''}</div>`:k==='vehicle'?`${(t.vehicle||[]).some(v=>vkind(v)==='드라이빙')?'<div class="note" style="padding:6px 12px;color:var(--accent)">드라이빙으로 체크한 구간은 차량 비용에서 빠지고 가이드 비용에 자동 반영됩니다.</div>':''}<div id="vc-wrap">${vehCostTable(t)}</div><div class="note" style="padding:6px 12px">위 차량(Transportation)의 지역·운송회사별 구간이 자동으로 채워집니다("자동" 표시). 모든 칸을 직접 수정할 수 있고, 수정하면 그 줄은 수동 줄이 되어 더 이상 자동으로 바뀌지 않습니다. 줄은 추가·삭제할 수 있습니다.
+      ${k==='guide'?`<div id="gc-wrap">${autoTable(t,'guide')}</div><div class="note" style="padding:6px 12px">투어 시작일부터 종료일까지 하루에 한 줄입니다. 지역·유형·가이드는 위 차량(Transportation)·투어 가이드 표에서 자동으로 채워지고("자동" 표시), 일비·OT는 날마다 입력합니다. 지역 줄의 "가이드 일괄…"과 위의 "가이드별 일괄 입력"으로 한꺼번에 채울 수 있습니다.${(t.vehicle||[]).some(v=>vkind(v)==='드라이빙')?` <button class="btn small" type="button" id="btn-gc-reset" style="margin-left:8px">자동 줄 다시 채우기</button>`:''}</div>`:k==='vehicle'?`${(t.vehicle||[]).some(v=>vkind(v)==='드라이빙')?'<div class="note" style="padding:6px 12px;color:var(--accent)">드라이빙으로 체크한 구간은 차량 비용에서 빠지고 가이드 비용에 자동 반영됩니다.</div>':''}<div id="vc-wrap">${vehCostTable(t)}</div><div class="note" style="padding:6px 12px">위 차량(Transportation)의 지역·운송회사별 구간이 자동으로 채워집니다("자동" 표시). 모든 칸을 직접 수정할 수 있고, 수정하면 그 줄은 수동 줄이 되어 더 이상 자동으로 바뀌지 않습니다. 줄은 추가·삭제할 수 있습니다.
         <button class="btn small" type="button" id="btn-vc-reset" style="margin-left:8px">차량 표에서 다시 채우기</button></div>`:tbl(['일시','내역','금액 (원)','결제 수단',''],settleRows('cats.'+k,list,true),'내역이 없습니다. "내역 추가"로 건별로 입력하세요.')}</div>`;
   };
   const revBlock=(k,lab,note)=>`<div class="scat"><header><div><h3>${lab}</h3><span class="sub2">${note}</span></div><div class="tools"><span class="sub2" id="sc-sum-${k}"></span><button class="btn small" type="button" data-add="sr:${k}">+ 내역 추가</button></div></header>
@@ -1063,7 +1115,7 @@ function printSettle(){
   const t=cur();if(!t)return;
   const S=ensureSettle(t),c=settleCalc(t),W=n=>fmtW(n),Z=n=>n?fmtW(n):'-',D=x=>x?md(x):'';
   const rng=r=>r.start||r.end?(D(r.start)+(r.end&&r.end!==r.start?'~'+D(r.end):'')):'';
-  const has=r=>[r.desc,r.vendor,r.region,r.start,r.date].some(v=>String(v==null?'':v).trim())||num(r.amt)||num(r.daily)||num(r.ot);
+  const has=r=>(r.daily!==undefined&&!String(r.desc||'').trim()&&!num(r.amt))?false:[r.desc,r.vendor,r.region,r.start,r.date].some(v=>String(v==null?'':v).trim())||num(r.amt)||num(r.daily)||num(r.ot);
   const N=v=>{const n=num(v)||0;return n?Math.round(n).toLocaleString('ko-KR'):''};
   const gt=(title,head,rows,al,wd,nn,foot)=>`<div class="pc"><div class="pc-h">${title}</div><table><colgroup>${wd.map(x=>`<col style="width:${x}">`).join('')}</colgroup><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((v,i)=>`<td${al[i]?` class="${al[i]}"`:''}>${v}</td>`).join('')}</tr>`).join('')}<tr class="ft"><td colspan="${head.length-nn}">합계</td>${foot.map(v=>`<td class="r">${N(v)||'-'}</td>`).join('')}</tr></tbody></table></div>`;
   const items=[];
@@ -1263,6 +1315,11 @@ function onEdit(e){
   const el=e.target;
   if(el.id==='vadd'){if(el.value){addRow('vehicle',el.value);el.value=''}return}
   if(el.dataset&&el.dataset.bulk){if(!el.value)return;const t0=cur();if(!t0)return;ensureSettle(t0).cats[el.dataset.bulk].forEach(r=>{r.pay=el.value});persist();renderDetail();refresh();return}
+  if(el.dataset&&el.dataset.gbulk){if(!el.value)return;const t0=cur();if(!t0)return;const S0=ensureSettle(t0);
+    el.dataset.idx.split(',').forEach(n=>{const r=S0.cats.guide[+n];if(!r)return;
+      if(r.auto){r.auto=false;const sk=S0.dgSkip=S0.dgSkip||[];if(r.key&&!sk.includes(r.key))sk.push(r.key)}
+      r.desc=el.value==='__clear'?'':el.value});
+    persist();renderDetail();refresh();return}
   if(el.dataset&&el.dataset.vbulk){if(!el.value)return;const t0=cur();if(!t0)return;const f=el.dataset.vbulk==='kind'?'kind':el.dataset.vbulk==='vendor'?'vendor':'status';el.dataset.idx.split(',').forEach(n=>{const r=t0.vehicle[+n];if(!r)return;if(f==='vendor'){r.vendor=el.value==='__clear'?'':el.value;r.vcustom=false}else r[f]=el.value});persist();renderDetail();refresh();return}
   const path=el.dataset&&el.dataset.path;if(!path)return;
   const t=cur();if(!t)return;
@@ -1278,6 +1335,8 @@ function onEdit(e){
   {const m=path.match(/^settle\.cats\.(vehicle|guide)\.(\d+)\.(start|end|region|vendor|desc)$/);
    if(m){const r=ensureSettle(t).cats[m[1]][+m[2]];if(r&&r.auto){r.auto=false;const sn=m[1]==='vehicle'?'vehSkip':'dgSkip';const sk=t.settle[sn]=t.settle[sn]||[];if(r.key&&!sk.includes(r.key))sk.push(r.key)}}}
   setP(t,path,v);
+  {const ds=path.match(/^settle\.cats\.guide\.(\d+)\.start$/);if(ds){const r=ensureSettle(t).cats.guide[+ds[1]];if(r)r.end=r.start}}
+  if(/^settle\.cats\.guide\.\d+\.(daily|ot|desc)$/.test(path)){const gs=document.getElementById('gc-sum');if(gs)gs.innerHTML=guideSumHTML(t)}
   {const g=path.match(/^settle\.cats\.guide\.(\d+)\.(daily|ot)$/);
    if(g){const r=ensureSettle(t).cats.guide[+g[1]];if(r){guideTotal(r);const ti=document.getElementById(fid(`settle.cats.guide.${g[1]}.amt`));if(ti)ti.value=r.amt}}}
   if(/^settle\.cats\.guide\.\d+\.desc$/.test(path)){
@@ -1306,7 +1365,7 @@ detail.addEventListener('change',onEdit);
 
 function addRow(k,arg){
   const t=cur();if(!t)return;
-  if(k.startsWith('sc:')){const c=k.slice(3);ensureSettle(t).cats[c].push(c==='vehicle'?{start:t.start,end:t.end,region:'',vendor:'',amt:'',pay:'회사카드',auto:false}:c==='guide'?{start:t.start,end:t.end,region:'',desc:'',daily:'',ot:'',amt:'',pay:'현금',auto:false}:ROW(t.start,'',null,'회사카드'));persist();renderDetail();refresh();return}
+  if(k.startsWith('sc:')){const c=k.slice(3);ensureSettle(t).cats[c].push(c==='vehicle'?{start:t.start,end:t.end,region:'',vendor:'',amt:'',pay:'회사카드',auto:false}:c==='guide'?{start:t.start,end:t.start,region:'',desc:'',daily:'',ot:'',amt:'',pay:'현금',auto:false}:ROW(t.start,'',null,'회사카드'));persist();renderDetail();refresh();return}
   if(k.startsWith('sr:')){const c=k.slice(3);ensureSettle(t)[c].push({date:t.end||t.start,desc:'',amt:''});persist();renderDetail();refresh();return}
   if(k==='hotels'){const last=t.hotels[t.hotels.length-1];t.hotels.push({city:'',hotel:'',checkin:last?last.checkout:t.start,checkout:t.end,conf:'',fc:'',status:'예약 필요'})}
   if(k==='vehicle')t.vehicle.push({type:arg||'',date:t.start,vendor:'',note:'',status:'예약 필요',kind:'운송업체'});
@@ -1334,7 +1393,15 @@ detail.addEventListener('click',e=>{
   if(e.target.closest&&e.target.closest('#btn-print')){printSettle();return}
   if(e.target.closest&&e.target.closest('#btn-dg-all')){const t=cur();const l=t.vehicle||[];const all=l.length&&l.every(v=>vkind(v)==='드라이빙');l.forEach(v=>{v.kind=all?'운송업체':'드라이빙'});persist();renderDetail();refresh();return}
   if(e.target.closest&&e.target.closest('#btn-settle-done')){const t=cur();const S=ensureSettle(t);S.done=!S.done;persist();renderDetail();refresh();return}
-  if(e.target.id==='btn-gc-reset'){const t=cur();const S=ensureSettle(t);S.dgSkip=[];S.cats.guide=S.cats.guide.filter(r=>!r.auto);persist();renderDetail();refresh();return}
+  if(e.target.id==='btn-gc-reset'){const b=e.target;
+    if(b.dataset.armed){const t=cur();const S=ensureSettle(t);S.dgSkip=[];S.cats.guide=S.cats.guide.filter(r=>!r.auto);persist();renderDetail();refresh();return}
+    b.dataset.armed='1';b.textContent='자동 줄에 입력한 일비·OT가 지워집니다. 한 번 더 누르면 실행';
+    setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='자동 줄 다시 채우기'}},4000);return}
+  if(e.target.id==='btn-gbulk'){const t=cur();if(!t)return;const nm=(document.getElementById('gb-name')||{}).value,d=num((document.getElementById('gb-daily')||{}).value),o=num((document.getElementById('gb-ot')||{}).value);
+    if(!nm){smsg('가이드를 먼저 선택하세요',true);return}
+    if(d==null&&o==null){smsg('일비나 OT 금액을 입력하세요',true);return}
+    let n=0;ensureSettle(t).cats.guide.forEach(r=>{if(rpName(r.desc)!==nm)return;if(d!=null)r.daily=d;if(o!=null)r.ot=o;guideTotal(r);n++});
+    persist();renderDetail();refresh();smsg(nm+' '+n+'일에 적용했습니다');return}
   if(e.target.id==='btn-vc-reset'){
     const b=e.target;
     if(b.dataset.armed){const t=cur();const S=ensureSettle(t);S.vehSkip=[];S.cats.vehicle=[];persist();renderDetail();refresh();return}
@@ -1613,23 +1680,24 @@ function gsRows(month){
   const rows=[];
   state.tours.forEach(t=>{const S=ensureSettle(t),by={};
     (S.cats.guide||[]).forEach(r=>{const nm=rpName(r.desc);const s=r.start||r.end,e=r.end||r.start;if(!nm||!s)return;
-      const all=rpDays(s,e),inM=all.filter(d=>d.slice(0,7)===month);const o=by[nm]||(by[nm]={name:nm,dates:new Set(),allFirst:'',amt:0,region:r.region||''});
+      const all=rpDays(s,e),inM=all.filter(d=>d.slice(0,7)===month);const o=by[nm]||(by[nm]={name:nm,dates:new Set(),allFirst:'',amt:0,daily:0,ot:0,region:r.region||''});
       if(!o.allFirst||all[0]<o.allFirst)o.allFirst=all[0];
-      if(!inM.length)return;inM.forEach(d=>o.dates.add(d));o.amt+=Math.round((num(r.amt)||0)*inM.length/all.length);if(!o.region)o.region=r.region||''});
+      if(!inM.length)return;inM.forEach(d=>o.dates.add(d));{const f=inM.length/all.length;o.daily+=Math.round((num(r.daily)||0)*f);o.ot+=Math.round((num(r.ot)||0)*f);o.amt=o.daily+o.ot}if(!o.region)o.region=r.region||''});
     Object.values(by).filter(o=>o.dates.size).forEach(o=>{
       /* 현금사용분: 결제 수단을 "가이드(이름)"으로 넣은 식비·입장료·기타 (그 달 날짜 · 날짜가 없으면 그 가이드의 첫 근무 달) */
       let cash=0;['meal','ticket','etc'].forEach(c=>(S.cats[c]||[]).forEach(x=>{if(String(x.pay||'')!=='가이드('+o.name+')')return;const dm=(x.date||'').slice(0,7);if(dm?dm===month:o.allFirst.slice(0,7)===month)cash+=num(x.amt)||0}));
-      const ds=[...o.dates].sort();rows.push({key:t.id+'|'+o.name,tour:t,name:o.name,region:o.region,dates:ds,first:ds[0],days:ds.length,amt:o.amt,cash});
+      const ds=[...o.dates].sort();rows.push({key:t.id+'|'+o.name,tour:t,name:o.name,region:o.region,dates:ds,first:ds[0],days:ds.length,amt:o.amt,daily:o.daily,ot:o.ot,cash});
     });
   });
   return rows.sort((a,b)=>a.first.localeCompare(b.first)||a.name.localeCompare(b.name,'ko'));
 }
 function gsCalc(r,ov){
   const info=rpGuideInfo(r.name,r.region)||{},ex=rpExempt(info.idno,r.first);
-  const G=ov.G!=null&&ov.G!==''?+ov.G:r.amt,H=rpRD(G*0.03),I=rpRD(H*0.1),J=rpRD(G*0.83);
+  const has=v=>v!=null&&v!=='',D=has(ov.D)?+ov.D:r.daily,T=has(ov.T)?+ov.T:r.ot;
+  const G=has(ov.G)?+ov.G:D+T,H=rpRD(G*0.03),I=rpRD(H*0.1),J=rpRD(G*0.83);
   const Kauto=ex?0:rpRD(J*0.016/2),Lauto=rpRD(J*0.0066/2);
   const K=ov.K!=null&&ov.K!==''?+ov.K:Kauto,L=ov.L!=null&&ov.L!==''?+ov.L:Lauto;
-  return{info,ex,G,H,I,J,K,L,M:G-K-L-H-I,Kman:ov.K!=null&&ov.K!=='',Lman:ov.L!=null&&ov.L!=='',Gman:ov.G!=null&&ov.G!==''};
+  return{info,ex,D,T,Dman:has(ov.D),Tman:has(ov.T),G,H,I,J,K,L,M:G-K-L-H-I,Kman:ov.K!=null&&ov.K!=='',Lman:ov.L!=null&&ov.L!=='',Gman:ov.G!=null&&ov.G!==''};
 }
 const rpMask=v=>{v=String(v||'');return v.length>8?v.slice(0,8)+'*'.repeat(v.length-8):v};
 function rpBar(title,extra){return `<div class="vp-bar"><b>${title}</b><input type="month" id="rp-month" value="${RP_MONTH}" style="width:auto"><span class="sp"></span>${extra}<button class="btn primary" type="button" id="rp-xlsx">엑셀 다운로드 (A4)</button><span class="vp-msg" id="rp-msg"></span></div>`}
@@ -1638,16 +1706,16 @@ function gsDraw(){
   const tr=rows.map((r,i)=>{const ov=ovs[r.key]||{},c=gsCalc(r,ov),job=ov.P||'가이드',custom=job&&!GS_JOBS.includes(job);
     const inp2=(f,v,cls,ph)=>`<input class="f ${cls||''}" data-gk="${esc(r.key)}" data-gf="${f}" value="${esc(v)}" placeholder="${ph||''}">`;
     return `<tr><td class="c">${i+1}</td><td class="c">${esc(rpDateText(r.dates))}</td><td class="c"><b>${esc(r.name)}</b>${c.info.ko?'':' <span class="bad" title="admin › 가이드 목록에 없음">목록 없음</span>'}</td><td class="c">${esc(rpMask(c.info.idno))}</td><td>${esc(r.tour.agent||'')}</td><td class="c">${r.days}</td>
-      <td>${inp2('G',c.Gman?c.G:'','num',rpWon(r.amt))}</td><td class="n">${rpWon(c.H)}</td><td class="n">${rpWon(c.I)}</td><td class="n">${rpWon(c.J)}</td>
+      <td>${inp2('D',c.D||'','num'+(c.Dman?' man':''),'')}</td><td>${inp2('T',c.T||'','num'+(c.Tman?' man':''),'')}</td><td>${inp2('G',c.G||'','num'+(c.Gman?' man':''),'')}</td><td class="n">${rpWon(c.H)}</td><td class="n">${rpWon(c.I)}</td><td class="n">${rpWon(c.J)}</td>
       <td>${inp2('K',c.Kman?c.K:'','num'+(c.Kman?' man':''),rpWon(c.ex?0:rpRD(c.J*0.016/2)))}</td><td>${inp2('L',c.Lman?c.L:'','num'+(c.Lman?' man':''),rpWon(rpRD(c.J*0.0066/2)))}</td><td class="n"><b>${rpWon(c.M)}</b></td>
       <td><input class="f date" type="date" data-gk="${esc(r.key)}" data-gf="N" value="${esc(ov.N||'')}"></td><td>${inp2('O',ov.O||'','','')}</td>
       <td><select class="f" data-gk="${esc(r.key)}" data-gf="Psel">${[...GS_JOBS,'기타'].map(j=>`<option ${(custom?'기타':job)===j?'selected':''}>${j}</option>`).join('')}</select>${custom||ov.Psel==='기타'?inp2('P',custom?job:'','','직종 직접 입력'):''}</td>
       <td class="c">${esc(c.info.bank||'')}</td><td class="c">${esc(c.info.acct||'')}</td><td class="n">${rpWon(r.cash)}</td><td class="c">${c.ex?`<span class="warn">${c.ex}</span>`:''}</td></tr>`}).join('');
-  const tot=rows.reduce((a,r)=>{const c=gsCalc(r,ovs[r.key]||{});['G','H','I','J','K','L','M'].forEach(k=>a[k]+=c[k]);a.S+=r.cash;return a},{G:0,H:0,I:0,J:0,K:0,L:0,M:0,S:0});
-  P.innerHTML=rpBar(`투어가이드 정산 · ${rpYM(RP_MONTH)}`,'')+`<p class="vp-hint">투어 정산 › 가이드 비용의 총액(일비+OT)을 그 달 근무일만큼 넣습니다(달을 넘는 근무는 날짜 비율로 나눔). 일비·고용보험·산재보험은 칸에 숫자를 넣으면 그 금액으로 바뀝니다(비우면 자동). 고용보험은 만 65세 이상·외국인(주민번호 뒷자리 5·6) 제외. 현금사용분 = 결제 수단 "가이드(이름)" 금액. 입력한 값은 서버에 저장되어 어느 PC에서든 같게 보입니다.</p>
-    <div class="scroll rp"><table class="rpt"><thead><tr>${['번호','날짜','이름','주민등록번호','행사명','기간','일비','소득세','지방소득세','산재신고보수','고용보험','산재보험','세후 실지급','지급일','비고','직종','은행','계좌번호','현금사용분','고용보험 제외'].map(h=>`<th>${h}</th>`).join('')}</tr></thead>
-    <tbody>${tr||'<tr><td colspan="20" class="empty">이 달에 정산할 가이드 비용이 없습니다. (투어 운영 현황 › 투어 정산 › 가이드 비용)</td></tr>'}</tbody>
-    ${rows.length?`<tfoot><tr><td colspan="6" class="c"><b>합 계</b></td>${['G','H','I','J','K','L','M'].map(k=>`<td class="n"><b>${rpWon(tot[k])}</b></td>`).join('')}<td colspan="5"></td><td class="n"><b>${rpWon(tot.S)}</b></td><td></td></tr></tfoot>`:''}</table></div>`;
+  const tot=rows.reduce((a,r)=>{const c=gsCalc(r,ovs[r.key]||{});['D','T','G','H','I','J','K','L','M'].forEach(k=>a[k]+=c[k]);a.S+=r.cash;return a},{D:0,T:0,G:0,H:0,I:0,J:0,K:0,L:0,M:0,S:0});
+  P.innerHTML=rpBar(`투어가이드 정산 · ${rpYM(RP_MONTH)}`,'')+`<p class="vp-hint">투어 정산 › 가이드 비용의 일비·OT를 그 달 날짜별로 더해 자동으로 넣습니다. 총액 = 일비 + OT(자동 계산). 일비·OT·총액·고용보험·산재보험은 칸에 숫자를 고쳐 넣으면 그 금액으로 바뀝니다(칸을 비우면 다시 자동). 고용보험은 만 65세 이상·외국인(주민번호 뒷자리 5·6) 제외. 현금사용분 = 결제 수단 "가이드(이름)" 금액. 입력한 값은 서버에 저장되어 어느 PC에서든 같게 보입니다.</p>
+    <div class="scroll rp"><table class="rpt"><thead><tr>${['번호','날짜','이름','주민등록번호','행사명','기간','일비','OT','총액','소득세','지방소득세','산재신고보수','고용보험','산재보험','세후 실지급','지급일','비고','직종','은행','계좌번호','현금사용분','고용보험 제외'].map(h=>`<th>${h}</th>`).join('')}</tr></thead>
+    <tbody>${tr||'<tr><td colspan="22" class="empty">이 달에 정산할 가이드 비용이 없습니다. (투어 운영 현황 › 투어 정산 › 가이드 비용)</td></tr>'}</tbody>
+    ${rows.length?`<tfoot><tr><td colspan="6" class="c"><b>합 계</b></td>${['D','T','G','H','I','J','K','L','M'].map(k=>`<td class="n"><b>${rpWon(tot[k])}</b></td>`).join('')}<td colspan="5"></td><td class="n"><b>${rpWon(tot.S)}</b></td><td></td></tr></tfoot>`:''}</table></div>`;
 }
 /* 차량정산: 투어 정산 › 차량 비용, 사용 시작일이 그 달인 것 · 업체별 소계 */
 function vsRows(month){
@@ -1715,29 +1783,29 @@ async function gsExcel(){
   await rpJs('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
   const ovs=rpLS('hk-gs-'+RP_MONTH),rows=gsRows(RP_MONTH),y=RP_MONTH.slice(0,4),m=+RP_MONTH.slice(5,7),sheet=`${y}년${m}월`;
   const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet(sheet,{pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,margins:{left:0.2,right:0.2,top:0.04,bottom:0.2,header:0.1,footer:0.1}}});
-  [5.1,16.1,11.6,15.6,19.2,5.8,11,9,9,10.8,11,9,11,12.3,12.8,9.5,9.8,18.6,12.3,11].forEach((w,i)=>ws.getColumn(i+1).width=w);
+  [5.1,16.1,11.6,15.6,19.2,5.8,11,10,11,9,10.8,11,9,11,12.3,12.8,9.5,9.8,18.6,12.3,11,11].forEach((w,i)=>ws.getColumn(i+1).width=w);
   const F=(sz,b)=>({name:'맑은 고딕',size:sz,bold:!!b});
-  ws.mergeCells('A1:P1');const t=ws.getCell('A1');t.value=`${y}년 ${m}월 하킴트래블코리아 인건비 지급내역`;t.font=F(14,1);t.alignment={horizontal:'center',vertical:'middle'};
-  const H=['번호','날짜','이름','주민등록번호','행사명','기간','일비','소득세','지방소득세','산재신고보수','고용보험','산재보험','세후 실지급','지급일','비고','직종','은행','계좌번호','현금사용분'];
+  ws.mergeCells('A1:R1');const t=ws.getCell('A1');t.value=`${y}년 ${m}월 하킴트래블코리아 인건비 지급내역`;t.font=F(14,1);t.alignment={horizontal:'center',vertical:'middle'};
+  const H=['번호','날짜','이름','주민등록번호','행사명','기간','일비','OT','총액','소득세','지방소득세','산재신고보수','고용보험','산재보험','세후 실지급','지급일','비고','직종','은행','계좌번호','현금사용분'];
   H.forEach((h,i)=>{const c=ws.getCell(3,i+1);c.value=h;c.font=F(10,1);c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFD9D9D9'}};c.alignment={horizontal:'center',vertical:'middle'};c.border=XBOX});
   const n=Math.max(rows.length,1),first=4,last=first+n-1,ex=[];
   for(let k=0;k<n;k++){const R=first+k,r=rows[k],ov=r?ovs[r.key]||{}:{},c=r?gsCalc(r,ov):null;
-    const v=[k+1,r?rpDateText(r.dates):'',r?r.name:'',r?(c.info.idno||''):'',r?(r.tour.agent||''):'',r?r.days:null,r?c.G:null,
-      {formula:`ROUNDDOWN(G${R}*3%,-1)`},{formula:`ROUNDDOWN(H${R}*10%,-1)`},{formula:`ROUNDDOWN(G${R}*83%,-1)`},
-      r&&(c.Kman||c.ex)?c.K:{formula:`ROUNDDOWN(J${R}*1.6%/2,-1)`},r&&c.Lman?c.L:{formula:`ROUNDDOWN(J${R}*0.66%/2,-1)`},{formula:`G${R}-K${R}-L${R}-H${R}-I${R}`},
+    const v=[k+1,r?rpDateText(r.dates):'',r?r.name:'',r?(c.info.idno||''):'',r?(r.tour.agent||''):'',r?r.days:null,r?c.D:null,r?c.T:null,r&&c.Gman?c.G:{formula:`G${R}+H${R}`},
+      {formula:`ROUNDDOWN(I${R}*3%,-1)`},{formula:`ROUNDDOWN(J${R}*10%,-1)`},{formula:`ROUNDDOWN(I${R}*83%,-1)`},
+      r&&(c.Kman||c.ex)?c.K:{formula:`ROUNDDOWN(L${R}*1.6%/2,-1)`},r&&c.Lman?c.L:{formula:`ROUNDDOWN(L${R}*0.66%/2,-1)`},{formula:`I${R}-M${R}-N${R}-J${R}-K${R}`},
       r&&ov.N?pd(ov.N):null,r?(ov.O||''):'',r?(ov.P||'가이드'):'',r?(c.info.bank||''):'',r?(c.info.acct||''):'',r?r.cash:0];
-    v.forEach((x,i)=>{const cell=ws.getCell(R,i+1);cell.value=x;cell.font=F(9);cell.alignment={horizontal:'center',vertical:'middle'};cell.border=XBOX;if(i>=6&&i<=12||i===18)cell.numFmt=XNUM;if(i===13)cell.numFmt='mm-dd-yy'});
-    if(r&&c.ex){ex.push(R);const nc=ws.getCell(R,20);nc.value=c.ex;nc.font=F(9)}
+    v.forEach((x,i)=>{const cell=ws.getCell(R,i+1);cell.value=x;cell.font=F(9);cell.alignment={horizontal:'center',vertical:'middle'};cell.border=XBOX;if(i>=6&&i<=14||i===20)cell.numFmt=XNUM;if(i===15)cell.numFmt='mm-dd-yy'});
+    if(r&&c.ex){ex.push(R);const nc=ws.getCell(R,22);nc.value=c.ex;nc.font=F(9)}
     ws.getRow(R).height=21.75;}
   const T=last+1;ws.mergeCells(`A${T}:C${T}`);const tc=ws.getCell(`A${T}`);tc.value='합   계';
-  for(let i=1;i<=19;i++){const c=ws.getCell(T,i);c.font=F(9,1);c.alignment={horizontal:'center',vertical:'middle'};c.border=XBOX}
-  ['G','H','I','J','K','L','M','S'].forEach(L=>{const c=ws.getCell(`${L}${T}`);c.value={formula:`SUM(${L}${first}:${L}${last})`};c.numFmt=XNUM});
+  for(let i=1;i<=21;i++){const c=ws.getCell(T,i);c.font=F(9,1);c.alignment={horizontal:'center',vertical:'middle'};c.border=XBOX}
+  ['G','H','I','J','K','L','M','N','O','U'].forEach(L=>{const c=ws.getCell(`${L}${T}`);c.value={formula:`SUM(${L}${first}:${L}${last})`};c.numFmt=XNUM});
   [1,2,3].forEach(i=>ws.getRow(i).height=21.75);ws.getRow(T).height=21.75;
   const N1=T+2,N3=T+4;
   ws.mergeCells(`A${N1}:E${N3}`);const a=ws.getCell(`A${N1}`);a.value='관광통역안내사 필요경비 공제율 2026년 7월 1일 17%\n월보수액 = 사업소득금액 * 83%\n고용보험 1.6% (본인 0.8%) 산재보험 0.66% (본인 0.33%)';a.font=F(9);a.alignment={horizontal:'left',vertical:'middle',wrapText:true};
   ws.mergeCells(`F${N1}:J${N3}`);const b=ws.getCell(`F${N1}`);b.value='고용보험 제외대상 - 만65세이상, 외국인(체류자격 F2,F5,F6)\n  ☞ 산재보험만 가입\n매년 7월 1일 필요경비 공제율 변경 확인 필요';b.font=F(9);b.alignment={horizontal:'center',vertical:'middle',wrapText:true};
-  [['산재보수신고',{formula:`J${T}`}],['고용보수신고',{formula:`N${N1}-N${N3}`}],['고용제외대상자',ex.length?{formula:ex.map(R=>'J'+R).join('+')}:0]].forEach(([l,f],i)=>{const R=N1+i;ws.mergeCells(`L${R}:M${R}`);const c=ws.getCell(`L${R}`);c.value=l;c.font=F(11);c.alignment={horizontal:'center',vertical:'middle'};c.border=XBOX;ws.getCell(`M${R}`).border=XBOX;const v=ws.getCell(`N${R}`);v.value=f;v.numFmt=XNUM;v.font=F(11);v.border=XBOX;v.alignment={horizontal:'center',vertical:'middle'}});
-  ws.pageSetup.printArea=`A1:T${N3}`;
+  [['산재보수신고',{formula:`L${T}`}],['고용보수신고',{formula:`N${N1}-N${N3}`}],['고용제외대상자',ex.length?{formula:ex.map(R=>'L'+R).join('+')}:0]].forEach(([l,f],i)=>{const R=N1+i;ws.mergeCells(`L${R}:M${R}`);const c=ws.getCell(`L${R}`);c.value=l;c.font=F(11);c.alignment={horizontal:'center',vertical:'middle'};c.border=XBOX;ws.getCell(`M${R}`).border=XBOX;const v=ws.getCell(`N${R}`);v.value=f;v.numFmt=XNUM;v.font=F(11);v.border=XBOX;v.alignment={horizontal:'center',vertical:'middle'}});
+  ws.pageSetup.printArea=`A1:V${N3}`;
   await rpSave(wb,`${y}년 ${m}월 하킴트래블코리아 인건비 지급내역.xlsx`);
 }
 async function vsExcel(){
@@ -1771,7 +1839,7 @@ async function vsExcel(){
 document.getElementById('vou-page').addEventListener('change',e=>{if(!RP_MODE)return;const el=e.target;
   if(el.id==='rp-month'){if(/^\d{4}-\d{2}$/.test(el.value)){RP_MONTH=el.value;document.title=(RP_MODE==='gs'?'투어가이드 정산 · ':'차량정산 · ')+RP_MONTH;rpLoadOv('hk-'+RP_MODE+'-'+RP_MONTH).then(()=>RP_MODE==='gs'?gsDraw():vsDraw())}return}
   if(el.dataset.gk){const k='hk-gs-'+RP_MONTH,o=rpLS(k),r=o[el.dataset.gk]=o[el.dataset.gk]||{},f=el.dataset.gf;
-    if(f==='Psel'){r.Psel=el.value;r.P=el.value==='기타'?'':el.value}else if(f==='G'||f==='K'||f==='L'){const v=String(el.value).replace(/[^\d]/g,'');if(v)r[f]=+v;else delete r[f]}else r[f]=el.value;
+    if(f==='Psel'){r.Psel=el.value;r.P=el.value==='기타'?'':el.value}else if(f==='D'||f==='T'||f==='G'||f==='K'||f==='L'){const v=String(el.value).replace(/[^\d]/g,'');if(v)r[f]=+v;else delete r[f]}else r[f]=el.value;
     rpLS(k,o);gsDraw();return}
 });
 document.getElementById('vou-page').addEventListener('click',async e=>{if(!RP_MODE)return;const b=e.target.closest('#rp-xlsx');if(!b)return;const m=document.getElementById('rp-msg');b.disabled=true;if(m)m.textContent='엑셀 만드는 중…';
