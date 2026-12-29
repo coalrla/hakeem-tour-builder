@@ -4771,7 +4771,11 @@ const QD_CSS = `.hq-doc{--plum:#2A1240;--plum2:#4A2A73;--gold:#A87A24;--gold2:#C
 .hq-doc .qd-day li.hl-t,.hq-doc .qd-day li.hl-s{background:var(--gsoft);border-radius:6px;margin:1px 0 1px 6px;padding:3px 8px 3px 12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.hq-doc .qd-day li.hl-s:not(.hl-t){background:var(--qzb,#f3eefb)}.hq-doc .qd-day li.hl-t:before{background:var(--gold)}.hq-doc .qd-day li.hl-s:not(.hl-t):before{background:var(--qz,var(--plum2))}.hq-doc .qd-hl{display:inline-block;margin-left:7px;font-size:9.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;border-radius:99px;padding:0 6px;vertical-align:1px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.hq-doc .qd-hl.t{color:var(--gold);border:1px solid var(--gold2)}.hq-doc .qd-hl.s{color:var(--qz,var(--plum2));border:1px solid var(--qz,var(--plum2));background:var(--qzb,transparent)}.hq-doc .qd-hlk{font-size:11.5px;color:var(--mut);margin:-2px 0 6px}.hq-doc .qd-hlk .qd-hl{margin:0 2px 0 0}
 @media print{.hq-doc{max-width:none}.hq-doc .qd-day,.hq-doc .qd-pbox,.hq-doc table,.hq-doc .qd-facts{break-inside:avoid}}`;
 // Included / Not included / Remarks / Tour condition of a quotation: the automatic wording (staff can replace each list: s.manual)
+// Single off (2026-12-29): s.noSingle true = "견적 제외" (price box only), 'all' = "전체 제외" (hotel table, Single Supple. and its remark too). The total never changes.
+const qdNsOf = v => v === 'all' ? 'all' : !!v;
+const qdNoSS = s => s.noSingle === 'all' && (s.hotelCities || []).length ? { ...s, hotelCities: s.hotelCities.map(c => ({ ...c, hotels: (c.hotels || []).map(h => ({ ...h, ss: 0 })) })) } : s;
 function qdLists(s) {
+  s = qdNoSS(s);
   let inc = s.included || [], exc = [...(s.excluded || [])];
   if (!(s.hotels || []).length && inc.some(x => /breakfast at hotel/i.test(x))) { inc = inc.filter(x => !/breakfast at hotel/i.test(x)); if (!exc.some(x => /hotel/i.test(x))) exc.unshift('Hotel accommodation and breakfast'); }
   const it = (s.itinerary || []).length;
@@ -4799,6 +4803,7 @@ function qdHot(s) {
   const f = qdHotOf(s); return { lo: C.reduce((a, c) => a + Math.min(...c.hotels.map(f)), 0), hi: C.reduce((a, c) => a + Math.max(...c.hotels.map(f)), 0) };
 }
 function quoteDoc(s) {
+  s = qdNoSS(s);
   // hotel breakfast only when the quote actually has hotels (none chosen, or land-only version -> drop it)
   if (!(s.hotels || []).length && (s.included || []).some(x => /breakfast at hotel/i.test(x))) { s = { ...s, included: s.included.filter(x => !/breakfast at hotel/i.test(x)), excluded: [...(s.excluded || [])] }; if (!s.excluded.some(x => /hotel/i.test(x))) s.excluded.unshift('Hotel accommodation and breakfast'); }
   const e = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -4837,7 +4842,7 @@ function quoteDoc(s) {
   const sv = s.services || [], svcSum = k => sv.filter(x => x.type === k).reduce((a, x) => a + (x.amount || 0), 0);
   const svcCats = [['veh', 'Vehicle Fee'], ['guide', 'Guide Fee'], ['flight', 'Flight · KTX Fee'], ['other', 'Other Services Fee']].filter(([k]) => sv.some(x => x.type === k));
   const nCat = svcCats.length + (p.hotelPerPerson ? 1 : 0), bigLbl = p.landPerPerson ? 'Tour Fee' : nCat > 1 ? 'Total Fee' : svcCats.length ? svcCats[0][1] : 'Hotel Fee';
-  const GR = s.fmt === 'group', OC = qdOcc(s), OT = qdOcc({ ...s, noSingle: false, price: { ...p, hotelPerPerson: 1 } }), /* hotel table: also on a land-only quotation, and always with the single price */
+  const GR = s.fmt === 'group', OC = qdOcc(s), OT = qdOcc({ ...s, noSingle: s.noSingle === 'all', price: { ...p, hotelPerPerson: 1 } }), /* hotel table: also on a land-only quotation; the single price stays unless "전체 제외" */
     SX = s.noSingle || !GR, SG = !s.noSingle && !GR && OC.length > 1 ? OC.find(x => x.o === 1) : null, /* FIT price box (2026-12-29): shared room and total in the box, single room on its own line below */
     SGO = SG && HC.every(c => c.hotels.every(h => { const o = h.occ || []; return o.some(y => +y.o > 1 && +y.n > 0) && o.every(y => +y.o !== 1 || y.n === 0); })), /* "optional" only when it is known that nobody is in a single room */ rng = x => x.lo === x.hi ? usd(x.lo) : `${usd(x.lo)} – ${usd(x.hi)}`;
   return `<div class="hq-doc">
@@ -4964,12 +4969,12 @@ const pdfName = s => String(s || 'Hakeem Travel Korea').replace(/[\\/:*?"<>|·]+
 function qdEditable(ov) { ov.querySelectorAll('.hq-doc [data-qtl]').forEach(u => { u.contentEditable = 'true'; u.spellCheck = false; u.title = '눌러서 바로 수정 · Enter = 새 줄 · 자동 저장'; }); }
 function qdRedraw() { const ov = $('qd-overlay'), d = ov && ov.querySelector('.hq-doc'); if (!d || !qdSnap) return; d.outerHTML = quoteDoc(qdSnap); if (qdSnap.draft && !qdSnap.noEdit) qdEditable(ov); qdKoHint(); }
 // FIT (per guest + total) or Group (per guest only: land, twin, single), chosen in the preview; kept on the request, so the buyer's page and the mailed PDF follow it
-function qdFmtBar(s) { const g = s.fmt === 'group'; return `<span class="qd-fmt" title="FIT: 랜드피 · 트윈 · 싱글 1인 금액 + 총액 · Group: 1인 금액만">${[['fit', 'FIT', !g], ['group', 'Group', g]].map(([k, l, on]) => `<button type="button" class="btn sm${on ? '' : ' ghost'}" data-qdfmt="${k}" aria-pressed="${on}">${l}</button>`).join('')}<button type="button" class="btn sm${s.noSingle ? '' : ' ghost'}" data-qdfmt="nosingle" aria-pressed="${!!s.noSingle}" title="누르면 위쪽 금액 상자에서 Single room 금액이 빠집니다. 호텔 표의 Single 가격과 총액은 그대로입니다">Single 제외</button></span><span class="hint" id="qf-msg">${qdFmtNote(s)}</span>`; }
+function qdFmtBar(s) { const g = s.fmt === 'group'; return `<span class="qd-fmt" title="FIT: 랜드피 · 트윈 · 싱글 1인 금액 + 총액 · Group: 1인 금액만">${[['fit', 'FIT', !g], ['group', 'Group', g]].map(([k, l, on]) => `<button type="button" class="btn sm${on ? '' : ' ghost'}" data-qdfmt="${k}" aria-pressed="${on}">${l}</button>`).join('')}${[['nosingle-all', 'Single 전체 제외', s.noSingle === 'all', '견적(금액 상자)과 호텔 표에서 Single 금액을 모두 뺍니다. 총액은 그대로입니다'], ['nosingle', 'Single 견적 제외', s.noSingle === true, '견적(금액 상자)에서만 Single 금액을 뺍니다. 호텔 표의 Single 가격과 총액은 그대로입니다']].map(([k, l, on, t]) => `<button type="button" class="btn sm${on ? '' : ' ghost'}" data-qdfmt="${k}" aria-pressed="${on}" title="${t}">${l}</button>`).join('')}</span><span class="hint" id="qf-msg">${qdFmtNote(s)}</span>`; }
 const qdFmtNote = s => (s.hotelCities || []).length && s.price && s.price.hotelPerPerson && !qdOcc(s).length ? '<span style="color:#b3261e">트윈·싱글 금액을 나눌 수 없어 평균으로 나옵니다 (객실 수·요금 확인)</span>' : s.fmt === 'group' ? '1인 금액만' : '1인 + 총액';
 async function qdFmtSet(k) {
   const ov = $('qd-overlay'), s = qdSnap; if (!ov || !s || !s.draft) return;
-  if (k === 'nosingle') { // Single 제외: on / off, kept on the request so the buyer's page and the mailed PDF follow it
-    s.noSingle = !s.noSingle; qdRedraw(); const bar = ov.querySelector('.qd-fmt'); $('qf-msg').remove(); bar.outerHTML = qdFmtBar(s);
+  if (k === 'nosingle' || k === 'nosingle-all') { // Single 견적 제외 / 전체 제외: one of the two or off, kept on the request so the buyer's page and the mailed PDF follow it
+    const v = k === 'nosingle-all' ? 'all' : true; s.noSingle = s.noSingle === v ? false : v; qdRedraw(); const bar = ov.querySelector('.qd-fmt'); $('qf-msg').remove(); bar.outerHTML = qdFmtBar(s);
     const id = String(s.ref || '').replace(/-Q\d+$/, ''), r = typeof current !== 'undefined' && current && current.id === id ? current : null; if (r) r.qdNoSingle = s.noSingle; if (typeof bFromReq !== 'undefined' && bFromReq && bFromReq.id === id) bFromReq.qdNoSingle = s.noSingle;
     try { await api('/api/admin/qdtext?id=' + encodeURIComponent(id), { method: 'POST', body: JSON.stringify({ noSingle: s.noSingle }) }); } catch (err) { if ($('qf-msg')) $('qf-msg').textContent = '선택 저장 실패 · ' + KERR(err); }
     return;
@@ -5066,7 +5071,7 @@ function qdMode(s, mode) {
   // price by room sharing and FIT / Group: a quotation saved before 2026-12-28 has none, so a draft of the open request takes them from here
   if (s.draft) { const mine = typeof current !== 'undefined' && current && current.id && String(s.ref || '').indexOf(current.id) === 0;
     if (mine && typeof wf !== 'undefined' && wf && wf.hotels) try { const live = hotelCities(), nm = x => String(x || '').trim().toLowerCase(); (s.hotelCities || []).forEach(c => { const m = live.find(x => nm(x.city) === nm(c.city)); if (m) (c.hotels || []).forEach(h => { if ((h.occ || []).some(x => x.n !== undefined)) return; const y = m.hotels.find(z => z.key && z.key === h.key) || m.hotels.find(z => nm(z.name) === nm(h.name) && z.rooms === h.rooms); if (y && Math.abs(y.perPerson - h.perPerson) < 5) h.occ = y.occ; }); }); } catch (_) {}
-    s.noSingle = mine ? !!current.qdNoSingle : !!s.noSingle;
+    s.noSingle = qdNsOf(mine ? current.qdNoSingle : s.noSingle);
     s.fmt = mine && current.qdFmt ? current.qdFmt : s.fmt || (p.landPerPerson || mode === 'hotel' ? qdFmtOf(null, n) : 'fit'); }
   if (mode === 'land') { s.docKind = 'Land quotation'; s.hideOther = QD_HIDE_OTHER; p.hotelPerPerson = 0; p.totalPerPerson = p.landPerPerson; p.total = p.landPerPerson * n; s.hotels = []; s.hotelCities = null; s.hotelOptions = null; p.hotelOptions = null; s.included = (s.included || []).filter(x => !/^hotel accommodation/i.test(x)); /* no hotel names or prices */ if (!(s.excluded || []).some(x => /hotel/i.test(x))) (s.excluded ||= []).unshift('Hotel accommodation (quoted separately)'); }
   else if (mode === 'hotel') { s.docKind = 'Hotel quotation'; p.landPerPerson = 0; p.landWas = 0; p.totalPerPerson = p.hotelPerPerson || 0; p.total = (p.hotelPerPerson || 0) * n; s.services = []; p.servicesPerPerson = 0; p.servicesTotal = 0; s.itinerary = []; s.included = []; s.excluded = []; s.vehicle = ''; s.manual = s.manual && s.manual.remarks ? { remarks: s.manual.remarks } : {}; s.noEdit = true;
