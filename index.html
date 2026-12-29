@@ -1197,7 +1197,7 @@ html.tall-frame .itin-map:not(.full) { position: static; }
   <p class="g-vip" id="g-vip" hidden></p>
   <div id="g-up" class="g-form" hidden>
     <div class="g-two"><label>First name<input id="g-first" autocomplete="given-name"></label><label>Last name<input id="g-last" autocomplete="family-name"></label></div><input type="hidden" id="g-name">
-    <label for="g-email-id">Email</label><div class="g-mail"><input id="g-email-id" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="name"><span>@</span><input id="g-email-dom" autocapitalize="off" spellcheck="false" placeholder="company.com" list="g-mail-doms"></div><datalist id="g-mail-doms"><option value="gmail.com"><option value="outlook.com"><option value="hotmail.com"><option value="yahoo.com"><option value="icloud.com"></datalist><input type="hidden" id="g-email">
+    <label for="g-email-id">Email</label><div class="g-mail"><input id="g-email-id" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="name"><span>@</span><input id="g-email-dom" autocomplete="off" aria-label="Email, part after @" autocapitalize="off" spellcheck="false" placeholder="company.com" list="g-mail-doms"></div><datalist id="g-mail-doms"><option value="gmail.com"><option value="outlook.com"><option value="hotmail.com"><option value="yahoo.com"><option value="icloud.com"></datalist><input type="hidden" id="g-email">
     <label for="g-country-in">Country</label><div class="combo" id="g-country-box"><input id="g-country-in" role="combobox" aria-expanded="false" aria-controls="g-country-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Type to search"><ul class="combo-list" id="g-country-list" role="listbox" hidden></ul></div><input type="hidden" id="g-country">
     <label><span>Phone <span class="g-opt">(optional)</span></span><span class="g-phone-row"><select id="g-dial" aria-label="Country calling code"><option value="">Code</option></select><input id="g-phone-num" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="1012345678" aria-label="Phone number, digits only"></span><input id="g-phone" type="hidden"></label>
     <label>4-digit PIN<input id="g-pw" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password"></label>
@@ -3419,14 +3419,17 @@ function companyOf(email, name) {
   const w = p[Math.max(0, i)];
   return !w || FREE_MAIL.includes(w) ? name : w.replace(/[-_]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 }
-// sign-up email in two parts (name @ domain); typing @ or pasting a full address in the first box fills both
+// sign-up email in two parts (name @ domain); a full address in either box (typed, pasted or filled in by the browser) fills both
 function gMail() {
   const a = document.getElementById('g-email-id'), b = document.getElementById('g-email-dom');
   if (a.value.includes('@')) { const [x, ...y] = a.value.split('@'); a.value = x.trim(); if (y.join('@').trim()) b.value = y.join('@').trim(); b.focus(); }
-  b.value = b.value.replace(/^@+/, '');
-  document.getElementById('g-email').value = a.value.trim() && b.value.trim() ? `${a.value.trim()}@${b.value.trim()}` : '';
+  b.value = b.value.replace(/^[@\s]+/, '');
+  const full = b.value.trim().match(/^([^@]+)@+([^@]+)$/); if (full) { a.value = full[1].trim(); b.value = full[2].trim(); }
+  const dom = b.value.trim().replace(/@+$/, '');
+  document.getElementById('g-email').value = a.value.trim() && dom ? `${a.value.trim()}@${dom}` : '';
 }
-['g-email-id', 'g-email-dom'].forEach(id => document.getElementById(id).addEventListener('input', gMail));
+const gMailOk = () => { gMail(); return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(document.getElementById('g-email').value); };
+['g-email-id', 'g-email-dom'].forEach(id => ['input', 'change'].forEach(t => document.getElementById(id).addEventListener(t, gMail)));
 // first and last name are sent as one name ("First Last")
 ['g-first', 'g-last'].forEach(id => document.getElementById(id).addEventListener('input', () => { const f = document.getElementById('g-first').value.trim(), l = document.getElementById('g-last').value.trim(); document.getElementById('g-name').value = f && l ? `${f} ${l}` : ''; }));
 // PIN in four boxes: each box takes one digit and moves on; the hidden original field keeps the 4-digit value the form reads
@@ -3488,8 +3491,11 @@ document.getElementById('gate').addEventListener('click', async e => {
   if (b.dataset.g) { showGate(b.dataset.g); gateMsg(''); return; }
   const v = id => document.getElementById(id).value.trim();
   if (b.id === 'g-signup') {
+    const mailOk = gMailOk();
     const body = { email: v('g-email'), name: v('g-name'), company: companyOf(v('g-email'), v('g-name')), country: v('g-country'), phone: phoneVal(), password: document.getElementById('g-pw').value, website: v('g-website'), promo: v('g-promo'), ...(VIP_INVITE ? { invite: VIP_INVITE } : {}) };
-    if (!body.name || !body.country || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)) return gateMsg('Please fill in your first and last name, country and a valid email.');
+    if (!body.name) return gateMsg('Please fill in your first and last name.');
+    if (!mailOk) return gateMsg('Please check your email. It should look like name@company.com.');
+    if (!body.country) return gateMsg('Please choose your country from the list.');
     if (!/^\d{4}$/.test(body.password)) return gateMsg('Please choose a 4-digit PIN.');
     if (body.password !== document.getElementById('g-pw2').value) return gateMsg('The two PINs do not match.');
     b.disabled = true; gateMsg('Creating your access code…', true);
@@ -4687,7 +4693,7 @@ function gPhoneSync() {
   up.insertAdjacentHTML('afterbegin', '<div class="gs-head" aria-live="polite"></div>');
   document.getElementById('g-signup').insertAdjacentHTML('beforebegin', '<div class="gs-nav"><button type="button" class="btn ghost" id="gs-back">Back</button><button type="button" class="btn" id="gs-next">Next</button></div>');
   const val = id => ((document.getElementById(id) || {}).value || '').trim();
-  const need = { 1: () => val('g-first') ? '' : 'Please enter your first name.', 2: () => val('g-email-id') && val('g-email-dom').includes('.') ? '' : 'Please enter your work email.', 3: () => val('g-country') ? '' : 'Please choose your country from the list.' };
+  const need = { 1: () => val('g-name') ? '' : 'Please enter your first and last name.', 2: () => gMailOk() ? '' : 'Please check your email. It should look like name@company.com.', 3: () => val('g-country') ? '' : 'Please choose your country from the list.' };
   let step = 1;
   function go(n) {
     step = Math.max(1, Math.min(4, n)); up.dataset.step = step;
