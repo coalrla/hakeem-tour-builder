@@ -6470,16 +6470,34 @@ const invSumAll = () => invAll().reduce((a, o) => a + invTotals(o.v).grand, 0);
 const invOkDiff = () => { const k = current && current.invoiceOk, n = invSumAll(); return k && Math.abs(n - (+k.usd || 0)) > 0.005 ? `승인 때 US$ ${amt2(k.usd)} → 지금 US$ ${amt2(n)}: 승인 후 금액이 바뀌었습니다.` : ''; };
 function invApproval() {
   const k = current && current.invoiceOk, boss = invBoss();
+  const q = current && current.invoiceAsk;
   return `<div class="step" id="w-invok"><h3>인보이스 승인 <span class="done">${k ? `승인됨 · ${esc(k.by)} ${fmtT(k.at)}` : '승인 전'}</span></h3>
     <p class="hint">${k ? '직원 모두 이 투어의 인보이스 PDF·메일 발송·수정본 발행을 할 수 있습니다.' : boss ? '승인하면 직원 모두 이 투어의 인보이스 PDF·메일 발송·수정본 발행을 할 수 있습니다.' : '관리자가 승인하면 PDF·메일 발송·수정본 발행을 할 수 있습니다.'}</p>
     <p class="hint" id="i-okdiff" style="color:#b42318"${invOkDiff() ? '' : ' hidden'}>${invOkDiff()}</p>
+    ${q && (!k || invOkDiff()) ? `<p class="hint" id="i-askinfo">승인 요청함 · ${esc(q.by)} ${fmtT(q.at)} · US$ ${amt2(q.usd)}</p>` : ''}
+    ${boss ? '' : `<div class="acts"><button class="btn" id="i-ask"${invAskOn() ? '' : ' hidden'}>${invAskLabel()}</button><span class="saved" id="i-askmsg"></span></div>`}
     ${boss ? `<div class="acts">${!k || invOkDiff() ? `<button class="btn" id="i-ok">${k ? '바뀐 금액으로 다시 승인' : '승인'} (US$ ${amt2(invSumAll())})</button>` : ''}${k ? '<button class="btn ghost" id="i-unok">승인 취소</button>' : ''}<span class="saved" id="i-okmsg"></span></div>` : ''}</div>`;
 }
 // approve what is saved: anything typed a moment ago is saved first, so the approved amount is the one on the screen
 async function invApprove(ok) {
   const id = current.id; if (ok) await saveWorkflow(null);
   const d = await api('/api/admin/invoiceok?id=' + encodeURIComponent(id), { method: 'POST', body: JSON.stringify({ ok }) });
+  if (ok && current && current.id === id) current.invoiceAsk = null;
   if (current && current.id === id) { current.invoiceOk = d.invoiceOk; drawWorkflow(); if ($('i-okmsg')) $('i-okmsg').textContent = ok ? '승인 완료' : '승인 취소됨'; }
+  if (d.told && current && current.id === id && $('i-okmsg')) $('i-okmsg').textContent = d.told.sent ? `승인 완료 · ${d.told.by}님에게 메일을 보냈습니다` : `승인 완료 · ${d.told.by}님에게 메일을 보내지 못했습니다: ${d.told.why}`;
+}
+// approval request (2026-12-30): staff who finished the invoice tell the manager by mail; once the manager approves, the one who asked gets a mail.
+// Kept on the request (current.invoiceAsk), set by the server only. Shown until approved, and again when the amount moved after the approval.
+const invAskOn = () => !(current && current.invoiceOk) || !!invOkDiff();
+const invAskLabel = () => `${current && current.invoiceAsk ? '승인 다시 요청' : '승인 요청'} (US$ ${amt2(invSumAll())})`;
+document.addEventListener('input', () => setTimeout(() => { const b = $('i-ask'); if (b && current && !b.disabled) { b.hidden = !invAskOn(); b.textContent = invAskLabel(); } }, 0));
+async function invAsk() {
+  const id = current.id; await saveWorkflow(null); // the manager sees what is saved
+  if (!current || current.id !== id) return;
+  if (!invAskOn()) { if ($('i-askmsg')) $('i-askmsg').textContent = '저장한 금액이 승인받은 금액과 같아 요청을 보내지 않았습니다.'; return; }
+  if ($('i-ask')) $('i-ask').disabled = true; if ($('i-askmsg')) $('i-askmsg').textContent = '메일 보내는 중…';
+  const d = await api('/api/admin/invoiceok?id=' + encodeURIComponent(id), { method: 'POST', body: JSON.stringify({ ask: true }) });
+  if (current && current.id === id) { current.invoiceAsk = d.invoiceAsk; drawWorkflow(); if ($('i-askmsg')) $('i-askmsg').textContent = `관리자에게 승인 요청 메일을 보냈습니다 (US$ ${amt2(d.invoiceAsk.usd)}).`; }
 }
 function invBlock(v, ix) {
   const sx = invSx(ix), main = ix < 0, open = main ? invOpen : !!invOpenX[ix];
@@ -6630,6 +6648,7 @@ $('wfinv').addEventListener('click', e => {
   const b = e.target.closest('button, a'); if (!b) return;
   const ix = invIx(b), sx = invSx(ix), id = b.id.replace(/-x\d+$/, ''), v = invOf(ix), msgEl = () => $('i-msg' + sx) || $('i-nmsg'), err = x => { if (msgEl()) msgEl().textContent = KERR(x); };
   if (id === 'i-issue') { e.preventDefault(); b.disabled = true; return issueInvoice(false).catch(err); }
+  if (id === 'i-ask') { b.disabled = true; return invAsk().catch(x => { if ($('i-ask')) $('i-ask').disabled = false; if ($('i-askmsg')) $('i-askmsg').textContent = x.status && x.status !== 401 && x.status !== 503 ? x.message : KERR(x); }); }
   if (id === 'i-ok' || id === 'i-unok') { if (id === 'i-unok' && !invArm(b, 'unok', '한 번 더 누르면 승인 취소')) return; b.disabled = true; return invApprove(id === 'i-ok').catch(x => { b.disabled = false; if ($('i-okmsg')) $('i-okmsg').textContent = KERR(x); }); }
   if (id === 'i-newbox') { invAddBox = !invAddBox; drawWorkflow(); return; }
   if (id === 'i-new-cancel') { invAddBox = false; drawWorkflow(); return; }
@@ -6645,6 +6664,7 @@ $('wfinv').addEventListener('click', e => {
   if (id === 'i-void') {
     if (ix < 0 && (wf.invoices || []).length) { if (msgEl()) msgEl().textContent = '추가 인보이스가 있어 기본 인보이스는 취소할 수 없습니다. 추가 인보이스를 먼저 삭제하세요.'; return; }
     if (!invArm(b, 'void' + sx, ix < 0 ? '한 번 더 누르면 발급 취소 (내용 삭제)' : '한 번 더 누르면 이 인보이스 삭제 (번호는 다시 쓰지 않음)')) return;
+    if (ix < 0) current.invoiceAsk = null;
     if (ix < 0) { delete wf.invoice; current.invoiceOk = null; } else { wf.invoices.splice(ix, 1); if (!wf.invoices.length) delete wf.invoices; invOpenX = {}; }
     return saveWorkflow(null, ix < 0 ? '인보이스 발급 취소됨' : '추가 인보이스 삭제됨').catch(err);
   }
