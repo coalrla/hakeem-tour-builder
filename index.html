@@ -81,8 +81,8 @@ button, input, textarea { font: inherit; color: inherit; }
 .pkg { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; scroll-snap-align: start; text-align: left; font: inherit; color: inherit; padding: 0; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
 .pkg:hover, .pkg:focus-visible { border-color: var(--accent); box-shadow: 0 6px 18px rgba(91, 61, 145, .14); }
 .pkg.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
-.pkg-ph { position: relative; aspect-ratio: 16 / 9; background: var(--accent-soft); }
-.pkg-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pkg-ph { position: relative; overflow: hidden; aspect-ratio: 16 / 9; background: var(--accent-soft); }
+.pkg-ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; } /* same height whatever the photo's shape */
 .pkg-ph small { position: absolute; right: 6px; bottom: 4px; font-size: .62rem; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .7); }
 .pkg-b { padding: 12px 14px 14px; display: grid; gap: 5px; flex: 1; align-content: start; }
 .pkg-b b { font-size: 1.02rem; line-height: 1.3; }
@@ -2342,6 +2342,7 @@ function buildItinerary(sel) {
     dep.transfers = ['BUS_STN', 'ICN']; dep.tickets = [[`KTX Busan–Seoul (${lux ? '1st' : 'standard'} class)`, lux ? CONFIG.tickets.ktx1st : CONFIG.tickets.ktx]]; }
   if (isExtra(last)) Object.assign(dep, { route: `${REGION_NAME[last]} → Incheon`, lines: ['Hotel check-out', 'Transfer to Incheon International Airport by private vehicle'], transfers: [], drive: last });
   days.push(withTour(dep, last, 'dep'));
+  packDays(days, sel); // a special package's day order and added places
   const meals = (Array.isArray(sel.meals) ? sel.meals : []).filter(m => m === 'lunch' || m === 'dinner');
   // meals on touring days and travel days between cities (not the arrival day, free days or the departure day)
   // meals are on by default on touring days and travel days between cities (untick: sel.mealOff);
@@ -2354,6 +2355,30 @@ function buildItinerary(sel) {
 // The vehicle and guide still meet the group at the station (d.drive stays), only the road leg becomes a train ride.
 const KTX_EXTRA = { jeonju: { station: 'Yongsan Station', fare: 33000 } };
 const ktxMoveCity = (from, to) => { const sc = c => c === 'seoul' || c === 'seoul2'; const x = sc(from) ? to : sc(to) ? from : null; return x && KTX_EXTRA[x] ? x : null; };
+// a special package's own choices made by staff (2026-12-30): sel.dayOrd = { stay: [slot, …] } the order of days inside a stay, sel.stopAdd = { dayKey: [sight keys] }
+// places added to a day. They come with the package (/api/packages) and go back with the request, so the buyer sees, and is priced for, what staff made.
+// The same function is in hakeem-core.js (server) and index.html (buyer page); staff get them as builder edits, see 'get' in hakeem-core.js.
+function packDays(days, sel) {
+  const at = sel.arrival, dated = /^\d{4}-\d{2}-\d{2}$/.test(at || ''), dmzShut = L => dated && L.some((d, i) => (d.stops || []).some(s => s.key === 'DMZ PEACE TOUR') && sightClosedOn('DMZ PEACE TOUR', isoPlus(at, i)));
+  for (const [stay, ord] of Object.entries(sel.dayOrd || {})) {
+    if (!Array.isArray(ord) || !ord.length) continue;
+    const idx = days.map((d, i) => d.slot && d.slot.split(':')[0] === stay ? i : -1).filter(i => i >= 0), was = days.slice();
+    const list = idx.map(i => days[i]).sort((a, b) => ((ord.indexOf(a.slot) + 1) || 99) - ((ord.indexOf(b.slot) + 1) || 99));
+    idx.forEach((i, j) => { days[i] = list[j]; });
+    if (dmzShut(days) && !dmzShut(was)) was.forEach((d, i) => { days[i] = d; }); // the DMZ would fall on a closing day: this stay keeps the usual order
+  }
+  for (const d of days) {
+    const k = d.slot || 't:' + d.title, off = (sel.stopOff || {})[k], add = (Array.isArray((sel.stopAdd || {})[k]) ? sel.stopAdd[k] : []).filter(x => typeof x === 'string').map(x => ({ key: x, price: SIGHTS[x] ?? 0, added: true }));
+    if (d.kind === 'tour') d.stops.push(...add.filter(a => !d.stops.some(s => s.key === a.key)));
+    else if (d.kind === 'free' && add.length) Object.assign(d, { kind: 'tour', stops: add, title: `Custom day in ${REGION_NAME[d.region]}`, blurb: '', area: d.region === 'seoul' ? 'seoul_city' : d.region, route: REGION_NAME[d.region] });
+    else if (d.kind === 'transfer' && d.moveFrom) {
+      const city = (d.adds && d.adds[0] && d.adds[0].city) || d.moveCity || (d.moveFrom === 'arr' ? d.moveTo : d.moveFrom);
+      if (Array.isArray(off)) d.adds = (d.adds || []).filter(a => !off.includes(a.key));
+      if (add.length) d.adds = [...(d.adds || []), ...add.filter(a => !(d.adds || []).some(s => s.key === a.key)).map(a => ({ ...a, city, when: city === d.moveFrom ? 'before' : 'after' }))];
+    }
+  }
+  return days;
+}
 function moveDay(from, to, lux, sel) {
   const d = { kind: 'transfer', region: to, title: `${REGION_NAME[from]} to ${REGION_NAME[to]}`, route: `${REGION_NAME[from]} → ${REGION_NAME[to]}`, transfers: [], tickets: [] };
   // to or from another city: private vehicle (d.drive = the vehicle and guide for the day); Jeju has no road, so a domestic flight via the other city's nearer airport
@@ -2426,10 +2451,10 @@ EXTRA_KEYS.forEach(c => { CITY_NAME[c] = EXTRA_CITY[c].en; }); // other cities (
 const SEASON_NAME = { spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' };
 const TIER_NAME = { B: 'Budget', R: 'Regular', L: 'Luxury' };
 const CONCEPT_NAME = { classic: 'Classic Korea', family: 'Family', romantic: 'Couple', beauty: 'K-Beauty', wellness: 'Wellness', tech: 'Tech & Innovation', education: 'Education' };
-const sel = { market: 'other', country: '', foc: 0, meals: [], moveTour: {}, vehicle: 'std', season: 'spring', tier: 'R', concept: 'classic', pax: 10, seoul: true, jeju: true, busan: true, seoul2: true, order: ['seoul', 'jeju', 'busan', 'seoul2'], nSeoul: 4, nJeju: 3, nBusan: 3, nSeoul2: 1, swaps: {}, lotte: null, hanbok: null, mealOff: {}, mealOn: {}, luggage: false, depLocal: false, addons: [] };
+const sel = { market: 'other', country: '', foc: 0, meals: [], moveTour: {}, vehicle: 'std', season: 'spring', tier: 'R', concept: 'classic', pax: 10, seoul: true, jeju: true, busan: true, seoul2: true, order: ['seoul', 'jeju', 'busan', 'seoul2'], nSeoul: 4, nJeju: 3, nBusan: 3, nSeoul2: 1, swaps: {}, lotte: null, hanbok: null, mealOff: {}, mealOn: {}, luggage: false, depLocal: false, addons: [], dayOrd: {}, stopAdd: {} };
 // ---- 추천 Program (2026-12-17): staff keep one recommended trip per market on the admin page (장소 관리 › 투어 프로그램); /api/recommended sends it.
 // It is the first itinerary a buyer sees for the market. Anything the buyer already changed is left alone; 'swap-reset' goes back to it. No recommendation saved (or no answer) = the built-in default.
-const REC_K = ['order', 'seoul', 'jeju', 'busan', 'seoul2', 'nSeoul', 'nJeju', 'nBusan', 'nSeoul2', 'swaps', 'moveTour', 'stopOrd', 'stopOff', ...EXTRA_KEYS.flatMap(c => [c, 'n' + c[0].toUpperCase() + c.slice(1)])];
+const REC_K = ['order', 'seoul', 'jeju', 'busan', 'seoul2', 'nSeoul', 'nJeju', 'nBusan', 'nSeoul2', 'swaps', 'moveTour', 'stopOrd', 'stopOff', 'dayOrd', 'stopAdd', ...EXTRA_KEYS.flatMap(c => [c, 'n' + c[0].toUpperCase() + c.slice(1)])];
 const REC_DEF = JSON.parse(JSON.stringify(Object.fromEntries(REC_K.filter(k => k in sel).map(k => [k, sel[k]]))));
 let RECS = null, recMarket = '';
 let PKGS = [], PKG_ON = '', PKG_WANT = (() => { try { return new URLSearchParams(location.search).get('pkg') || ''; } catch { return ''; } })(); // special packages (2026-12-18): PKG_ON = the package the buyer started from
@@ -2712,7 +2737,7 @@ document.addEventListener('change', e => {
   if (e.target.dataset.mvOn) { const k = e.target.dataset.mvOn; if (e.target.checked) { const [f, to] = k.split('>'); const dd = (lastDays || []).find(x => x.moveKey === k), o = moveTourOptions(f, to, sel).filter(x => festOk(x, dd && dd.iso)).find(x => !moveTourTaken(f, to, x.value, sel)); if (o) sel.moveTour[k] = o.value; } else delete sel.moveTour[k]; render(); return; }
   if (e.target.dataset.mv) { sel.moveTour[e.target.dataset.mv] = e.target.value; render(); return; }
   const s = e.target.closest('select[data-slot]'); if (!s) return;
-  sel.swaps[s.dataset.slot] = s.value; render();
+  sel.swaps[s.dataset.slot] = s.value; if (sel.stopAdd) delete sel.stopAdd[s.dataset.slot]; render(); // a package's added places belong to the day they were added to
 });
 // travel-day lines with the chosen sightseeing in place: after check-out, and after arrival before the hotel
 // a transfer day with a tour: the tour's places and the transfer steps form one list the buyer can drag into any order (sel.stopOrd['mv:<from>><to>'])
@@ -3118,11 +3143,11 @@ hkFetch('/api/recommended').then(r => r.ok ? r.json() : null).then(j => { const 
 // ---- special packages (2026-12-18): /api/packages = staff-published trips (English title, line, photo, trip set-up). A card fills the builder
 // with that trip as a starting point; the buyer can change anything and the request carries the package (r.pkg). ?pkg=<id> opens one directly
 // (links from the homepage and mails).
-const PKG_K = ['order', 'seoul', 'jeju', 'busan', 'seoul2', 'nSeoul', 'nJeju', 'nBusan', 'nSeoul2', 'swaps', 'moveTour', 'stopOrd', 'stopOff', 'concept', 'meals', 'mealOn', 'mealOff', 'hanbok', 'luggage'];
+const PKG_K = ['order', 'seoul', 'jeju', 'busan', 'seoul2', 'nSeoul', 'nJeju', 'nBusan', 'nSeoul2', 'swaps', 'moveTour', 'stopOrd', 'stopOff', 'dayOrd', 'stopAdd', 'concept', 'meals', 'mealOn', 'mealOff', 'hanbok', 'luggage'];
 const pkgNights = k => ['nSeoul', 'nJeju', 'nBusan', 'nSeoul2'].reduce((n, x, i) => n + ((['seoul', 'jeju', 'busan', 'seoul2'][i] === 'seoul' ? k.sel.seoul !== false : k.sel[['seoul', 'jeju', 'busan', 'seoul2'][i]]) ? +k.sel[x] || 0 : 0), 0);
 const pkgCities = k => [...new Set((k.sel.order || []).filter(c => c === 'seoul' ? k.sel.seoul !== false : k.sel[c]).map(c => ({ seoul: 'Seoul', seoul2: 'Seoul', jeju: 'Jeju', busan: 'Busan' })[c]).filter(Boolean))].join(' · ');
 function pkgPhoto(k) {
-  if (k.photo) return { u: k.photo, credit: '' };
+  if (k.photo) return { u: k.photo, credit: /^https:\/\/[^/]*visitkorea\.or\.kr\//.test(k.photo) ? 'Korea Tourism Organization' : '' };
   try { const days = buildItinerary({ ...JSON.parse(JSON.stringify(sel)), ...JSON.parse(JSON.stringify(k.sel)), arrival: '' }); for (const d of days) for (const st of d.stops || []) { const ph = PHOTO[st.key]; if (ph && ph.u && !ph.off) return { u: ph.u, credit: 'Korea Tourism Organization' }; } } catch {}
   return null;
 }
@@ -3153,7 +3178,7 @@ function pkgClear() { // the trip stays as it is; only the package label goes. "
 }
 document.addEventListener('click', e => {
   const c = e.target.closest('[data-pkg]'); if (c) { pkgApply(c.dataset.pkg, true); return; }
-  if (e.target.closest('#pkg-x')) { pkgClear(); sel.swaps = {}; sel.moveTour = {}; sel.stopOrd = {}; sel.stopOff = {}; recMarket = ''; recSnap = ''; render(); }
+  if (e.target.closest('#pkg-x')) { pkgClear(); sel.swaps = {}; sel.moveTour = {}; sel.stopOrd = {}; sel.stopOff = {}; sel.dayOrd = {}; sel.stopAdd = {}; recMarket = ''; recSnap = ''; render(); }
 });
 hkFetch('/api/packages').then(r => r.ok ? r.json() : null).then(j => { const v = j && (j.packages || (j.data && j.data.packages)); if (Array.isArray(v)) { PKGS = v.filter(k => k && k.id && k.title && k.sel && typeof k.sel === 'object'); renderPkgs(); if (PKG_WANT && PKGS.some(k => k.id === PKG_WANT)) { pkgApply(PKG_WANT, true); PKG_WANT = ''; } } }).catch(() => {});
 hkFetch('/api/calendar').then(r => r.ok ? r.json() : null).then(j => { const v = j && (j.peak || (j.data && j.data.peak)); if (!Array.isArray(v)) return;
@@ -3299,7 +3324,7 @@ document.addEventListener('click', e => { const a = e.target.closest('[data-mail
     <label class="mb-f mb-b"><span>Message</span><textarea readonly data-mbv="body" rows="12">${x(body)}</textarea><button type="button" class="btn ghost" data-mbc="body">Copy</button></label>
     <div class="mb-a"><a class="btn" href="${x(a.href)}" target="_blank" rel="noopener">Open mail app</a><button type="button" class="btn ghost" data-mbc="all">Copy all</button></div></div>`;
   m.hidden = false; });
-document.getElementById('swap-reset').addEventListener('click', () => { sel.swaps = {}; sel.moveTour = {}; sel.stopOrd = {}; sel.stopOff = {}; sel.half = {}; recMarket = ''; recSnap = ''; render(); });
+document.getElementById('swap-reset').addEventListener('click', () => { sel.swaps = {}; sel.moveTour = {}; sel.stopOrd = {}; sel.stopOff = {}; sel.dayOrd = {}; sel.stopAdd = {}; sel.half = {}; recMarket = ''; recSnap = ''; render(); });
 // the order of places inside a day: drag a place up or down (kept in sel.stopOrd, sent with the request like the other choices)
 buildItinerary = (orig => s => { const days = orig(s), so = s.stopOrd || {};
   days.forEach(d => { const ord = d.kind === 'tour' && so[d.slot || 't:' + d.title]; if (!Array.isArray(ord) || !ord.length) return;
@@ -3968,6 +3993,7 @@ function editAgain(i) {
   const x = MY.items[i], s = x.sent; if (!s || !s.sel) return;
   const src = JSON.parse(JSON.stringify(s.sel));
   for (const k of Object.keys(sel)) if (k in src) sel[k] = src[k];
+  for (const k of ['stopOrd', 'stopOff', 'dayOrd', 'stopAdd']) sel[k] = src[k] || {}; // the places and days as they were sent
   if (!('seoul2' in src)) sel.seoul2 = false; // sent before the second Seoul stay existed
   sel.order = orderOf(sel);
   if (sel.country) sel.market = marketOf(sel.country);
