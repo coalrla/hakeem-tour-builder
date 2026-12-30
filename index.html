@@ -3,6 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+/* Tablets held upright (iPad, Galaxy Tab: 600–900px wide): show the computer layout, scaled to fit. Phones, computers and landscape are unchanged. */
+(function () {
+  var m = document.querySelector('meta[name=viewport]'), s = Math.min(screen.width, screen.height);
+  if (!m || !navigator.maxTouchPoints || s < 600 || s > 900) return;
+  function fit() {
+    var o = screen.orientation && screen.orientation.type;
+    var up = o ? o.indexOf('portrait') === 0 : matchMedia('(orientation: portrait)').matches;
+    m.content = up ? 'width=1200' : 'width=device-width, initial-scale=1';
+  }
+  fit(); addEventListener('orientationchange', fit);
+})();
+</script>
 <title>Design Your Korea Tour · Hakeem Travel Korea</title>
 <meta name="description" content="Build a private Korea tour: day-by-day itinerary, then request your quotation.">
 <meta property="og:type" content="website">
