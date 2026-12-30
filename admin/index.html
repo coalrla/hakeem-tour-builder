@@ -1976,10 +1976,47 @@ function slabGroups(S) {
 }
 const slabVeh = p => { const K = { staria: 'Van', solati: 'Minibus', bus: 'Coach bus', county: 'Minibus (County)' }; return p.fleet ? p.fleet.map(f => `${f.n > 1 ? f.n + ' × ' : ''}${K[f.t]}`).join(' + ') : p.n > 1 ? `${p.n} × Coach bus` : K[p.tour]; };
 // price of a group = the rate worked out for its smallest size; FOC guests travel free (vehicles count them, their land cost without margin is shared by the paying guests)
-function slabTable(days, sel) {
+function slabTable(days, sel, sheet = slabSheet()) {
   const S = bSlabOf(sel);
-  return slabGroups(S).map(([a, b]) => { const foc = Math.max(0, Math.min(FOC_MAX, +S.foc[a] || 0, a, MAX_PAX - a)), heads = a + foc, s1 = { ...sel, county: countyFor(sel, heads, b + foc) }, r = priceFor(days, heads, s1); // County only for groups that stay within 11–13
-    return { range: [a, b], foc, heads, perPerson: foc ? mround((r.perPerson * heads - r.margin * foc) / a, CONFIG.roundTo) : r.perPerson, plan: planFor(heads, sel.market, sel.luggage, sel.vehMan, s1.county) }; });
+  return slabGroups(S).map(([a, b]) => { const foc = Math.max(0, Math.min(FOC_MAX, +S.foc[a] || 0, a, MAX_PAX - a)), heads = a + foc, s1 = { ...sel, county: countyFor(sel, heads, b + foc) }, r = sheet ? sheetPrice(days, heads, s1, sheet) : priceFor(days, heads, s1); // County only for groups that stay within 11–13
+    return { range: [a, b], foc, heads, perPerson: foc ? mround((r.perPerson * heads - r.margin * foc) / a, CONFIG.roundTo) : r.perPerson, plan: planFor(heads, sel.market, sel.luggage, sel.vehMan, s1.county), vehSkip: !!r.vehSkip }; });
+}
+// 2026-12-30: the cost sheet staff edited on the request (Hotel tab) also prices the slab groups, as it already does the Land Fee. Sheet = one group size; the edits are carried to the other sizes:
+// per-person items: as on the sheet · group items: same unit price and same change in quantity (removed = removed), vehicle prices only for groups using that vehicle · added items: whole amount shared by the group · margin: same difference in US$
+const slabSheet = () => { try { return !pgm && wf && wf.cost && wf.land && wf.land.manual && current && bFrom && bFrom === current.id ? wf.cost : null; } catch (_) { return null; } };
+const csKind = x => String(x.item || '').split(/\s*[\d(×]/)[0].trim(); // '투어 차량 2일 (대형버스)' -> '투어 차량'
+const csType = x => /차량|픽업/.test(csKind(x)) ? (String(x.item).match(/\(([^()]*)\)\s*$/) || ['', ''])[1].split(' + ')[0] : /윙바디/.test(x.item) ? 'wing' : '';
+// site lines paired with the edited lines: the first rule that fits, each line once
+function csPair(site, edited, rules) {
+  const left = edited.slice(), pair = new Map();
+  for (const same of rules) for (const s of site) { if (pair.has(s)) continue; const i = left.findIndex(e => same(s, e)); if (i >= 0) pair.set(s, left.splice(i, 1)[0]); }
+  return { pair, added: left };
+}
+const CS_RULES = [(s, e) => s.item === e.item, (s, e) => csKind(s) === csKind(e) && csType(s) === csType(e), (s, e) => !!s.detail && s.detail === e.detail];
+const CS_SUPP = [(s, e) => s.item === e.item && +s.day === +e.day, (s, e) => +s.day === +e.day];
+// the site's own sheet the edits are compared with: at the group size of the site's sheet now, or at the size on the edited sheet, whichever has more lines in common
+function sheetRef(days, sel, m) {
+  const hit = c => c.common.filter(x => m.common.some(y => y.item === x.item && +y.qty === +x.qty)).length, a = costBreakdown(days, { ...sel, county: bSel.county }), n = Math.max(1, +m.basePax || 1);
+  if (n === a.basePax) return a; const b = costBreakdown(days, { ...sel, county: countyFor(bSel, n) }, n); return hit(b) > hit(a) ? b : a;
+}
+function sheetPrice(days, heads, sel, m) {
+  const ref = sheetRef(days, sel, m), own = costBreakdown(days, sel, heads), fx = +m.fx || CONFIG.fx, qtyOf = x => +x.unit ? +x.qty || 0 : 0; let vehSkip = false;
+  const C = csPair(ref.common, m.common, CS_RULES), S = csPair(ref.supp, m.supp, CS_SUPP);
+  let common = C.added.reduce((t, x) => t + (+x.unit || 0) * (+x.qty || 0), 0), supp = S.added.reduce((t, x) => t + (+x.usd || 0), 0);
+  for (const x of own.common) {
+    const kind = ref.common.filter(y => csKind(y) === csKind(x)), same = kind.filter(y => csType(y) === csType(x)), from = same.length ? same : kind;
+    if (!from.length) { common += x.unit * x.qty; continue; } // this size needs something the sheet's size does not (guide, luggage truck): site price
+    const was = from.reduce((t, y) => t + y.qty, 0), now = from.reduce((t, y) => t + (C.pair.has(y) ? qtyOf(C.pair.get(y)) : 0), 0), e = same.length ? C.pair.get(same[0]) : null;
+    if (!same.length && kind.some(y => { const z = C.pair.get(y); return z && +z.unit && +z.unit !== +y.unit; })) vehSkip = true;
+    common += (e && +e.unit ? +e.unit : x.unit) * (was ? x.qty * now / was : x.qty);
+  }
+  const suppLeft = ref.supp.slice();
+  for (const x of own.supp) {
+    const i = suppLeft.findIndex(y => y.item === x.item && y.day === x.day); if (i < 0) { supp += x.usd; continue; }
+    const y = suppLeft.splice(i, 1)[0], e = S.pair.get(y), v = e ? +e.usd || 0 : 0; supp += v === y.usd ? x.usd : y.usd ? x.usd * v / y.usd : x.usd + v;
+  }
+  const margin = own.parts.margin + (+m.margin || 0) - ref.parts.margin, personal = m.personal.reduce((t, x) => t + (+x.unit || 0), 0);
+  return { perPerson: mround(common / fx / heads + personal / fx + margin + supp / heads, CONFIG.roundTo), margin, vehSkip };
 }
 const slabSnap = (days, sel) => slabTable(days, sel).map(x => ({ min: x.range[0], max: x.range[1], foc: x.foc, perPerson: x.perPerson, vehicle: slabVeh(x.plan) }));
 // County minibus option (11–13 travelling): staff only, shown when the group (or a slab group) can be 11–13
@@ -2001,7 +2038,15 @@ const bSlabCard = () => { const S = bSlabOf(bSel); if (!S.on) return ''; const d
   if (!t.length) return `<div style="flex:1 0 100%"><span class="hint">Slab: 구간이 없습니다 · Min/Max나 구간 입력을 확인하세요</span></div>`;
   // compact: small cells side by side (vehicle on hover), foldable (the fold is remembered)
   return `<details id="b-slab" style="flex:1 0 100%;margin-top:6px"${bOpen.slab === false ? '' : ' open'}><summary class="hint" style="cursor:pointer">Slab · Land Fee / paying guest (호텔 별도 · 구간 최소 인원 기준)</summary>
-    <div style="display:flex;flex-wrap:nowrap;gap:4px;margin-top:5px;overflow-x:auto">${t.map((x, i) => `<div style="flex:1 1 0;min-width:58px;border:1px solid rgba(128,128,128,.35);border-radius:7px;padding:3px 4px;line-height:1.25;text-align:center" title="${esc(vehicleKo(x.plan))}"><div style="font-size:11px;font-weight:700">${x.range[0] === x.range[1] ? x.range[0] : x.range.join('–')}명</div><div style="font-size:13px;font-weight:700">${money(x.perPerson)}${i && x.perPerson > t[i - 1].perPerson ? ' <i title="앞 구간보다 비쌉니다 · 구간이나 FOC를 확인하세요">⚠</i>' : ''}</div><div style="font-size:10.5px" class="hint">FOC <input type="number" min="0" max="${FOC_MAX}" data-bslab="foc" data-bslabk="${x.range[0]}" value="${x.foc}" style="width:34px;padding:0 2px"></div></div>`).join('')}</div></details>`; };
+    <div style="display:flex;flex-wrap:nowrap;gap:4px;margin-top:5px;overflow-x:auto">${t.map((x, i) => `<div style="flex:1 1 0;min-width:58px;border:1px solid rgba(128,128,128,.35);border-radius:7px;padding:3px 4px;line-height:1.25;text-align:center" title="${esc(vehicleKo(x.plan))}"><div style="font-size:11px;font-weight:700">${x.range[0] === x.range[1] ? x.range[0] : x.range.join('–')}명</div><div style="font-size:13px;font-weight:700">${money(x.perPerson)}${i && x.perPerson > t[i - 1].perPerson ? ' <i title="앞 구간보다 비쌉니다 · 구간이나 FOC를 확인하세요">⚠</i>' : ''}</div><div style="font-size:10.5px" class="hint">FOC <input type="number" min="0" max="${FOC_MAX}" data-bslab="foc" data-bslabk="${x.range[0]}" value="${x.foc}" style="width:34px;padding:0 2px"></div></div>`).join('')}</div>${bSlabNote(t)}</details>`; };
+// what the slab prices are based on when staff changed the cost sheet or typed a Land Fee
+function bSlabNote(t) {
+  const m = slabSheet(), L = typeof wf !== 'undefined' && wf && wf.land, mine = L && L.manual && current && bFrom && bFrom === current.id, out = [];
+  if (m) out.push('원가표에서 고친 내용 반영됨'); if (m && costStale()) out.push('⚠ 일정이 바뀌기 전 원가표 기준 · Hotel 탭 원가 세부내용을 확인하세요');
+  if (t.some(x => x.vehSkip)) out.push('고친 차량 단가는 같은 차량을 쓰는 구간에만 반영');
+  if (mine && +L.perPerson !== costCalc(m || siteCost()).perPerson) out.push(`직접 입력한 Land Fee ${money(+L.perPerson)}는 Slab에 반영되지 않음`);
+  return out.length ? `<div class="hint" style="margin-top:4px">${out.join(' · ')}</div>` : '';
+}
 
 // ---- Guests joining / leaving mid-tour (2026-12-14): the group's vehicle and guide stay as planned for PAX + FOC (fixed). Joiners / leavers pay only their own separate transfer vehicle + what they use on the days they are with the group (tickets, meals, hanbok, water) + margin.
 const bPxcOf = s => Array.isArray(s && s.pxc) ? s.pxc : [];
@@ -2034,8 +2079,9 @@ const bPxcCard = () => { if (!bPxcOf(bSel).length) return ''; const days = built
 // ---- cost sheet (admin only): the same sums as priceFor, item by item, at the bracket's smallest group
 const T_KO = { ICN: '인천공항', GMP: '김포공항', SEL_STN: '서울역', PUS: '김해공항', BUS_STN: '부산역', CJU: '제주공항' };
 const PRETTY = k => k.toLowerCase().replace(/(^|[\s(&/-])([a-z])/g, (m, a, c) => a + c.toUpperCase()).replace(/\bDmz\b/g, 'DMZ').replace(/\bCoex\b/g, 'COEX').replace(/\bDdp\b/g, 'DDP').replace(/\bApec\b/g, 'APEC').replace(/\bBiff\b/g, 'BIFF').replace(/^Arte Museum\b/, 'ARTE MUSEUM').replace('Gamcheon Cultural Village', 'Gamcheon Culture Village').replace(/^O'sulloc/, 'O’sulloc'); // same spellings as the buyer page
-function costBreakdown(days, sel) {
-  const q = quoteFor(days, sel), base = q.bracket[0], p = planFor(base, sel.market, sel.luggage, sel.vehMan, countyFor(sel, q.heads)), V = CONFIG.vehicles, guide = isDriving(p) ? 0 : CONFIG.guide;
+// at = the sheet for exactly this many travelling (sel.county already decided for that size)
+function costBreakdown(days, sel, at) {
+  const q = at ? { ...priceFor(days, at, sel), bracket: [at, at] } : quoteFor(days, sel), base = q.bracket[0], p = planFor(base, sel.market, sel.luggage, sel.vehMan, at ? sel.county : countyFor(sel, q.heads)), V = CONFIG.vehicles, guide = isDriving(p) ? 0 : CONFIG.guide;
   const common = [], personal = [], supp = [];
   const tours = days.map((d, i) => ({ d, i })).filter(x => x.d.kind === 'tour');
   const transfers = days.flatMap((d, i) => paidTransfers(d).map(t => ({ t, day: i + 1 })));
