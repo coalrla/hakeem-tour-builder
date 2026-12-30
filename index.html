@@ -3709,7 +3709,8 @@ function qdOcc(s) {
   const p = s.price || {}, C = (s.hotelCities || []).filter(c => (c.hotels || []).length); if (!s.fmt || !p.hotelPerPerson || (s.pxc || []).length || !C.length) return [];
   const N = { 4: 'Quad', 3: 'Triple', 2: 'Twin', 1: 'Single' }, at = (h, o) => ((h.occ || []).find(x => +x.o === o && +x.pp > 0) || {}).pp, base = (p.landPerPerson || 0) + (p.servicesPerPerson || 0);
   const O = [4, 3, 2, 1].filter(o => C.every(c => c.hotels.every(h => at(h, o)))); if (O.length === 1 && O[0] === 1 && C.some(c => c.hotels.some(h => (h.occ || []).length > 1))) return []; // triple in one city, twin in the other: only the single is shared, so the average is shown
-  return O.filter(o => !(s.noSingle && o === 1)).map(o => ({ o, short: N[o], label: o === 1 ? 'Single room' : N[o] + ' sharing', lo: base + C.reduce((a, c) => a + Math.min(...c.hotels.map(h => at(h, o))), 0), hi: base + C.reduce((a, c) => a + Math.max(...c.hotels.map(h => at(h, o))), 0) }));
+  const fam = o => o > 1 && C.every(c => c.hotels.every(h => (h.occ || []).some(x => +x.o === o && x.f))); // every hotel's room for this sharing is a Family (twin) room: shown as "Family Twin", not "Triple sharing" (2026-12-30)
+  return O.filter(o => !(s.noSingle && o === 1)).map(o => ({ o, short: fam(o) ? 'Family Twin' : N[o], label: o === 1 ? 'Single room' : fam(o) ? 'Family Twin' : N[o] + ' sharing', lo: base + C.reduce((a, c) => a + Math.min(...c.hotels.map(h => at(h, o))), 0), hi: base + C.reduce((a, c) => a + Math.max(...c.hotels.map(h => at(h, o))), 0) }));
 }
 // Hotel total of a quotation (2026-12-28): guests x price per guest, added up by room sharing (occ[].n = paying guests), so the total always agrees with the prices listed.
 // Where only the average is shown (rooms cannot be split, guests joining later, older quotations without n) it stays average x PAX. qdHotOf: one hotel; qdHot: { lo, hi } for the cheapest / dearest hotel per city, null when no n is known.
