@@ -115,6 +115,7 @@ table.mt th:first-child,table.mt td:first-child{text-align:left;color:var(--mute
 @media (max-width:900px){.invgrid6{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 .rgn{font-size:11px;font-weight:700;color:var(--accent);margin:4px 0 1px}
 .rgn:first-child{margin-top:0}
+.invcol{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin:8px 0 2px}.invmore{display:flex;gap:8px;align-items:flex-end}.invcol label{display:flex;flex-direction:column;gap:2px;font-size:12px}
 .rgnrow td{background:var(--accent-soft);font-weight:700;font-size:12.5px;padding:4px 10px}
 .rgnrow select.vbulk{font-size:12px;font-weight:400;padding:2px 6px}
 .ln{display:flex;gap:6px;align-items:baseline;font-size:12.5px;line-height:1.55}
@@ -526,16 +527,21 @@ function rateFor(date){
   return earlier?{rate:state.rates[earlier],exact:false,from:earlier}:null;
 }
 /* 인보이스: 기본 인보이스(t.invoice) + 추가 인보이스(t.invoice.extra) — 합계·수금·원화 환산은 모두 합산 */
-function invList(t){const m=t.invoice;return[{usd:(m.items||[]).reduce((s,i)=>s+(num(i.usd)||0),0),rate:num(m.rate),got:num(m.collected)||0},...(m.extra||[]).map(x=>({usd:num(x.usd)||0,rate:num(x.rate),got:num(x.collected)||0}))]}
+/* 수금: 수금액(+ 부분 수금이면 추가 수금) · 상태 "수금 완료"를 고르면 수수료 등으로 덜 받아도 미수금은 0 */
+function invEnt(e,usd,rate){const more=(e.more||[]).reduce((s,x)=>s+(num(x.amt)||0),0),got=(num(e.collected)||0)+more,st=e.cst||'';
+  const done=got>0&&(st==='완료'||(st!=='부분'&&usd>0&&got>=usd));
+  return{usd,rate,got,st,done,bal:done?0:Math.max(0,usd-got)}}
+function invList(t){const m=t.invoice;return[invEnt(m,(m.items||[]).reduce((s,i)=>s+(num(i.usd)||0),0),num(m.rate)),...(m.extra||[]).map(x=>invEnt(x,num(x.usd)||0,num(x.rate)))]}
 function invTotal(t){return invList(t).reduce((s,x)=>s+x.usd,0)}
 function invGot(t){return invList(t).reduce((s,x)=>s+x.got,0)}
+function invBal(t){return invList(t).reduce((s,x)=>s+x.bal,0)}
 function invKRW(t){const l=invList(t).filter(x=>x.rate&&x.usd);return l.length?l.reduce((s,x)=>s+x.usd*x.rate,0):null}
-function invBalKRW(t){const l=invList(t).filter(x=>x.rate);return l.reduce((s,x)=>s+Math.max(0,x.usd-x.got)*x.rate,0)}
+function invBalKRW(t){const l=invList(t).filter(x=>x.rate);return l.reduce((s,x)=>s+x.bal*x.rate,0)}
 function invCollect(t){
-  const tot=invTotal(t),got=invGot(t);
-  if(!tot)return{k:'na',txt:'미발행'};
-  if(got>=tot)return{k:'done',txt:'수금 완료'};
-  if(got>0)return{k:'prog',txt:'부분 수금'};
+  const l=invList(t).filter(x=>x.usd>0);
+  if(!l.length)return{k:'na',txt:'미발행'};
+  if(l.every(x=>x.done))return{k:'done',txt:'수금 완료'};
+  if(l.some(x=>x.got>0))return{k:'prog',txt:'부분 수금'};
   return{k:'need',txt:'미수금'};
 }
 
@@ -615,11 +621,12 @@ function fromRow(r){
    if(S0&&Array.isArray(S0.vk))(t.vehicle||[]).forEach((v,i)=>{if(!v.kind&&S0.vk[i])v.kind=S0.vk[i]});
   if(S0&&Array.isArray(S0.gk))(t.guides||[]).forEach((g,i)=>{if(S0.gk[i]){g.auto=true;g.key=S0.gk[i]}});
    t.invoice.extra=S0&&Array.isArray(S0.invoices)?S0.invoices:(Array.isArray(M.invoices)?M.invoices:[]);
+   if(S0&&S0.invMain){const m=S0.invMain;if(m.first!=null)t.invoice.collected=m.first;if(m.firstDate!=null)t.invoice.collectedDate=m.firstDate;t.invoice.cst=m.cst||'';t.invoice.more=Array.isArray(m.more)?m.more:[]}
    if(S0){if(!S0.vehSkip&&Array.isArray(M.vehSkip))S0.vehSkip=M.vehSkip;if(!S0.dgSkip&&Array.isArray(M.dgSkip))S0.dgSkip=M.dgSkip}}
   return t;
 }
 function settleOut(t){
-  const S=Object.assign({},t.settle,{drivingGuide:!!t.drivingGuide,invoices:t.invoice.extra||[],vk:(t.vehicle||[]).map(v=>vkind(v)),gk:(t.guides||[]).map(g=>g.auto?(g.key||''):'')});
+  const S=Object.assign({},t.settle,{drivingGuide:!!t.drivingGuide,invMain:{first:t.invoice.collected,firstDate:t.invoice.collectedDate||'',cst:t.invoice.cst||'',more:t.invoice.more||[]},invoices:t.invoice.extra||[],vk:(t.vehicle||[]).map(v=>vkind(v)),gk:(t.guides||[]).map(g=>g.auto?(g.key||''):'')});
   if(S.cats)S.cats=Object.assign({},S.cats,{_meta:{dg:!!t.drivingGuide,vehSkip:S.vehSkip||[],dgSkip:S.dgSkip||[],invoices:t.invoice.extra||[]}});
   return S;
 }
@@ -629,7 +636,7 @@ function packSettle(S){
 }
 function toOps(t){
   return{vehicle:t.vehicle,hotels:t.hotels,ktx:t.ktx,flights:t.flights,guides:t.guides,sights:t.sights||[],
-    invoice:{rate:t.invoice.rate,rateDate:t.invoice.date||'',collected:t.invoice.collected,collectedDate:t.invoice.collectedDate,
+    invoice:{rate:t.invoice.rate,rateDate:t.invoice.date||'',collected:(()=>{const e=invList(t)[0];return e.got||t.invoice.collected})(),collectedDate:[t.invoice.collectedDate,...(t.invoice.more||[]).map(x=>x.date)].filter(Boolean).sort().pop()||t.invoice.collectedDate,
       extra:t.invoice.items.filter(i=>!i.fixed).map(i=>({desc:i.desc,usd:i.usd}))},
     settle:packSettle(settleOut(t))};
 }
@@ -1008,8 +1015,8 @@ function renderDash(){
     <tr><td>투어 예약 진행중</td>${mk.map(k=>`<td class="${byM[k].open?'open':''}">${byM[k].open?pk(byM[k].open,`cf:${k}:open`,1):0}</td>`).join('')}<td class="${sm('open')?'open':''}">${pk(sm('open'),'cf:all:open',1)}</td></tr></tbody></table></div>`:'<div class="empty" style="padding:10px">확정 투어가 없습니다.</div>';
   /* 인보이스 */
   const rows=state.tours.filter(t=>invTotal(t)>0&&t.invoice.date).map(t=>{
-    const tot=invTotal(t),got=Math.min(tot,invGot(t));
-    return{t,y:+t.invoice.date.slice(0,4),m:+t.invoice.date.slice(5,7)-1,usd:tot,krw:invKRW(t)||0,got,unp:tot-got};
+    const tot=invTotal(t),unp=invBal(t),got=tot-unp;
+    return{t,y:+t.invoice.date.slice(0,4),m:+t.invoice.date.slice(5,7)-1,usd:tot,krw:invKRW(t)||0,got,unp};
   });
   const A={};[Y,Y-1].forEach(y=>{A[y]={usd:Array(12).fill(0),krw:Array(12).fill(0),got:Array(12).fill(0),unp:Array(12).fill(0)}});
   rows.forEach(r=>{const a=A[r.y];if(!a)return;['usd','krw','got','unp'].forEach(k=>a[k][r.m]+=r[k])});
@@ -1188,6 +1195,8 @@ function renderDetail(){
   t.sights=t.sights||[];
   const sights=t.sights.map((r,i)=>`<tr><td>${inp(`sights.${i}.city`,r.city,{ph:'지역',cls:'w-sm'})}</td><td>${inp(`sights.${i}.date`,r.date,{type:'date',cls:'date',label:'방문 날짜'})}</td><td>${inp(`sights.${i}.name`,r.name,{ph:'관광지명'})}</td><td>${inp(`sights.${i}.pax`,r.pax,{ph:'인원',cls:'w-sm'})}</td><td>${inp(`sights.${i}.conf`,r.conf,{ph:'예약내용'})}</td><td>${stSel(`sights.${i}.status`,r.status,'관광지 예약 상태')}</td><td>${delBtn('sights',i)}</td></tr>`).join('');
   t.invoice.extra=t.invoice.extra||[];
+  const invColUI=(pre,e,tag)=>{const st=e.cst||'',more=e.more||[];
+    return `<div class="invcol"><label>수금 상태<select class="f" data-path="${pre}.cst" aria-label="수금 상태"><option value="">선택 (수금액이 없으면 미수금)</option><option value="완료" ${st==='완료'?'selected':''}>수금 완료</option><option value="부분" ${st==='부분'?'selected':''}>부분 수금</option></select></label>${st==='완료'?'<span class="note">수수료 등으로 인보이스보다 적게 받아도 미수금은 0으로 계산됩니다.</span>':''}${st==='부분'||more.length?more.map((m,j)=>`<div class="invmore"><label>추가 수금액 (USD)${inp(`${pre}.more.${j}.amt`,m.amt,{type:'number',num:1,step:'0.01',cls:'num'})}</label><label>수금일${inp(`${pre}.more.${j}.date`,m.date,{type:'date'})}</label>${delBtn(`${pre}.more`,j)}</div>`).join('')+`<button class="btn small" type="button" data-add="invmore:${tag}">+ 추가 수금</button>`:''}</div>`};
   const extras=t.invoice.extra.map((x,i)=>`<div class="invx"><div class="invxh"><b>추가 인보이스 ${i+1}</b>${delBtn('invoice.extra',i)}</div><div class="grid invgrid invgrid6">
         <label>인보이스 번호${inp(`invoice.extra.${i}.no`,x.no,{ph:'INV-'})}</label>
         <label>발행일${inp(`invoice.extra.${i}.date`,x.date,{type:'date'})}</label>
@@ -1195,7 +1204,7 @@ function renderDetail(){
         <label>인보이스 금액 (USD)${inp(`invoice.extra.${i}.usd`,x.usd,{type:'number',num:1,step:'0.01',cls:'num'})}</label>
         <label>수금액 (USD)${inp(`invoice.extra.${i}.collected`,x.collected,{type:'number',num:1,step:'0.01',cls:'num'})}</label>
         <label>수금일${inp(`invoice.extra.${i}.collectedDate`,x.collectedDate,{type:'date'})}</label>
-      </div></div>`).join('');
+      </div>${invColUI(`invoice.extra.${i}`,x,i)}</div>`).join('');
   const items=(t.invoice.items||[]).map((r,i)=>r.fixed
     ?`<tr><td>${esc(r.desc)} <span class="note">· 견적 요청의 Invoice 탭에서 가져옴 (수정은 그쪽에서)</span></td><td class="num" style="text-align:right">${fmtUSD(r.usd)}</td><td></td></tr>`
     :`<tr><td>${inp(`invoice.items.${i}.desc`,r.desc,{ph:'추가 항목 (예: 추가 차량)'})}</td><td>${inp(`invoice.items.${i}.usd`,r.usd,{type:'number',num:1,step:'0.01',cls:'num',ph:'USD'})}</td><td>${delBtn('invoice.items',i)}</td></tr>`).join('');
@@ -1257,7 +1266,7 @@ function renderDetail(){
         <label>인보이스 금액 (USD)<b style="color:var(--text);font-size:14px" title="견적 요청의 Invoice 탭에서 가져온 금액입니다">${fmtUSD(invList(t)[0].usd)}</b></label>
         <label>수금액 (USD)${inp('invoice.collected',t.invoice.collected,{type:'number',num:1,step:'0.01',cls:'num'})}</label>
         <label>수금일${inp('invoice.collectedDate',t.invoice.collectedDate,{type:'date'})}</label>
-      </div>`:`<div class="empty">아직 발급된 인보이스가 없습니다. 견적 요청의 Invoice 탭에서 발급하면 여기에 금액이 자동으로 들어옵니다. <a href="./index.html?open=${encodeURIComponent(t.id)}">견적 요청 열기</a></div>`}
+      </div>${invColUI('invoice',t.invoice,'main')}`:`<div class="empty">아직 발급된 인보이스가 없습니다. 견적 요청의 Invoice 탭에서 발급하면 여기에 금액이 자동으로 들어옵니다. <a href="./index.html?open=${encodeURIComponent(t.id)}">견적 요청 열기</a></div>`}
       ${extras}
       <div><span class="note">한 투어에 인보이스가 여러 장이면 견적 요청의 Invoice 탭에서 “+ 인보이스 추가”로 만드세요. 이 인보이스 합계에 자동으로 합산됩니다. (위의 “추가 인보이스” 입력 칸은 예전에 수기로 넣은 기록용입니다.)</span></div>
     </div>
@@ -1292,7 +1301,7 @@ function updateDerived(){
     set('gn-'+i,esc(g.name||'(가이드 미입력)')+(g.city?` <span class="note">${esc(g.city)}</span>`:''));
   });
   if(t.invoice.no||(t.invoice.extra||[]).length){
-    const tot=invTotal(t),krw=invKRW(t),got=invGot(t),bal=Math.max(0,tot-got);
+    const tot=invTotal(t),krw=invKRW(t),got=invGot(t),bal=invBal(t);
     set('inv-usd',fmtUSD(tot));set('inv-krw',krw?fmtKRW(krw):'—');
     set('inv-bal',fmtUSD(bal));set('inv-bal-krw',invBalKRW(t)?fmtKRW(invBalKRW(t)):'');
     const col=invCollect(t);set('inv-st',chip(col.k,col.txt));
@@ -1334,6 +1343,7 @@ function onEdit(e){
      persist();renderDetail();refresh();return}}}
   {const m=path.match(/^settle\.cats\.(vehicle|guide)\.(\d+)\.(start|end|region|vendor|desc)$/);
    if(m){const r=ensureSettle(t).cats[m[1]][+m[2]];if(r&&r.auto){r.auto=false;const sn=m[1]==='vehicle'?'vehSkip':'dgSkip';const sk=t.settle[sn]=t.settle[sn]||[];if(r.key&&!sk.includes(r.key))sk.push(r.key)}}}
+  if(/^invoice(\.extra\.\d+)?\.cst$/.test(path)){if(e.type!=='change')return;setP(t,path,v);persist();renderDetail();refresh();return}
   setP(t,path,v);
   {const ds=path.match(/^settle\.cats\.guide\.(\d+)\.start$/);if(ds){const r=ensureSettle(t).cats.guide[+ds[1]];if(r)r.end=r.start}}
   if(/^settle\.cats\.guide\.\d+\.(daily|ot|desc)$/.test(path)){const gs=document.getElementById('gc-sum');if(gs)gs.innerHTML=guideSumHTML(t)}
@@ -1366,6 +1376,7 @@ detail.addEventListener('change',onEdit);
 function addRow(k,arg){
   const t=cur();if(!t)return;
   if(k.startsWith('sc:')){const c=k.slice(3);ensureSettle(t).cats[c].push(c==='vehicle'?{start:t.start,end:t.end,region:'',vendor:'',amt:'',pay:'회사카드',auto:false}:c==='guide'?{start:t.start,end:t.start,region:'',desc:'',daily:'',ot:'',amt:'',pay:'현금',auto:false}:ROW(t.start,'',null,'회사카드'));persist();renderDetail();refresh();return}
+  if(k.startsWith('invmore:')){const p=k.slice(8),e0=p==='main'?t.invoice:(t.invoice.extra||[])[+p];if(e0){(e0.more=e0.more||[]).push({amt:'',date:''});persist();renderDetail();refresh()}return}
   if(k.startsWith('sr:')){const c=k.slice(3);ensureSettle(t)[c].push({date:t.end||t.start,desc:'',amt:''});persist();renderDetail();refresh();return}
   if(k==='hotels'){const last=t.hotels[t.hotels.length-1];t.hotels.push({city:'',hotel:'',checkin:last?last.checkout:t.start,checkout:t.end,conf:'',fc:'',status:'예약 필요'})}
   if(k==='vehicle')t.vehicle.push({type:arg||'',date:t.start,vendor:'',note:'',status:'예약 필요',kind:'운송업체'});
@@ -1744,7 +1755,7 @@ const erpBoss=()=>{const m=state.me;return !!(m&&(m.master||String(m.email||'').
 const ERP_COLS=[['요청번호',26],['행사명',34],['바이어',24],['국가',10],['입국일',12],['출국일',12],['인원',7],['담당자',10],['인보이스 번호',24],['인보이스 발행일',14],['인보이스 USD',14,'#,##0.00'],['수금 USD',14,'#,##0.00'],['미수금 USD',14,'#,##0.00'],['인보이스 원화',16,'#,##0'],['쇼핑·기타 매출',15,'#,##0'],['예산 매출',16,'#,##0'],['예산 원가',16,'#,##0'],['예상 이익',16,'#,##0'],['정산 상태',12],['확인할 것',44]];
 const erpDone=t=>!!(t.settle&&t.settle.done);
 function erpRow(t0){
-  const t=structuredClone(t0),c=settleCalc(t),l=invList(t).filter(x=>x.usd),usd=l.reduce((s,x)=>s+x.usd,0),got=invGot(t),inv=t._row.invoice,chk=[];
+  const t=structuredClone(t0),c=settleCalc(t),l=invList(t).filter(x=>x.usd),usd=l.reduce((s,x)=>s+x.usd,0),got=invGot(t),bal=invBal(t),inv=t._row.invoice,chk=[];
   /* 환율이 빠진 인보이스가 하나라도 있으면 원화 매출을 일부만 더하게 되므로 비워 둡니다 */
   const noRate=l.some(x=>!x.rate),rf=rateFor(t.invoice.date),est=!!(rf&&!rf.exact);
   if(!usd)chk.push('인보이스 없음');
@@ -1753,7 +1764,7 @@ function erpRow(t0){
   if(!c.cost)chk.push('비용 미입력');
   const r2=n=>Math.round(n*100)/100,w=n=>Math.round(n),no=!usd||noRate;
   const nos=[...(inv?[inv.no,...(inv.more||[]).map(x=>x.no)]:[]),...(t.invoice.extra||[]).map(x=>x.no)].filter(Boolean).join(', ');
-  return[t.id,[t.agent,t.program].filter(Boolean).join(' · '),t.agent,t.country,t.start,t.end,num(t.pax),t.assignee,nos,t.invoice.date,r2(usd),r2(got),r2(usd-got),
+  return[t.id,[t.agent,t.program].filter(Boolean).join(' · '),t.agent,t.country,t.start,t.end,num(t.pax),t.assignee,nos,t.invoice.date,r2(usd),r2(got),r2(bal),
     no?null:w(c.inv),w(c.shop+c.orev),no?null:w(c.rev),c.cost?w(c.cost):null,no||!c.cost?null:w(c.rev)-w(c.cost),erpDone(t)?'정산 완료':'정산 전',chk.join(', ')];
 }
 async function erpExcel(){
