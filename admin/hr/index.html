@@ -10,7 +10,7 @@
 @font-face { font-family: "SUIT Variable"; font-weight: 100 900; font-display: swap; src: url(../../fonts/suit-latin.woff2) format("woff2-variations"); }
 @font-face { font-family: "Pretendard Variable"; font-weight: 45 920; font-display: swap; src: url(../../fonts/pretendard-ko.woff2) format("woff2-variations"); }
 :root { --ink:#14243b; --muted:#5f6b7a; --paper:#f3f5f4; --card:#fff; --line:#dce3e1; --brand:#5b3d91; --brand-soft:#efe9f8;
-  --off:#e4e6e8; --leave:#ffe65c; --am:#ffd9a8; --pm:#c9e4ff; --otc:#d9f2d0; }
+  --off:#e4e6e8; --leave:#ffe65c; --am:#ffd9a8; --pm:#c9e4ff; --otc:#d9f2d0; --trip:#e4dcff; --sick:#ffc2cf; --sickh:#ffdce3; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { height: 100%; }
@@ -50,7 +50,7 @@ header img { height:44px; } header h1 { margin:0; font-size:1.3rem; } header .sp
 .month input:not(:disabled):hover, .month select:not(:disabled):hover, .month input:focus, .month select:focus { border-color:var(--brand); background:#fff; }
 .month input[data-f=note] { width:100%; min-width:180px; text-align:left; }
 .month :disabled { opacity:1; }
-tr.off { background:var(--off); } tr.leave { background:var(--leave); } tr.am { background:var(--am); } tr.pm { background:var(--pm); } tr.ot { background:var(--otc); }
+tr.off { background:var(--off); } tr.leave { background:var(--leave); } tr.am { background:var(--am); } tr.pm { background:var(--pm); } tr.ot { background:var(--otc); } tr.trip { background:var(--trip); } tr.sick { background:var(--sick); } tr.sick_am, tr.sick_pm { background:var(--sickh); }
 tr.today td:first-child { box-shadow:inset 3px 0 0 var(--brand); }
 td.d { text-align:left; padding-left:10px; } td.sun { color:#b3261e; }
 td.d small { color:#b3261e; margin-left:6px; }
@@ -135,7 +135,7 @@ tr.xr td { background:#f5f9ff; font-size:.84rem; } tr.xr td.d { color:var(--mute
   </div>
   <div class="tools">
     <span class="hint" id="s-base"></span>
-    <span class="legend"><i style="background:var(--leave)"></i>휴가<i style="background:var(--am)"></i>반차(오전)<i style="background:var(--pm)"></i>반차(오후)<i style="background:var(--otc)"></i>OT<i style="background:var(--off)"></i>휴일</span>
+    <span class="legend"><i style="background:var(--leave)"></i>휴가<i style="background:var(--am)"></i>반차(오전)<i style="background:var(--pm)"></i>반차(오후)<i style="background:var(--otc)"></i>OT<i style="background:var(--trip)"></i>출장<i style="background:var(--sick)"></i>병가<i style="background:var(--off)"></i>휴일</span>
   </div>
   <div id="scroll"></div>
 </main>
@@ -154,7 +154,7 @@ const HOL = {
   '2026-01-01':'신정','2026-02-16':'설날 연휴','2026-02-17':'설날','2026-02-18':'설날 연휴','2026-03-01':'삼일절','2026-03-02':'대체공휴일','2026-05-01':'노동절','2026-05-05':'어린이날','2026-05-24':'부처님오신날','2026-05-25':'대체공휴일','2026-06-03':'지방선거','2026-06-06':'현충일','2026-07-17':'제헌절','2026-08-15':'광복절','2026-08-17':'대체공휴일','2026-09-24':'추석 연휴','2026-09-25':'추석','2026-09-26':'추석 연휴','2026-10-03':'개천절','2026-10-05':'대체공휴일','2026-10-09':'한글날','2026-12-25':'성탄절',
   '2027-01-01':'신정','2027-02-06':'설날 연휴','2027-02-07':'설날','2027-02-08':'설날 연휴','2027-02-09':'대체공휴일','2027-03-01':'삼일절','2027-05-01':'노동절','2027-05-03':'대체공휴일','2027-05-05':'어린이날','2027-05-13':'부처님오신날','2027-06-06':'현충일','2027-07-17':'제헌절','2027-07-19':'대체공휴일','2027-08-15':'광복절','2027-08-16':'대체공휴일','2027-09-14':'추석 연휴','2027-09-15':'추석','2027-09-16':'추석 연휴','2027-10-03':'개천절','2027-10-04':'대체공휴일','2027-10-09':'한글날','2027-10-11':'대체공휴일','2027-12-25':'성탄절','2027-12-27':'대체공휴일'
 };
-const TYPES = { '': '–', leave: '휴가', am: '반차(오전)', pm: '반차(오후)', ot: 'OT', off: '휴일' };
+const TYPES = { '': '–', ot: 'OT', leave: '휴가', am: '반차(오전)', pm: '반차(오후)', sick: '병가(전일)', sick_am: '병가(오전)', sick_pm: '병가(오후)', trip: '출장', off: '휴일' };   // 휴일(off) is no longer offered; only days that already have it keep showing it
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]);
@@ -206,7 +206,7 @@ function calc(date, r) {
   r = r || {};
   const xa = (r.ex || []).reduce((n, x) => n + exCount(date, x), 0);
   const off = dayInfo(date).off || r.type === 'off';
-  if (r.type === 'leave' || !r.in || !r.out) return { work: 0, ot: xa, reg: 0, raw: 0, worked: false, xa };
+  if (r.type === 'leave' || r.type === 'sick' || !r.in || !r.out) return { work: 0, ot: xa, reg: 0, raw: 0, worked: false, xa };
   let a = toMin(r.in); const z = toMin(r.out);
   // from OT_FROM on, time before the shift start does not count (early arrival is not OT); off days have no shift
   if (date >= OT_FROM && !off && z > a && a < toMin(base)) a = Math.min(toMin(base), z);
@@ -241,7 +241,7 @@ function rowHTML(date, r) {
     <td><input type="text" class="t" inputmode="numeric" maxlength="5" data-f="out"${lock} value="${esc(r.out || '')}" aria-label="${date} 퇴근"></td>
     <td>${c.worked ? hm(c.work) : ''}</td>
     <td>${c.ot ? `<b>${hm(c.ot)}</b>${c.raw && !c.reg ? ` ${otHint(date, r, c)}` : ''}` : otHint(date, r, c)}</td>
-    <td><select data-f="type"${otLocked(r) ? ' disabled title="OT 요청 중이거나 승인된 날은 수정할 수 없습니다"' : ''} aria-label="${date} 구분">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}"${(r.type || '') === k ? ' selected' : ''}>${v}</option>`).join('')}</select></td>
+    <td><select data-f="type"${otLocked(r) ? ' disabled title="OT 요청 중이거나 승인된 날은 수정할 수 없습니다"' : ''} aria-label="${date} 구분">${Object.entries(TYPES).filter(([k]) => k !== 'off' || r.type === 'off').map(([k, v]) => `<option value="${k}"${(r.type || '') === k ? ' selected' : ''}>${v}</option>`).join('')}</select></td>
     <td><input type="text" data-f="note" maxlength="200"${otLocked(r) ? ' readonly' : ''} value="${esc(r.note || '')}" aria-label="${date} 비고"></td>
     <td class="rqc">${rqCell(date)}</td>
     <td class="rqc">${otCell(date, r)}</td></tr>`;
@@ -375,9 +375,9 @@ $('scroll').addEventListener('change', e => {
   } else r[f] = el.value;
   if (f === 'type') {
     if (r.type === 'ot') { if (!r.in && !r.out && !dayInfo(date).off && date <= TODAY) { r.in = base; r.out = baseOut(); } }
-    else if (r.type === 'leave' || r.type === 'off') { r.in = ''; r.out = ''; }
-    else if (r.type === 'am') { r.in = toHM(toMin(base) + 300); r.out = baseOut(); }
-    else if (r.type === 'pm') { r.in = base; r.out = toHM(toMin(base) + 240); }
+    else if (r.type === 'leave' || r.type === 'sick' || r.type === 'off') { r.in = ''; r.out = ''; }
+    else if (r.type === 'am' || r.type === 'sick_am') { r.in = toHM(toMin(base) + 300); r.out = baseOut(); }
+    else if (r.type === 'pm' || r.type === 'sick_pm') { r.in = base; r.out = toHM(toMin(base) + 240); }
     else if (!dayInfo(date).off && date <= TODAY) { if (!r.in || !r.out) { r.in = base; r.out = baseOut(); } }
   }
   if (locked(date)) { const old = data[ym][date] || {}; r.in = old.in || ''; r.out = old.out || ''; }
@@ -683,7 +683,7 @@ function buildPrint(ym) {
     <table><colgroup><col style="width:7%"><col style="width:6%"><col style="width:9%"><col style="width:9%"><col style="width:10%"><col style="width:8%"><col style="width:12%"><col></colgroup>
     <thead><tr><th>일</th><th>요일</th><th>출근</th><th>퇴근</th><th>근무시간*</th><th>OT</th><th>구분</th><th>비고</th></tr></thead><tbody>${datesOf(ym).map(d => {
       const r = data[ym][d] || {}, i = dayInfo(d), c = calc(d, r);
-      const color = { leave: '#ffe65c', am: '#ffd9a8', pm: '#c9e4ff', ot: '#d9f2d0', off: '#ddd' }[r.type] || (i.off ? '#ddd' : '');
+      const color = { leave: '#ffe65c', am: '#ffd9a8', pm: '#c9e4ff', ot: '#d9f2d0', off: '#ddd', trip: '#e4dcff', sick: '#ffc2cf', sick_am: '#ffdce3', sick_pm: '#ffdce3' }[r.type] || (i.off ? '#ddd' : '');
       return `<tr${color ? ` style="background:${color}"` : ''}><td>${Number(d.slice(8))}</td><td>${i.wd}</td><td>${esc(r.in || '')}</td><td>${esc(r.out || '')}</td><td>${c.worked ? hm(c.work) : ''}</td><td>${c.worked || c.ot ? hm(c.ot) : ''}</td><td>${r.type ? TYPES[r.type] : ''}</td><td class="n">${esc(noteOf(d, r, i))}</td></tr>`;
     }).join('')}</tbody></table>
     <div style="font-size:8pt;margin-top:1.5mm">* (점심시간 1시간)</div>`;
@@ -730,7 +730,7 @@ async function downloadXlsx(ym) {
   const clock = v => v ? (Number(v.slice(0, 2)) * 60 + Number(v.slice(3))) / 1440 : null;
   datesOf(ym).forEach((d, n) => {
     const r = days[d] || {}, i = dayInfo(d), c = calc(d, r);
-    const color = { leave: 'FFE65C', am: 'FFD9A8', pm: 'C9E4FF', ot: 'D9F2D0', off: 'DDDDDD' }[r.type] || (i.off ? 'DDDDDD' : '');
+    const color = { leave: 'FFE65C', am: 'FFD9A8', pm: 'C9E4FF', ot: 'D9F2D0', off: 'DDDDDD', trip: 'E4DCFF', sick: 'FFC2CF', sick_am: 'FFDCE3', sick_pm: 'FFDCE3' }[r.type] || (i.off ? 'DDDDDD' : '');
     put(7 + n, [Number(d.slice(8)), i.wd, clock(r.in), clock(r.out), c.worked ? c.work / 1440 : null, c.worked || c.ot ? c.ot / 1440 : null, r.type ? TYPES[r.type] : null, noteOf(d, r, i) || null], color);
   });
   Object.assign(ws.getCell(`A${7 + datesOf(ym).length}`), { value: '* (점심시간 1시간)', font: { size: 8 } });
