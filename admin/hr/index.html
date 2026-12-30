@@ -89,6 +89,9 @@ td.d small { color:#b3261e; margin-left:6px; }
   #print td.n { text-align:left; font-size:8pt; }
 }
 input.t[readonly]{background:#f0f0f0;color:#555;cursor:default}
+tr.xr td { background:#f5f9ff; font-size:.84rem; } tr.xr td.d { color:var(--muted); padding-left:22px; }
+.xadd, .xdel { border:1px solid var(--line); background:#fff; color:var(--brand); border-radius:50%; width:20px; height:20px; padding:0; margin-left:6px; cursor:pointer; line-height:1; font-size:.8rem; font-weight:700; vertical-align:middle; }
+.xdel { color:#b3261e; margin:0; } .xadd:hover { border-color:var(--brand); }
 </style>
 </head>
 <body>
@@ -194,16 +197,25 @@ function dayInfo(date) {
   const w = new Date(date + 'T00:00:00Z').getUTCDay();
   return { w, wd: '일월화수목금토'[w], hol: HOL[date] || '', off: w === 0 || w === 6 || !!HOL[date] };
 }
+// extra work lines (early morning / night work typed by hand): always OT, no lunch break, counted only once approved
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+const exValid = x => !!(x && TIME_RE.test(x.s || '') && TIME_RE.test(x.e || '') && x.s !== x.e);
+const exMin = x => { const m = toMin(x.e) - toMin(x.s); return m <= 0 ? m + 1440 : m; };
+const exCount = (date, x) => date >= OT_FROM && exValid(x) && x.ot && x.ot.st === 'approved' ? Math.min(exMin(x), x.ot.min || 0) : 0;
 function calc(date, r) {
   r = r || {};
+  const xa = (r.ex || []).reduce((n, x) => n + exCount(date, x), 0);
   const off = dayInfo(date).off || r.type === 'off';
-  if (r.type === 'leave' || !r.in || !r.out) return { work: 0, ot: 0, worked: false };
-  let span = toMin(r.out) - toMin(r.in); if (span < 0) span += 1440;
+  if (r.type === 'leave' || !r.in || !r.out) return { work: 0, ot: xa, reg: 0, raw: 0, worked: false, xa };
+  let a = toMin(r.in); const z = toMin(r.out);
+  // from OT_FROM on, time before the shift start does not count (early arrival is not OT); off days have no shift
+  if (date >= OT_FROM && !off && z > a && a < toMin(base)) a = Math.min(toMin(base), z);
+  let span = z - a; if (span < 0) span += 1440;
   const work = span - (span <= 300 ? 0 : 60);
   const raw = off ? work : Math.max(0, work - 480);
   // from OT_FROM on, only OT the admin approved counts (never more than the approved minutes)
-  const ot = date < OT_FROM ? raw : (r.ot && r.ot.st === 'approved' ? Math.min(raw, r.ot.min || 0) : 0);
-  return { work, ot, raw, worked: work > 0 };
+  const reg = date < OT_FROM ? raw : (r.ot && r.ot.st === 'approved' ? Math.min(raw, r.ot.min || 0) : 0);
+  return { work, ot: reg + xa, reg, raw, worked: work > 0, xa };
 }
 function totals(ym) {
   const t = { days: 0, work: 0, ot: 0 };
@@ -224,19 +236,34 @@ function rowHTML(date, r) {
   const cls = r.type === 'off' ? 'off' : r.type || (i.off ? 'off' : '');
   const lock = locked(date) ? ' readonly title="자동 기록 시간은 수정 요청으로 바꿀 수 있습니다"' : '';
   return `<tr data-date="${date}" class="${cls}${date === TODAY ? ' today' : ''}">
-    <td class="d${i.w === 0 || i.hol ? ' sun' : ''}">${Number(date.slice(5, 7))}/${Number(date.slice(8))} (${i.wd})${i.hol ? `<small>${esc(i.hol)}</small>` : ''}</td>
+    <td class="d${i.w === 0 || i.hol ? ' sun' : ''}">${Number(date.slice(5, 7))}/${Number(date.slice(8))} (${i.wd})${i.hol ? `<small>${esc(i.hol)}</small>` : ''}${date >= OT_FROM && date <= TODAY && ((r.ex || []).length < 6) ? '<button type="button" class="xadd" data-xadd title="추가 근무 입력 (새벽·야간 등)">＋</button>' : ''}</td>
     <td><input type="text" class="t" inputmode="numeric" maxlength="5" data-f="in"${lock} value="${esc(r.in || '')}" aria-label="${date} 출근"></td>
     <td><input type="text" class="t" inputmode="numeric" maxlength="5" data-f="out"${lock} value="${esc(r.out || '')}" aria-label="${date} 퇴근"></td>
     <td>${c.worked ? hm(c.work) : ''}</td>
-    <td>${c.ot ? `<b>${hm(c.ot)}</b>` : otHint(date, r, c)}</td>
+    <td>${c.ot ? `<b>${hm(c.ot)}</b>${c.raw && !c.reg ? ` ${otHint(date, r, c)}` : ''}` : otHint(date, r, c)}</td>
     <td><select data-f="type"${otLocked(r) ? ' disabled title="OT 요청 중이거나 승인된 날은 수정할 수 없습니다"' : ''} aria-label="${date} 구분">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}"${(r.type || '') === k ? ' selected' : ''}>${v}</option>`).join('')}</select></td>
     <td><input type="text" data-f="note" maxlength="200"${otLocked(r) ? ' readonly' : ''} value="${esc(r.note || '')}" aria-label="${date} 비고"></td>
     <td class="rqc">${rqCell(date)}</td>
     <td class="rqc">${otCell(date, r)}</td></tr>`;
 }
+const exLocked = x => !!(x && x.ot && !(me && me.admin) && (x.ot.st === 'pending' || x.ot.st === 'approved'));
+function exRowsHTML(date, r) {
+  return ((r && r.ex) || []).map(x => {
+    const lk = exLocked(x), ro = lk ? ' readonly' : '', m = exValid(x) ? exMin(x) : 0, o = x.ot, st = o && OTST[o.st];
+    const ot = !m ? '' : o && o.st === 'approved' ? `<b>${hm(Math.min(m, o.min || m))}</b>` : o && o.st === 'pending' ? `<span class="otp">대기 ${hm(m)}</span>` : o && o.st === 'rejected' ? `<span class="otn">반려 ${hm(m)}</span>` : `<span class="otn">미승인 ${hm(m)}</span>`;
+    return `<tr class="xr" data-date="${date}" data-x="${esc(x.id)}">
+    <td class="d">└ 추가 근무</td>
+    <td><input type="text" class="t" inputmode="numeric" maxlength="5" data-xf="s"${ro} value="${esc(x.s || '')}" aria-label="${date} 추가 근무 시작"></td>
+    <td><input type="text" class="t" inputmode="numeric" maxlength="5" data-xf="e"${ro} value="${esc(x.e || '')}" aria-label="${date} 추가 근무 종료"></td>
+    <td></td><td>${ot}</td><td>추가 근무</td>
+    <td><input type="text" data-xf="reason" maxlength="200"${ro} value="${esc(x.reason || '')}" placeholder="사유 (예: 새벽 공항 픽업)" aria-label="${date} 추가 근무 사유"></td>
+    <td class="rqc">${lk ? '' : `<button type="button" class="xdel" data-xdel title="삭제">✕</button>`}</td>
+    <td class="rqc">${st ? `<button type="button" class="rq ${st[1]}" data-ot="${date}" data-x="${esc(x.id)}">${st[0]}</button>` : ''}</td></tr>`;
+  }).join('');
+}
 function monthHTML(ym) {
   const body = data[ym]
-    ? `<table><thead><tr><th style="text-align:left;padding-left:10px">날짜</th><th>출근</th><th>퇴근</th><th>근무시간<small>(점심시간 1시간)</small></th><th>OT</th><th>구분</th><th>비고</th><th>수정 요청</th><th>OT 승인</th></tr></thead><tbody>${datesOf(ym).map(d => rowHTML(d, data[ym][d])).join('')}</tbody></table>`
+    ? `<table><thead><tr><th style="text-align:left;padding-left:10px">날짜</th><th>출근</th><th>퇴근</th><th>근무시간<small>(점심시간 1시간)</small></th><th>OT</th><th>구분</th><th>비고</th><th>수정 요청</th><th>OT 승인</th></tr></thead><tbody>${datesOf(ym).map(d => rowHTML(d, data[ym][d]) + exRowsHTML(d, data[ym][d])).join('')}</tbody></table>`
     : '<p class="hint" style="padding:0 14px;min-height:900px">불러오는 중…</p>';
   return `<h2>${label(ym)}</h2>${body}`;
 }
@@ -337,6 +364,7 @@ $('s-save').onclick = () => {
 window.addEventListener('beforeunload', e => { if (key && pending.size) { e.preventDefault(); e.returnValue = ''; } });
 $('scroll').addEventListener('change', e => {
   const el = e.target, tr = el.closest('tr[data-date]'); if (!tr) return;
+  if (tr.classList.contains('xr')) return exChange(el, tr);
   const date = tr.dataset.date, ym = date.slice(0, 7), f = el.dataset.f;
   const r = { ...(data[ym][date] || {}) };
   if ((f === 'type' || f === 'note') && otLocked(r)) { el.value = r[f] || ''; $('s-msg').textContent = 'OT 요청 중이거나 승인된 날은 구분·비고를 수정할 수 없습니다.'; return; }
@@ -354,11 +382,55 @@ $('scroll').addEventListener('change', e => {
   }
   if (locked(date)) { const old = data[ym][date] || {}; r.in = old.in || ''; r.out = old.out || ''; }
   data[ym][date] = r;
-  // redraw the row, keeping the cursor where the user is typing
-  const t = document.createElement('tbody'); t.innerHTML = rowHTML(date, r);
-  const fresh = t.firstElementChild;
-  tr.className = fresh.className;
-  [...tr.cells].forEach((td, i) => { if (!td.contains(document.activeElement)) td.replaceWith(fresh.cells[i].cloneNode(true)); });
+  patchDay(date);
+  if (ym === view) summary();
+  save(date, r);
+});
+// redraw a day (its row and its extra-work rows) keeping the cursor where the user is typing
+function patchDay(date) {
+  const ym = date.slice(0, 7), r = (data[ym] || {})[date], tr = $('scroll').querySelector(`tr[data-date="${date}"]:not(.xr)`); if (!tr) return;
+  const t = document.createElement('tbody'); t.innerHTML = rowHTML(date, r) + exRowsHTML(date, r);
+  const rows = [...t.children], day = rows.shift();
+  tr.className = day.className;
+  const sync = (td, nw) => { if (td.outerHTML !== nw.outerHTML && !td.contains(document.activeElement)) td.replaceWith(nw.cloneNode(true)); };   // never swap out the cell the cursor is in or is moving to
+  [...tr.cells].forEach((td, i) => sync(td, day.cells[i]));
+  const old = new Map([...$('scroll').querySelectorAll(`tr.xr[data-date="${date}"]`)].map(x => [x.dataset.x, x]));
+  let prev = tr;
+  rows.forEach(nr => {
+    const cur = old.get(nr.dataset.x);
+    if (cur) { old.delete(nr.dataset.x); cur.className = nr.className; [...cur.cells].forEach((td, i) => sync(td, nr.cells[i])); if (cur.previousElementSibling !== prev) prev.after(cur); prev = cur; }
+    else { prev.after(nr); prev = nr; }
+  });
+  old.forEach(x => x.remove());
+}
+const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), b => b.toString(16).padStart(2, '0')).join('');
+function exChange(el, tr) {
+  const date = tr.dataset.date, ym = date.slice(0, 7), f = el.dataset.xf, r = { ...(data[ym][date] || {}) };
+  const list = (r.ex || []).map(x => ({ ...x })), x = list.find(y => y.id === tr.dataset.x); if (!x || !f) return;
+  if (exLocked(x)) { el.value = x[f] || ''; $('s-msg').textContent = 'OT 요청 중이거나 승인된 추가 근무는 수정할 수 없습니다.'; return; }
+  if (f === 's' || f === 'e') {
+    const v = parseTime(el.value);
+    if (v === null) { el.value = x[f] || ''; $('s-msg').textContent = '시간은 0300 또는 03:00 형식으로 입력하세요.'; return; }
+    el.value = v; if (x[f] !== v && x.ot && x.ot.st === 'rejected') delete x.ot; x[f] = v;
+  } else x.reason = el.value;
+  if (x.s && x.e && x.s === x.e) $('s-msg').textContent = '시작과 종료 시간이 같습니다.';
+  r.ex = list; data[ym][date] = r;
+  patchDay(date); if (ym === view) summary();
+  if (exValid(x)) save(date, r);   // a line without both times is only kept on screen
+}
+$('scroll').addEventListener('click', e => {
+  const add = e.target.closest('[data-xadd]'), del = e.target.closest('[data-xdel]');
+  if (!add && !del) return;
+  const tr = e.target.closest('tr'), date = tr.dataset.date, ym = date.slice(0, 7), r = { ...(data[ym][date] || {}) }, list = (r.ex || []).slice();
+  if (add) {
+    if (list.length >= 6) return;
+    const x = { id: newId(), s: '', e: '', reason: '' }; list.push(x); r.ex = list; data[ym][date] = r; patchDay(date);
+    const inp = $('scroll').querySelector(`tr.xr[data-x="${x.id}"] input`); if (inp) inp.focus();
+    return;
+  }
+  const x = list.find(y => y.id === tr.dataset.x); if (!x) return;
+  if (x.ot && x.ot.st === 'approved' && !confirm('승인된 추가 근무입니다. 삭제하면 OT에서도 빠집니다. 삭제할까요?')) return;
+  r.ex = list.filter(y => y !== x); data[ym][date] = r; patchDay(date);
   if (ym === view) summary();
   save(date, r);
 });
@@ -375,7 +447,7 @@ $('s-year').onchange = $('s-month').onchange = () => go(`${$('s-year').value}-${
 async function pick(person) {
   await chain;
   who = person; base = baseOf(who.email);
-  $('s-base').textContent = `기본 근무 ${base}–${baseOut()}`;
+  $('s-base').textContent = `기본 근무 ${base}–${baseOut()} (일찍 출근해도 ${base}부터 계산)`;
   if (!pending.size) $('s-msg').textContent = '';
   show(view);
 }
@@ -428,9 +500,9 @@ function detailHTML(q) {
 let pendList = [], pendOts = [];
 function otItemHTML(g) {
   const tot = g.days.reduce((n, d) => n + d.min, 0);
-  return `<div class="it" data-oid="${esc(g.email)}|${esc(g.bid)}"><b>OT 승인 요청 · ${esc(g.name)} · ${g.days.length}일 · 합계 ${hm(tot)}</b>
-    <div>${g.days.map(d => `<label class="ckl"><input type="checkbox" class="ack" value="${d.date}" data-min="${d.min}" checked><span>${dlabel(d.date)} · ${esc(d.in)} – ${esc(d.out)}</span><b>${hm(d.min)}</b><small>${esc(d.reason)}</small></label>`).join('')}</div>
-    <div class="tot asum">승인 ${g.days.length}일 / 반려 0일 · 승인 합계 ${hm(tot)}</div>
+  return `<div class="it" data-oid="${esc(g.email)}|${esc(g.bid)}"><b>OT 승인 요청 · ${esc(g.name)} · ${g.days.length}건 · 합계 ${hm(tot)}</b>
+    <div>${g.days.map(d => `<label class="ckl"><input type="checkbox" class="ack" value="${esc(d.key || d.date)}" data-min="${d.min}" checked><span>${dlabel(d.date)} · ${esc(d.in)} – ${esc(d.out)}${d.extra ? ' (추가 근무)' : ''}</span><b>${hm(d.min)}</b><small>${esc(d.reason)}</small></label>`).join('')}</div>
+    <div class="tot asum">승인 ${g.days.length}건 / 반려 0건 · 승인 합계 ${hm(tot)}</div>
     <div class="row"><input class="rep" maxlength="100" placeholder="처리 메모 (반려하는 날이 있으면 필수)"><button type="button" class="btn" data-act="otapprove">선택한 날 승인</button><button type="button" class="btn ghost" data-act="otreject">전체 반려</button></div></div>`;
 }
 function listHTML() {
@@ -489,11 +561,22 @@ const otLocked = r => !!(r && r.ot && !(me && me.admin) && (r.ot.st === 'pending
 const ownView = () => !!(me && who && who.email === me.email);
 // a day that can be sent for approval: 구분 OT + a reason in 비고 + real OT time, not waiting or approved yet
 const otEligible = (date, r) => !!r && r.type === 'ot' && !!(r.note || '').trim() && date >= OT_FROM && date >= OT_BACK && date <= TODAY && calc(date, { ...r, ot: null }).raw > 0 && (!r.ot || r.ot.st === 'rejected');
-const otDays = (ym, from, to) => datesOf(ym).filter(d => (!from || d >= from) && (!to || d <= to) && otEligible(d, (data[ym] || {})[d]));
+const exEligible = (date, x) => exValid(x) && !!(x.reason || '').trim() && date >= OT_FROM && date >= OT_BACK && date <= TODAY && (!x.ot || x.ot.st === 'rejected');
+// everything that can be sent now: OT days and extra-work lines of the month (optionally one week)
+function otItems(ym, from, to) {
+  const out = [];
+  datesOf(ym).forEach(d => {
+    if ((from && d < from) || (to && d > to)) return;
+    const r = (data[ym] || {})[d]; if (!r) return;
+    if (otEligible(d, r)) out.push({ date: d, key: d, min: calc(d, { ...r, ot: null }).raw, span: `${r.in} – ${r.out}`, reason: r.note, rej: r.ot && r.ot.st === 'rejected' ? r.ot : null });
+    (r.ex || []).forEach(x => { if (exEligible(d, x)) out.push({ date: d, key: d + '#' + x.id, ex: x.id, min: exMin(x), span: `${x.s} – ${x.e} (추가 근무)`, reason: x.reason, rej: x.ot && x.ot.st === 'rejected' ? x.ot : null }); });
+  });
+  return out;
+}
 function otBtn() {
   const b = $('s-otreq'); if (!b) return;
   b.hidden = !ownView() || view < OT_FROM.slice(0, 7);
-  if (!b.hidden) $('s-otn').textContent = otDays(view).length;
+  if (!b.hidden) $('s-otn').textContent = otItems(view).length;
 }
 function otHint(date, r, c) {
   if (!c.worked) return '';
@@ -518,42 +601,44 @@ const dshort = d => `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`;
 let otScope = '';   // '' = whole month, else the week's first date
 function otReqHTML() {
   const ym = view, weeks = weeksOf(ym), wk = weeks.find(w => w.from === otScope), from = wk ? wk.from : null, to = wk ? wk.to : null;
-  const list = otDays(ym, from, to), sum = list.reduce((n, d) => n + calc(d, { ...data[ym][d], ot: null }).raw, 0);
+  const list = otItems(ym, from, to), sum = list.reduce((n, x) => n + x.min, 0);
   return `<h3>OT 승인 요청 · ${label(ym)}</h3>
     <label>요청 범위<select id="ot-scope"><option value="">${label(ym)} 전체</option>${weeks.map((w, i) => `<option value="${w.from}"${w.from === otScope ? ' selected' : ''}>${i + 1}주차 · ${dshort(w.from)} ~ ${dshort(w.to)}</option>`).join('')}</select></label>
-    ${list.length ? `<div>${list.map(d => { const r = data[ym][d], c = calc(d, { ...r, ot: null }); return `<label class="ckl"><input type="checkbox" class="otck" value="${d}" data-min="${c.raw}" checked><span>${dlabel(d)} · ${esc(r.in)} – ${esc(r.out)}</span><b>${hm(c.raw)}</b><small>${esc(r.note)}${r.ot && r.ot.st === 'rejected' ? ' · 이전 요청 반려' + (r.ot.reply ? ': ' + esc(r.ot.reply) : '') : ''}</small></label>`; }).join('')}</div>
-      <div class="tot" id="ot-sum">선택 ${list.length}일 · 합계 ${hm(sum)}</div>`
-      : '<p class="hint" style="margin:0">요청할 수 있는 날이 없습니다. 구분을 OT로 고르고 비고에 사유를 적은 날만 요청할 수 있습니다.</p>'}
-    <p class="hint" style="margin:0">hakeem@hakeemtravel.com이 승인한 OT만 이 달의 OT로 반영됩니다. 요청한 날은 승인·반려 전까지 구분과 비고를 수정할 수 없습니다.</p>
+    ${list.length ? `<div>${list.map(x => `<label class="ckl"><input type="checkbox" class="otck" value="${esc(x.key)}" data-date="${x.date}" data-ex="${esc(x.ex || '')}" data-min="${x.min}" checked><span>${dlabel(x.date)} · ${esc(x.span)}</span><b>${hm(x.min)}</b><small>${esc(x.reason)}${x.rej ? ' · 이전 요청 반려' + (x.rej.reply ? ': ' + esc(x.rej.reply) : '') : ''}</small></label>`).join('')}</div>
+      <div class="tot" id="ot-sum">선택 ${list.length}건 · 합계 ${hm(sum)}</div>`
+      : '<p class="hint" style="margin:0">요청할 수 있는 항목이 없습니다. 구분을 OT로 고르고 비고에 사유를 적은 날, 또는 시간과 사유를 입력한 "추가 근무"만 요청할 수 있습니다.</p>'}
+    <p class="hint" style="margin:0">hakeem@hakeemtravel.com이 승인한 OT만 이 달의 OT로 반영됩니다. 요청한 항목은 승인·반려 전까지 수정할 수 없습니다.</p>
     <div class="err" id="q-err"></div>
     <div class="bt"><button type="button" class="btn ghost" data-act="close">닫기</button>${list.length ? '<button type="button" class="btn" data-act="otsend">승인 요청 보내기</button>' : ''}</div>`;
 }
-function otDetailHTML(date, r) {
-  const o = r.ot, admin = me && me.admin, c = calc(date, { ...r, ot: null }), same = Object.entries(data).reduce((n, [, m]) => n + Object.values(m).filter(x => x && x.ot && x.ot.bid && x.ot.bid === o.bid).length, 0);
+function otDetailHTML(date, r, x) {
+  const h = x || r, o = h.ot, admin = me && me.admin, c = calc(date, { ...r, ot: null });
+  const same = !o.bid ? 1 : Object.values(data).reduce((n, m) => n + Object.values(m).reduce((k, d) => k + (d && d.ot && d.ot.bid === o.bid ? 1 : 0) + ((d && d.ex) || []).filter(y => y.ot && y.ot.bid === o.bid).length, 0), 0);
   const [t, cl] = OTST[o.st] || OTST.pending;
-  return `<h3>OT 승인 · ${dlabel(date)}</h3>
-    <div class="kvs"><span>직원</span><b>${esc(who.name || who.email)}</b><span>근무</span><b>${esc(r.in || '–')} – ${esc(r.out || '–')} (${hm(c.work)})</b><span>OT</span><b>${hm(o.min || c.raw)}</b><span>사유</span><b>${esc(o.reason || r.note || '')}</b>
-    <span>상태</span><b><span class="rq ${cl}" style="cursor:default">${t}</span>${o.reply ? ' ' + esc(o.reply) : ''}</b>${same > 1 ? `<span>요청 묶음</span><b>${same}일을 함께 요청</b>` : ''}</div>
-    ${o.st === 'rejected' && !admin ? '<p class="hint" style="margin:0">구분·비고를 고친 뒤 위쪽 "OT 승인 요청" 버튼으로 다시 요청할 수 있습니다.</p>' : ''}
+  return `<h3>OT 승인 · ${dlabel(date)}${x ? ' · 추가 근무' : ''}</h3>
+    <div class="kvs"><span>직원</span><b>${esc(who.name || who.email)}</b><span>${x ? '시간' : '근무'}</span><b>${x ? `${esc(x.s)} – ${esc(x.e)}` : `${esc(r.in || '–')} – ${esc(r.out || '–')} (${hm(c.work)})`}</b><span>OT</span><b>${hm(o.min || (x ? exMin(x) : c.raw))}</b><span>사유</span><b>${esc(o.reason || (x ? x.reason : r.note) || '')}</b>
+    <span>상태</span><b><span class="rq ${cl}" style="cursor:default">${t}</span>${o.reply ? ' ' + esc(o.reply) : ''}</b>${same > 1 ? `<span>요청 묶음</span><b>${same}건을 함께 요청</b>` : ''}</div>
+    ${o.st === 'rejected' && !admin ? '<p class="hint" style="margin:0">필요하면 내용을 고친 뒤 위쪽 "OT 승인 요청" 버튼으로 다시 요청할 수 있습니다.</p>' : ''}
     <div class="err" id="q-err"></div>
-    <div class="bt">${!admin && o.st === 'pending' && o.bid ? `<button type="button" class="btn ghost" data-act="otcancel" data-bid="${esc(o.bid)}">요청 취소${same > 1 ? ` (${same}일 전체)` : ''}</button>` : ''}
+    <div class="bt">${!admin && o.st === 'pending' && o.bid ? `<button type="button" class="btn ghost" data-act="otcancel" data-bid="${esc(o.bid)}">요청 취소${same > 1 ? ` (${same}건 전체)` : ''}</button>` : ''}
     ${admin && o.st === 'pending' ? '<button type="button" class="btn" data-act="otlist">승인 대기 목록 열기</button>' : ''}
     <button type="button" class="btn ghost" data-act="close">닫기</button></div>`;
 }
 $('s-otreq').onclick = () => { otScope = ''; mdOpen(otReqHTML()); };
 $('scroll').addEventListener('click', e => {
   const b = e.target.closest('[data-ot]'); if (!b) return;
-  const date = b.dataset.ot, r = (data[date.slice(0, 7)] || {})[date];
-  if (r && r.ot) mdOpen(otDetailHTML(date, r));
+  const date = b.dataset.ot, r = (data[date.slice(0, 7)] || {})[date], x = b.dataset.x && r && (r.ex || []).find(y => y.id === b.dataset.x);
+  if (x && x.ot) mdOpen(otDetailHTML(date, r, x));
+  else if (r && r.ot && !b.dataset.x) mdOpen(otDetailHTML(date, r));
 });
 $('md-box').addEventListener('change', e => {
   if (e.target.id === 'ot-scope') { otScope = e.target.value; mdOpen(otReqHTML()); }
   else if (e.target.classList.contains('otck')) {
     const cks = [...$('md-box').querySelectorAll('.otck:checked')];
-    $('ot-sum').textContent = `선택 ${cks.length}일 · 합계 ${hm(cks.reduce((n, c) => n + Number(c.dataset.min), 0))}`;
+    $('ot-sum').textContent = `선택 ${cks.length}건 · 합계 ${hm(cks.reduce((n, c) => n + Number(c.dataset.min), 0))}`;
   } else if (e.target.classList.contains('ack')) {
     const box = e.target.closest('.it'), cks = [...box.querySelectorAll('.ack:checked')], all = box.querySelectorAll('.ack').length;
-    box.querySelector('.asum').textContent = `승인 ${cks.length}일 / 반려 ${all - cks.length}일 · 승인 합계 ${hm(cks.reduce((n, c) => n + Number(c.dataset.min), 0))}`;
+    box.querySelector('.asum').textContent = `승인 ${cks.length}건 / 반려 ${all - cks.length}건 · 승인 합계 ${hm(cks.reduce((n, c) => n + Number(c.dataset.min), 0))}`;
   }
 });
 $('md-box').addEventListener('click', async e => {
@@ -564,15 +649,15 @@ $('md-box').addEventListener('click', async e => {
     b.disabled = true;
     if (act === 'otsend') {
       await chain; // the 구분·비고 just typed must be saved first
-      const items = [...$('md-box').querySelectorAll('.otck:checked')].map(c => ({ date: c.value, min: Number(c.dataset.min) }));
+      const items = [...$('md-box').querySelectorAll('.otck:checked')].map(c => ({ date: c.dataset.date, min: Number(c.dataset.min), ...(c.dataset.ex ? { ex: c.dataset.ex } : {}) }));
       if (!items.length) { b.disabled = false; return err('요청할 날을 선택하세요.'); }
       const d = await hr('otreq', { items });
       mdClose(); [...new Set(d.dates.map(x => x.slice(0, 7)))].forEach(m => { if (data[m]) loadMonth(m); });
-      $('s-msg').textContent = `OT 승인 요청을 보냈습니다. (${d.dates.length}일)`;
+      $('s-msg').textContent = `OT 승인 요청을 보냈습니다. (${d.dates.length}건)`;
     } else if (act === 'otcancel') {
       const d = await hr('otcancel', { bid: b.dataset.bid });
       mdClose(); Object.keys(data).forEach(m => loadMonth(m));
-      $('s-msg').textContent = `OT 요청을 취소했습니다. (${d.cancelled}일)`;
+      $('s-msg').textContent = `OT 요청을 취소했습니다. (${d.cancelled}건)`;
     } else {
       const it = b.closest('[data-oid]'), [email, bid] = it.dataset.oid.split('|'), reply = it.querySelector('.rep').value.trim();
       const all = [...it.querySelectorAll('.ack')], yes = act === 'otapprove' ? all.filter(c => c.checked).map(c => c.value) : [];
@@ -586,6 +671,11 @@ $('md-box').addEventListener('click', async e => {
 });
 
 /* ---------- print ---------- */
+// 비고 text of a day for print and Excel: holiday name, note, and the extra-work lines (approved ones with their OT)
+function noteOf(date, r, i) {
+  const ex = (r.ex || []).filter(exValid).map(x => `추가근무 ${x.s}-${x.e}${exCount(date, x) ? ` (OT ${hm(exCount(date, x))})` : ' (미승인)'}${x.reason ? ' ' + x.reason : ''}`);
+  return [i.hol, r.note, ...ex].filter(Boolean).join(' · ');
+}
 function buildPrint(ym) {
   const t = totals(ym);
   $('print').innerHTML = `<img class="logo" src="../../logo.png" alt="Hakeem Travel Korea">
@@ -594,7 +684,7 @@ function buildPrint(ym) {
     <thead><tr><th>일</th><th>요일</th><th>출근</th><th>퇴근</th><th>근무시간*</th><th>OT</th><th>구분</th><th>비고</th></tr></thead><tbody>${datesOf(ym).map(d => {
       const r = data[ym][d] || {}, i = dayInfo(d), c = calc(d, r);
       const color = { leave: '#ffe65c', am: '#ffd9a8', pm: '#c9e4ff', ot: '#d9f2d0', off: '#ddd' }[r.type] || (i.off ? '#ddd' : '');
-      return `<tr${color ? ` style="background:${color}"` : ''}><td>${Number(d.slice(8))}</td><td>${i.wd}</td><td>${esc(r.in || '')}</td><td>${esc(r.out || '')}</td><td>${c.worked ? hm(c.work) : ''}</td><td>${c.worked ? hm(c.ot) : ''}</td><td>${r.type ? TYPES[r.type] : ''}</td><td class="n">${esc([i.hol, r.note].filter(Boolean).join(' · '))}</td></tr>`;
+      return `<tr${color ? ` style="background:${color}"` : ''}><td>${Number(d.slice(8))}</td><td>${i.wd}</td><td>${esc(r.in || '')}</td><td>${esc(r.out || '')}</td><td>${c.worked ? hm(c.work) : ''}</td><td>${c.worked || c.ot ? hm(c.ot) : ''}</td><td>${r.type ? TYPES[r.type] : ''}</td><td class="n">${esc(noteOf(d, r, i))}</td></tr>`;
     }).join('')}</tbody></table>
     <div style="font-size:8pt;margin-top:1.5mm">* (점심시간 1시간)</div>`;
 }
@@ -641,7 +731,7 @@ async function downloadXlsx(ym) {
   datesOf(ym).forEach((d, n) => {
     const r = days[d] || {}, i = dayInfo(d), c = calc(d, r);
     const color = { leave: 'FFE65C', am: 'FFD9A8', pm: 'C9E4FF', ot: 'D9F2D0', off: 'DDDDDD' }[r.type] || (i.off ? 'DDDDDD' : '');
-    put(7 + n, [Number(d.slice(8)), i.wd, clock(r.in), clock(r.out), c.worked ? c.work / 1440 : null, c.worked ? c.ot / 1440 : null, r.type ? TYPES[r.type] : null, [i.hol, r.note].filter(Boolean).join(' · ') || null], color);
+    put(7 + n, [Number(d.slice(8)), i.wd, clock(r.in), clock(r.out), c.worked ? c.work / 1440 : null, c.worked || c.ot ? c.ot / 1440 : null, r.type ? TYPES[r.type] : null, noteOf(d, r, i) || null], color);
   });
   Object.assign(ws.getCell(`A${7 + datesOf(ym).length}`), { value: '* (점심시간 1시간)', font: { size: 8 } });
   const url = URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
