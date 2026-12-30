@@ -5979,7 +5979,8 @@ function progRouteText(sel) {
 }
 async function openPrograms() {
   pgmOut(); const box = progBox(); box.innerHTML = '<div class="card">불러오는 중…</div>';
-  try { await progEnsure(); } catch (e) { box.innerHTML = `<div class="card">${esc(KERR(e))}</div>`; return; }
+  try { const had = progsLoaded; await progEnsure(); if (had) await progLoad(true); } // others may have saved since this page was opened
+  catch (e) { box.innerHTML = `<div class="card">${esc(KERR(e))}</div>`; return; }
   drawPrograms();
 }
 function drawPrograms() {
@@ -6041,7 +6042,7 @@ function progEditHTML() {
     <div class="pg-act">${p.readonly ? '' : '<button class="btn pri" data-pgsave="1">저장</button>'}<button class="btn" data-pgcancel="1">${p.readonly ? '닫기' : '취소'}</button></div></div>`;
 }
 const progKeyOf = name => { const n = String(name || '').trim().toLowerCase(); return Object.keys(SIGHTS).find(k => PRETTY(k).toLowerCase() === n || k.toLowerCase() === n); };
-function progMsg(t) { const m = $('pg-msg'); if (m) m.textContent = t || ''; }
+function progMsg(t) { for (const id of pgm ? ['pg-msg', 'b-msg'] : ['pg-msg']) { const m = $(id); if (m) m.textContent = t || ''; } } // while editing also in the bar that stays in view next to 저장
 function progReadForm() {
   const p = progView.edit, v = id => { const e = $(id); return e ? e.value : ''; };
   if ($('pg-name')) { p.name = v('pg-name').trim(); p.note = v('pg-note').trim(); } if (p.kind === 'day') p.day.blurb = v('pg-blurb').trim();
@@ -6055,20 +6056,33 @@ async function progSave() {
   if (p.pkg) { const t = p.pkg.title.replace(/[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF]/g, '').trim(); if (!t) { progMsg('패키지 이름을 영어로 입력해 주세요.'); return; } if ([p.pkg.title, p.pkg.tagline, p.pkg.best].some(x => KO_RE.test(x || '')) && !confirm('바이어에게 보이는 칸에 한글이 있어요. 한글은 빼고 저장할까요?')) return; if (p.pkg.photo && !/^https:\/\//.test(p.pkg.photo)) { progMsg('사진 주소는 https:// 로 시작해야 해요.'); return; } p.name = t; p.market = 'any'; }
   if (!p.name) { progMsg('이름을 입력해 주세요.'); return; }
   if (p.kind === 'day' && !p.day.stops.length) { progMsg('방문지를 한 곳 이상 넣어 주세요.'); return; }
-  progMsg('저장 중…');
-  const out = { id: p.id || undefined, kind: p.kind, name: p.name, market: p.market, note: p.note };
-  if (p.kind === 'day') out.day = p.day; else { const sel = {}; PROG_KEYS.forEach(k => { if (k in p.sel) sel[k] = JSON.parse(JSON.stringify(p.sel[k])); }); sel.__bOrder = JSON.parse(JSON.stringify(p.order || {})); out.sel = sel; out.edits = p.edits || {}; if (p.rec) out.rec = true; if (p.pkg) out.pkg = p.pkg; }
-  try { const d = await api('/api/admin/programs', { method: 'POST', body: JSON.stringify({ program: out }) }); PROGS = d.programs || PROGS; progApplyDaySets(); const wasPkg = !!p.pkg; progView.edit = null; if (wasPkg) progView.tab = 'pkg'; drawPrograms(); progMsg(wasPkg && p.pkg.on ? '저장했어요. 바이어 페이지에 바로 보여요.' : '저장했어요.'); }
-  catch (e) { progMsg(KERR(e)); }
+  if (progBusy) return; progBusy = true; progMsg('저장 중…');
+  const out = progOut(p), send = force => api('/api/admin/programs', { method: 'POST', body: JSON.stringify({ program: out, base: p.base || '', force }) });
+  try { const d = await send(false).catch(e => { if (e.status === 409 && confirm(e.message + '\n\n내 내용으로 덮어쓸까요? 취소하면 저장하지 않고 이 화면에 그대로 둡니다.')) return send(true); throw e; }); PROGS = d.programs || PROGS; progApplyDaySets(); const wasPkg = !!p.pkg; progView.edit = null; if (wasPkg) progView.tab = 'pkg'; drawPrograms(); progMsg(wasPkg && p.pkg.on ? '저장했어요. 바이어 페이지에 바로 보여요.' : '저장했어요.'); }
+  catch (e) { progMsg('저장하지 못했어요. ' + (e.status === 401 ? '다시 로그인해 주세요.' : e.message || '')); }
+  finally { progBusy = false; }
 }
+let progBusy = false; // one save at a time: pressing 저장 twice on a new one made two of it
+// what is sent when a Program is saved. view = the season and market it was made with: the day tours differ by both, so it opens again with the same ones
+function progOut(p) {
+  const out = { id: p.id || undefined, kind: p.kind, name: p.name, market: p.market, note: p.note };
+  if (p.kind === 'day') { out.day = p.day; return out; }
+  const sel = {}; PROG_KEYS.forEach(k => { if (k in p.sel) sel[k] = JSON.parse(JSON.stringify(p.sel[k])); }); sel.__bOrder = JSON.parse(JSON.stringify(p.order || {}));
+  out.sel = sel; out.edits = p.edits || {}; if (p.rec) out.rec = true; else out.view = { season: p.view.season, market: p.view.market || '' }; if (p.pkg) out.pkg = p.pkg;
+  return out;
+}
+const progSig = p => JSON.stringify(progOut(p), (k, v) => k === 'edits' ? Object.fromEntries(Object.entries(v || {}).filter(([, e]) => e && Object.values(e).some(x => x && x.length))) : v); // an opened but unused day edit is no change
+// a full Program / package with changes that are not saved yet
+function progDirty() { const p = progView.edit; if (!p || p.kind !== 'full' || !p.sig) return false; if (pgm) { progReadForm(); pgmSync(); } return progSig(p) !== p.sig; }
+window.addEventListener('beforeunload', e => { if (progDirty()) { e.preventDefault(); e.returnValue = ''; } });
 function progOnClick(e) {
   const t = e.target.closest('button, [data-pgsadd]'); if (!t) return; const d = t.dataset, v = progView;
-  if (d.pgtab) { v.tab = d.pgtab; v.edit = null; drawPrograms(); return; }
+  if (d.pgtab) { if (progDirty() && !confirm('저장하지 않은 내용이 있어요. 저장하지 않고 나갈까요?')) return; v.tab = d.pgtab; v.edit = null; drawPrograms(); return; }
   if (d.pgmkt) { v.market = d.pgmkt; drawPrograms(); return; }
   if (d.pgseason) { v.season = d.pgseason; drawPrograms(); return; }
   if (d.pgtheme) { v.concept = d.pgtheme; drawPrograms(); return; }
   if (d.pgwho) { v.who = d.pgwho; drawPrograms(); return; }
-  if (d.pgrecedit) { const bs = progBase(v.market); v.edit = progWork({ id: bs.rec ? bs.rec.id : '', name: '추천 Program', market: v.market, rec: true, sel: bs.sel, edits: bs.edits, order: bs.order, season: v.season }); drawPrograms(); return; }
+  if (d.pgrecedit) { const bs = progBase(v.market); v.edit = progWork({ id: bs.rec ? bs.rec.id : '', name: '추천 Program', market: v.market, rec: true, sel: bs.sel, edits: bs.edits, order: bs.order, season: v.season, base: bs.rec ? bs.rec.updatedAt : '' }); drawPrograms(); return; }
   if (d.pgrecreset) { if (!confirm(`${PROG_MKT[v.market]} 추천 Program을 기본 세팅으로 되돌릴까요?`)) return; const r = progRecOf(v.market); if (!r) return;
     api('/api/admin/programs', { method: 'POST', body: JSON.stringify({ del: r.id }) }).then(x => { PROGS = x.programs || []; progApplyDaySets(); drawPrograms(); }).catch(er => progMsg(KERR(er))); return; }
   if (d.pkcopy) { const u = PKG_LINK(d.pkcopy); (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => progMsg('링크를 복사했어요.'), () => prompt('링크', u)); return; }
@@ -6080,7 +6094,7 @@ function progOnClick(e) {
     const c = JSON.parse(JSON.stringify(p)); if (!progMine(p)) c.readonly = true; v.edit = c; drawPrograms(); return; }
   if (d.pgedit || d.pgdup) {
     const p = PROGS.find(x => x.id === (d.pgedit || d.pgdup)); if (!p) return;
-    if (p.kind === 'full') { v.edit = progWork({ id: d.pgdup ? '' : p.id, name: d.pgdup ? p.name + ' (복사)' : p.name, market: p.market, note: p.note, sel: p.sel, edits: p.edits, order: (p.sel || {}).__bOrder, pkg: p.pkg ? { ...PKG_BLANK(), ...p.pkg, ...(d.pgdup ? { on: false, slug: '', title: p.pkg.title + ' (copy)' } : {}) } : null, season: p.pkg && p.pkg.season }); drawPrograms(); return; }
+    if (p.kind === 'full') { v.edit = progWork({ id: d.pgdup ? '' : p.id, name: d.pgdup ? p.name + ' (복사)' : p.name, market: p.market, note: p.note, sel: p.sel, edits: p.edits, order: (p.sel || {}).__bOrder, pkg: p.pkg ? { ...PKG_BLANK(), ...p.pkg, ...(d.pgdup ? { on: false, slug: '', title: p.pkg.title + ' (copy)' } : {}) } : null, season: p.view && p.view.season || p.pkg && p.pkg.season, vmarket: p.view && p.view.market, base: d.pgdup ? '' : p.updatedAt }); drawPrograms(); return; }
     const c = JSON.parse(JSON.stringify(p)); if (d.pgdup) { delete c.id; c.name += ' (복사)'; }
     v.edit = c; drawPrograms(); return;
   }
@@ -6100,7 +6114,7 @@ function progOnClick(e) {
   }
   if (d.pgsadd) { progReadForm(); const k = progKeyOf($('pg-sadd').value); if (!k) { progMsg('목록에 있는 방문지 이름을 골라 주세요.'); return; } if (!p.day.stops.includes(k)) p.day.stops.push(k); drawPrograms(); }
 }
-function progOnChange(e) { if (pgm && e.target.id === 'pk-tier') drawBuilder(); } // the tier decides which places are shown
+function progOnChange(e) { if (pgm && e.target.id === 'pk-season' && e.target.value) bSel.season = e.target.value; if (pgm && /^pk-(tier|season)$/.test(e.target.id)) drawBuilder(); } // the tier decides which places are shown
 document.addEventListener('click', e => { if ((progBox() && progBox().contains(e.target)) || (pgm && $('builder').contains(e.target))) progOnClick(e); });
 document.addEventListener('change', e => { if ((progBox() && progBox().contains(e.target)) || (pgm && $('builder').contains(e.target))) progOnChange(e); });
 // ---- editing a Program right here: city/nights, day tours, day order, add / remove / reorder places
@@ -6108,7 +6122,7 @@ function progWork(o) {
   const sel = { ...bNew(), market: o.market === 'any' || !o.market ? 'other' : o.market, arrival: '' }, src = o.sel || {};
   for (const k of PROG_KEYS) if (k in src) sel[k] = JSON.parse(JSON.stringify(src[k]));
   sel.order = orderOf(sel);
-  return { kind: 'full', id: o.id || '', name: o.name || '', market: o.market || 'other', note: o.note || '', rec: !!o.rec, pkg: o.pkg ? JSON.parse(JSON.stringify(o.pkg)) : null, sel, edits: JSON.parse(JSON.stringify(o.edits || {})), order: JSON.parse(JSON.stringify(o.order || src.__bOrder || {})), view: { season: o.season || 'spring', fold: {} } };
+  return { kind: 'full', id: o.id || '', name: o.name || '', market: o.market || 'other', note: o.note || '', rec: !!o.rec, pkg: o.pkg ? JSON.parse(JSON.stringify(o.pkg)) : null, sel, edits: JSON.parse(JSON.stringify(o.edits || {})), order: JSON.parse(JSON.stringify(o.order || src.__bOrder || {})), view: { season: o.season || 'spring', market: o.vmarket || '', fold: {} }, base: o.base || '' };
 }
 // The editor is the quotation builder itself (#builder, placed under this page's tabs), so both always look and work the same, map included.
 // pgm = the builder's own state, put aside while a Program is edited. What a Program does not keep (buyer, PAX, dates, hotels, prices) is taken out of the panel.
@@ -6118,7 +6132,7 @@ function pgmIn(p) {
   pgm = { p, parent: b.parentNode, next: b.nextSibling, hidden: b.hidden, s: { bSel, bEdits, bOrder, bSvc, bBuyer, bHotels, bArrival, bMarkup, bHotelFixed, bTitle, bNote, bFold, bAddOpen, bFrom, bFromReq, bSavedSig, wkFromReq, bLast } };
   bSel = p.sel; bSel.season = p.view.season; bSel.market = p.view.market || (p.market === 'any' ? 'mideast' : p.market); bSel.country = ''; bSel.arrival = '';
   bEdits = p.edits; bOrder = p.order; bSvc = SVC_DEF(); bBuyer = { id: '', dom: '', country: '' }; bHotels = []; bArrival = ''; bHotelFixed = null; bTitle = ''; bNote = ''; bFold = p.view.fold || {}; bAddOpen = {}; bFrom = ''; bFromReq = null; bSavedSig = ''; wkFromReq = false;
-  $('rates').after(b); document.body.classList.add('pgm-on'); b.classList.add('pgm'); b.classList.toggle('rec', !!p.rec); b.hidden = false; drawBuilder();
+  $('rates').after(b); document.body.classList.add('pgm-on'); b.classList.add('pgm'); b.classList.toggle('rec', !!p.rec); b.hidden = false; drawBuilder(); if (!p.sig) p.sig = progSig(p);
 }
 // the builder's choices back into the Program being edited
 function pgmSync() { const p = pgm.p; p.sel = bSel; p.edits = bEdits; p.order = bOrder; p.view.season = bSel.season; p.view.market = bSel.market; p.view.fold = bFold; }
