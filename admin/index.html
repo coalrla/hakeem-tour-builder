@@ -341,6 +341,7 @@ ul.bst { list-style: none; padding: 0; margin: 6px 0; }
 ul.bst li { display: grid; grid-template-columns: minmax(0, 1fr) auto 24px; gap: 8px; align-items: center; padding: 3px 0; border-bottom: 1px dashed var(--line); font-size: .9rem; }
 ul.bst li.ln { display: block; color: var(--muted); font-size: .82rem; border: 0; }
 ul.bst li.ln.mx { cursor: grab; padding: 3px 0; border-bottom: 1px dashed var(--line); }
+ul.bst .bktx { padding: 1px 8px; margin-left: 6px; font-size: .74rem; }
 ul.bst li.add span:first-child { color: var(--brand); font-weight: 600; }
 ul.bst li em { font-style: normal; font-size: .72rem; color: var(--gold); }
 ul.bst .rx { border: 0; background: none; color: var(--muted); cursor: pointer; }
@@ -1839,6 +1840,7 @@ function buildOne(sel) {
   if (isExtra(last)) Object.assign(dep, { route: `${REGION_NAME[last]} → Incheon`, lines: ['Hotel check-out', 'Transfer to Incheon International Airport by private vehicle'], transfers: [], drive: last });
   if (!sel.noDep) days.push(withTour(dep, last, 'dep'));
   if (sel.partIdx) days.forEach(d => { d.part = sel.partIdx; if (d.slot) d.slot = d.slot.replace(/^([^:]+):/, `$1@${sel.partIdx}:`); if (d.kind !== 'tour') { delete d.moveKey; delete d.moveFrom; delete d.moveTo; } }); // part 2.. : own day keys; no travel-day tours
+  ktxFirst(days, sel);
   const meals = (Array.isArray(sel.meals) ? sel.meals : []).filter(m => m === 'lunch' || m === 'dinner');
   // meals on touring days and travel days between cities (not the arrival day, free days or the departure day)
   // meals are on by default on touring days and travel days between cities (untick: sel.mealOff);
@@ -1847,6 +1849,14 @@ function buildOne(sel) {
   return dropClosed(days, sel); // sights closed on the day's date
 }
 
+// KTX first class on one travel day (2026-12-31, staff button "일등석으로 변경"): sel.ktx1 = { '<day key>': true }, Seoul <-> Busan only. The fare is CONFIG.tickets.ktx1st
+// (단가 관리 › KTX 특실). Luxury tours already go first class. The same function is in hakeem-core.js (server), index.html (buyer page) and admin/index.html.
+function ktxFirst(days, sel) {
+  const on = sel.ktx1 || {}, T = /^(KTX (?:Seoul–Busan|Busan–Seoul)) \(standard class\)$/;
+  days.forEach(d => { if (d.kind !== 'transfer' || !on['t:' + d.title + (d.part ? '@' + d.part : '')] || !(d.tickets || []).some(([n]) => T.test(n))) return;
+    d.tickets = d.tickets.map(([n, x]) => T.test(n) ? [n.replace(T, '$1 (1st class)'), CONFIG.tickets.ktx1st] : [n, x]);
+    d.lines = (d.lines || []).map(l => l.replace(/^(KTX bullet train to (?:Seoul|Busan)) \(standard class\)$/, '$1 (first class)')); });
+}
 // Seoul <-> another city by KTX instead of private vehicle (staff tick "KTX로 이동" on the travel day; sel.moveMode['<from>><to>'] = 'ktx').
 // The vehicle and guide still meet the group at the station (d.drive stays), only the road leg becomes a train ride.
 const KTX_EXTRA = { jeonju: { station: 'Yongsan Station', fare: 33000 } };
@@ -3756,6 +3766,7 @@ $('wf').addEventListener('click', e => {
 });
 
 // ---- ③ arrangements (vehicles, guides, transport, bookings), built from the itinerary and stored as wf.ops
+const ktxDay1 = d => (d.stops || []).some(l => /^KTX bullet train to (Seoul|Busan) \(first class\)$/.test(l)); // a saved travel day whose KTX is first class
 const OPS_CAT = { vehicle: '차량', guide: '가이드', transport: '항공·KTX', booking: '예약', hotel: '호텔', meal: '식사', addon: '추가 체험', other: '기타' };
 const OPS_ST = [['todo', '미수배'], ['req', '요청함'], ['ok', '확정'], ['na', '해당 없음']];
 // stops that need a booking or ticket in advance (matched on the itinerary's stop names)
@@ -3867,9 +3878,9 @@ function buildOps(r) {
   r.itinerary.forEach((d, i) => { const c = d.kind === 'tour' ? cityOf(d) : d.tourCity || ((d.adds || []).length ? cityOf(d) : ''); if (c) (byCity[c] = byCity[c] || []).push(i); });
   for (const [c, idx] of Object.entries(byCity)) add('guide', date(idx[0]), `${CITY[c]} ${driving ? '드라이빙 가이드' : '영어 가이드'}`, `${idx.length}일 (Day ${idx.map(i => i + 1).join(', ')})`);
   // flights and KTX
-  const kt = r.options.tier === 'Luxury' ? '특실' : '일반실';
   r.itinerary.forEach((d, i) => {
     if (d.kind !== 'transfer') return;
+    const kt = r.options.tier === 'Luxury' || ktxDay1(d) ? '특실' : '일반실';
     const m = d.title.match(/^(Seoul|Jeju|Busan) to (Seoul|Jeju|Busan)$/);
     const k = m ? `${m[1]}>${m[2]}`.toLowerCase() : /Departure/.test(d.autoTitle || d.title) ? (/Jeju/.test(d.route) ? 'jeju>seoul' : /Busan/.test(d.route) ? 'busan>seoul' : '') : '';
     const TR = { 'seoul>jeju': '국내선 김포 → 제주', 'jeju>seoul': '국내선 제주 → 김포', 'jeju>busan': '국내선 제주 → 김해', 'busan>jeju': '국내선 김해 → 제주',
@@ -5427,6 +5438,20 @@ function bMovePanel(d) {
   const group = (city, when) => `<optgroup label="${CITY[city]} ${when === 'before' ? '출발 전' : '도착 후'}"><option value="${city}:own"${pick && pick.value === city + ':own' ? ' selected' : ''}>이동일 투어 (관광지 직접 추가)</option>${opts.filter(o => o.city === city).map(o => { const taken = moveTourTaken(d.moveFrom, d.moveTo, o.value, s); return `<option value="${o.value}"${pick && pick.value === o.value ? ' selected' : ''}${taken ? ' disabled' : ''}>${esc(o.title)}${taken ? ' (다른 이동일에 있음)' : ''}</option>`; }).join('')}</optgroup>`;
   return `<span class="bmvp">${kx}<label class="bmv-on"><input type="checkbox" data-bmvon="${d.moveKey}"${pick ? ' checked' : ''}>이동일 투어</label>${pick ? `<select data-bmvt="${d.moveKey}" aria-label="이동일 투어">${CITY[d.moveFrom] ? group(d.moveFrom, 'before') : ''}${CITY[d.moveTo] ? group(d.moveTo, 'after') : ''}</select>` : ''}</span>`;
 }
+// "일등석으로 변경" beside the KTX line of a Seoul <-> Busan travel day (Luxury is first class already)
+const KTX_LINE = /^KTX bullet train to (?:Seoul|Busan) \((standard|first) class\)$/;
+function bKtxBtn(d, l) {
+  const m = KTX_LINE.exec(l); if (!m || bSel.tier === 'L' || !(d.tickets || []).some(([n]) => /^KTX (Seoul–Busan|Busan–Seoul) /.test(n))) return '';
+  const up = m[1] === 'standard', T = CONFIG.tickets;
+  return ` <button class="btn ghost sm bktx" data-bktx1="${esc(dk(d))}" title="1인 편도 ${krw(up ? T.ktx : T.ktx1st)} → ${krw(up ? T.ktx1st : T.ktx)} (단가 관리의 KTX ${up ? '특실' : '일반실'})">${up ? '일등석으로 변경' : '일반석으로 변경'}</button>`;
+}
+function bKtxToggle(k) {
+  bSel.ktx1 ||= {}; const on = !bSel.ktx1[k]; if (on) bSel.ktx1[k] = true; else delete bSel.ktx1[k];
+  const day = (bLast || []).find(x => dk(x) === k), fix = l => l.map(x => x.replace(/^(L:KTX bullet train to (?:Seoul|Busan)) \((?:standard|first) class\)$/, `$1 (${on ? 'first' : 'standard'} class)`)); // the saved order of the day's steps keeps its place
+  if (bEdits[k] && Array.isArray(bEdits[k].mix)) bEdits[k].mix = fix(bEdits[k].mix);
+  const mv = day && day.moveKey && 'mv:' + day.moveKey; if (mv && bSel.stopOrd && Array.isArray(bSel.stopOrd[mv])) bSel.stopOrd[mv] = fix(bSel.stopOrd[mv]);
+  drawBuilder();
+}
 function bDay(d, i, days) {
   const e = bEdits[dk(d)] || { rm: [], add: [] }, fk = dk(d), folded = !!bFold[fk];
   const same = days.map((x, j) => ({ x, j })).filter(o => o.x.slot && bStay(o.x) === bStay(d));
@@ -5436,7 +5461,7 @@ function bDay(d, i, days) {
   const tSeq = d.kind !== 'tour' && (d.adds || []).length ? moveSeq(d, d.mix) : null, sn = tSeq ? tSeq.length : (d.kind === 'tour' ? d.stops : (d.adds || [])).length; // a transfer day with a tour: steps and places in one list
   const so = j => sn > 1 ? `<span class="bso"><button title="위로" data-bso="${esc(fk)}|${j}|-1"${j === 0 ? ' disabled' : ''}>▲</button><button title="아래로" data-bso="${esc(fk)}|${j}|1"${j === sn - 1 ? ' disabled' : ''}>▼</button></span>` : '<span></span>';
   const stop = (s, where, j) => `<li${s.added || s.theme || s.seasonal ? ` class="${[s.added && 'add', s.theme && 'hl-t', s.seasonal && 'hl-s'].filter(Boolean).join(' ')}"` : ''}${sn > 1 ? ` draggable="true" data-bdrag="${esc(fk)}|${j}" title="끌어서 순서 바꾸기"` : ''}><span>${sn > 1 ? `${so(j)} <i class="bgrip" aria-hidden="true">⠿</i>` : ''}${esc(sightLabel(s.key))}${s.theme ? `<b class="bhl t">${esc(THEME[bSel.concept] || bSel.concept)}</b>` : ''}${s.seasonal ? `<b class="bhl s">${esc(SEASON[bSel.season] || bSel.season)}</b>` : ''}${where ? ` <em>${where}</em>` : ''}${placeMemo(s.key) ? `<small class="pm">${esc(placeMemo(s.key))}</small>` : ''}${d.hanbokOpt && /^GYEONGBOKGUNG PALACE/.test(s.key) ? `<label class="bhb"><input type="checkbox" data-bb="hanbok"${hanbokOf(bSel) ? ' checked' : ''}>한복 +US$${CONFIG.hanbokUSD}/인</label>` : ''}</span><span class="num">${s.price ? krw(s.price) : '–'}${s.key === HANBOK_KEY ? ` + US$${CONFIG.hanbokUSD}` : ''}</span><button class="rx" title="빼기" data-brm="${esc(dk(d))}|${esc(s.key)}">✕</button></li>`;
-  const list = d.kind === 'tour' ? d.stops.map((s, j) => stop(s, '', j)).join('') : tSeq ? tSeq.map((x, j) => x.add ? stop(x.add, '이동일 관광', j) : `<li class="ln mx" draggable="true" data-bdrag="${esc(fk)}|${j}" title="끌어서 순서 바꾸기"><span>${so(j)} <i class="bgrip" aria-hidden="true">⠿</i>${esc(x.line)}</span></li>`).join('') : (d.lines || []).map(l => `<li class="ln">${esc(l)}</li>`).join('');
+  const list = d.kind === 'tour' ? d.stops.map((s, j) => stop(s, '', j)).join('') : tSeq ? tSeq.map((x, j) => x.add ? stop(x.add, '이동일 관광', j) : `<li class="ln mx" draggable="true" data-bdrag="${esc(fk)}|${j}" title="끌어서 순서 바꾸기"><span>${so(j)} <i class="bgrip" aria-hidden="true">⠿</i>${esc(x.line)}${bKtxBtn(d, x.line)}</span></li>`).join('') : (d.lines || []).map(l => `<li class="ln">${esc(l)}${bKtxBtn(d, l)}</li>`).join('');
   const removed = e.rm.length ? `<div class="hint">뺀 곳: ${e.rm.map(k => `${esc(sightLabel(k))} <button class="linkbtn" data-bback="${esc(dk(d))}|${esc(k)}">되돌리기</button>`).join(' · ')}</div>` : '';
   const canAdd = d.kind === 'tour' || d.kind === 'free' || (d.kind === 'transfer' && d.moveFrom);
   const meals = (d.kind === 'tour' || d.kind === 'transfer' ? ['lunch', 'dinner'] : []).map(m => `<label><input type="checkbox" data-bml="${i}|${m}"${(d.meals || []).includes(m) ? ' checked' : ''}> ${m === 'lunch' ? '점심' : '저녁'}</label>`).join('')
@@ -6246,6 +6271,7 @@ bOn('click', e => {
 bOn('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.brm) { const [k, s] = d.brm.split('|'); const ed = bEdit(k); if (ed.add.includes(s)) ed.add.splice(ed.add.indexOf(s), 1); else ed.rm.push(s); drawBuilder(); }
+  if (d.bktx1) { bKtxToggle(d.bktx1); return; }
   if (d.bso) { const p = d.bso.split('|'), dir = +p.pop(), j = +p.pop(), k = p.join('|'), day = (bLast || []).find(x => dk(x) === k); if (!day) return; const mixDay = day.kind !== 'tour' && (day.adds || []).length, keys = mixDay ? moveSeq(day, day.mix).map(x => x.k) : (day.kind === 'tour' ? day.stops : (day.adds || [])).map(x => x.key), t = j + dir; if (t < 0 || t >= keys.length) return; [keys[j], keys[t]] = [keys[t], keys[j]]; if (mixDay) bEdit(k).mix = keys; else bEdit(k).ord = keys; drawBuilder(); return; }
   if (d.bback) { const [k, s] = d.bback.split('|'); bEdit(k).rm = bEdit(k).rm.filter(x => x !== s); drawBuilder(); }
   if (d.bgo) { const inp = document.querySelector(`[data-badd="${CSS.escape(d.bgo)}"]`); bAddSight(d.bgo, inp.value); }
@@ -6376,7 +6402,9 @@ function invoiceLines(r) {
   else if (arrival) item('Airport Transfer : Incheon International airport - Hotel');
   else if (depSeoul) item('Airport Transfer : Hotel - Incheon International airport');
   if (tourDays.length) item(`Daily Tour : ${Object.entries(byCity).map(([c, k]) => `${c}(${k} day${k > 1 ? 's' : ''})`).join(', ')}`);
-  if (ktx.length) item(`Train(KTX) : ${ktx.join(' & ')}, ${kt}`);
+  const kd = it.filter((d, i) => i && d.kind === 'transfer' && (d.stops || []).some(l => KTX_LINE.test(l))), k1 = kd.filter(ktxDay1).length; // first class chosen per travel day
+  if (ktx.length && k1 && k1 < kd.length && kd.length === ktx.length) item(`Train(KTX) : ${ktx.map((x, i) => `${x} (${ktxDay1(kd[i]) ? 'First class' : 'Economy class'})`).join(' & ')}`);
+  else if (ktx.length) item(`Train(KTX) : ${ktx.join(' & ')}, ${k1 ? 'First class' : kt}`);
   if (air.length) item(`Domestic Airfare (${air.join(', ')}), Economy class, luggage allowance 15 KG/PAX`);
   if (other.length) item(`Other Transfer : ${[...new Set(other)].join(', ')}`);
   item(`Private vehicle : ${vehicleEn(r)}`);

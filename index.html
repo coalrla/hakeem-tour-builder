@@ -2356,6 +2356,7 @@ function buildItinerary(sel) {
   if (isExtra(last)) Object.assign(dep, { route: `${REGION_NAME[last]} → Incheon`, lines: ['Hotel check-out', 'Transfer to Incheon International Airport by private vehicle'], transfers: [], drive: last });
   days.push(withTour(dep, last, 'dep'));
   packDays(days, sel); // a special package's day order and added places
+  ktxFirst(days, sel);
   const meals = (Array.isArray(sel.meals) ? sel.meals : []).filter(m => m === 'lunch' || m === 'dinner');
   // meals on touring days and travel days between cities (not the arrival day, free days or the departure day)
   // meals are on by default on touring days and travel days between cities (untick: sel.mealOff);
@@ -2364,6 +2365,14 @@ function buildItinerary(sel) {
   return dropClosed(days, sel); // sights closed on the day's date
 }
 
+// KTX first class on one travel day (2026-12-31, staff button "일등석으로 변경"): sel.ktx1 = { '<day key>': true }, Seoul <-> Busan only. The fare is CONFIG.tickets.ktx1st
+// (단가 관리 › KTX 특실). Luxury tours already go first class. The same function is in hakeem-core.js (server), index.html (buyer page) and admin/index.html.
+function ktxFirst(days, sel) {
+  const on = sel.ktx1 || {}, T = /^(KTX (?:Seoul–Busan|Busan–Seoul)) \(standard class\)$/;
+  days.forEach(d => { if (d.kind !== 'transfer' || !on['t:' + d.title + (d.part ? '@' + d.part : '')] || !(d.tickets || []).some(([n]) => T.test(n))) return;
+    d.tickets = d.tickets.map(([n, x]) => T.test(n) ? [n.replace(T, '$1 (1st class)'), CONFIG.tickets.ktx1st] : [n, x]);
+    d.lines = (d.lines || []).map(l => l.replace(/^(KTX bullet train to (?:Seoul|Busan)) \(standard class\)$/, '$1 (first class)')); });
+}
 // Seoul <-> another city by KTX instead of private vehicle (staff tick "KTX로 이동" on the travel day; sel.moveMode['<from>><to>'] = 'ktx').
 // The vehicle and guide still meet the group at the station (d.drive stays), only the road leg becomes a train ride.
 const KTX_EXTRA = { jeonju: { station: 'Yongsan Station', fare: 33000 } };
@@ -2693,7 +2702,7 @@ function renderPrice(days, q) {
     up ? null : isDriving(q.plan) ? 'Private airport, station and hotel transfers with driver' : q.plan.pickup !== q.plan.tour ? `Private ${VEH_EN[q.plan.tour]} with driver on touring days, private ${VEH_EN[q.plan.pickup]} for airport, station and hotel transfers` : `Private ${VEH_EN[q.plan.tour]} with driver for all touring days and transfers`,
     'Admission fees for the sights listed in the itinerary',
     hasTicket(days, 'flight') ? 'Domestic flight(s) in economy class with 15 kg checked baggage' : null,
-    hasTicket(days, 'KTX') ? `KTX bullet train in ${sel.tier === 'L' ? 'first' : 'standard'} class` : null,
+    hasTicket(days, 'KTX') ? `KTX bullet train in ${!hasTicket(days, '(1st class)') ? 'standard class' : hasTicket(days, '(standard class)') ? 'first or standard class, as listed' : 'first class'}` : null,
     q.plan.luggage ? 'Luggage van for your airport arrival and departure transfers' : null,
     sel.meals.length ? `${mealWords()} at local restaurants, on the days ticked in the itinerary` : null,
   ].filter(Boolean);
