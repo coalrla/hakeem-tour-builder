@@ -2372,6 +2372,8 @@ function ktxFirst(days, sel) {
   days.forEach(d => { if (d.kind !== 'transfer' || !on['t:' + d.title + (d.part ? '@' + d.part : '')] || !(d.tickets || []).some(([n]) => T.test(n))) return;
     d.tickets = d.tickets.map(([n, x]) => T.test(n) ? [n.replace(T, '$1 (1st class)'), CONFIG.tickets.ktx1st] : [n, x]);
     d.lines = (d.lines || []).map(l => l.replace(/^(KTX bullet train to (?:Seoul|Busan)) \(standard class\)$/, '$1 (first class)')); });
+  // the ordinary seat is called "economy class" on every document, as on the invoice and voucher
+  days.forEach(d => { d.lines = (d.lines || []).map(l => l.replace(/^(KTX bullet train to .+) \(standard class\)$/, '$1 (economy class)')); d.tickets = (d.tickets || []).map(([n, ...x]) => [/^KTX /.test(n) ? n.replace('(standard class)', '(economy class)') : n, ...x]); });
 }
 // Seoul <-> another city by KTX instead of private vehicle (staff tick "KTX로 이동" on the travel day; sel.moveMode['<from>><to>'] = 'ktx').
 // The vehicle and guide still meet the group at the station (d.drive stays), only the road leg becomes a train ride.
@@ -2432,6 +2434,7 @@ function moveDay(from, to, lux, sel) {
 // a transfer day with a tour (arrival, travel day, departure) as one list in order: the day's steps { k: 'L:<text>', line } and the tour's places { k: <sight key>, add }.
 // ord = saved order of those keys (staff: edits[day].mix, buyer: sel.stopOrd['mv:<from>><to>']); without it, the places sit where they happen.
 function moveSeq(d, ord) {
+  if (Array.isArray(ord)) ord = ord.map(k => typeof k === 'string' ? k.replace(/^(L:KTX bullet train to .+) \(standard class\)$/, '$1 (economy class)') : k); // orders saved before 2026-12-31
   const T = l => ({ k: 'L:' + l, line: l }), A = a => ({ k: a.key, add: a });
   const lines = d.lines || [], before = (d.adds || []).filter(a => a.when === 'before'), after = (d.adds || []).filter(a => a.when !== 'before');
   if (!before.length && !after.length) return lines.map(T);
@@ -2702,7 +2705,7 @@ function renderPrice(days, q) {
     up ? null : isDriving(q.plan) ? 'Private airport, station and hotel transfers with driver' : q.plan.pickup !== q.plan.tour ? `Private ${VEH_EN[q.plan.tour]} with driver on touring days, private ${VEH_EN[q.plan.pickup]} for airport, station and hotel transfers` : `Private ${VEH_EN[q.plan.tour]} with driver for all touring days and transfers`,
     'Admission fees for the sights listed in the itinerary',
     hasTicket(days, 'flight') ? 'Domestic flight(s) in economy class with 15 kg checked baggage' : null,
-    hasTicket(days, 'KTX') ? `KTX bullet train in ${!hasTicket(days, '(1st class)') ? 'standard class' : hasTicket(days, '(standard class)') ? 'first or standard class, as listed' : 'first class'}` : null,
+    hasTicket(days, 'KTX') ? `KTX bullet train in ${!hasTicket(days, '(1st class)') ? 'economy class' : hasTicket(days, '(economy class)') ? 'first or economy class, as listed' : 'first class'}` : null,
     q.plan.luggage ? 'Luggage van for your airport arrival and departure transfers' : null,
     sel.meals.length ? `${mealWords()} at local restaurants, on the days ticked in the itinerary` : null,
   ].filter(Boolean);

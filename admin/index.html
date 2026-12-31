@@ -1856,6 +1856,8 @@ function ktxFirst(days, sel) {
   days.forEach(d => { if (d.kind !== 'transfer' || !on['t:' + d.title + (d.part ? '@' + d.part : '')] || !(d.tickets || []).some(([n]) => T.test(n))) return;
     d.tickets = d.tickets.map(([n, x]) => T.test(n) ? [n.replace(T, '$1 (1st class)'), CONFIG.tickets.ktx1st] : [n, x]);
     d.lines = (d.lines || []).map(l => l.replace(/^(KTX bullet train to (?:Seoul|Busan)) \(standard class\)$/, '$1 (first class)')); });
+  // the ordinary seat is called "economy class" on every document, as on the invoice and voucher
+  days.forEach(d => { d.lines = (d.lines || []).map(l => l.replace(/^(KTX bullet train to .+) \(standard class\)$/, '$1 (economy class)')); d.tickets = (d.tickets || []).map(([n, ...x]) => [/^KTX /.test(n) ? n.replace('(standard class)', '(economy class)') : n, ...x]); });
 }
 // Seoul <-> another city by KTX instead of private vehicle (staff tick "KTX로 이동" on the travel day; sel.moveMode['<from>><to>'] = 'ktx').
 // The vehicle and guide still meet the group at the station (d.drive stays), only the road leg becomes a train ride.
@@ -1892,6 +1894,7 @@ function moveDay(from, to, lux, sel) {
 // a transfer day with a tour (arrival, travel day, departure) as one list in order: the day's steps { k: 'L:<text>', line } and the tour's places { k: <sight key>, add }.
 // ord = saved order of those keys (staff: edits[day].mix, buyer: sel.stopOrd['mv:<from>><to>']); without it, the places sit where they happen.
 function moveSeq(d, ord) {
+  if (Array.isArray(ord)) ord = ord.map(k => typeof k === 'string' ? k.replace(/^(L:KTX bullet train to .+) \(standard class\)$/, '$1 (economy class)') : k); // orders saved before 2026-12-31
   const T = l => ({ k: 'L:' + l, line: l }), A = a => ({ k: a.key, add: a });
   const lines = d.lines || [], before = (d.adds || []).filter(a => a.when === 'before'), after = (d.adds || []).filter(a => a.when !== 'before');
   if (!before.length && !after.length) return lines.map(T);
@@ -2864,6 +2867,7 @@ const hotelEn = n => {
 // ---- Korean → English for buyer documents (invoice, confirmation voucher). The same block is in admin/index.html and admin/ops.html: change both.
 // Known hotel names, places and booking words are replaced; anything else stays as typed and is listed by docKoLeft, so staff can rewrite it.
 const DOC_KO = /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF]/, DOC_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const DOC_ROMAN = ['', 'I', 'II', 'III', 'IV', 'V']; // Hotel Skypark branches: "Myeongdong III (3)"
 // names the hotel table does not have, or would match to another hotel
 const DOC_HOTEL = { 'JW 마리어트 제주': 'JW Marriott Jeju Resort & Spa', 'JW 마리어트 서울': 'JW Marriott Hotel Seoul', 'JW 마리어트 호텔 서울': 'JW Marriott Hotel Seoul', 'JW 메리어트 서울': 'JW Marriott Hotel Seoul', 'JW 메리어트 호텔 서울': 'JW Marriott Hotel Seoul', 'JW 메리어트 제주': 'JW Marriott Jeju Resort & Spa',
   '글래드 마포': 'GLAD Mapo', '글래드 여의도': 'GLAD Yeouido', '롯데호텔 제주': 'Lotte Hotel Jeju', '신라호텔 서울': 'The Shilla Seoul', '서울 신라호텔': 'The Shilla Seoul', '신라호텔 제주': 'The Shilla Jeju', '제주 신라호텔': 'The Shilla Jeju', '신라스테이 전 지점': 'Shilla Stay' };
@@ -2873,7 +2877,7 @@ const DOC_PLACE = { 서울: 'Seoul', 부산: 'Busan', 제주도: 'Jeju', 제주:
   수원: 'Suwon', 용인: 'Yongin', 고양: 'Goyang', 안동: 'Andong', 청주: 'Cheongju', 명동: 'Myeongdong', 동대문: 'Dongdaemun', 남대문: 'Namdaemun', 서대문: 'Seodaemun', 광화문: 'Gwanghwamun', 강남: 'Gangnam', 역삼: 'Yeoksam', 서초: 'Seocho', 삼성: 'Samsung', 마포: 'Mapo', 홍대: 'Hongdae', 여의도: 'Yeouido', 구로: 'Guro', 이태원: 'Itaewon', 해운대: 'Haeundae', 서귀포: 'Seogwipo' };
 const DOC_WORD = { 일반실: 'Economy class', 일반석: 'Economy class', 특실: 'First class', 일등석: 'First class', 비즈니스석: 'Business class', 이코노미석: 'Economy class', 자유석: 'Unreserved seat', 입석: 'Standing', 좌석: 'Seat', 창측: 'Window', 창가: 'Window', 통로측: 'Aisle', 통로: 'Aisle', 순방향: 'Forward-facing', 역방향: 'Rear-facing',
   편도: 'One way', 왕복: 'Round trip', 직행: 'Direct', 환승: 'Transfer', 출발: 'Dep.', 도착: 'Arr.', 국내선: 'Domestic', 국제선: 'International', 국제공항: 'International Airport', 공항: 'Airport', 터미널: 'Terminal', 기차: 'Train', 열차: 'Train', 항공: 'Flight', 지역: 'Area',
-  대한항공: 'Korean Air', 아시아나항공: 'Asiana Airlines', 아시아나: 'Asiana Airlines', 제주항공: 'Jeju Air', 진에어: 'Jin Air', 에어부산: 'Air Busan', 에어서울: 'Air Seoul', 티웨이항공: "T'way Air", 티웨이: "T'way Air", 이스타항공: 'Eastar Jet', 에어로케이: 'Aero K', 파라타항공: 'Parata Air',
+  대한항공: 'Korean Air', 아시아나항공: 'Asiana Airlines', 아시아나: 'Asiana Airlines', 제주항공: 'Jeju Air', 진에어: 'Jin Air', 에어부산: 'Air Busan', 에어서울: 'Air Seoul', 티웨이항공: 'Trinity Airways', 티웨이: 'Trinity Airways', 트리니티항공: 'Trinity Airways', 트리니티: 'Trinity Airways' /* T'way Air until 2026-09-10 */, 이스타항공: 'Eastar Jet', 에어로케이: 'Aero K', 파라타항공: 'Parata Air',
   예약번호: 'Booking No.', 확정번호: 'Confirmation No.', 확인번호: 'Confirmation No.', 예약완료: 'Booked', '예약 완료': 'Booked', 예약확정: 'Confirmed', '예약 확정': 'Confirmed', 예약자: 'Booked by', 예약중: 'Pending', '예약 중': 'Pending', '예약 필요': 'TBA', 확정: 'Confirmed', 확인중: 'Pending', '확인 중': 'Pending', 대기: 'On waiting list', 미정: 'TBA', 추후: 'TBA', 없음: 'None', 미포함: 'Not included', 불포함: 'Not included', 포함: 'Included', 별도: 'Not included',
   영어: 'English', 아랍어: 'Arabic', 한국어: 'Korean', 가이드: 'Guide', 기사: 'Driver', 전용차량: 'Private vehicle', '전용 차량': 'Private vehicle', 차량: 'Vehicle', 버스: 'Coach', 짐차: 'Luggage van', 호텔: 'Hotel', 숙소: 'Hotel', 숙박: 'Accommodation', 객실: 'Room', 트윈: 'Twin', 더블: 'Double', 싱글: 'Single', 트리플: 'Triple', 패밀리: 'Family', 스위트: 'Suite', 조식: 'Breakfast', 아침: 'Breakfast', 중식: 'Lunch', 점심: 'Lunch', 석식: 'Dinner', 저녁: 'Dinner', 식사: 'Meal', 입장료: 'Admission fee', 투어: 'Tour', 픽업: 'Pick-up', 샌딩: 'Drop-off',
   할랄: 'Halal', 채식: 'Vegetarian', 비건: 'Vegan', 추가: 'Additional', '추가 서비스': 'Additional service', '추가 요금': 'Additional charge', 할인: 'Discount', 환불: 'Refund', 취소: 'Cancelled', 취소수수료: 'Cancellation fee', '취소 수수료': 'Cancellation fee', 계약금: 'Deposit', 예약금: 'Deposit', 선금: 'Deposit', 중도금: 'Interim payment', 잔금: 'Balance payment', 완납: 'Full payment', '금액 나누기': 'Partial payment', 분할: 'Partial payment', 총액: 'Total amount', 합계: 'Total', 인보이스: 'Invoice' };
@@ -2893,7 +2897,7 @@ function docEn(s, up) {
     if (!DOC_KO.test(src)) return src;
     let x = src.replace(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/g, (m, a, b) => DOC_MON[a - 1] ? put(`${p2(b)} ${DOC_MON[a - 1]}`) : m)
       .replace(/(오전|오후)?\s*(\d{1,2})(?:\s*시\s*(?:(\d{1,2})\s*분|(반))?(?!\s*간)|:(\d{2}))/g, (m, ap, h, a, half, b) => { if (!ap && b) return m; let n = +h; if (ap === '오후' && n < 12) n += 12; if (ap === '오전' && n === 12) n = 0; return put(`${p2(n)}:${p2(a || b || (half ? 30 : 0))}`); })
-      .replace(/(\d+)\s*박\s*(\d+)\s*일/g, (m, a, b) => put(`${a}N${b}D`)).replace(/(\d+)\s*호차/g, (m, a) => put(`Car ${a}`)).replace(/(\d+)\s*호점/g, (m, a) => put(a))
+      .replace(/(\d+)\s*박\s*(\d+)\s*일/g, (m, a, b) => put(`${a}N${b}D`)).replace(/(\d+)\s*호차/g, (m, a) => put(`Car ${a}`)).replace(/(\d+)\s*호점/g, (m, a) => put(/Skypark/i.test(src) && DOC_ROMAN[a] ? `${DOC_ROMAN[a]} (${a})` : a))
       .replace(/(\d+)\s*(박|명|석|실|대)(?![\uAC00-\uD7AF])/g, (m, a, u) => put(`${a} ${{ 박: 'night', 명: 'person', 석: 'seat', 실: 'room', 대: 'vehicle' }[u]}${+a === 1 ? '' : 's'}`.replace('persons', 'pax')))
       .replace(/(\d+)\s*차(?=\s|$|[.\-]|계약금|중도금|잔금|분할)/g, (m, a) => put(a + (a % 100 >= 11 && a % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' })[a % 10] || 'th')));
     for (let k = 0; k < 6; k++) { const y = x.replace(W.re, m => put(W.by[m.replace(/\s+/g, '')] || m)); if (y === x) break; x = y; }
@@ -5495,15 +5499,15 @@ function bMovePanel(d) {
   return `<span class="bmvp">${kx}<label class="bmv-on"><input type="checkbox" data-bmvon="${d.moveKey}"${pick ? ' checked' : ''}>이동일 투어</label>${pick ? `<select data-bmvt="${d.moveKey}" aria-label="이동일 투어">${CITY[d.moveFrom] ? group(d.moveFrom, 'before') : ''}${CITY[d.moveTo] ? group(d.moveTo, 'after') : ''}</select>` : ''}</span>`;
 }
 // "일등석으로 변경" beside the KTX line of a Seoul <-> Busan travel day (Luxury is first class already)
-const KTX_LINE = /^KTX bullet train to (?:Seoul|Busan) \((standard|first) class\)$/;
+const KTX_LINE = /^KTX bullet train to (?:Seoul|Busan) \((standard|economy|first) class\)$/;
 function bKtxBtn(d, l) {
   const m = KTX_LINE.exec(l); if (!m || bSel.tier === 'L' || !(d.tickets || []).some(([n]) => /^KTX (Seoul–Busan|Busan–Seoul) /.test(n))) return '';
-  const up = m[1] === 'standard', T = CONFIG.tickets;
+  const up = m[1] !== 'first', T = CONFIG.tickets;
   return ` <button class="btn ghost sm bktx" data-bktx1="${esc(dk(d))}" title="1인 편도 ${krw(up ? T.ktx : T.ktx1st)} → ${krw(up ? T.ktx1st : T.ktx)} (단가 관리의 KTX ${up ? '특실' : '일반실'})">${up ? '일등석으로 변경' : '일반석으로 변경'}</button>`;
 }
 function bKtxToggle(k) {
   bSel.ktx1 ||= {}; const on = !bSel.ktx1[k]; if (on) bSel.ktx1[k] = true; else delete bSel.ktx1[k];
-  const day = (bLast || []).find(x => dk(x) === k), fix = l => l.map(x => x.replace(/^(L:KTX bullet train to (?:Seoul|Busan)) \((?:standard|first) class\)$/, `$1 (${on ? 'first' : 'standard'} class)`)); // the saved order of the day's steps keeps its place
+  const day = (bLast || []).find(x => dk(x) === k), fix = l => l.map(x => x.replace(/^(L:KTX bullet train to (?:Seoul|Busan)) \((?:standard|economy|first) class\)$/, `$1 (${on ? 'first' : 'economy'} class)`)); // the saved order of the day's steps keeps its place
   if (bEdits[k] && Array.isArray(bEdits[k].mix)) bEdits[k].mix = fix(bEdits[k].mix);
   const mv = day && day.moveKey && 'mv:' + day.moveKey; if (mv && bSel.stopOrd && Array.isArray(bSel.stopOrd[mv])) bSel.stopOrd[mv] = fix(bSel.stopOrd[mv]);
   drawBuilder();
