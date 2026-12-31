@@ -3767,6 +3767,16 @@ $('wf').addEventListener('click', e => {
 
 // ---- ③ arrangements (vehicles, guides, transport, bookings), built from the itinerary and stored as wf.ops
 const ktxDay1 = d => (d.stops || []).some(l => /^KTX bullet train to (Seoul|Busan) \(first class\)$/.test(l)); // a saved travel day whose KTX is first class
+// a saved travel day by KTX between Seoul and another city (KTX_EXTRA, "KTX로 이동"): { from, to }, or null
+const ktxExtraLeg = d => {
+  if (d.kind !== 'transfer') return null;
+  const s = d.stops || [], has = re => s.some(l => re.test(l));
+  for (const c of Object.keys(KTX_EXTRA)) {
+    if (has(new RegExp(`^KTX bullet train to ${CITY_EN[c]} \\(`))) return { from: 'seoul', to: c };
+    if (has(/^KTX bullet train to Seoul \(/) && (d.from === c || has(new RegExp(`transfer to ${CITY_EN[c]} Station$`, 'i')))) return { from: c, to: 'seoul' };
+  }
+  return null;
+};
 const OPS_CAT = { vehicle: '차량', guide: '가이드', transport: '항공·KTX', booking: '예약', hotel: '호텔', meal: '식사', addon: '추가 체험', other: '기타' };
 const OPS_ST = [['todo', '미수배'], ['req', '요청함'], ['ok', '확정'], ['na', '해당 없음']];
 // stops that need a booking or ticket in advance (matched on the itinerary's stop names)
@@ -3886,6 +3896,8 @@ function buildOps(r) {
     const TR = { 'seoul>jeju': '국내선 김포 → 제주', 'jeju>seoul': '국내선 제주 → 김포', 'jeju>busan': '국내선 제주 → 김해', 'busan>jeju': '국내선 김해 → 제주',
       'seoul>busan': `KTX 서울 → 부산 (${kt})`, 'busan>seoul': `KTX 부산 → 서울 (${kt})` };
     if (TR[k]) add('transport', date(i), TR[k], `${pax}명`);
+    const kx = ktxExtraLeg(d), kc = c => c === 'seoul' && KTX_EXTRA[kx.to] && KTX_EXTRA[kx.to].station === 'Yongsan Station' ? '서울(용산)' : CITY[c];
+    if (kx) add('transport', date(i), `KTX ${kc(kx.from)} → ${kc(kx.to)} (일반실)`, `${pax}명`);
   });
   // bookings found in the itinerary, plus the client's own requests
   r.itinerary.forEach((d, i) => {
@@ -6402,9 +6414,12 @@ function invoiceLines(r) {
   else if (arrival) item('Airport Transfer : Incheon International airport - Hotel');
   else if (depSeoul) item('Airport Transfer : Hotel - Incheon International airport');
   if (tourDays.length) item(`Daily Tour : ${Object.entries(byCity).map(([c, k]) => `${c}(${k} day${k > 1 ? 's' : ''})`).join(', ')}`);
-  const kd = it.filter((d, i) => i && d.kind === 'transfer' && (d.transfers || []).includes('BUS_STN') && (d.stops || []).some(l => KTX_LINE.test(l))), k1 = kd.filter(ktxDay1).length; // first class chosen per travel day
-  if (ktx.length && k1 && k1 < kd.length && kd.length === ktx.length) item(`Train(KTX) : ${ktx.map((x, i) => `${x} (${ktxDay1(kd[i]) ? 'First class' : 'Economy class'})`).join(' & ')}`);
-  else if (ktx.length) item(`Train(KTX) : ${ktx.join(' & ')}, ${k1 ? 'First class' : kt}`);
+  // one class per KTX leg (first class is chosen per travel day); Jeonju legs are always economy
+  const kd = it.map((d, i) => ({ d, i })).filter(({ d, i }) => i && d.kind === 'transfer' && (d.transfers || []).includes('BUS_STN') && (d.stops || []).some(l => KTX_LINE.test(l))), kAll = kd.length === ktx.length;
+  const kAny = kd.some(x => ktxDay1(x.d)) ? 'First class' : kt, legs = ktx.map((text, k) => ({ text, at: kAll ? kd[k].i : k, cls: kAll && kt !== 'First class' ? (ktxDay1(kd[k].d) ? 'First class' : kt) : kAny }));
+  it.forEach((d, i) => { const x = ktxExtraLeg(d); if (x) legs.push({ text: `${CITY_EN[x.from]} to ${CITY_EN[x.to]}`, at: i, cls: 'Economy class' }); });
+  legs.sort((a, b) => a.at - b.at);
+  if (legs.length) item(`Train(KTX) : ${legs.every(x => x.cls === legs[0].cls) ? `${legs.map(x => x.text).join(' & ')}, ${legs[0].cls}` : legs.map(x => `${x.text} (${x.cls})`).join(' & ')}`);
   if (air.length) item(`Domestic Airfare (${air.join(', ')}), Economy class, luggage allowance 15 KG/PAX`);
   if (other.length) item(`Other Transfer : ${[...new Set(other)].join(', ')}`);
   item(`Private vehicle : ${vehicleEn(r)}`);
