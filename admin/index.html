@@ -6402,7 +6402,7 @@ function invoiceLines(r) {
   else if (arrival) item('Airport Transfer : Incheon International airport - Hotel');
   else if (depSeoul) item('Airport Transfer : Hotel - Incheon International airport');
   if (tourDays.length) item(`Daily Tour : ${Object.entries(byCity).map(([c, k]) => `${c}(${k} day${k > 1 ? 's' : ''})`).join(', ')}`);
-  const kd = it.filter((d, i) => i && d.kind === 'transfer' && (d.stops || []).some(l => KTX_LINE.test(l))), k1 = kd.filter(ktxDay1).length; // first class chosen per travel day
+  const kd = it.filter((d, i) => i && d.kind === 'transfer' && (d.transfers || []).includes('BUS_STN') && (d.stops || []).some(l => KTX_LINE.test(l))), k1 = kd.filter(ktxDay1).length; // first class chosen per travel day
   if (ktx.length && k1 && k1 < kd.length && kd.length === ktx.length) item(`Train(KTX) : ${ktx.map((x, i) => `${x} (${ktxDay1(kd[i]) ? 'First class' : 'Economy class'})`).join(' & ')}`);
   else if (ktx.length) item(`Train(KTX) : ${ktx.join(' & ')}, ${k1 ? 'First class' : kt}`);
   if (air.length) item(`Domestic Airfare (${air.join(', ')}), Economy class, luggage allowance 15 KG/PAX`);
