@@ -6530,7 +6530,7 @@ function invBlock(v, ix) {
       <button class="btn ghost" id="i-sent${sx}"${invLk}>${v.sentAt ? '발송 완료 취소' : '발송 완료로 표시'}</button>
       <button class="btn ghost" id="i-rev${sx}"${invLk}>수정본 발행 (R${(v.rev || 0) + 1})</button>
       <button class="btn ghost" id="i-save${sx}"${invLk}>저장</button>
-      <button class="btn ghost" id="i-void${sx}"${invLk}>${main ? '발급 취소' : '이 인보이스 삭제'}</button>
+      <button class="btn ghost" id="i-void${sx}"${main ? invLk : ''}>${main ? '발급 취소' : '이 인보이스 삭제'}</button>
       <span class="saved" id="i-msg${sx}">${invLock() ? INV_LOCK_MSG : ''}</span>
     </div>
     <div class="inv-wrap"><div id="inv-prev${sx}">${invoiceHTML(v)}</div></div>
@@ -6657,7 +6657,7 @@ $('wfinv').addEventListener('click', e => {
   if (id === 'i-new-cancel') { invAddBox = false; drawWorkflow(); return; }
   if (id === 'i-new-copy' || id === 'i-new-blank' || id === 'i-new-split') { b.disabled = true; const label = ($('i-nlabel') && $('i-nlabel').value || '').trim(); return newInvoice(id === 'i-new-copy' ? 'copy' : id === 'i-new-split' ? 'split' : 'blank', label, { amt: $('i-nsamt') && $('i-nsamt').value, pct: $('i-nspct') && $('i-nspct').value }).catch(x => { b.disabled = false; err(x); }); }
   if (!v) return;
-  if (['i-pdf', 'i-mail', 'i-sent', 'i-rev', 'i-save', 'i-void'].includes(id) && invLock()) { e.preventDefault(); return; }
+  if (['i-pdf', 'i-mail', 'i-sent', 'i-rev', 'i-save', 'i-void'].includes(id) && invLock() && !(id === 'i-void' && ix >= 0)) { e.preventDefault(); return; }
   const key = id + sx;
   if (id === 'i-pdf') return invoicePDF(ix);
   if (id === 'i-mail') { e.preventDefault(); openInvoiceMail(v); return; }
@@ -6666,10 +6666,13 @@ $('wfinv').addEventListener('click', e => {
   if (id === 'i-rev') { if (!invArm(b, 'rev' + sx, `한 번 더 누르면 R${(v.rev || 0) + 1} 발행 (발행일 오늘로)`)) return; v.rev = (v.rev || 0) + 1; v.date = todayISO(); v.sentAt = ''; return saveWorkflow(null).then(() => { if (msgEl()) msgEl().textContent = `수정본 R${v.rev} 발행 · PDF 다시 저장 후 발송`; }).catch(err); }
   if (id === 'i-void') {
     if (ix < 0 && (wf.invoices || []).length) { if (msgEl()) msgEl().textContent = '추가 인보이스가 있어 기본 인보이스는 취소할 수 없습니다. 추가 인보이스를 먼저 삭제하세요.'; return; }
-    if (!invArm(b, 'void' + sx, ix < 0 ? '한 번 더 누르면 발급 취소 (내용 삭제)' : '한 번 더 누르면 이 인보이스 삭제 (번호는 다시 쓰지 않음)')) return;
+    // an extra invoice may be deleted before the approval too (2026-12-31); one made with "금액 나누기" gives its amount back to the main invoice
+    const mainT = ix >= 0 && v.split && wf.invoice.lines.find(l => l.k === 't'), back = mainT && v.lines.some(l => String(l.text || '').includes(`(part of ${wf.invoice.no})`)) ? invTotals(v).sub : 0;
+    if (!invArm(b, 'void' + sx, ix < 0 ? '한 번 더 누르면 발급 취소 (내용 삭제)' : back ? `한 번 더 누르면 삭제 (US$ ${amt2(back)}는 기본 인보이스로)` : '한 번 더 누르면 이 인보이스 삭제 (번호는 다시 쓰지 않음)')) return;
+    if (back) mainT.amt = Math.round(((+mainT.amt || 0) + back) * 100) / 100;
     if (ix < 0) current.invoiceAsk = null;
     if (ix < 0) { delete wf.invoice; current.invoiceOk = null; } else { wf.invoices.splice(ix, 1); if (!wf.invoices.length) delete wf.invoices; invOpenX = {}; }
-    return saveWorkflow(null, ix < 0 ? '인보이스 발급 취소됨' : '추가 인보이스 삭제됨').catch(err);
+    return saveWorkflow(null, ix < 0 ? '인보이스 발급 취소됨' : '추가 인보이스 삭제됨').then(() => { if (ix >= 0 && $('i-nmsg')) $('i-nmsg').textContent = `추가 인보이스 ${v.no} 삭제됨` + (back ? ` · US$ ${amt2(back)} 기본 인보이스로 되돌림` : ''); }).catch(err);
   }
   if (id === 'i-rebuild') { if (!invArm(b, 'rb', '한 번 더 누르면 내역 새로 작성 (수정 내용 삭제)')) return; v.lines = invoiceLines(current); drawWorkflow(); invRefresh(ix); return; }
   if (id === 'i-add') { const ti = v.lines.findIndex(l => l.k === 't'); v.lines.splice(ti >= 0 ? ti : v.lines.length, 0, { k: 'i', text: '- ', amt: '' }); drawWorkflow(); invRefresh(ix); return; }
