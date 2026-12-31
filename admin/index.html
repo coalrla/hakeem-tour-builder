@@ -2861,6 +2861,50 @@ const hotelEn = n => {
   try { for (const o of [contractOf(n), (lotteOf(n) || {}).h]) if (o) for (const a of [o.name, ...(o.match || [])]) { r = find(a); if (r) return r; } } catch (_) {} // a hotel named differently on the rate sheets / the chain's booking site
   return n;
 };
+// ---- Korean → English for buyer documents (invoice, confirmation voucher). The same block is in admin/index.html and admin/ops.html: change both.
+// Known hotel names, places and booking words are replaced; anything else stays as typed and is listed by docKoLeft, so staff can rewrite it.
+const DOC_KO = /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF]/, DOC_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+// names the hotel table does not have, or would match to another hotel
+const DOC_HOTEL = { 'JW 마리어트 제주': 'JW Marriott Jeju Resort & Spa', 'JW 마리어트 서울': 'JW Marriott Hotel Seoul', 'JW 마리어트 호텔 서울': 'JW Marriott Hotel Seoul', 'JW 메리어트 서울': 'JW Marriott Hotel Seoul', 'JW 메리어트 호텔 서울': 'JW Marriott Hotel Seoul', 'JW 메리어트 제주': 'JW Marriott Jeju Resort & Spa',
+  '글래드 마포': 'GLAD Mapo', '글래드 여의도': 'GLAD Yeouido', '롯데호텔 제주': 'Lotte Hotel Jeju', '신라호텔 서울': 'The Shilla Seoul', '서울 신라호텔': 'The Shilla Seoul', '신라호텔 제주': 'The Shilla Jeju', '제주 신라호텔': 'The Shilla Jeju', '신라스테이 전 지점': 'Shilla Stay' };
+const DOC_PLACE = { 서울: 'Seoul', 부산: 'Busan', 제주도: 'Jeju', 제주: 'Jeju', 인천: 'Incheon', 김포: 'Gimpo', 김해: 'Gimhae', 용산: 'Yongsan', 청량리: 'Cheongnyangni', 영등포: 'Yeongdeungpo', 수서: 'Suseo', 행신: 'Haengsin', 광명: 'Gwangmyeong', 동탄: 'Dongtan', 평택: 'Pyeongtaek',
+  천안아산: 'Cheonan-Asan', 천안: 'Cheonan', 오송: 'Osong', 대전: 'Daejeon', 동대구: 'Dongdaegu', 대구: 'Daegu', 신경주: 'Singyeongju', 경주: 'Gyeongju', 울산: 'Ulsan', 포항: 'Pohang', 구포: 'Gupo', 부전: 'Bujeon', 밀양: 'Miryang', 마산: 'Masan', 창원: 'Changwon', 진주: 'Jinju', 사천: 'Sacheon', 통영: 'Tongyeong',
+  익산: 'Iksan', 전주: 'Jeonju', 남원: 'Namwon', 군산: 'Gunsan', 광주: 'Gwangju', 목포: 'Mokpo', 무안: 'Muan', 순천: 'Suncheon', 여수: 'Yeosu', 강릉: 'Gangneung', 속초: 'Sokcho', 양양: 'Yangyang', 평창: 'Pyeongchang', 진부: 'Jinbu', 동해: 'Donghae', 춘천: 'Chuncheon', 원주: 'Wonju', 화천: 'Hwacheon', 가평: 'Gapyeong',
+  수원: 'Suwon', 용인: 'Yongin', 고양: 'Goyang', 안동: 'Andong', 청주: 'Cheongju', 명동: 'Myeongdong', 동대문: 'Dongdaemun', 남대문: 'Namdaemun', 서대문: 'Seodaemun', 광화문: 'Gwanghwamun', 강남: 'Gangnam', 역삼: 'Yeoksam', 서초: 'Seocho', 삼성: 'Samsung', 마포: 'Mapo', 홍대: 'Hongdae', 여의도: 'Yeouido', 구로: 'Guro', 이태원: 'Itaewon', 해운대: 'Haeundae', 서귀포: 'Seogwipo' };
+const DOC_WORD = { 일반실: 'Economy class', 일반석: 'Economy class', 특실: 'First class', 일등석: 'First class', 비즈니스석: 'Business class', 이코노미석: 'Economy class', 자유석: 'Unreserved seat', 입석: 'Standing', 좌석: 'Seat', 창측: 'Window', 창가: 'Window', 통로측: 'Aisle', 통로: 'Aisle', 순방향: 'Forward-facing', 역방향: 'Rear-facing',
+  편도: 'One way', 왕복: 'Round trip', 직행: 'Direct', 환승: 'Transfer', 출발: 'Dep.', 도착: 'Arr.', 국내선: 'Domestic', 국제선: 'International', 국제공항: 'International Airport', 공항: 'Airport', 터미널: 'Terminal', 기차: 'Train', 열차: 'Train', 항공: 'Flight', 지역: 'Area',
+  대한항공: 'Korean Air', 아시아나항공: 'Asiana Airlines', 아시아나: 'Asiana Airlines', 제주항공: 'Jeju Air', 진에어: 'Jin Air', 에어부산: 'Air Busan', 에어서울: 'Air Seoul', 티웨이항공: "T'way Air", 티웨이: "T'way Air", 이스타항공: 'Eastar Jet', 에어로케이: 'Aero K', 파라타항공: 'Parata Air',
+  예약번호: 'Booking No.', 확정번호: 'Confirmation No.', 확인번호: 'Confirmation No.', 예약완료: 'Booked', '예약 완료': 'Booked', 예약확정: 'Confirmed', '예약 확정': 'Confirmed', 예약자: 'Booked by', 예약중: 'Pending', '예약 중': 'Pending', '예약 필요': 'TBA', 확정: 'Confirmed', 확인중: 'Pending', '확인 중': 'Pending', 대기: 'On waiting list', 미정: 'TBA', 추후: 'TBA', 없음: 'None', 미포함: 'Not included', 불포함: 'Not included', 포함: 'Included', 별도: 'Not included',
+  영어: 'English', 아랍어: 'Arabic', 한국어: 'Korean', 가이드: 'Guide', 기사: 'Driver', 전용차량: 'Private vehicle', '전용 차량': 'Private vehicle', 차량: 'Vehicle', 버스: 'Coach', 짐차: 'Luggage van', 호텔: 'Hotel', 숙소: 'Hotel', 숙박: 'Accommodation', 객실: 'Room', 트윈: 'Twin', 더블: 'Double', 싱글: 'Single', 트리플: 'Triple', 패밀리: 'Family', 스위트: 'Suite', 조식: 'Breakfast', 아침: 'Breakfast', 중식: 'Lunch', 점심: 'Lunch', 석식: 'Dinner', 저녁: 'Dinner', 식사: 'Meal', 입장료: 'Admission fee', 투어: 'Tour', 픽업: 'Pick-up', 샌딩: 'Drop-off',
+  할랄: 'Halal', 채식: 'Vegetarian', 비건: 'Vegan', 추가: 'Additional', '추가 서비스': 'Additional service', '추가 요금': 'Additional charge', 할인: 'Discount', 환불: 'Refund', 취소: 'Cancelled', 취소수수료: 'Cancellation fee', '취소 수수료': 'Cancellation fee', 계약금: 'Deposit', 예약금: 'Deposit', 선금: 'Deposit', 중도금: 'Interim payment', 잔금: 'Balance payment', 완납: 'Full payment', '금액 나누기': 'Partial payment', 분할: 'Partial payment', 총액: 'Total amount', 합계: 'Total', 인보이스: 'Invoice' };
+const docRe = k => k.split(/\s+/).map(x => x.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')).join('\\s*');
+let docTables = null; // built on first use: longest names first, so '동대구' is not read as '대구'
+function docTable() {
+  if (docTables) return docTables;
+  const make = (m, pre) => { const L = Object.keys(m).filter(k => DOC_KO.test(k)).sort((a, b) => b.length - a.length), by = {}; L.forEach(k => { const n = k.replace(/\s+/g, ''); if (!by[n]) by[n] = m[k]; }); return { re: new RegExp(pre + '(?:' + L.map(docRe).join('|') + ')', 'g'), by }; };
+  return docTables = [make({ ...HOTEL_EN, ...DOC_HOTEL }, ''), make({ ...DOC_PLACE, ...DOC_WORD }, '(?<![\\uAC00-\\uD7AF])')];
+}
+// up = capitals for the replaced words (KTX and flight lines of the voucher)
+// a phrase (between commas or brackets) is replaced only when all of it is known: half-translated sentences would be worse than the Korean that is flagged
+function docEn(s, up) {
+  s = String(s == null ? '' : s); if (!DOC_KO.test(s)) return s;
+  const [H, W] = docTable(), put = x => `\u0001${up ? x.toUpperCase() : x}\u0001`, p2 = n => String(n).padStart(2, '0'); // \u0001 = a space that is needed only between words
+  const phrase = src => {
+    if (!DOC_KO.test(src)) return src;
+    let x = src.replace(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/g, (m, a, b) => DOC_MON[a - 1] ? put(`${p2(b)} ${DOC_MON[a - 1]}`) : m)
+      .replace(/(오전|오후)?\s*(\d{1,2})(?:\s*시\s*(?:(\d{1,2})\s*분|(반))?(?!\s*간)|:(\d{2}))/g, (m, ap, h, a, half, b) => { if (!ap && b) return m; let n = +h; if (ap === '오후' && n < 12) n += 12; if (ap === '오전' && n === 12) n = 0; return put(`${p2(n)}:${p2(a || b || (half ? 30 : 0))}`); })
+      .replace(/(\d+)\s*박\s*(\d+)\s*일/g, (m, a, b) => put(`${a}N${b}D`)).replace(/(\d+)\s*호차/g, (m, a) => put(`Car ${a}`)).replace(/(\d+)\s*호점/g, (m, a) => put(a))
+      .replace(/(\d+)\s*(박|명|석|실|대)(?![\uAC00-\uD7AF])/g, (m, a, u) => put(`${a} ${{ 박: 'night', 명: 'person', 석: 'seat', 실: 'room', 대: 'vehicle' }[u]}${+a === 1 ? '' : 's'}`.replace('persons', 'pax')))
+      .replace(/(\d+)\s*차(?=\s|$|[.\-]|계약금|중도금|잔금|분할)/g, (m, a) => put(a + (a % 100 >= 11 && a % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' })[a % 10] || 'th')));
+    for (let k = 0; k < 6; k++) { const y = x.replace(W.re, m => put(W.by[m.replace(/\s+/g, '')] || m)); if (y === x) break; x = y; }
+    x = x.replace(/([A-Za-z])[\s\u0001]*역(?![\uAC00-\uD7AF])/g, (m, a) => a + put('Station'));
+    return DOC_KO.test(x) ? src : x;
+  };
+  return s.split('\n').map(line => DOC_KO.test(line) ? line.replace(H.re, m => put(H.by[m.replace(/\s+/g, '')] || m)).split(/([,()[\]·])/).map(phrase).join('')
+    .replace(/\u0001+(?=[,.)\]:;])/g, '').replace(/([([])\u0001+/g, '$1').replace(/^\u0001+|\u0001+$/g, '').replace(/ *\u0001[ \u0001]*/g, ' ') : line).join('\n');
+}
+const docKoLeft = s => (String(s || '').match(/[^\s,.:;()·]*[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF][^\s,.:;()·]*/g) || []).filter((v, i, a) => a.indexOf(v) === i);
+const docHotel = n => { const e = docEn(n); if (!DOC_KO.test(e)) return e; const r = hotelEn(n); return DOC_KO.test(String(r)) ? e : r; }; // keeps the branch ("Shilla Stay Gwanghwamun")
 const COUNTRY_DEFAULT = { India: 'IND' };
 // nationality code shown to suppliers: the short codes the trade uses (UAE, KSA, UK), ISO3 for the rest
 const CC_COMMON = { ARE: 'UAE', SAU: 'KSA', GBR: 'UK' }, ccShow = c => { const x = String(c || '').trim().toUpperCase(); return CC_COMMON[x] || x; };
@@ -6371,12 +6415,12 @@ const invSx = ix => ix < 0 ? '' : '-x' + ix;
 function invoiceLines(r) {
   const pax = +wf.land.pax || r.options.pax, t = hotelTotals(), total = Math.round(wf.land.perPerson * pax + t.total);
   const it = r.itinerary, date = i => r.trip.arrival ? addDays(r.trip.arrival, i) : '';
-  const L = [], head = text => L.push({ k: 'h', text, amt: '' }), item = text => L.push({ k: 'i', text: '- ' + text, amt: '' });
+  const L = [], head = text => L.push({ k: 'h', text, amt: '' }), item = text => L.push({ k: 'i', text: '- ' + docEn(text), amt: '' });
   let n = 0; const sec = s => head(`${++n}. ${s}`);
   head(`TOUR PACKAGE (${pax} PAX${r.trip.arrival ? `, ${dm(r.trip.arrival)} - ${dm(r.trip.departure)}, ${r.trip.departure.slice(0, 4)}` : ''})`);
   if (t.offered.length) {
     sec(`HOTEL${t.offered.some(h => h.breakfast) ? ' (INCL. BREAKFAST)' : ''}`);
-    t.offered.forEach(h => item(`${hN(h)} Nights @ ${h.name ? hotelEn(h.name) : CITY_EN[h.city] + ' hotel'} (${roomsEn(h)})`)); // hotel names in English on the invoice
+    t.offered.forEach(h => item(`${hN(h)} Nights @ ${h.name ? docHotel(h.name) : CITY_EN[h.city] + ' hotel'} (${roomsEn(h)})`)); // hotel names in English on the invoice
   }
   // transport, from the itinerary's transfer days
   const other = [], ktx = [], air = [], kt = r.options.tier === 'Luxury' ? 'First class' : 'Economy class';
@@ -6480,7 +6524,11 @@ function invTotals(v) {
   return { sub, sc, vat, grand: sub + sc + vat };
 }
 const invMoney = n => `<span class="iv-d">$</span><span class="iv-n">${n === null ? '-' : amt2(n)}</span>`;
+// the invoice is an English document: Korean left in saved or typed text is shown in English; what could not be translated is listed above the preview (company, address and names stay as typed)
+const invEn = v => ({ ...v, billTo: { ...v.billTo, note: docEn((v.billTo || {}).note) }, lines: v.lines.map(l => ({ ...l, text: docEn(l.text) })), policy: docEn(v.policy), notes: docEn(v.notes) });
+const invKo = v => { const e = invEn(v), L = docKoLeft([...Object.values(e.billTo), e.customerId, ...e.lines.map(l => l.text), e.policy, e.notes, ...invBank().flat()].join('\n')); return L.length ? `영어로 바꾸지 못한 한국어가 있습니다. 영어로 고쳐 주세요: ${L.join(', ')}` : ''; };
 function invoiceHTML(v) {
+  v = invEn(v);
   const t = invTotals(v), b = v.billTo, ph = s => `<span class="iv-ph">${s}</span>`;
   const desc = v.lines.map(l => `<tr class="iv-${l.k}"><td>${l.k === 't' ? `${esc(l.text || 'TOTAL AMOUNT')} : US$ ${(+l.amt || 0).toLocaleString('en-US')}` : esc(l.text) || '&nbsp;'}</td><td>${l.amt === '' || l.amt == null ? '' : invMoney(+l.amt)}</td></tr>`);
   const pol = String(v.policy || '').split('\n').map(s => s.trim()).filter(Boolean);
@@ -6576,6 +6624,7 @@ function invBlock(v, ix) {
       <button class="btn ghost" id="i-void${sx}"${main ? invLk : ''}>${main ? '발급 취소' : '이 인보이스 삭제'}</button>
       <span class="saved" id="i-msg${sx}">${invLock() ? INV_LOCK_MSG : ''}</span>
     </div>
+    <p class="hint" id="inv-ko${sx}" style="color:#b42318;font-weight:700"${invKo(v) ? '' : ' hidden'}>${esc(invKo(v))}</p>
     <div class="inv-wrap"><div id="inv-prev${sx}">${invoiceHTML(v)}</div></div>
   </div>`;
 }
@@ -6610,9 +6659,9 @@ async function newInvoice(mode, label, o = {}) {
     if (!(part > 0) || part >= base) throw new Error(`나눌 금액은 0보다 크고 기본 총액(US$ ${amt2(base)})보다 작아야 합니다.`);
     tl.amt = Math.round((base - part) * 100) / 100;
     v.label = label || '분할'; v.split = true; v.due = m.due && m.due >= date ? m.due : v.due;
-    v.lines = [{ k: 'h', text: m.lines.find(l => l.k === 'h') ? m.lines.find(l => l.k === 'h').text : 'Invoice', amt: '' }, { k: 'i', text: `- ${v.label} (part of ${m.no})`, amt: '' }, { k: 't', text: tl.text || '', amt: part }];
+    v.lines = [{ k: 'h', text: m.lines.find(l => l.k === 'h') ? m.lines.find(l => l.k === 'h').text : 'Invoice', amt: '' }, { k: 'i', text: `- ${docEn(v.label)} (part of ${m.no})`, amt: '' }, { k: 't', text: tl.text || '', amt: part }];
   } else if (mode === 'copy') { v.lines = cp(m.lines); v.split = true; v.due = m.due && m.due >= date ? m.due : v.due; }
-  else { v.lines = [{ k: 'h', text: label || 'Additional service', amt: '' }, { k: 'i', text: '- ', amt: '' }, { k: 't', text: '', amt: '' }]; v.split = false; }
+  else { v.lines = [{ k: 'h', text: docEn(label) || 'Additional service', amt: '' }, { k: 'i', text: '- ', amt: '' }, { k: 't', text: '', amt: '' }]; v.split = false; }
   wf.invoices = wf.invoices || []; wf.invoices.push(v); invAddBox = false; invOpenX[wf.invoices.length - 1] = true;
   await saveWorkflow(null, `추가 인보이스 ${v.no} 발급`);
   const s = $('w-inv-x' + (wf.invoices.length - 1)); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -6669,7 +6718,7 @@ function invoicePrint(ix = -1) {
 }
 function invoiceMail(v) {
   const r = current, t = invTotals(v);
-  const subject = `Invoice ${v.no}${v.rev ? ' R' + v.rev : ''}${v.label ? ' (' + v.label + ')' : ''} – Korea ${r.trip.nights}N${r.trip.days}D – ${+wf.land.pax || r.options.pax} pax – Hakeem Travel Korea`;
+  const subject = `Invoice ${v.no}${v.rev ? ' R' + v.rev : ''}${v.label ? ' (' + docEn(v.label) + ')' : ''} – Korea ${r.trip.nights}N${r.trip.days}D – ${+wf.land.pax || r.options.pax} pax – Hakeem Travel Korea`;
   const body = [`Dear ${v.billTo.atten || r.contact.name},`, '', 'Thank you for confirming your booking with Hakeem Travel Korea.', 'Please find our invoice attached as a PDF.', '',
     `Invoice # : ${v.no}${v.rev ? ' (R' + v.rev + ')' : ''}`, `Amount : US$ ${amt2(t.grand)}`, `Payment due by : ${invDate(v.due)}`,
     `Travel dates : ${r.trip.arrival ? `${enDate(r.trip.arrival)} – ${enDate(r.trip.departure)}` : 'to be confirmed'}`, '', 'Remittance advice:', ...invBank().map(([k, x]) => `${k} : ${x}`), '',
@@ -6690,6 +6739,8 @@ $('wfinv').addEventListener('input', e => {
   else return;
   invRefresh(ix);
 });
+// the list of Korean left on the invoice, while typing
+$('wfinv').addEventListener('input', e => { const ix = invIx(e.target), v = wf && invOf(ix), m = $('inv-ko' + invSx(ix)); if (v && m) { m.textContent = invKo(v); m.hidden = !m.textContent; } });
 $('wfinv').addEventListener('click', e => {
   const b = e.target.closest('button, a'); if (!b) return;
   const ix = invIx(b), sx = invSx(ix), id = b.id.replace(/-x\d+$/, ''), v = invOf(ix), msgEl = () => $('i-msg' + sx) || $('i-nmsg'), err = x => { if (msgEl()) msgEl().textContent = KERR(x); };
