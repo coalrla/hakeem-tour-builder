@@ -629,11 +629,11 @@ const ear=new MutationObserver(L=>{for(const m of L)if(m.type=='childList')m.add
 function setLang(ar,keep){const D=document.documentElement;ear.disconnect();RT=ar;D.lang=ar?'ar':'en';D.dir=ar?'rtl':'ltr';const b=$('lang');b.lang=ar?'en':'ar';b.setAttribute('aria-label',ar?'English':'العربية');b.firstElementChild.textContent=ar?'English':'العربية';b.lastElementChild.textContent=ar?'EN':'ع';
  speak(document.body);if(ar)ear.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:ATTR});
  sd();show(st,1);fly.x=null;fly.d=fly.dv=0;fly.R.length=0;was='';kite.was='';
- if(keep){try{localStorage.setItem('hk-lang',ar?'ar':'en')}catch(_){}try{const u=new URL(location.href);ar?u.searchParams.set('lang','ar'):u.searchParams.delete('lang');history.replaceState(null,'',u)}catch(_){}
+ if(keep){try{localStorage.setItem('hk-lang',ar?'ar':'en')}catch(_){}try{const u=new URL(location.href);u.searchParams.delete('lang');ar?u.searchParams.set('hl','ar'):u.searchParams.delete('hl');history.replaceState(null,'',u)}catch(_){}
   const p=pos(scrollY);size();const i=Math.round(p);if(L[i])scrollTo(0,L[i][0])}}
 $('lang').addEventListener('click',()=>setLang(!RT,1));
-/* the link may ask for a language, otherwise the last choice made here counts, otherwise English */
-function startLang(){let v=new URLSearchParams(location.search).get('lang');if(!v)try{v=localStorage.getItem('hk-lang')}catch(_){}if(v=='ar')setLang(true)}
+/* the link may ask for a language with ?hl=ar (not ?lang=ar: on www.hakeemtravel.com Wix takes that one for itself and answers 404), otherwise the last choice made here counts, otherwise English */
+function startLang(){const q=new URLSearchParams(location.search);let v=q.get('hl')||q.get('lang');if(!v)try{v=localStorage.getItem('hk-lang')}catch(_){}if(v=='ar')setLang(true)}
 
 /* chat: no log-in. The message goes to our team, who answer by email. What was typed stays when the window is closed; the key keeps a second press from sending it twice */
 {const b=$('cb'),w=$('cw');let key='',was='';
